@@ -152,6 +152,8 @@ public:
     int32_t Stop(bool block);
     int32_t Reset();
     int32_t Release();
+    int32_t IsWatermarkSupported(bool &isWatermarkSupported);
+    int32_t SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer);
     int32_t SetFileSplitDuration(FileSplitType type, int64_t timestamp, uint32_t duration);
     int32_t SetParameter(int32_t sourceId, const Format &format);
     int32_t RequesetBuffer(const std::string &recorderType, RecorderTestParam::VideoRecorderConfig &recorderConfig);
@@ -166,6 +168,7 @@ public:
     void GetFileFd();
     uint64_t GetPts();
     int32_t GetCurrentCapturerChangeInfo(AudioRecorderChangeInfo &changeInfo);
+    bool ReadCustomDataToAVBuffer(const std::string &fileName, std::shared_ptr<AVBuffer> buffer);
 
 private:
     int32_t SetAudVidFormat(
