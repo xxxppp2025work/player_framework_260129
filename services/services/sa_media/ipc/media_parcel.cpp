@@ -58,11 +58,6 @@ static bool DoMarshalling(MessageParcel &parcel, const Format &format)
     return true;
 }
 
-bool MediaParcel::FormatMarshalling(MessageParcel &parcel, const Format &format)
-{
-    return DoMarshalling(parcel, format);
-}
-
 bool MediaParcel::Marshalling(MessageParcel &parcel, const Format &format)
 {
     auto vecMap = format.GetFormatVectorMap();

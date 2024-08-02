@@ -740,7 +740,7 @@ int32_t PlayerServiceStub::GetPlaybackInfo(MessageParcel &data, MessageParcel &r
     (void)data;
     Format playbackInfo;
     int32_t ret = GetPlaybackInfo(playbackInfo);
-    (void)MediaParcel::FormatMarshalling(reply, playbackInfo);
+    (void)MediaParcel::Marshalling(reply, playbackInfo);
     reply.WriteInt32(ret);
 
     return MSERR_OK;

@@ -457,7 +457,7 @@ int32_t PlayerServiceProxy::GetPlaybackInfo(Format &playbackInfo)
     int32_t error = SendRequest(GET_PLAYBACK_INFO, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "GetPlaybackInfo failed, error: %{public}d", error);
-    (void)MediaParcel::FormatUnmarshalling(reply, playbackInfo);
+    (void)MediaParcel::Unmarshalling(reply, playbackInfo);
 
     return reply.ReadInt32();
 }
