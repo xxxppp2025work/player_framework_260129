@@ -301,6 +301,18 @@ int32_t RecorderMock::Release()
     return recorder_->Release();
 }
 
+int32_t RecorderMock::IsWatermarkSupported(bool &isWatermarkSupported)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
+    return recorder_->IsWatermarkSupported(isWatermarkSupported);
+}
+
+int32_t RecorderMock::SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
+    return recorder_->SetWatermark(waterMarkBuffer);
+}
+
 int32_t RecorderMock::SetFileSplitDuration(FileSplitType type, int64_t timestamp, uint32_t duration)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
@@ -621,4 +633,40 @@ int32_t RecorderMock::SetFormat(const std::string &recorderType, VideoRecorderCo
     UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetRecorderCallback failed ");
     cout << "set format finished" << endl;
     return ret;
+}
+
+bool RecorderMock::ReadCustomDataToAVBuffer(const std::string &fileName, std::shared_ptr<AVBuffer> buffer)
+{
+    std::unique_ptr<std::ifstream> inFile = std::make_unique<std::ifstream>();
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(inFile != nullptr, false, "inFile is nullptr");
+    inFile->open(fileName.c_str(), std::ios::in | std::ios::binary);
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(inFile->is_open(), false, "open file filed");
+    sptr<SurfaceBuffer> surfaceBuffer = buffer->memory_->GetSurfaceBuffer();
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(surfaceBuffer != nullptr, false, "surfaceBuffer is nullptr");
+    int32_t width = surfaceBuffer->GetWidth();
+    int32_t height = surfaceBuffer->GetHeight();
+    int32_t bufferSize = width * height * 4;
+    uint8_t *in = (uint8_t *)malloc(bufferSize);
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(in != nullptr, false, "in is nullptr");
+    inFile->read(reinterpret_cast<char *>(in), bufferSize);
+    // read data
+    int32_t dstWidthStride = surfaceBuffer->GetStride();
+    uint8_t *dstAddr = (uint8_t *)surfaceBuffer->GetVirAddr();
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(dstAddr != nullptr, false, "dst is nullptr");
+    const int32_t srcWidthStride = width << 2;
+    uint8_t *inStream = in;
+    for (uint32_t i = 0; i < height; ++i) {
+        auto ret = memcpy_s(dstAddr, dstWidthStride, inStream, srcWidthStride);
+        if (ret != EOK) {
+            return false;
+        }
+        dstAddr += dstWidthStride;
+        inStream += srcWidthStride;
+    }
+    inFile->close();
+    if (in) {
+        free(in);
+        in = nullptr;
+    }
+    return true;
 }
