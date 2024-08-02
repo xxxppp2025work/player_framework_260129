@@ -25,6 +25,59 @@ using namespace AVMetadataTestParam;
 
 namespace OHOS {
 namespace Media {
+class MyAVMetadataHelperServer : public AVMetadataHelperServer {
+public:
+    ~IAVMetadataHelperService() = default;
+    int32_t SetHelperCallback(const std::shared_ptr<HelperCallback> &callback) override {
+        return result_;
+    }
+    int32_t SetSource(const std::string &uri, int32_t usage) override {
+        return result_;
+    }
+    int32_t SetSource(int32_t fd, int64_t offset, int64_t size, int32_t usage) override {
+        return result_;
+    }
+    int32_t SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc) override {
+        return result_;
+    }
+    std::string ResolveMetadata(int32_t key) override {
+        return testString_;
+    }
+    std::shared_ptr<AVSharedMemory> FetchArtPicture() override {
+        return avSharedMemoryPtr_;
+    }
+    std::unordered_map<int32_t, std::string> ResolveMetadata() override {
+        return myUnorderedMap_;
+    }
+    std::shared_ptr<Meta> GetAVMetadata() override {
+        return metaPtr_;
+    }
+    std::shared_ptr<AVSharedMemory> FetchFrameAtTime(
+    int64_t timeUs, int32_t option, const OutputConfiguration &param) override {
+        std::shared_ptr<AVSharedMemory> avshare = std::make_shared<AVSharedMemory>();
+        return avshare;
+    }
+    std::shared_ptr<AVBuffer> FetchFrameYuv(
+    int64_t timeUs, int32_t option, const OutputConfiguration &param) override {;
+        std::shared_ptr<AVBuffer> avbuffer = AVBuffer::CreateAVBuffer();
+        return avbuffer;
+    }
+    void Release() override {
+        return;
+    }
+    int32_t GetTimeByFrameIndex(uint32_t index, int64_t &time) override {
+        return result_;
+    }
+    int32_t GetFrameIndexByTime(int64_t time, uint32_t &index) override {
+        return result_;
+    }
+    int32_t result_ = 0;
+    std::string testString_ = "test";
+    std::shared_ptr<AVSharedMemory> avSharedMemoryPtr_ = nullptr;
+    std::unordered_map<int32_t, std::string> myUnorderedMap_;
+    std::shared_ptr<Meta> metaPtr_ = nullptr;
+    std::shared_ptr<AVSharedMemory> 
+};
 /**
     Function: compare metadata
     Description: test for metadata
@@ -626,6 +679,48 @@ HWTEST_F(AVMetadataUnitTest, GetTimeByFrameIndex_API_0100, Level2)
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
     int64_t time = 0;
     ASSERT_EQ(MSERR_OK, helper->GetTimeByFrameIndex(0, time));
+}
+
+/**
+    * @tc.number    : CopySurfaceBufferInfo_API_0100
+    * @tc.name      : CopySurfaceBufferInfo
+    * @tc.desc      : CopySurfaceBufferInfo API
+*/
+HWTEST_F(AVMetadataUnitTest, CopySurfaceBufferInfo_API_0100, Level2)
+{
+    sptr<SurfaceBuffer> source = SurfaceBuffer::Create();
+    sptr<SurfaceBuffer> dst = SurfaceBuffer::Create();
+    std::shared_ptr<AVMetadataHelperImpl> impl = std::make_shared<AVMetadataHelperImpl>(); 
+    impl->CopySurfaceBufferInfo(source, dst);
+    EXPECT_EQ(true, dst != nullptr);
+}
+
+/**
+    * @tc.number    : CopySurfaceBuffer_API_0100
+    * @tc.name      : CopySurfaceBuffer
+    * @tc.desc      : CopySurfaceBuffer API
+*/
+HWTEST_F(AVMetadataUnitTest, CopySurfaceBuffer_API_0100, Level2)
+{
+    sptr<SurfaceBuffer> mySurfaceBuffer = SurfaceBuffer::Create();
+    sptr<SurfaceBuffer> surfaceBuffer = SurfaceBuffer::Create();
+    std::shared_ptr<AVMetadataHelperImpl> impl = std::make_shared<AVMetadataHelperImpl>();
+    mySurfaceBuffer = impl->CopySurfaceBuffer(surfaceBuffer);
+    EXPECT_EQ(true, mySurfaceBuffer != nullptr);
+}
+
+HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_API_0100, Level2)
+{
+    std::shared_ptr<PixelMap> pixelMap = PixelMap::Create(opts);
+    std::shared_ptr<AVMetadataHelperImpl> fetch = std::make_shared<AVMetadataHelperImpl>();
+
+    int64_t timeUs = 0;
+    int32_t option = 0;
+    PixelMapParams param;
+
+    fetch->avMetadataHelperService_ = std::make_shared<MyAVMetadataHelperServer>();
+    std::shared_ptr<PixelMap> pixelMap = PixelMap::Create(opts);
+    pixelMap = fetch->FetchFrameYuv(timeUs, option, param);
 }
 } // namespace Media
 } // namespace OHOS
