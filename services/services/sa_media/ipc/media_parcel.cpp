@@ -128,11 +128,6 @@ static bool DoUnmarshalling(MessageParcel &parcel, Format &format)
     return true;
 }
 
-bool MediaParcel::FormatUnmarshalling(MessageParcel &parcel, Format &format)
-{
-    return DoUnmarshalling(parcel, format);
-}
-
 bool MediaParcel::Unmarshalling(MessageParcel &parcel, Format &format)
 {
     uint32_t vecSize = parcel.ReadUint32();
