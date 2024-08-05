@@ -590,7 +590,7 @@ int32_t PlayerServiceStub::GetCurrentTrack(int32_t trackType, int32_t &index)
 int32_t PlayerServiceStub::SetListenerObject(MessageParcel &data, MessageParcel &reply)
 {
     sptr<IRemoteObject> object = data.ReadRemoteObject();
-    reply.WriteInt32(SetListenerObject(object));
+    LISTENER(reply.WriteInt32(SetListenerObject(object)), "SetListenerObject", false);
     return MSERR_OK;
 }
 
@@ -961,7 +961,7 @@ int32_t PlayerServiceStub::DestroyStub(MessageParcel &data, MessageParcel &reply
 int32_t PlayerServiceStub::SetPlayerCallback(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
-    reply.WriteInt32(SetPlayerCallback());
+    LISTENER(reply.WriteInt32(SetPlayerCallback()), "SetPlayerCallback", false);
     return MSERR_OK;
 }
 
