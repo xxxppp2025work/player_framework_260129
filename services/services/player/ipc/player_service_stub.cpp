@@ -961,7 +961,7 @@ int32_t PlayerServiceStub::DestroyStub(MessageParcel &data, MessageParcel &reply
 int32_t PlayerServiceStub::SetPlayerCallback(MessageParcel &data, MessageParcel &reply)
 {
     (void)data;
-    reply.WriteInt32(SetPlayerCallback()), "SetPlayerCallback", false;
+    reply.WriteInt32(SetPlayerCallback());
     return MSERR_OK;
 }
 
