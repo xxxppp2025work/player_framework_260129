@@ -21,6 +21,8 @@
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServiceStub"};
+const std::string taskName = "OHOS::Media::MediaServiceStub::GetSystemAbility";
+const int32_t timeOut = 5;
 }
 
 namespace OHOS {
@@ -157,7 +159,8 @@ int32_t MediaServiceStub::GetSystemAbility(MessageParcel &data, MessageParcel &r
 {
     MediaSystemAbility id = static_cast<MediaSystemAbility>(data.ReadInt32());
     sptr<IRemoteObject> listenerObj = data.ReadRemoteObject();
-    (void)reply.WriteRemoteObject(GetSubSystemAbility(id, listenerObj));
+    LISTENER(reply.WriteRemoteObject(GetSubSystemAbility(id, listenerObj)),
+        taskName, false, timeOut);
     return MSERR_OK;
 }
 } // namespace Media
