@@ -157,7 +157,7 @@ int32_t MediaServiceStub::GetSystemAbility(MessageParcel &data, MessageParcel &r
 {
     MediaSystemAbility id = static_cast<MediaSystemAbility>(data.ReadInt32());
     sptr<IRemoteObject> listenerObj = data.ReadRemoteObject();
-    LISTENER(reply.WriteRemoteObject(GetSubSystemAbility(id, listenerObj)), "GetSystemAbility", false);
+    LISTENER(reply.WriteRemoteObject(GetSubSystemAbility(id, listenerObj)), "GetSystemAbility", false, 5);
     return MSERR_OK;
 }
 } // namespace Media
