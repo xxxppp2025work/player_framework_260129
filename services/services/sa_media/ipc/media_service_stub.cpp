@@ -156,10 +156,11 @@ int32_t MediaServiceStub::SetDeathListener(const sptr<IRemoteObject> &object)
 int32_t MediaServiceStub::GetSystemAbility(MessageParcel &data, MessageParcel &reply)
 {
     std::string taskName = "OHOS::Media::MediaServiceStub::GetSystemAbility";
+    int32_t timeOut = 5;
     MediaSystemAbility id = static_cast<MediaSystemAbility>(data.ReadInt32());
     sptr<IRemoteObject> listenerObj = data.ReadRemoteObject();
     LISTENER(reply.WriteRemoteObject(GetSubSystemAbility(id, listenerObj)),
-        taskName, false, 5);
+        taskName, false, timeOut);
     return MSERR_OK;
 }
 } // namespace Media
