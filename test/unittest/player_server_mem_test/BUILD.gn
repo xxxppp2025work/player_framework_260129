@@ -14,26 +14,25 @@
 import("//build/test.gni")
 import("//foundation/multimedia/player_framework/config.gni")
 
-MEDIA_ROOT_DIR = "//foundation/multimedia/player_framework"
 module_output_path = "player_framework/player"
 
 ohos_unittest("player_server_mem_test") {
   module_out_path = module_output_path
   include_dirs = [
     "./",
-    "$MEDIA_ROOT_DIR/interfaces/inner_api/native",
-    "$MEDIA_ROOT_DIR/services/services/player/player_mem_manage",
-    "$MEDIA_ROOT_DIR/services/services/player/server/",
-    "$MEDIA_ROOT_DIR/services/services/engine_intf",
-    "$MEDIA_ROOT_DIR/services/services/player/client",
-    "$MEDIA_ROOT_DIR/services/services/player/ipc",
-    "$MEDIA_ROOT_DIR/services/services/common",
-    "$MEDIA_ROOT_DIR/services/include",
-    "$MEDIA_ROOT_DIR/services/services/player/subscriber",
-    "$MEDIA_ROOT_DIR/services/services/media_data_source/ipc",
-    "$MEDIA_ROOT_DIR/frameworks/js/avplayer",
-    "$MEDIA_ROOT_DIR/frameworks/js/common",
-    "$MEDIA_ROOT_DIR/services/engine/histreamer/player",
+    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/server/",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/client",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
+    "$MEDIA_PLAYER_ROOT_DIR/services/include",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/subscriber",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_data_source/ipc",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/js/avplayer",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/js/common",
+    "$MEDIA_PLAYER_ROOT_DIR/services/engine/histreamer/player",
   ]
 
   cflags = [
@@ -74,16 +73,17 @@ ohos_unittest("player_server_mem_test") {
   ]
 
   sources = [
-    "$MEDIA_ROOT_DIR/services/services/player/player_mem_manage/player_server_mem.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage/player_server_mem.cpp",
     "player_server_mem_unit_test.cpp",
   ]
 
   deps = [
-    "$MEDIA_ROOT_DIR/interfaces/inner_api/native:media_client",
-    "$MEDIA_ROOT_DIR/services/engine/histreamer/player:media_engine_histreamer_player",
-    "$MEDIA_ROOT_DIR/services/services:media_service",
-    "$MEDIA_ROOT_DIR/services/utils:media_service_utils",
+    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client",
+    "$MEDIA_PLAYER_ROOT_DIR/services/engine/histreamer/player:media_engine_histreamer_player",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services:media_service",
+    "$MEDIA_PLAYER_ROOT_DIR/services/utils:media_service_utils",
   ]
 
-  resource_config_file = "//foundation/multimedia/player_framework/test/unittest/resources/ohos_test.xml"
+  resource_config_file =
+      "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
 }
