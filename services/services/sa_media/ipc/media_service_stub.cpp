@@ -22,7 +22,7 @@
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServiceStub"};
 const std::string TASK_NAME = "OHOS::Media::MediaServiceStub::GetSystemAbility";
-const int32_t TIME_OUT_SECOND = 5;// time out is 5 senconds
+const int32_t TIME_OUT_SECOND = 5; // time out is 5 senconds
 }
 
 namespace OHOS {
