@@ -235,7 +235,8 @@ HWTEST_F(PlayerServerMemUnitTest, SetBehaviorInternal_003, TestSize.Level0)
 /**
 * @tc.name    : Test NeedSelectAudioTrack API
 * @tc.number  : NeedSelectAudioTrack_001
-* @tc.desc    : Test NeedSelectAudioTrack interface, set audioIndex to a non-zero value and defaultAudioIndex_ to a different value.
+* @tc.desc    : Test NeedSelectAudioTrack interface, set audioIndex to a non-zero value and
+*               defaultAudioIndex_ to a different value.
 * @tc.require : issueI5NZAQ
 */
 HWTEST_F(PlayerServerMemUnitTest, NeedSelectAudioTrack_001, TestSize.Level0)
@@ -255,7 +256,8 @@ HWTEST_F(PlayerServerMemUnitTest, NeedSelectAudioTrack_001, TestSize.Level0)
 /**
 * @tc.name    : Test NeedSelectAudioTrack API
 * @tc.number  : NeedSelectAudioTrack_002
-* @tc.desc    : Test NeedSelectAudioTrack interface, set audioIndex to a non-zero value and defaultAudioIndex_ to the same value.
+* @tc.desc    : Test NeedSelectAudioTrack interface, set audioIndex to a non-zero value and
+*               defaultAudioIndex_ to the same value.
 * @tc.require : issueI5NZAQ
 */
 HWTEST_F(PlayerServerMemUnitTest, NeedSelectAudioTrack_002, TestSize.Level0)
