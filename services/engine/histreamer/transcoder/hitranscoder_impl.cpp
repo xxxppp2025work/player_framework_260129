@@ -34,6 +34,14 @@ constexpr int32_t TRANSCODER_COMPLETE_PROGRESS = 100;
 constexpr int8_t VIDEO_HDR_TYPE_NONE = 0; // This option is used to mark none HDR type.
 constexpr int8_t VIDEO_HDR_TYPE_VIVID = 1; // This option is used to mark HDR Vivid type.
 constexpr int32_t MINIMUM_WIDTH_HEIGHT = 240;
+constexpr int32_t AVTRANSCODER_DEFAULT_VIDEO_BIT_RATE = 48000;
+constexpr int32_t HEIGHT_480 = 480;
+constexpr int32_t HEIGHT_720 = 720;
+constexpr int32_t HEIGHT_1080 = 1080;
+constexpr int32_t VIDEO_BITRATE_1M = 1024 * 1024;
+constexpr int32_t VIDEO_BITRATE_2M = 2 * VIDEO_BITRATE_1M;
+constexpr int32_t VIDEO_BITRATE_4M = 4 * VIDEO_BITRATE_1M;
+constexpr int32_t VIDEO_BITRATE_8M = 8 * VIDEO_BITRATE_1M;
 
 static const std::unordered_set<std::string> AVMETA_KEY = {
     { Tag::MEDIA_ALBUM },
