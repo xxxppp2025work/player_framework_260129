@@ -331,7 +331,7 @@ int32_t PlayerServer::SetRenderFirstFrame(bool display)
     return MSERR_OK;
 }
 
-int32_t PlayerServer::SetPlayRange(int64_t start, int64_t end)
+int32_t PlayerServer::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (lastOpStatus_ != PLAYER_INITIALIZED
@@ -348,7 +348,7 @@ int32_t PlayerServer::SetPlayRange(int64_t start, int64_t end)
     }
 
     if (playerEngine_ != nullptr) {
-        int32_t ret = playerEngine_->SetPlayRange(start, end);
+        int32_t ret = playerEngine_->SetPlayRange(start, end, mode);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetPlayRange Failed!");
     }
     return MSERR_OK;

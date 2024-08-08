@@ -255,7 +255,7 @@ int32_t PlayerServiceProxy::SetRenderFirstFrame(bool display)
     return reply.ReadInt32();
 }
 
-int32_t PlayerServiceProxy::SetPlayRange(int64_t start, int64_t end)
+int32_t PlayerServiceProxy::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     MediaTrace trace("Proxy::SetPlayRange");
     MessageParcel data;
@@ -267,6 +267,7 @@ int32_t PlayerServiceProxy::SetPlayRange(int64_t start, int64_t end)
 
     data.WriteInt64(start);
     data.WriteInt64(end);
+    data.WriteInt32(mode);
     int32_t error = SendRequest(SET_PLAY_RANGE, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "SetPlayRange failed, error: %{public}d", error);

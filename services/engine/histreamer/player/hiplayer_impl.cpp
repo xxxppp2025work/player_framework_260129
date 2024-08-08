@@ -351,7 +351,7 @@ int32_t HiPlayerImpl::Prepare()
     return TransStatus(Status::OK);
 }
 
-int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end)
+int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     if (!IsValidPlayRange(start, end)) {
         MEDIA_LOG_E_SHORT("SetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
