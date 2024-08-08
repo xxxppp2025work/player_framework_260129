@@ -64,6 +64,7 @@ ohos_static_library("media_engine_histreamer_player") {
     "hiplayer_callback_looper.cpp",
     "hiplayer_impl.cpp",
     "seek_agent.cpp",
+    "dfx_agent.cpp",
   ]
 
   configs = [
@@ -88,6 +89,7 @@ ohos_static_library("media_engine_histreamer_player") {
     "graphic_surface:sync_fence",
     "hilog:libhilog",
     "hitrace:libhitracechain",
+    "hisysevent:libhisysevent",
     "init:libbegetutil",
     "ipc:ipc_single",
     "media_foundation:media_foundation",
