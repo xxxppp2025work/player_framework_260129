@@ -50,6 +50,7 @@ static const std::unordered_set<std::string> AVMETA_KEY = {
     { Tag::MEDIA_TITLE },
     { Tag::VIDEO_HEIGHT },
     { Tag::VIDEO_WIDTH },
+    { Tag::VIDEO_FRAME_RATE },
     { Tag::VIDEO_ROTATION },
     { Tag::VIDEO_IS_HDR_VIVID },
     { Tag::MEDIA_LONGITUDE },
@@ -238,6 +239,12 @@ bool HiTransCoderImpl::SetValueByType(const std::shared_ptr<Meta> &innerMeta, st
             if (isSetData) {
                 outputMeta->SetData(metaKey, value);
             }
+        } else if (Any::IsSameTypeWith<double>(type)) {
+            double value;
+            isSetData = !outputMeta->GetData(metaKey, value) && innerMeta->GetData(metaKey, value);
+            if (isSetData) {
+                outputMeta->SetData(metaKey, value);
+            }
         }
     }
     return true;
@@ -398,6 +405,33 @@ Status HiTransCoderImpl::ConfigureVideoWidthHeight(const TransCoderParam &transC
     return Status::OK;
 }
 
+Status HiTransCoderImpl::ConfigureVideoBitrate()
+{
+    int64_t videoBitrate = 0;
+    if (videoEncFormat_->Find(Tag::MEDIA_BITRATE) != videoEncFormat_->end()) {
+        videoEncFormat_->GetTag::MEDIA_BITRATE(videoBitrate);
+    }
+    MEDIA_LOG_D("get videoBitrate: %{public}d", videoBitrate);
+    if (AVTRANSCODER_DEFAULT_VIDEO_BIT_RATE != videoBitrate) {
+        return Status::OK;
+    }
+    int32_t outputHeight = 0;
+    videoEncFormat_->GetData(Tag::VIDEO_HEIGHT, outputHeight);
+    int32_t defaultVideoBitrate = videoBitrate;
+    if (outputHeight > HEIGHT_1080) {
+        defaultVideoBitrate = VIDEO_BITRATE_8M;
+    } else if (outputHeight > HEIGHT_720) {
+        defaultVideoBitrate = VIDEO_BITRATE_4M;
+    } else if (outputHeight > HEIGHT_480) {
+        defaultVideoBitrate = VIDEO_BITRATE_2M;
+    } else {
+        defaultVideoBitrate = VIDEO_BITRATE_1M;
+    }
+    MEDIA_LOG_D("set videoBitrate: %{public}d", defaultVideoBitrate);
+    videoEncFormat_->SetTag::MEDIA_BITRATE(defaultVideoBitrate);
+    return Status::OK;   
+}
+
 int32_t HiTransCoderImpl::Configure(const TransCoderParam &transCoderParam)
 {
     MEDIA_LOG_I("HiTransCoderImpl::Configure()");
@@ -465,6 +499,7 @@ int32_t HiTransCoderImpl::Prepare()
             return static_cast<int32_t>(Status::ERROR_INVALID_PARAMETER);
         }
         isNeedVideoResizeFilter_ = width != inputVideoWidth_ || height != inputVideoHeight_;
+        ConfigureVideoBitrate();
     }
     Status ret = pipeline_->Prepare();
     if (ret != Status::OK) {
