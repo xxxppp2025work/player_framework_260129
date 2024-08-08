@@ -215,7 +215,7 @@ bool HiTransCoderImpl::SetValueByType(const std::shared_ptr<Meta> &innerMeta, st
     return result;
 }
 
-bool ProcessMetaKey(
+bool HiTransCoderImpl::ProcessMetaKey(
     const std::shared_ptr &innerMeta, std::shared_ptr &outputMeta, const std::string &metaKey)
 {
     bool isSetData = false;
@@ -242,7 +242,7 @@ bool ProcessMetaKey(
         int64_t duration;
         isSetData = !outputMeta->GetData(metaKey, duration) && innerMeta->GetData(metaKey, duration);
         if (isSetData) {
-           outputMeta->SetData(metaKey, duration);
+            outputMeta->SetData(metaKey, duration);
         }
     } else if (Any::IsSameTypeWith<bool>(type)) {
         bool isTrue;
