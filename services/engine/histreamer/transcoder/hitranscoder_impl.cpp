@@ -208,51 +208,59 @@ bool HiTransCoderImpl::SetValueByType(const std::shared_ptr<Meta> &innerMeta, st
     if (innerMeta == nullptr || outputMeta == nullptr) {
         return false;
     }
+    bool result = true;
     for (const auto &metaKey : AVMETA_KEY) {
-        bool isSetData = false;
-        Any type = OHOS::Media::GetDefaultAnyValue(metaKey);
-        if (Any::IsSameTypeWith<int32_t>(type)) {
-            int32_t intVal;
-            isSetData = !outputMeta->GetData(metaKey, intVal) && innerMeta->GetData(metaKey, intVal);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, intVal);
-            }
-        } else if (Any::IsSameTypeWith<std::string>(type)) {
-            std::string strVal;
-            isSetData = !outputMeta->GetData(metaKey, strVal) && innerMeta->GetData(metaKey, strVal);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, strVal);
-            }
-        } else if (Any::IsSameTypeWith<Plugins::VideoRotation>(type)) {
-            Plugins::VideoRotation rotation;
-            isSetData = !outputMeta->GetData(metaKey, rotation) && innerMeta->GetData(metaKey, rotation);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, rotation);
-            }
-        } else if (Any::IsSameTypeWith<int64_t>(type)) {
-            int64_t duration;
-            isSetData = !outputMeta->GetData(metaKey, duration) && innerMeta->GetData(metaKey, duration);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, duration);
-            }
-        } else if (Any::IsSameTypeWith<bool>(type)) {
-            bool isTrue;
-            isSetData = !outputMeta->GetData(metaKey, isTrue) && innerMeta->GetData(metaKey, isTrue);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, isTrue);
-            }
-        } else if (Any::IsSameTypeWith<float>(type)) {
-            float value;
-            isSetData = !outputMeta->GetData(metaKey, value) && innerMeta->GetData(metaKey, value);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, value);
-            }
-        } else if (Any::IsSameTypeWith<double>(type)) {
-            double value;
-            isSetData = !outputMeta->GetData(metaKey, value) && innerMeta->GetData(metaKey, value);
-            if (isSetData) {
-                outputMeta->SetData(metaKey, value);
-            }
+        result &= ProcessMetaKey(innerMeta, outputMeta, metaKey);
+    }
+    return result;
+}
+
+bool ProcessMetaKey(
+    const std::shared_ptr &innerMeta, std::shared_ptr &outputMeta, const std::string &metaKey)
+{
+    bool isSetData = false;
+    Any type = OHOS::Media::GetDefaultAnyValue(metaKey);
+    if (Any::IsSameTypeWith<int32_t>(type)) {
+        int32_t intVal;
+        isSetData = !outputMeta->GetData(metaKey, intVal) && innerMeta->GetData(metaKey, intVal);
+        if (isSetData) {
+            outputMeta->SetData(metaKey, intVal);
+        }
+    } else if (Any::IsSameTypeWith<std::string>(type)) {
+        std::string strVal;
+        isSetData = !outputMeta->GetData(metaKey, strVal) && innerMeta->GetData(metaKey, strVal);
+        if (isSetData) {
+            outputMeta->SetData(metaKey, strVal);
+        }
+    } else if (Any::IsSameTypeWith<Plugins::VideoRotation>(type)) {
+        Plugins::VideoRotation rotation;
+        isSetData = !outputMeta->GetData(metaKey, rotation) && innerMeta->GetData(metaKey, rotation);
+        if (isSetData) {
+            outputMeta->SetData(metaKey, rotation);
+        }
+    } else if (Any::IsSameTypeWith<int64_t>(type)) {
+        int64_t duration;
+        isSetData = !outputMeta->GetData(metaKey, duration) && innerMeta->GetData(metaKey, duration);
+        if (isSetData) {
+           outputMeta->SetData(metaKey, duration);
+        }
+    } else if (Any::IsSameTypeWith<bool>(type)) {
+        bool isTrue;
+        isSetData = !outputMeta->GetData(metaKey, isTrue) && innerMeta->GetData(metaKey, isTrue);
+        if (isSetData) {
+            outputMeta->SetData(metaKey, isTrue);
+        }
+    } else if (Any::IsSameTypeWith<float>(type)) {
+        float value;
+        isSetData = !outputMeta->GetData(metaKey, value) && innerMeta->GetData(metaKey, value);
+        if (isSetData) {
+            outputMeta->SetData(metaKey, value);
+        }
+    } else if (Any::IsSameTypeWith<double>(type)) {
+        double value;
+        isSetData = !outputMeta->GetData(metaKey, value) && innerMeta->GetData(metaKey, value);
+        if (isSetData) {
+            outputMeta->SetData(metaKey, value);
         }
     }
     return true;
@@ -417,7 +425,7 @@ Status HiTransCoderImpl::ConfigureVideoBitrate()
 {
     int64_t videoBitrate = 0;
     if (videoEncFormat_->Find(Tag::MEDIA_BITRATE) != videoEncFormat_->end()) {
-        videoEncFormat_->GetTag::MEDIA_BITRATE(videoBitrate);
+        videoEncFormat_->Get<Tag::MEDIA_BITRATE>(videoBitrate);
     }
     MEDIA_LOG_D("get videoBitrate: %{public}d", videoBitrate);
     if (AVTRANSCODER_DEFAULT_VIDEO_BIT_RATE != videoBitrate) {
@@ -436,8 +444,8 @@ Status HiTransCoderImpl::ConfigureVideoBitrate()
         defaultVideoBitrate = VIDEO_BITRATE_1M;
     }
     MEDIA_LOG_D("set videoBitrate: %{public}d", defaultVideoBitrate);
-    videoEncFormat_->SetTag::MEDIA_BITRATE(defaultVideoBitrate);
-    return Status::OK;   
+    videoEncFormat_->Set<Tag::MEDIA_BITRATE>(defaultVideoBitrate);
+    return Status::OK;
 }
 
 int32_t HiTransCoderImpl::Configure(const TransCoderParam &transCoderParam)
