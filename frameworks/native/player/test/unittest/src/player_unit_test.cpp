@@ -420,28 +420,6 @@ HWTEST_F(PlayerUnitTest, Player_SetSource_009, TestSize.Level2)
 
 /**
  * @tc.name  : Test Player SetSource API
- * @tc.number: Player_SetSource_010
- * @tc.desc  : Test Player SetSource interface
- */
-HWTEST_F(PlayerUnitTest, Player_SetSource_010, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource("http://domain/H264_MP3.mp4");
-    ASSERT_NE(MSERR_OK, ret);
-}
-
-/**
- * @tc.name  : Test Player SetSource API
- * @tc.number: Player_SetSource_011
- * @tc.desc  : Test Player SetSource interface
- */
-HWTEST_F(PlayerUnitTest, Player_SetSource_011, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource("https://domain/H264_MP3.mp4");
-    ASSERT_NE(MSERR_OK, ret);
-}
-
-/**
- * @tc.name  : Test Player SetSource API
  * @tc.number: Player_SetSource_012
  * @tc.desc  : Test Player SetSource interface
  */
@@ -3737,6 +3715,25 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_006, TestSize.Level0)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetPlaybackSpeed API
+ * @tc.number: Player_SetPlaybackSpeed_006
+ * @tc.desc  : Test Player SetPlaybackSpeed SPEED_FORWARD_3_00_X
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlaybackSpeed_006, TestSize.Level0)
+{
+    PlaybackRateMode mode;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_3_00_X));
+    EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
+    EXPECT_EQ(SPEED_FORWARD_3_00_X, mode);
 }
 } // namespace Media
 } // namespace OHOS

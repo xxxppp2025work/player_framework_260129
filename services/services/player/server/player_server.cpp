@@ -93,7 +93,7 @@ int32_t PlayerServer::Init()
     appTokenId_ = IPCSkeleton::GetCallingTokenID();
     appUid_ = IPCSkeleton::GetCallingUid();
     appPid_ = IPCSkeleton::GetCallingPid();
-    MEDIA_LOGD("Get app uid: %{public}d, app pid: %{public}d", appUid_, appPid_);
+    MEDIA_LOGD("Get app uid: %{public}d, app pid: %{public}d, app tokenId: %{private}u", appUid_, appPid_, appTokenId_);
 
     PlayerServerStateMachine::Init(idleState_);
 
@@ -581,7 +581,6 @@ int32_t PlayerServer::Stop()
 
 int32_t PlayerServer::OnStop(bool sync)
 {
-    MEDIA_LOGD("PlayerServer OnStop in");
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
     isInterruptNeeded_ = true;
     playerEngine_->SetInterruptState(true);
@@ -839,6 +838,22 @@ int32_t PlayerServer::GetVideoTrackInfo(std::vector<Format> &videoTrack)
     MEDIA_LOGD("PlayerServer GetVideoTrackInfo in");
     int32_t ret = playerEngine_->GetVideoTrackInfo(videoTrack);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetVideoTrackInfo Failed!");
+    return MSERR_OK;
+}
+
+int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
+
+    if (lastOpStatus_ != PLAYER_PREPARED && lastOpStatus_ != PLAYER_PAUSED &&
+        lastOpStatus_ != PLAYER_STARTED && lastOpStatus_ != PLAYER_PLAYBACK_COMPLETE) {
+        MEDIA_LOGE("Can not get track info, currentState is %{public}s", GetStatusDescription(lastOpStatus_).c_str());
+        return MSERR_INVALID_OPERATION;
+    }
+    MEDIA_LOGD("PlayerServer GetPlaybackInfo in");
+    int32_t ret = playerEngine_->GetPlaybackInfo(playbackInfo);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetPlaybackInfo Failed!");
     return MSERR_OK;
 }
 
@@ -1392,8 +1407,7 @@ void PlayerServer::OnError(PlayerErrorType errorType, int32_t errorCode)
 
 void PlayerServer::OnErrorMessage(int32_t errorCode, const std::string &errorMsg)
 {
-    if (static_cast<MediaServiceExtErrCodeAPI9>(errorCode) == MSERR_EXT_API9_IO ||
-        static_cast<MediaServiceExtErrCodeAPI9>(errorCode) == MSERR_EXT_API9_NO_MEMORY) {
+    if (static_cast<MediaServiceExtErrCodeAPI9>(errorCode) == MSERR_EXT_API9_IO) {
         MEDIA_LOGD("0x%{public}06" PRIXPTR " PlayerServer OnErrorMessage Error in", FAKE_POINTER(this));
         auto pauseTask = std::make_shared<TaskHandler<void>>([this, errorCode, errorMsg]() {
             MediaTrace::TraceBegin("PlayerServer::PauseIoError", FAKE_POINTER(this));
@@ -1405,6 +1419,16 @@ void PlayerServer::OnErrorMessage(int32_t errorCode, const std::string &errorMsg
         });
         taskMgr_.LaunchTask(pauseTask, PlayerServerTaskType::STATE_CHANGE, "pause");
         MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnErrorMessage IO Error out", FAKE_POINTER(this));
+        return;
+    } else if (errorCode == MSERR_DEMUXER_BUFFER_NO_MEMORY) {
+        auto pauseTask = std::make_shared<TaskHandler<void>>([this, errorCode, errorMsg]() {
+            MEDIA_LOGI("MSERR_DEMUXER_BUFFER_NO_MEMORY PauseDemuxer start");
+            auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
+            (void)currState->PauseDemuxer();
+            OnErrorCb(errorCode, errorMsg);
+            MEDIA_LOGI("MSERR_DEMUXER_BUFFER_NO_MEMORY PauseDemuxer end");
+        });
+        taskMgr_.LaunchTask(pauseTask, PlayerServerTaskType::LIGHT_TASK, "PauseDemuxer");
         return;
     }
     OnErrorCb(errorCode, errorMsg);
@@ -1699,6 +1723,29 @@ int32_t PlayerServer::ExitSeekContinous(bool align)
 void PlayerServer::UpdateContinousBatchNo()
 {
     seekContinousBatchNo_++;
+}
+
+int32_t PlayerServer::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
+{
+    MediaTrace::TraceBegin("PlayerServer::SetMediaMuted", FAKE_POINTER(this));
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET(lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
+                             lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE ||
+                             lastOpStatus_ == PLAYER_PAUSED || lastOpStatus_ == PLAYER_STOPPED,
+                         MSERR_INVALID_STATE);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    return playerEngine_->SetMediaMuted(mediaType, isMuted);
+}
+
+int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+{
+    MediaTrace::TraceBegin("PlayerServer::SetPlaybackStrategy", FAKE_POINTER(this));
+    std::lock_guard<std::mutex> lock(mutex_);
+    bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_STOPPED;
+    CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
+        "can not set playback strategy, current state is %{public}d", static_cast<int32_t>(lastOpStatus_.load()));
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    return playerEngine_->SetPlaybackStrategy(playbackStrategy);
 }
 } // namespace Media
 } // namespace OHOS

@@ -128,6 +128,7 @@ public:
     int32_t SelectTrack(int32_t trackId, PlayerSwitchMode mode) override;
     int32_t DeselectTrack(int32_t trackId) override;
     int32_t GetVideoTrackInfo(std::vector<Format>& videoTrack) override;
+    int32_t GetPlaybackInfo(Format& playbackInfo) override;
     int32_t GetAudioTrackInfo(std::vector<Format>& audioTrack) override;
     int32_t GetSubtitleTrackInfo(std::vector<Format>& subtitleTrack) override;
     int32_t GetVideoWidth() override;
@@ -153,6 +154,8 @@ public:
     int32_t ExitSeekContinous(bool align, int64_t seekContinousBatchNo) override;
     int32_t PauseDemuxer() override;
     int32_t ResumeDemuxer() override;
+    int32_t SetPlaybackStrategy(AVPlayStrategy playbackStrategy) override;
+    int32_t SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted) override;
 
 private:
     enum HiplayerSvpMode : int32_t {
@@ -196,12 +199,13 @@ private:
     bool IsFileUrl(const std::string &url) const;
     bool IsValidPlayRange(int64_t start, int64_t end) const;
     int32_t GetRealPath(const std::string &url, std::string &realUrlPath) const;
-    void SetDefaultAudioRenderInfo();
+    void SetDefaultAudioRenderInfo(const std::vector<std::shared_ptr<Meta>> &trackInfos);
     void AppendPlayerMediaInfo();
     int64_t GetCurrentMillisecond();
     void UpdatePlayStatistics();
     void DoSetMediaSource(Status& ret);
     void UpdatePlayerStateAndNotify();
+    void UpdateMediaFirstPts();
     void UpdateMaxSeekLatency(PlayerSeekMode mode, int64_t seekStartTime);
 #ifdef SUPPORT_VIDEO
     Status LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFilter, StreamType type);
@@ -269,6 +273,7 @@ private:
     std::string subUrl_;
     bool hasExtSub_ {false};
     std::atomic<int32_t> durationMs_{-1};
+    int64_t mediaStartPts_{0};
     std::shared_ptr<IMediaDataSource> dataSrc_{nullptr};
     std::atomic<int32_t> videoWidth_{0};
     std::atomic<int32_t> videoHeight_{0};
@@ -302,6 +307,7 @@ private:
     uint32_t preferedHeight_ = 0;
     uint32_t bufferDuration_ = 0;
     bool preferHDR_ = false;
+    OHOS::Media::MediaType mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
     std::string playerId_;
     int32_t currentAudioTrackId_ = -1;
     int32_t defaultAudioTrackId_ = -1;
@@ -327,6 +333,7 @@ private:
     std::atomic<int64_t> seekContinousBatchNo_ {-1};
     std::shared_ptr<DraggingPlayerAgent> draggingPlayerAgent_ {nullptr};
     int64_t lastSeekContinousPos_ {-1};
+    bool isSetVideoSurface_ = false;
     std::atomic<bool> needUpdateSubtitle_ {true};
 };
 } // namespace Media
