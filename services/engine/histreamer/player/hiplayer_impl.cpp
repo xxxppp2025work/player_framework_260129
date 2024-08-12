@@ -228,6 +228,18 @@ bool HiPlayerImpl::IsValidPlayRange(int64_t start, int64_t end) const
     return true;
 }
 
+bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
+{
+    int64_t seekTime = static_cast<int64_t>(seekPos);
+    if (seekTime < playRangeStartTime_) {
+        return true;
+    }
+    if (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE) {
+        return seekTime > playRangeEndTime_;
+    }
+    return false;
+}
+
 void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
 {
     instanceId_ = instanceId;
@@ -378,6 +390,11 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mo
     MEDIA_LOG_I_SHORT("SetPlayRange start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                 playRangeStartTime_, playRangeEndTime_);
     return TransStatus(rtv);
+}
+
+int64_t HiPlayerImpl::GetPlayRangeStartTime()
+{
+    return playRangeStartTime_;
 }
 
 int64_t HiPlayerImpl::GetPlayRangeEndTime()
@@ -899,6 +916,11 @@ void HiPlayerImpl::NotifySeek(Status rtv, bool flag, int64_t seekPos)
 int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
 {
     MediaTrace trace("HiPlayerImpl::Seek.");
+    if (IsInValidSeekTime(mSeconds)) {
+        MEDIA_LOG_E_SHORT("Current seek time is not at playRange");
+        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+        return TransStatus(Status::ERROR_INVALID_PARAMETER);
+    }
     MEDIA_LOG_I_SHORT("Seek.");
     return TransStatus(Seek(mSeconds, mode, true));
 }

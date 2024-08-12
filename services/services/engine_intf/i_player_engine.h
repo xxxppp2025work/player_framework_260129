@@ -203,6 +203,12 @@ public:
         (void)seekContinousBatchNo;
         return 0;
     }
+
+    virtual int64_t GetPlayRangeStartTime()
+    {
+        return 0;
+    }
+
     virtual int64_t GetPlayRangeEndTime()
     {
         return 0;
