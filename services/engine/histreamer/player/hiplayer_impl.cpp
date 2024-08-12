@@ -359,16 +359,25 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mo
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return TransStatus(Status::ERROR_INVALID_OPERATION);
     }
+    Status rtv = Status::OK;
     playRangeStartTime_ = start;
     playRangeEndTime_ = end;
-
+    playRangeSeekMode_ = mode;
     if (pipeline_ != nullptr) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
-
-    MEDIA_LOG_I_SHORT("SetPlayRange success! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
+    if ((demuxer_ != nullptr) && (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
+        if (IsSeekInSitu(playRangeStartTime_) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+            pipeline_->Flush();
+            rtv = pipeline_->PrepareFrame(true);
+        } else {
+            MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
+            rtv = Seek(playRangeStartTime_, playRangeSeekMode_, false)
+        }
+    }
+    MEDIA_LOG_I_SHORT("SetPlayRange start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                 playRangeStartTime_, playRangeEndTime_);
-    return TransStatus(Status::OK);
+    return TransStatus(rtv);
 }
 
 int64_t HiPlayerImpl::GetPlayRangeEndTime()
@@ -462,19 +471,19 @@ Status HiPlayerImpl::DoSetPlayRange()
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return Status::ERROR_INVALID_OPERATION;
     }
-    if (pipeline_ != nullptr) {
+    if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
     if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
         MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
         int64_t realSeekTime = playRangeStartTime_;
-        Status ret = demuxer_->SeekTo(playRangeStartTime_,
-            Transform2SeekMode(PlayerSeekMode::SEEK_PREVIOUS_SYNC), realSeekTime);
+        Status ret = demuxer_->SeekTo(playRangeStartTime_, Transform2SeekMode(playRangeSeekMode_), realSeekTime);
         if (ret != Status::OK) {
             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
             return ret;
         }
+        renderFirstFrame_ = true;
     }
     return Status::OK;
 }
@@ -582,30 +591,14 @@ int32_t HiPlayerImpl::Play()
     MEDIA_LOG_I_SHORT("Play entered.");
     startTime_ = GetCurrentMillisecond();
     int32_t ret = MSERR_INVALID_VAL;
-    if (!IsValidPlayRange(playRangeStartTime_, playRangeEndTime_)) {
-        MEDIA_LOG_E_SHORT("SetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
-                    playRangeStartTime_, playRangeEndTime_);
-        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
-        return TransStatus(Status::ERROR_INVALID_OPERATION);
-    }
     if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE || pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         isStreaming_ = true;
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        } else {
-            ret = TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        }
+        ret = TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
         callbackLooper_.StartReportMediaProgress(100); // 100 ms
     } else if (pipelineStates_ == PlayerStates::PLAYER_PAUSED) {
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        }
         callbackLooper_.StartReportMediaProgress(100); // 100 ms
         ret = TransStatus(Resume());
     } else {
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        }
         callbackLooper_.StartReportMediaProgress(100); // 100 ms
         syncManager_->Resume();
         ret = TransStatus(pipeline_->Start());
@@ -915,6 +908,9 @@ Status HiPlayerImpl::doPreparedSeek(int64_t seekPos, PlayerSeekMode mode)
     MEDIA_LOG_I_SHORT("doPreparedSeek.");
     pipeline_ -> Flush();
     auto rtv = doSeek(seekPos, mode);
+    if ((rtv == Status::OK) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+        rtv = pipeline_->PrepareFrame(true);
+    }
     return rtv;
 }
 
@@ -947,6 +943,9 @@ Status HiPlayerImpl::doCompletedSeek(int64_t seekPos, PlayerSeekMode mode)
     MEDIA_LOG_D_SHORT("doCompletedSeek");
     pipeline_ -> Flush();
     auto rtv = doSeek(seekPos, mode);
+    if ((rtv == Status::OK) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+        rtv = pipeline_->PrepareFrame(true);
+    }
     if (isStreaming_) {
         MEDIA_LOG_D_SHORT("doCompletedSeek isStreaming_ is true");
         pipeline_->Resume();
