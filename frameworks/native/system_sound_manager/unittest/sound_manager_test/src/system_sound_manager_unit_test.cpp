@@ -185,7 +185,7 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_SetAlarmToneUri_001, TestS
     auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
     std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
     std::string srcUri, dstUri;
-    
+
     auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
     srcUri = vec[0]->GetUri();
 
@@ -224,7 +224,7 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_AddCustomizedToneByExterna
         "default", "default", CUSTOMISED, TONE_CATEGORY_RINGTONE);
     auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
     std::string uri = vec[0]->GetUri();
-    
+
     std::string res = systemSoundManager_->AddCustomizedToneByExternalUri(context_, toneAttrs_, "test");
     EXPECT_EQ(res.empty(), true);
     toneAttrs_->SetTitle("06171");
@@ -284,6 +284,146 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_RemoveCustomizedTone_001, 
     systemSoundManager_->AddCustomizedToneByExternalUri(context_, toneAttrs_, uri);
     res = systemSoundManager_->RemoveCustomizedTone(context_, uri);
     EXPECT_NE(res, 0);
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsSettings API
+ * @tc.number: Media_SoundManager_GetToneHapticsSettings_001
+ * @tc.desc  : Test GetToneHapticsSettings interface. Returns vibration setting of the ringtone.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsSettings_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto toneHapticsSettings = systemSoundManager_->GetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_RINGTONE_TYPE_SIM_CARD_0);
+    EXPECT_NE(toneHapticsSettings, nullptr);
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsSettings API
+ * @tc.number: Media_SoundManager_GetToneHapticsSettings_002
+ * @tc.desc  : Test GetToneHapticsSettings interface. Returns vibration setting of the ringtone.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsSettings_002, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto toneHapticsSettings = systemSoundManager_->GetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_RINGTONE_TYPE_SIM_CARD_1);
+    EXPECT_NE(toneHapticsSettings, nullptr);
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsSettings API
+ * @tc.number: Media_SoundManager_GetToneHapticsSettings_003
+ * @tc.desc  : Test GetToneHapticsSettings interface. Returns vibration setting of the system tone.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsSettings_003, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto toneHapticsSettings = systemSoundManager_->GetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_0);
+    EXPECT_NE(toneHapticsSettings, nullptr);
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsSettings API
+ * @tc.number: Media_SoundManager_GetToneHapticsSettings_004
+ * @tc.desc  : Test GetToneHapticsSettings interface. Returns vibration setting of the system tone.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsSettings_004, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto toneHapticsSettings = systemSoundManager_->GetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_1);
+    EXPECT_NE(toneHapticsSettings, nullptr);
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsSettings API
+ * @tc.number: Media_SoundManager_GetToneHapticsSettings_005
+ * @tc.desc  : Test GetToneHapticsSettings interface. Returns vibration setting of the notification.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsSettings_005, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto toneHapticsSettings = systemSoundManager_->GetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION);
+    EXPECT_NE(toneHapticsSettings, nullptr);
+}
+
+/**
+ * @tc.name  : Test SetToneHapticsSettings API
+ * @tc.number: Media_SoundManager_SetToneHapticsSettings_001
+ * @tc.desc  : Test SetToneHapticsSettings interface. Set notification ring vibration.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_SetToneHapticsSettings_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+
+    auto nonSyncToneHapticsList = systemSoundManager_->GetToneHapticsList(context_, false);
+    EXPECT_GT(nonSyncToneHapticsList.size(), 0);
+
+    auto srcSetting = std::make_shared<ToneHapticsSettings>();
+    srcSetting->hapticsUri = nonSyncToneHapticsList[0]->GetUri();
+    srcSetting->mode = ToneHapticsMode::NON_SYNC;
+    int32_t ret = systemSoundManager_->SetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION, srcSetting);
+    EXPECT_EQ(ret, 0);
+
+    auto dstSetting = systemSoundManager_->GetToneHapticsSettings(context_,
+        ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION);
+    EXPECT_EQ(srcSetting->hapticsUri, dstSetting->hapticsUri);
+    EXPECT_EQ(srcSetting->mode, dstSetting->mode);
+
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsList API
+ * @tc.number: Media_SoundManager_GetToneHapticsList_001
+ * @tc.desc  : Test GetToneHapticsList interface. Returns a list of sync tone vibrations.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsList_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto syncToneHapticsList = systemSoundManager_->GetToneHapticsList(context_, true);
+    EXPECT_GT(syncToneHapticsList.size(), 0);
+}
+
+/**
+ * @tc.name  : Test GetToneHapticsList API
+ * @tc.number: Media_SoundManager_GetToneHapticsList_002
+ * @tc.desc  : Test GetToneHapticsList interface. Returns a list of non sync tone vibrations.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetToneHapticsList_002, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto nonSyncToneHapticsList = systemSoundManager_->GetToneHapticsList(context_, false);
+    EXPECT_GT(nonSyncToneHapticsList.size(), 0);
+}
+
+/**
+ * @tc.name  : Test OpenToneHaptics API
+ * @tc.number: Media_SoundManager_OpenToneHaptics_001
+ * @tc.desc  : Test OpenToneHaptics interface. Returns handle of the tone haptics.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_OpenToneHaptics_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    int fd = systemSoundManager_->OpenToneHaptics(context_, "test");
+    EXPECT_LT(fd, 0);
+    auto vec = systemSoundManager_->GetToneHapticsList(context_, true);
+    std::string uri = vec[0]->GetUri();
+    fd = systemSoundManager_->OpenToneHaptics(context_, uri);
+    EXPECT_GT(fd, 0);
 }
 
 } // namespace Media
