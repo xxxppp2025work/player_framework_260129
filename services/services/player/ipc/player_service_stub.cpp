@@ -661,7 +661,7 @@ int32_t PlayerServiceStub::SetPlayRange(MessageParcel &data, MessageParcel &repl
     int64_t start = data.ReadInt64();
     int64_t end = data.ReadInt64();
     int32_t mode = data.ReadInt32();
-    reply.WriteInt32(SetPlayRange(start, end, mode));
+    reply.WriteInt32(SetPlayRange(start, end, static_cast<PlayerSeekMode>(mode)));
     return MSERR_OK;
 }
 
