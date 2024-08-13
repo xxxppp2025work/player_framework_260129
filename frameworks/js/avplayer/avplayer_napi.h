@@ -115,6 +115,10 @@ private:
      */
     static napi_value JsSeek(napi_env env, napi_callback_info info);
     /**
+     * setPlayRange(startTimeMs: number, endTimeMs: number, mode?: SeekMode): void
+     */
+    static napi_value JsSetPlayRange(napi_env env, napi_callback_info info);
+    /**
      * setSpeed(speed: number): void
      */
     static napi_value JsSetSpeed(napi_env env, napi_callback_info info);
@@ -283,6 +287,7 @@ private:
         size_t &argc, napi_value *argv);
     static bool JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi *jsPlayer);
     static void SeekEnqueueTask(AVPlayerNapi *jsPlayer, int32_t time, int32_t mode);
+    static void SetPlayRangeEnqueueTask(AVPlayerNapi *jsPlayer, int32_t start, int32_t end, int32_t mode);
     static void SelectTrackEnqueueTask(AVPlayerNapi *jsPlayer, int32_t index, int32_t mode);
     AVPlayerNapi();
     ~AVPlayerNapi() override;
@@ -309,6 +314,7 @@ private:
 
     std::string GetCurrentState();
     bool IsControllable();
+    bool IsSetPlayRangeable();
     bool IsLiveSource() const;
     void EnqueueNetworkTask(const std::string url);
     void EnqueueFdTask(const int32_t fd);

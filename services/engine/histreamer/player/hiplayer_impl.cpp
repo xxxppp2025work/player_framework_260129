@@ -375,7 +375,7 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mo
     playRangeStartTime_ = start;
     playRangeEndTime_ = end;
     playRangeSeekMode_ = mode;
-    if (pipeline_ != nullptr) {
+    if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
     if ((demuxer_ != nullptr) && (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
