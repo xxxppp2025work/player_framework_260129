@@ -328,6 +328,7 @@ private:
     std::string mimeType_;
     int64_t playRangeStartTime_ = -1;
     int64_t playRangeEndTime_ = -1;
+    bool isSetPlayRange_ = false;
     PlayerSeekMode playRangeSeekMode_ = PlayerSeekMode::SEEK_CLOSEST;
     std::atomic<bool> isDoCompletedSeek_{false};
     OHOS::Media::Mutex stateChangeMutex_{};

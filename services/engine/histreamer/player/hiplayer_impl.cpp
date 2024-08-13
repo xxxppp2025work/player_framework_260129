@@ -378,15 +378,20 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mo
     if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
-    if ((demuxer_ != nullptr) && (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
-        if (IsSeekInSitu(playRangeStartTime_) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+    int64_t seekTimeMs = 0;
+    if (playRangeStartTime_ != PLAY_RANGE_DEFAULT_VALUE) {
+        seekTimeMs = playRangeStartTime_;
+    }
+    if (demuxer_ != nullptr) {
+        if (IsSeekInSitu(seekTimeMs) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
             pipeline_->Flush();
             rtv = pipeline_->PrepareFrame(true);
         } else {
-            MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
-            rtv = Seek(playRangeStartTime_, playRangeSeekMode_, false)
+            MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
+            rtv = Seek(seekTimeMs, playRangeSeekMode_, false);
         }
     }
+    isSetPlayRange_ = true;
     MEDIA_LOG_I_SHORT("SetPlayRange start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                 playRangeStartTime_, playRangeEndTime_);
     return TransStatus(rtv);
@@ -500,8 +505,8 @@ Status HiPlayerImpl::DoSetPlayRange()
             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
             return ret;
         }
-        renderFirstFrame_ = true;
     }
+    renderFirstFrame_ = isSetPlayRange_;
     return Status::OK;
 }
 

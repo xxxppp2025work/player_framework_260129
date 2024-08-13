@@ -42,6 +42,7 @@ namespace {
     constexpr uint32_t MAX_ARG_COUNTS = 2;
     constexpr size_t ARRAY_ARG_COUNTS_TWO = 2;
     constexpr size_t ARRAY_ARG_COUNTS_THREE = 3;
+    constexpr int32_t PLAY_RANGE_DEFAULT_VALUE = -1
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
     constexpr size_t PARAM_COUNT_SINGLE = 1;
 }
@@ -785,7 +786,8 @@ napi_value AVPlayerNapi::JsSetPlayRange(napi_env env, napi_callback_info info)
     int32_t endTimeMs = -1;
     napi_status status1 = napi_get_value_int32(env, args[0], &startTimeMs);
     napi_status status2 = napi_get_value_int32(env, args[1], &endTimeMs);
-    if (status1 != napi_ok || status2 != napi_ok || startTimeMs < -1 || endTimeMs < -1) {
+    if (status1 != napi_ok || status2 != napi_ok || startTimeMs < PLAY_RANGE_DEFAULT_VALUE ||
+        endTimeMs < PLAY_RANGE_DEFAULT_VALUE) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check start or end time");
         return result;
     }
@@ -2124,7 +2126,11 @@ void AVPlayerNapi::SetPlayRangeEnqueueTask(AVPlayerNapi *jsPlayer, int32_t start
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, start, end, mode]() {
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task In", FAKE_POINTER(jsPlayer));
         if (jsPlayer->player_ != nullptr) {
-            (void)jsPlayer->player_->SetPlayRange(start, end, jsPlayer->TransferSeekMode(mode));
+            auto ret = jsPlayer->player_->SetPlayRange(start, end, jsPlayer->TransferSeekMode(mode));
+            if (ret != MSERR_OK) {
+                auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
+                return TaskRet(errCode, "failed to setPlayRange");
+            }
         }
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task Out", FAKE_POINTER(jsPlayer));
     });
