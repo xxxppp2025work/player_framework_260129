@@ -101,6 +101,76 @@ void RecorderUnitTest::TearDown(void)
     }
 }
 
+/**
+ * @tc.name: recorder_SetWatermark_001
+ * @tc.desc: recorder_SetWatermark_001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderUnitTest, recorder_SetWatermark_001, TestSize.Level0)
+{
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT +
+    "recorder_SetWatermark_001.mp4").c_str(), O_RDWR);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+
+    EXPECT_EQ(MSERR_OK, recorder_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
+    EXPECT_EQ(MSERR_OK, recorder_->Prepare());
+    bool isWatermarkSupported = false;
+    EXPECT_EQ(MSERR_OK, recorder_->IsWatermarkSupported(isWatermarkSupported));
+    std::shared_ptr<AVBuffer> buffer = AVBuffer::CreateAVBuffer();
+    if (isWatermarkSupported) {
+        EXPECT_NE(MSERR_OK, recorder_->SetWatermark(buffer));
+    } else {
+        EXPECT_NE(MSERR_OK, recorder_->SetWatermark(buffer));
+    }
+    EXPECT_EQ(MSERR_OK, recorder_->Release());
+    close(g_videoRecorderConfig.outputFd);
+}
+
+/**
+ * @tc.name: recorder_SetWatermark_001
+ * @tc.desc: recorder_SetWatermark_001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderUnitTest, recorder_SetWatermark_002, TestSize.Level0)
+{
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT +
+    "recorder_SetWatermark_002.mp4").c_str(), O_RDWR);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+
+    EXPECT_EQ(MSERR_OK, recorder_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
+    EXPECT_EQ(MSERR_OK, recorder_->Prepare());
+    bool isWatermarkSupported = false;
+    EXPECT_EQ(MSERR_OK, recorder_->IsWatermarkSupported(isWatermarkSupported));
+    BufferRequestConfig bufferConfig = {
+        .width = 300,
+        .height = 300,
+        .strideAlignment = 0x8,
+        .format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+    };
+    auto allocator = AVAllocatorFactory::CreateSurfaceAllocator(bufferConfig);
+    std::shared_ptr<AVBuffer> buffer = AVBuffer::CreateAVBuffer(allocator);
+    recorder_->ReadCustomDataToAVBuffer(RECORDER_ROOT +
+        "test.rgba", buffer);
+    std::shared_ptr<Meta> meta = std::make_shared<Meta>();
+    meta->Set<Tag::VIDEO_ENCODER_ENABLE_WATERMARK>(1);
+    meta->Set<Tag::VIDEO_COORDINATE_X>(100);
+    meta->Set<Tag::VIDEO_COORDINATE_Y>(100);
+    meta->Set<Tag::VIDEO_COORDINATE_W>(bufferConfig.width);
+    meta->Set<Tag::VIDEO_COORDINATE_H>(bufferConfig.height);
+    buffer->meta_ = meta;
+    if (isWatermarkSupported) {
+        EXPECT_EQ(MSERR_OK, recorder_->SetWatermark(buffer));
+    } else {
+        EXPECT_NE(MSERR_OK, recorder_->SetWatermark(buffer));
+    }
+    EXPECT_EQ(MSERR_OK, recorder_->Release());
+    close(g_videoRecorderConfig.outputFd);
+}
+
 
 /**
  * @tc.name: recorder_GetCurrentCapturerChangeInfo_001
