@@ -16,7 +16,6 @@
 #include <unistd.h>
 #include "media_errors.h"
 #include "media_log.h"
-#include "soundpool_manager.h"
 #include "soundpool.h"
 
 namespace {
