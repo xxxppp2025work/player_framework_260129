@@ -444,19 +444,15 @@ int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
     }
     if (demuxer_ != nullptr) {
         pipeline_->Flush();
-        if (IsSeekInSitu(seekTimeMs) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+        MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
+        rtv = doSeek(seekTimeMs, playRangeSeekMode_);
+        if (rtv != Status::OK) {
+            UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+            MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, seekTimeMs);
+            return TransStatus(rtv);
+        }
+        if (demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
             rtv = pipeline_->PrepareFrame(true);
-        } else {
-            MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
-            rtv = doSeek(seekTimeMs, playRangeSeekMode_);
-            if (rtv != Status::OK) {
-                UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
-                MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, seekTimeMs);
-                return TransStatus(rtv);
-            }
-            if (demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
-                rtv = pipeline_->PrepareFrame(true);
-            }
         }
         Format format;
         callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(seekTimeMs), format);
