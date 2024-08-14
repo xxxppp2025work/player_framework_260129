@@ -236,6 +236,18 @@ bool HiPlayerImpl::IsValidPlayRange(int64_t start, int64_t end) const
     return true;
 }
 
+bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
+{
+    int64_t seekTime = static_cast<int64_t>(seekPos);
+    if (seekTime < GetPlayRangeStartTime()) {
+        return true;
+    }
+    if (GetPlayRangeEndTime() > PLAY_RANGE_DEFAULT_VALUE) {
+        return seekTime > GetPlayRangeEndTime();
+    }
+    return false;
+}
+
 void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
 {
     instanceId_ = instanceId;
@@ -404,9 +416,67 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end)
     return TransStatus(Status::OK);
 }
 
+int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+{
+    if (!IsValidPlayRange(start, end)) {
+        MEDIA_LOG_E_SHORT("SetPlayRangeWithMode failed! start: " PUBLIC_LOG_D64 ", end: "
+            PUBLIC_LOG_D64, start, end);
+        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+        return TransStatus(Status::ERROR_INVALID_OPERATION);
+    }
+    Status rtv = Status::OK;
+    startTimeWithMode_ = start;
+    endTimeWithMode_ = end;
+    playRangeSeekMode_ = mode;
+    isSetPlayRange_ = true;
+    if (pipelineStates_ == PlayerStates::PLAYER_INITIALIZED ||
+        pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
+        MEDIA_LOG_I_SHORT("current state is initialized/stopped SetPlayRangeWithMode start: "
+             PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64, startTimeWithMode_, endTimeWithMode_);
+        return TransStatus(rtv);
+    }
+    if (pipeline_ != nullptr) {
+        pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
+    }
+    int64_t seekTimeMs = 0;
+    if (startTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE) {
+        seekTimeMs = startTimeWithMode_;
+    }
+    if (demuxer_ != nullptr) {
+        pipeline_->Flush();
+        if (IsSeekInSitu(seekTimeMs) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+            rtv = pipeline_->PrepareFrame(true);
+        } else {
+            MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
+            rtv = doSeek(seekTimeMs, playRangeSeekMode_);
+            if (rtv != Status::OK) {
+                UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+                MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, seekTimeMs);
+                return TransStatus(rtv);
+            }
+            if (demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+                rtv = pipeline_->PrepareFrame(true);
+            }
+        }
+    }
+    MEDIA_LOG_I_SHORT("SetPlayRangeWithMode start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
+                startTimeWithMode_, endTimeWithMode_);
+    return TransStatus(rtv);
+}
+
+int64_t HiPlayerImpl::GetPlayRangeStartTime()
+{
+    return startTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE ? startTimeWithMode_ : playRangeStartTime_;
+}
+
 int64_t HiPlayerImpl::GetPlayRangeEndTime()
 {
-    return playRangeEndTime_;
+    return endTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE ? endTimeWithMode_ : playRangeEndTime_;
+}
+
+int32_t HiPlayerImpl::GetPlayRangeSeekMode()
+{
+    return playRangeSeekMode_;
 }
 
 int32_t HiPlayerImpl::SetRenderFirstFrame(bool display)
@@ -489,13 +559,16 @@ void HiPlayerImpl::DoSetMediaSource(Status& ret)
 
 Status HiPlayerImpl::DoSetPlayRange()
 {
+    if (isSetPlayRange_) {
+        return DoSetPlayRangeWithMode();
+    }
     if (!IsValidPlayRange(playRangeStartTime_, playRangeEndTime_)) {
         MEDIA_LOG_E_SHORT("DoSetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                     playRangeStartTime_, playRangeEndTime_);
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return Status::ERROR_INVALID_OPERATION;
     }
-    if (pipeline_ != nullptr) {
+    if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
     if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
@@ -508,6 +581,30 @@ Status HiPlayerImpl::DoSetPlayRange()
             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
             return ret;
         }
+    }
+    return Status::OK;
+}
+
+Status HiPlayerImpl::DoSetPlayRangeWithMode()
+{
+    if (!IsValidPlayRange(startTimeWithMode_, endTimeWithMode_)) {
+        MEDIA_LOG_E_SHORT("DoSetPlayRangeWithMode failed! start: " PUBLIC_LOG_D64 ", end: "
+            PUBLIC_LOG_D64, startTimeWithMode_, endTimeWithMode_);
+        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+        return Status::ERROR_INVALID_OPERATION;
+    }
+    if ((pipeline_ != nullptr) && (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE)) {
+        pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
+    }
+    if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
+        MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+        Status ret = doSeek(startTimeWithMode_, playRangeSeekMode_);
+        if (ret != Status::OK) {
+            UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+            MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+            return ret;
+        }
+        renderFirstFrame_ = true;
     }
     return Status::OK;
 }
@@ -754,12 +851,20 @@ int32_t HiPlayerImpl::Stop()
         stopWaitingDrmConfig_ = true;
         drmConfigCond_.notify_all();
     }
-    playRangeStartTime_ = PLAY_RANGE_DEFAULT_VALUE;
-    playRangeEndTime_ = PLAY_RANGE_DEFAULT_VALUE;
     AppendPlayerMediaInfo();
     OnStateChanged(PlayerStateId::STOPPED);
     ReportMediaInfo(instanceId_);
     return TransStatus(ret);
+}
+
+void HiPlayerImpl::ResetPlayRangeParameter()
+{
+    playRangeStartTime_ = PLAY_RANGE_DEFAULT_VALUE;
+    playRangeEndTime_ = PLAY_RANGE_DEFAULT_VALUE;
+    startTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
+    endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
+    isSetPlayRange_ = false;
+    playRangeSeekMode_ = PlayerSeekMode::SEEK_CLOSEST;
 }
 
 void HiPlayerImpl::UpdatePlayStatistics()
