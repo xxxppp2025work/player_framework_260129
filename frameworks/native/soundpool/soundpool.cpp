@@ -27,7 +27,7 @@ namespace Media {
 std::shared_ptr<ISoundPool> SoundPoolFactory::CreateSoundPool(int maxStreams,
     AudioStandard::AudioRendererInfo audioRenderInfo)
 {
-    std::shared_ptr<SoundPool> impl;
+    std::shared_ptr<SoundPool> impl = std::make_shared<SoundPool>();
     if (!SoundPool::CheckInitParam(maxStreams, audioRenderInfo)) {
         return nullptr;
     }
