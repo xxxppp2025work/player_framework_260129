@@ -375,7 +375,14 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mo
     playRangeStartTime_ = start;
     playRangeEndTime_ = end;
     playRangeSeekMode_ = mode;
-    if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
+    isSetPlayRange_ = true;
+    if (pipelineStates_ == PlayerStates::PLAYER_INITIALIZED ||
+        pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
+        MEDIA_LOG_I_SHORT("current state is initialized/stopped SetPlayRange start: "
+             PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64, playRangeStartTime_, playRangeEndTime_);
+        return TransStatus(rtv);
+    }
+    if (pipeline_ != nullptr) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
     int64_t seekTimeMs = 0;
@@ -383,15 +390,21 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mo
         seekTimeMs = playRangeStartTime_;
     }
     if (demuxer_ != nullptr) {
+        pipeline_->Flush();
         if (IsSeekInSitu(seekTimeMs) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
-            pipeline_->Flush();
             rtv = pipeline_->PrepareFrame(true);
         } else {
             MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
-            rtv = Seek(seekTimeMs, playRangeSeekMode_, false);
+            int64_t realSeekTime = seekTimeMs;
+            rtv = demuxer_->SeekTo(seekTimeMs, Transform2SeekMode(playRangeSeekMode_), realSeekTime);
+            if (rtv != Status::OK) {
+                UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+                MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, seekTimeMs);
+                return TransStatus(rtv);
+            }
+            rtv = pipeline_->PrepareFrame(true);
         }
     }
-    isSetPlayRange_ = true;
     MEDIA_LOG_I_SHORT("SetPlayRange start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                 playRangeStartTime_, playRangeEndTime_);
     return TransStatus(rtv);
@@ -935,9 +948,6 @@ Status HiPlayerImpl::doPreparedSeek(int64_t seekPos, PlayerSeekMode mode)
     MEDIA_LOG_I_SHORT("doPreparedSeek.");
     pipeline_ -> Flush();
     auto rtv = doSeek(seekPos, mode);
-    if ((rtv == Status::OK) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
-        rtv = pipeline_->PrepareFrame(true);
-    }
     return rtv;
 }
 
@@ -970,9 +980,6 @@ Status HiPlayerImpl::doCompletedSeek(int64_t seekPos, PlayerSeekMode mode)
     MEDIA_LOG_D_SHORT("doCompletedSeek");
     pipeline_ -> Flush();
     auto rtv = doSeek(seekPos, mode);
-    if ((rtv == Status::OK) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
-        rtv = pipeline_->PrepareFrame(true);
-    }
     if (isStreaming_) {
         MEDIA_LOG_D_SHORT("doCompletedSeek isStreaming_ is true");
         pipeline_->Resume();

@@ -42,7 +42,7 @@ namespace {
     constexpr uint32_t MAX_ARG_COUNTS = 2;
     constexpr size_t ARRAY_ARG_COUNTS_TWO = 2;
     constexpr size_t ARRAY_ARG_COUNTS_THREE = 3;
-    constexpr int32_t PLAY_RANGE_DEFAULT_VALUE = -1
+    constexpr int32_t PLAY_RANGE_DEFAULT_VALUE = -1;
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
     constexpr size_t PARAM_COUNT_SINGLE = 1;
 }
@@ -2129,7 +2129,7 @@ void AVPlayerNapi::SetPlayRangeEnqueueTask(AVPlayerNapi *jsPlayer, int32_t start
             auto ret = jsPlayer->player_->SetPlayRange(start, end, jsPlayer->TransferSeekMode(mode));
             if (ret != MSERR_OK) {
                 auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
-                return TaskRet(errCode, "failed to setPlayRange");
+                jsPlayer->OnErrorCb(errCode, "failed to setPlayRanges");
             }
         }
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task Out", FAKE_POINTER(jsPlayer));
