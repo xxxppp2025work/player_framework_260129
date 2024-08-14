@@ -458,6 +458,8 @@ int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
                 rtv = pipeline_->PrepareFrame(true);
             }
         }
+        Format format;
+        callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(seekTimeMs), format);
     }
     MEDIA_LOG_I_SHORT("SetPlayRangeWithMode start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                 startTimeWithMode_, endTimeWithMode_);
@@ -604,6 +606,8 @@ Status HiPlayerImpl::DoSetPlayRangeWithMode()
             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
             return ret;
         }
+        Format format;
+        callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(startTimeWithMode_), format);
         renderFirstFrame_ = true;
     }
     return Status::OK;
@@ -851,6 +855,7 @@ int32_t HiPlayerImpl::Stop()
         stopWaitingDrmConfig_ = true;
         drmConfigCond_.notify_all();
     }
+    ResetPlayRangeParameter();
     AppendPlayerMediaInfo();
     OnStateChanged(PlayerStateId::STOPPED);
     ReportMediaInfo(instanceId_);
@@ -864,6 +869,7 @@ void HiPlayerImpl::ResetPlayRangeParameter()
     startTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
     endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
     isSetPlayRange_ = false;
+    renderFirstFrame_ = false;
     playRangeSeekMode_ = PlayerSeekMode::SEEK_CLOSEST;
 }
 
