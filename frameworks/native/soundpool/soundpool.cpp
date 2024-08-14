@@ -32,9 +32,6 @@ std::shared_ptr<ISoundPool> SoundPoolFactory::CreateSoundPool(int maxStreams,
     if (!SoundPool::CheckInitParam(maxStreams, audioRenderInfo)) {
         return nullptr;
     }
-    SoundPoolManager::GetInstance().SetSoundPool(getpid(), impl);
-    SoundPoolManager::GetInstance().GetSoundPool(getpid(), impl);
-    CHECK_AND_RETURN_RET_LOG(impl != nullptr, nullptr, "failed to get SoundPool");
 
     int32_t ret = impl->Init(maxStreams, audioRenderInfo);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "failed to init SoundPool");
@@ -213,7 +210,6 @@ int32_t SoundPool::ReleaseInner()
     if (frameWriteCallback_ != nullptr) {
         frameWriteCallback_.reset();
     }
-    SoundPoolManager::GetInstance().Release(getpid());
     return MSERR_OK;
 }
 

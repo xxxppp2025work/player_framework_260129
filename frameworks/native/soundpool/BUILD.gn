@@ -31,7 +31,6 @@ ohos_shared_library("soundpool_client") {
     "sound_id_manager.cpp",
     "sound_parser.cpp",
     "soundpool.cpp",
-    "soundpool_manager.cpp",
     "stream_id_manager.cpp",
   ]
 
