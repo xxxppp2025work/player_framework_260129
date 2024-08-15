@@ -596,6 +596,7 @@ Status HiPlayerImpl::DoSetPlayRangeWithMode()
     }
     if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
         MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+        pipeline_ -> Flush();
         Status ret = doSeek(startTimeWithMode_, playRangeSeekMode_);
         if (ret != Status::OK) {
             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
