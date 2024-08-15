@@ -288,7 +288,6 @@ private:
         size_t &argc, napi_value *argv);
     static bool JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi *jsPlayer);
     static void SeekEnqueueTask(AVPlayerNapi *jsPlayer, int32_t time, int32_t mode);
-    static void SetPlayRangeEnqueueTask(AVPlayerNapi *jsPlayer, int32_t start, int32_t end, int32_t mode);
     static void SelectTrackEnqueueTask(AVPlayerNapi *jsPlayer, int32_t index, int32_t mode);
     AVPlayerNapi();
     ~AVPlayerNapi() override;
@@ -351,6 +350,7 @@ private:
         AVPlayerNapi *napi = nullptr;
     };
     void GetCurrentTrackTask(std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_value args);
+    void CheckSetPlayRangeTask(AVPlayerNapi *jsPlayer, std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_value args);
     static thread_local napi_ref constructor_;
     napi_env env_ = nullptr;
     std::shared_ptr<Player> player_ = nullptr;
