@@ -248,6 +248,15 @@ bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
     return false;
 }
 
+int64_t HiPlayerImpl::GetRePlayStartTime()
+{
+    int64_t rePlayStartTime = 0;
+    if (startTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE && endTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE) {
+        rePlayStartTime = startTimeWithMode_;
+    }
+    return rePlayStartTime;
+}
+
 void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
 {
     instanceId_ = instanceId;
@@ -443,8 +452,8 @@ int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
         seekTimeMs = startTimeWithMode_;
     }
     if (demuxer_ != nullptr) {
-        pipeline_->Flush();
         MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
+        pipeline_->Flush();
         rtv = doSeek(seekTimeMs, playRangeSeekMode_);
         if (rtv != Status::OK) {
             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
@@ -724,8 +733,12 @@ int32_t HiPlayerImpl::Play()
     }
     if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE || pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         isStreaming_ = true;
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
+        if (GetPlayRangeStartTime() > PLAY_RANGE_DEFAULT_VALUE) {
+            if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
+                ret = TransStatus(Seek(GetRePlayStartTime(), playRangeSeekMode_, false));
+            } else {
+                ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
+            }
         } else {
             ret = TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
         }
@@ -2151,7 +2164,7 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
     Format format;
     int32_t curPosMs = 0;
     GetCurrentTime(curPosMs);
-    if ((playRangeEndTime_ == PLAY_RANGE_DEFAULT_VALUE) &&
+    if ((GetPlayRangeEndTime() == PLAY_RANGE_DEFAULT_VALUE) &&
         (durationMs_.load() > curPosMs && abs(durationMs_.load() - curPosMs) < AUDIO_SINK_MAX_LATENCY)) {
         MEDIA_LOG_I_SHORT("OnComplete durationMs - curPosMs: " PUBLIC_LOG_D32, durationMs_.load() - curPosMs);
         OHOS::Media::SleepInJob(durationMs_.load() - curPosMs);

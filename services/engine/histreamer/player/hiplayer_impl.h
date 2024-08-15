@@ -245,6 +245,7 @@ private:
     Status DoSetPlayRangeWithMode();
     void ResetPlayRangeParameter();
     bool IsInValidSeekTime(int32_t seekPos);
+    int64_t GetRePlayStartTime();
     Status StartSeekContinous();
     int32_t InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode);
 
