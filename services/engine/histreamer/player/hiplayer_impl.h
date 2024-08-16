@@ -341,7 +341,7 @@ private:
     bool isSetPlayRange_ = false;
     int64_t startTimeWithMode_ = -1;
     int64_t endTimeWithMode_ = -1;
-    PlayerSeekMode playRangeSeekMode_ = PlayerSeekMode::SEEK_CLOSEST;
+    PlayerSeekMode playRangeSeekMode_ = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
     std::atomic<bool> isDoCompletedSeek_{false};
     OHOS::Media::Mutex stateChangeMutex_{};
 

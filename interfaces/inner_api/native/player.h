@@ -768,7 +768,7 @@ public:
      * @brief Set playback start position and end position.
      * Use the specified seek mode to jump to the playback start position,
      * currently support SeekMode.SEEK_PREV_SYNC and SeekMode.SEEK_CLOSEST,
-     * other values are invalid, the default value is SeekMode.SEEK_CLOSEST.
+     * other values are invalid, the default value is SeekMode.SEEK_PREV_SYNC.
      * This function must be called after {@link SetSource}.
      *
      * @return Returns {@link MSERR_OK} if the single display is set; returns an error code defined
@@ -776,7 +776,7 @@ public:
      * @since 1.0
      * @version 1.0
      */
-    virtual int32_t SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_CLOSEST)
+    virtual int32_t SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_PREVIOUS_SYNC)
     {
         (void)start;
         (void)end;
