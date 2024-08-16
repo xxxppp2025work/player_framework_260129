@@ -239,11 +239,11 @@ bool HiPlayerImpl::IsValidPlayRange(int64_t start, int64_t end) const
 bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
 {
     int64_t seekTime = static_cast<int64_t>(seekPos);
-    if (seekTime < GetPlayRangeStartTime()) {
+    if (seekTime < startTimeWithMode_) {
         return true;
     }
-    if (GetPlayRangeEndTime() > PLAY_RANGE_DEFAULT_VALUE) {
-        return seekTime > GetPlayRangeEndTime();
+    if (endTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
+        return seekTime > endTimeWithMode_;
     }
     return false;
 }
@@ -734,11 +734,7 @@ int32_t HiPlayerImpl::Play()
     if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE || pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         isStreaming_ = true;
         if (GetPlayRangeStartTime() > PLAY_RANGE_DEFAULT_VALUE) {
-            if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
-                ret = TransStatus(Seek(GetRePlayStartTime(), playRangeSeekMode_, false));
-            } else {
-                ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-            }
+            ret = TransStatus(Seek(GetRePlayStartTime(), playRangeSeekMode_, false));
         } else {
             ret = TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
         }
@@ -1074,6 +1070,11 @@ void HiPlayerImpl::NotifySeek(Status rtv, bool flag, int64_t seekPos)
 int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
 {
     MediaTrace trace("HiPlayerImpl::Seek.");
+    if (IsInValidSeekTime(mSeconds)) {
+        MEDIA_LOG_E_SHORT("Current seek time is not at playRange");
+        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+        return TransStatus(Status::ERROR_INVALID_PARAMETER);
+    }
     MEDIA_LOG_I_SHORT("Seek.");
     return TransStatus(Seek(mSeconds, mode, true));
 }
@@ -2177,6 +2178,12 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
     }
     pipeline_->Pause();
     callbackLooper_.DoReportCompletedTime();
+    if ((startTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE || endTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE)
+        && isSetPlayRange_) {
+        startTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
+        endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
+        pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
+    }
     if (!singleLoop_.load()) {
         OnStateChanged(PlayerStateId::EOS);
     }

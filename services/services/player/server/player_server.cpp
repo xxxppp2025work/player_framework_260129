@@ -1093,9 +1093,6 @@ void PlayerServer::HandleEos()
             if (startTime != -1 && endTime != -1) {
                 seekTime = startTime;
             }
-            if (seekTime == 0) {
-                seekMode = SEEK_PREVIOUS_SYNC;
-            }
             auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
             (void)currState->Seek(seekTime, seekMode);
         });

@@ -80,7 +80,7 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("reset", JsReset),
         DECLARE_NAPI_FUNCTION("release", JsRelease),
         DECLARE_NAPI_FUNCTION("seek", JsSeek),
-        DECLARE_NAPI_FUNCTION("setPlayRange", JsSetPlayRange),
+        DECLARE_NAPI_FUNCTION("setPlaybackRange", JsSetPlayRange),
         DECLARE_NAPI_FUNCTION("on", JsSetOnCallback),
         DECLARE_NAPI_FUNCTION("off", JsClearOnCallback),
         DECLARE_NAPI_FUNCTION("setVolume", JsSetVolume),
