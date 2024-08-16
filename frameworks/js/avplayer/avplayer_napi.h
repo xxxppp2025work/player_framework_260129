@@ -311,6 +311,7 @@ private:
     std::shared_ptr<TaskHandler<TaskRet>> ReleaseTask();
     std::shared_ptr<TaskHandler<TaskRet>> SetPlaybackStrategyTask(AVPlayStrategy playStrategy);
     std::shared_ptr<TaskHandler<TaskRet>> SetMediaMutedTask(MediaType type, bool isMuted);
+    std::shared_ptr<TaskHandler<TaskRet>> EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode);
 
     std::string GetCurrentState();
     bool IsControllable();
@@ -350,7 +351,7 @@ private:
         AVPlayerNapi *napi = nullptr;
     };
     void GetCurrentTrackTask(std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_value args);
-    void CheckSetPlayRangeTask(AVPlayerNapi *jsPlayer, std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_value args);
+    void CheckSetPlayRangeTask(std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_callback_info info);
     static thread_local napi_ref constructor_;
     napi_env env_ = nullptr;
     std::shared_ptr<Player> player_ = nullptr;

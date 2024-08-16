@@ -771,16 +771,10 @@ napi_value AVPlayerNapi::JsSetPlayRange(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVPlayerNapi::setPlayRange");
     MEDIA_LOGI("JsSetPlayRange in");
-    napi_value result = nullptr;
-    napi_get_undefined(env, &result);
-    napi_value args[ARRAY_ARG_COUNTS_THREE] = { nullptr };
-    size_t argCount = ARRAY_ARG_COUNTS_THREE; // args[0]:startTimeMs, args[1]:endTimeMs, args[2]:SeekMode
-    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
-    CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
 
     auto promiseCtx = std::make_unique<AVPlayerContext>(env);
     promiseCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
-    CheckSetPlayRangeTask(jsPlayer, promiseCtx, env, args);
+    CheckSetPlayRangeTask(promiseCtx, env, info);
     // async work
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsSetPlayRange", NAPI_AUTO_LENGTH, &resource);
@@ -799,9 +793,13 @@ napi_value AVPlayerNapi::JsSetPlayRange(napi_env env, napi_callback_info info)
     return result;
 }
 
-void AVPlayerNapi::CheckSetPlayRangeTask(AVPlayerNapi *jsPlayer, std::unique_ptr<AVPlayerContext> &promiseCtx,
-    napi_env env, napi_value args)
+void AVPlayerNapi::CheckSetPlayRangeTask(std::unique_ptr<AVPlayerContext> &promiseCtx,
+    napi_env env, napi_callback_info info)
 {
+    napi_value args[ARRAY_ARG_COUNTS_THREE] = { nullptr };
+    size_t argCount = ARRAY_ARG_COUNTS_THREE; // args[0]:startTimeMs, args[1]:endTimeMs, args[2]:SeekMode
+    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
+
     if (jsPlayer->IsLiveSource()) {
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "The stream is live stream, not support setPlayRange");
         return;
@@ -838,19 +836,26 @@ void AVPlayerNapi::CheckSetPlayRangeTask(AVPlayerNapi *jsPlayer, std::unique_ptr
             "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlayRange operation");
         return;
     }
-    auto task = std::make_shared<TaskHandler<void>>([jsPlayer, startTimeMs, endTimeMs, mode]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task In", FAKE_POINTER(jsPlayer));
-        if (jsPlayer->player_ != nullptr) {
-            auto ret = jsPlayer->player_->SetPlayRangeWithMode(startTimeMs, endTimeMs, jsPlayer->TransferSeekMode(mode));
+    promiseCtx->asyncTask = jsPlayer->EqueueSetPlayRangeTask(startTimeMs, endTimeMs, mode);
+}
+
+std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode)
+{
+    auto task = std::make_shared<TaskHandler<TaskRet>>([this, start, end, mode]() {
+        std::unique_lock<std::mutex> lock(taskMutex_);
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task In", FAKE_POINTER(this));
+        if (player_ != nullptr) {
+            auto ret = player_->SetPlayRangeWithMode(start, end, TransferSeekMode(mode));
             if (ret != MSERR_OK) {
                 auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
-                jsPlayer->OnErrorCb(errCode, "failed to setPlayRange");
+                return TaskRet(errCode, "failed to setPlayRange");
             }
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Task Out", FAKE_POINTER(this));
+        return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
-    (void)jsPlayer->taskQue_->EnqueueTask(task);
-    promiseCtx->asyncTask = task;
+    (void)taskQue_->EnqueueTask(task);
+    return task;
 }
 
 PlayerSwitchMode AVPlayerNapi::TransferSwitchMode(int32_t mode)
