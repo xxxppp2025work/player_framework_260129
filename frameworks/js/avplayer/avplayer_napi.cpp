@@ -770,74 +770,102 @@ PlayerSeekMode AVPlayerNapi::TransferSeekMode(int32_t mode)
 napi_value AVPlayerNapi::JsSetPlayRange(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVPlayerNapi::setPlayRange");
-    MEDIA_LOGI("JsSetPlayRange in");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    MEDIA_LOGI("JsSetPlayRange In");
 
     auto promiseCtx = std::make_unique<AVPlayerContext>(env);
+    napi_value args[ARRAY_ARG_COUNTS_THREE] = { nullptr };
+    size_t argCount = ARRAY_ARG_COUNTS_THREE; // args[0]:startTimeMs, args[1]:endTimeMs, args[2]:SeekMode
+    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
+    CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
+
     promiseCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
-    CheckSetPlayRangeTask(promiseCtx, env, info);
-    // async work
+    napi_valuetype valueType = napi_undefined;
+    int32_t startTimeMs = -1;
+    int32_t endTimeMs = -1;
+    int32_t mode = 2;
+    if (!jsPlayer->IsSetPlayRangeable()) {
+        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlayRange operation");
+    } else if (argCount < ARRAY_ARG_COUNTS_TWO || napi_typeof(env, args[0], &valueType) != napi_ok ||
+        valueType != napi_number || napi_typeof(env, args[1], &valueType) != napi_ok || valueType != napi_number ||
+        napi_get_value_int32(env, args[0], &startTimeMs) != napi_ok ||
+        napi_get_value_int32(env, args[1], &endTimeMs) != napi_ok ||
+        startTimeMs < PLAY_RANGE_DEFAULT_VALUE || endTimeMs < PLAY_RANGE_DEFAULT_VALUE) {
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check start or end time");
+    } else if (argCount > ARRAY_ARG_COUNTS_TWO && (napi_typeof(env, args[2], &valueType) != napi_ok ||
+        valueType != napi_number || napi_get_value_int32(env, args[2], &mode) != napi_ok ||
+        mode < SEEK_PREVIOUS_SYNC || mode > 2)) {
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek mode");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange EnqueueTask In", FAKE_POINTER(jsPlayer));
+        promiseCtx->asyncTask = jsPlayer->EqueueSetPlayRangeTask(startTimeMs, endTimeMs, mode);
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange EnqueueTask Out", FAKE_POINTER(jsPlayer));
+    }
+
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsSetPlayRange", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource,
         [](napi_env env, void *data) {
-            MEDIA_LOGI("Wait SetPlayRange Task Start");
+            MEDIA_LOGI("Wait JsSetPlayRange Task Start");
             auto promiseCtx = reinterpret_cast<AVPlayerContext *>(data);
             CHECK_AND_RETURN_LOG(promiseCtx != nullptr, "promiseCtx is nullptr!");
-            promiseCtx->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
-            MEDIA_LOGI("Wait SetPlayRange Task End");
+            promiseCtx->CheckTaskResult();
+            MEDIA_LOGI("Wait JsSetPlayRange Task End");
         },
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("JsSetPlayRange Out");
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlayRange Out", FAKE_POINTER(jsPlayer));
     return result;
 }
 
-void AVPlayerNapi::CheckSetPlayRangeTask(std::unique_ptr<AVPlayerContext> &promiseCtx,
-    napi_env env, napi_callback_info info)
-{
-    napi_value args[ARRAY_ARG_COUNTS_THREE] = { nullptr };
-    size_t argCount = ARRAY_ARG_COUNTS_THREE; // args[0]:startTimeMs, args[1]:endTimeMs, args[2]:SeekMode
-    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
+// void AVPlayerNapi::CheckSetPlayRangeTask(std::unique_ptr<AVPlayerContext> &promiseCtx,
+//     napi_env env, napi_callback_info info)
+// {
+//     napi_value args[ARRAY_ARG_COUNTS_THREE] = { nullptr };
+//     size_t argCount = ARRAY_ARG_COUNTS_THREE; // args[0]:startTimeMs, args[1]:endTimeMs, args[2]:SeekMode
+//     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
 
-    if (jsPlayer->IsLiveSource()) {
-        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "The stream is live stream, not support setPlayRange");
-        return;
-    }
-    napi_valuetype valueType = napi_undefined;
-    if (argCount < ARRAY_ARG_COUNTS_TWO || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_number
-        || napi_typeof(env, args[1], &valueType) != napi_ok || valueType != napi_number) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "playRange value is not number");
-        return;
-    }
-    int32_t startTimeMs = -1;
-    int32_t endTimeMs = -1;
-    napi_status status1 = napi_get_value_int32(env, args[0], &startTimeMs);
-    napi_status status2 = napi_get_value_int32(env, args[1], &endTimeMs);
-    if (status1 != napi_ok || status2 != napi_ok || startTimeMs < PLAY_RANGE_DEFAULT_VALUE ||
-        endTimeMs < PLAY_RANGE_DEFAULT_VALUE) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check start or end time");
-        return;
-    }
-    int32_t mode = 2;
-    if (argCount > ARRAY_ARG_COUNTS_TWO) {
-        if (napi_typeof(env, args[2], &valueType) != napi_ok || valueType != napi_number) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "seek mode is not number");
-            return;
-        }
-        status1 = napi_get_value_int32(env, args[2], &mode);
-        if (status1 != napi_ok || mode < SEEK_PREVIOUS_SYNC || mode > 2) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek mode");
-            return;
-        }
-    }
-    if (!jsPlayer->IsSetPlayRangeable()) {
-        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-            "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlayRange operation");
-        return;
-    }
-    promiseCtx->asyncTask = jsPlayer->EqueueSetPlayRangeTask(startTimeMs, endTimeMs, mode);
-}
+//     if (jsPlayer->IsLiveSource()) {
+//         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "The stream is live stream, not support setPlayRange");
+//         return;
+//     }
+//     napi_valuetype valueType = napi_undefined;
+//     if (argCount < ARRAY_ARG_COUNTS_TWO || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_number
+//         || napi_typeof(env, args[1], &valueType) != napi_ok || valueType != napi_number) {
+//         promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "playRange value is not number");
+//         return;
+//     }
+//     int32_t startTimeMs = -1;
+//     int32_t endTimeMs = -1;
+//     napi_status status1 = napi_get_value_int32(env, args[0], &startTimeMs);
+//     napi_status status2 = napi_get_value_int32(env, args[1], &endTimeMs);
+//     if (status1 != napi_ok || status2 != napi_ok || startTimeMs < PLAY_RANGE_DEFAULT_VALUE ||
+//         endTimeMs < PLAY_RANGE_DEFAULT_VALUE) {
+//         promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check start or end time");
+//         return;
+//     }
+//     int32_t mode = 2;
+//     if (argCount > ARRAY_ARG_COUNTS_TWO) {
+//         if (napi_typeof(env, args[2], &valueType) != napi_ok || valueType != napi_number) {
+//             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "seek mode is not number");
+//             return;
+//         }
+//         status1 = napi_get_value_int32(env, args[2], &mode);
+//         if (status1 != napi_ok || mode < SEEK_PREVIOUS_SYNC || mode > 2) {
+//             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek mode");
+//             return;
+//         }
+//     }
+//     if (!jsPlayer->IsSetPlayRangeable()) {
+//         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+//             "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlayRange operation");
+//         return;
+//     }
+//     promiseCtx->asyncTask = jsPlayer->EqueueSetPlayRangeTask(startTimeMs, endTimeMs, mode);
+// }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode)
 {
@@ -2310,9 +2338,8 @@ bool AVPlayerNapi::IsSetPlayRangeable()
         state == AVPlayerState::STATE_PAUSED || state == AVPlayerState::STATE_STOPPED ||
         state == AVPlayerState::STATE_COMPLETED) {
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 std::string AVPlayerNapi::GetCurrentState()

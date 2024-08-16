@@ -351,7 +351,6 @@ private:
         AVPlayerNapi *napi = nullptr;
     };
     void GetCurrentTrackTask(std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_value args);
-    void CheckSetPlayRangeTask(std::unique_ptr<AVPlayerContext> &promiseCtx, napi_env env, napi_callback_info info);
     static thread_local napi_ref constructor_;
     napi_env env_ = nullptr;
     std::shared_ptr<Player> player_ = nullptr;
