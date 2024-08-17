@@ -793,8 +793,8 @@ napi_value AVPlayerNapi::JsSetPlayRange(napi_env env, napi_callback_info info)
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlayRange operation");
     } else if (argCount < ARRAY_ARG_COUNTS_TWO || napi_typeof(env, args[INDEX_A], &valueType) != napi_ok ||
-        valueType != napi_number || napi_typeof(env, args[INDEX_B], &valueType) != napi_ok || valueType != napi_number ||
-        napi_get_value_int32(env, args[INDEX_A], &startTimeMs) != napi_ok ||
+        valueType != napi_number || napi_typeof(env, args[INDEX_B], &valueType) != napi_ok || valueType != napi_number
+        || napi_get_value_int32(env, args[INDEX_A], &startTimeMs) != napi_ok ||
         napi_get_value_int32(env, args[INDEX_B], &endTimeMs) != napi_ok ||
         startTimeMs < PLAY_RANGE_DEFAULT_VALUE || endTimeMs < PLAY_RANGE_DEFAULT_VALUE) {
         promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check start or end time");

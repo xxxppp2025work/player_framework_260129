@@ -600,7 +600,7 @@ Status HiPlayerImpl::DoSetPlayRangeWithMode()
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return Status::ERROR_INVALID_OPERATION;
     }
-    if ((pipeline_ != nullptr) && (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE)) {
+    if ((pipeline_ != nullptr) && (endTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE)) {
         pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
     }
     if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
@@ -2178,8 +2178,8 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
     }
     pipeline_->Pause();
     callbackLooper_.DoReportCompletedTime();
-    if ((startTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE || endTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE)
-        && isSetPlayRange_) {
+    if (isSetPlayRange_ && (startTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE ||
+        endTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE)) {
         startTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
         endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
         pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
