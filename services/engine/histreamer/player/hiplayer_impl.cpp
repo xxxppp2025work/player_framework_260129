@@ -851,7 +851,6 @@ void HiPlayerImpl::ResetPlayRangeParameter()
     startTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
     endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
     isSetPlayRange_ = false;
-    renderFirstFrame_ = false;
     playRangeSeekMode_ = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
 }
 

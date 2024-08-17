@@ -118,7 +118,7 @@ private:
     /**
      * setPlayRange(startTimeMs: number, endTimeMs: number, mode?: SeekMode): void
      */
-    static napi_value JsSetPlayRange(napi_env env, napi_callback_info info);
+    static napi_value JsSetPlaybackRange(napi_env env, napi_callback_info info);
     /**
      * setSpeed(speed: number): void
      */
