@@ -1264,7 +1264,7 @@ int32_t HiPlayerImpl::SetObs(const std::weak_ptr<IPlayerEngineObs>& obs)
 
 int32_t HiPlayerImpl::GetCurrentTime(int32_t& currentPositionMs)
 {
-    if (curState_ == PlayerStateId::EOS || inEosSeek_) {
+    if (!isSetPlayRange_ && (curState_ == PlayerStateId::EOS || inEosSeek_)) {
         currentPositionMs = durationMs_.load();
         return TransStatus(Status::OK);
     }
