@@ -239,17 +239,17 @@ bool HiPlayerImpl::IsValidPlayRange(int64_t start, int64_t end) const
 bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
 {
     int64_t seekTime = static_cast<int64_t>(seekPos);
-    if (seekTime < startTimeWithMode_) {
-        return true;
+    if ((startTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE || endTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE)) {
+        return false;
     }
-    if (endTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
-        return seekTime > endTimeWithMode_;
-    }
-    return false;
+    return seekTime < startTimeWithMode_ || seekTime > endTimeWithMode_;
 }
 
 int64_t HiPlayerImpl::GetRePlayStartTime()
 {
+    if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
+        return playRangeStartTime_;
+    }
     int64_t rePlayStartTime = 0;
     if (startTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE && endTimeWithMode_ != PLAY_RANGE_DEFAULT_VALUE) {
         rePlayStartTime = startTimeWithMode_;
