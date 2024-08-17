@@ -564,60 +564,89 @@ void HiPlayerImpl::DoSetMediaSource(Status& ret)
     }
 }
 
+// Status HiPlayerImpl::DoSetPlayRange()
+// {
+//     if (isSetPlayRange_) {
+//         return DoSetPlayRangeWithMode();
+//     }
+//     if (!IsValidPlayRange(playRangeStartTime_, playRangeEndTime_)) {
+//         MEDIA_LOG_E_SHORT("DoSetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
+//                     playRangeStartTime_, playRangeEndTime_);
+//         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+//         return Status::ERROR_INVALID_OPERATION;
+//     }
+//     if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
+//         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
+//     }
+//     if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
+//         MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
+//         int64_t realSeekTime = playRangeStartTime_;
+//         Status ret = demuxer_->SeekTo(playRangeStartTime_,
+//             Transform2SeekMode(PlayerSeekMode::SEEK_PREVIOUS_SYNC), realSeekTime);
+//         if (ret != Status::OK) {
+//             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+//             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
+//             return ret;
+//         }
+//     }
+//     return Status::OK;
+// }
+
 Status HiPlayerImpl::DoSetPlayRange()
 {
-    if (isSetPlayRange_) {
-        return DoSetPlayRangeWithMode();
-    }
-    if (!IsValidPlayRange(playRangeStartTime_, playRangeEndTime_)) {
+    int64_t rangeStartTime = GetPlayRangeStartTime();
+    int64_t rangeEndTime = GetPlayRangeEndTime();
+    if (!IsValidPlayRange(rangeStartTime, rangeEndTime)) {
         MEDIA_LOG_E_SHORT("DoSetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
-                    playRangeStartTime_, playRangeEndTime_);
+                    rangeStartTime, rangeEndTime);
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return Status::ERROR_INVALID_OPERATION;
     }
-    if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
-        pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
+    if ((pipeline_ != nullptr) && (rangeEndTime > PLAY_RANGE_DEFAULT_VALUE)) {
+        pipeline_->SetPlayRange(rangeStartTime, rangeEndTime);
     }
-    if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-        MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
-        int64_t realSeekTime = playRangeStartTime_;
-        Status ret = demuxer_->SeekTo(playRangeStartTime_,
-            Transform2SeekMode(PlayerSeekMode::SEEK_PREVIOUS_SYNC), realSeekTime);
-        if (ret != Status::OK) {
-            UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
-            MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
-            return ret;
-        }
-    }
-    return Status::OK;
-}
-
-Status HiPlayerImpl::DoSetPlayRangeWithMode()
-{
-    if (!IsValidPlayRange(startTimeWithMode_, endTimeWithMode_)) {
-        MEDIA_LOG_E_SHORT("DoSetPlayRangeWithMode failed! start: " PUBLIC_LOG_D64 ", end: "
-            PUBLIC_LOG_D64, startTimeWithMode_, endTimeWithMode_);
-        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
-        return Status::ERROR_INVALID_OPERATION;
-    }
-    if ((pipeline_ != nullptr) && (endTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE)) {
-        pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
-    }
-    if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
-        MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+    if (rangeStartTime > PLAY_RANGE_DEFAULT_VALUE) {
+        MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, rangeStartTime);
         pipeline_ -> Flush();
-        Status ret = doSeek(startTimeWithMode_, playRangeSeekMode_);
+        Status ret = doSeek(rangeStartTime, playRangeSeekMode_);
         if (ret != Status::OK) {
             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
-            MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+            MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, rangeStartTime);
             return ret;
         }
         Format format;
-        callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(startTimeWithMode_), format);
+        callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(rangeStartTime), format);
         renderFirstFrame_ = true;
     }
     return Status::OK;
 }
+
+// Status HiPlayerImpl::DoSetPlayRangeWithMode()
+// {
+//     if (!IsValidPlayRange(startTimeWithMode_, endTimeWithMode_)) {
+//         MEDIA_LOG_E_SHORT("DoSetPlayRangeWithMode failed! start: " PUBLIC_LOG_D64 ", end: "
+//             PUBLIC_LOG_D64, startTimeWithMode_, endTimeWithMode_);
+//         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+//         return Status::ERROR_INVALID_OPERATION;
+//     }
+//     if ((pipeline_ != nullptr) && (endTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE)) {
+//         pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
+//     }
+//     if (startTimeWithMode_ > PLAY_RANGE_DEFAULT_VALUE) {
+//         MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+//         pipeline_ -> Flush();
+//         Status ret = doSeek(startTimeWithMode_, playRangeSeekMode_);
+//         if (ret != Status::OK) {
+//             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+//             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, startTimeWithMode_);
+//             return ret;
+//         }
+//         Format format;
+//         callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(startTimeWithMode_), format);
+//         renderFirstFrame_ = true;
+//     }
+//     return Status::OK;
+// }
 
 void HiPlayerImpl::UpdatePlayerStateAndNotify()
 {

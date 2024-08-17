@@ -242,7 +242,6 @@ private:
     void NotifyUpdateTrackInfo();
     Status SelectSeekType(int64_t seekPos, PlayerSeekMode mode);
     Status DoSetPlayRange();
-    Status DoSetPlayRangeWithMode();
     void ResetPlayRangeParameter();
     bool IsInValidSeekTime(int32_t seekPos);
     int64_t GetRePlayStartTime();
