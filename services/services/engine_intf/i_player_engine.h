@@ -64,10 +64,11 @@ public:
         (void)display;
         return 0;
     }
-    virtual int32_t SetPlayRange(int64_t start, int64_t end)
+    virtual int32_t SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode)
     {
         (void)start;
         (void)end;
+        (void)mode;
         return 0;
     }
     virtual int32_t PrepareAsync() = 0;
@@ -203,6 +204,12 @@ public:
         (void)seekContinousBatchNo;
         return 0;
     }
+
+    virtual int64_t GetPlayRangeStartTime()
+    {
+        return 0;
+    }
+
     virtual int64_t GetPlayRangeEndTime()
     {
         return 0;

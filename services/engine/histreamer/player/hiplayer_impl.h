@@ -102,7 +102,7 @@ public:
     int32_t AddSubSource(const std::string &url) override;
     int32_t Prepare() override;
     int32_t SetRenderFirstFrame(bool display) override;
-    int32_t SetPlayRange(int64_t start, int64_t end) override;
+    int32_t SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode) override;
     int32_t PrepareAsync() override;
     int32_t Play() override;
     int32_t Pause() override;
@@ -142,6 +142,7 @@ public:
     void SetInterruptState(bool isInterruptNeeded) override;
     void OnDumpInfo(int32_t fd) override;
     void SetInstancdId(uint64_t instanceId) override;
+    int64_t GetPlayRangeStartTime() override;
     int64_t GetPlayRangeEndTime() override;
 
     // internal interfaces
@@ -240,6 +241,7 @@ private:
     void NotifyUpdateTrackInfo();
     Status SelectSeekType(int64_t seekPos, PlayerSeekMode mode);
     Status DoSetPlayRange();
+    bool IsInValidSeekTime(int32_t seekPos);
     Status StartSeekContinous();
     int32_t InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode);
 
@@ -332,6 +334,8 @@ private:
     std::string mimeType_;
     int64_t playRangeStartTime_ = -1;
     int64_t playRangeEndTime_ = -1;
+    bool isSetPlayRange_ = false;
+    PlayerSeekMode playRangeSeekMode_ = PlayerSeekMode::SEEK_CLOSEST;
     std::atomic<bool> isDoCompletedSeek_{false};
     OHOS::Media::Mutex stateChangeMutex_{};
 

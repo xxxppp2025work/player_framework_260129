@@ -767,10 +767,11 @@ public:
      * @since 1.0
      * @version 1.0
      */
-    virtual int32_t SetPlayRange(int64_t start, int64_t end)
+    virtual int32_t SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_CLOSEST)
     {
         (void)start;
         (void)end;
+        (void)mode;
         return 0;
     }
 

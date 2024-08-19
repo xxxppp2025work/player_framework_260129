@@ -48,7 +48,7 @@ public:
     int32_t Seek(int32_t mSeconds, PlayerSeekMode mode) override;
     int32_t AddSubSource(int32_t fd, int64_t offset, int64_t size) override;
     int32_t SetRenderFirstFrame(bool display) override;
-    int32_t SetPlayRange(int64_t start, int64_t end) override;
+    int32_t SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode) override;
     int32_t PrepareAsync() override;
     int32_t Stop() override;
     int32_t Reset() override;

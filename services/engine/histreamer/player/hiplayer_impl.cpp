@@ -236,6 +236,18 @@ bool HiPlayerImpl::IsValidPlayRange(int64_t start, int64_t end) const
     return true;
 }
 
+bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
+{
+    int64_t seekTime = static_cast<int64_t>(seekPos);
+    if (seekTime < playRangeStartTime_) {
+        return true;
+    }
+    if (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE) {
+        return seekTime > playRangeEndTime_;
+    }
+    return false;
+}
+
 void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
 {
     instanceId_ = instanceId;
@@ -384,7 +396,7 @@ int32_t HiPlayerImpl::Prepare()
     return TransStatus(Status::OK);
 }
 
-int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end)
+int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     if (!IsValidPlayRange(start, end)) {
         MEDIA_LOG_E_SHORT("SetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
@@ -392,16 +404,49 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end)
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return TransStatus(Status::ERROR_INVALID_OPERATION);
     }
+    Status rtv = Status::OK;
     playRangeStartTime_ = start;
     playRangeEndTime_ = end;
-
+    playRangeSeekMode_ = mode;
+    isSetPlayRange_ = true;
+    if (pipelineStates_ == PlayerStates::PLAYER_INITIALIZED ||
+        pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
+        MEDIA_LOG_I_SHORT("current state is initialized/stopped SetPlayRange start: "
+             PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64, playRangeStartTime_, playRangeEndTime_);
+        return TransStatus(rtv);
+    }
     if (pipeline_ != nullptr) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
-
-    MEDIA_LOG_I_SHORT("SetPlayRange success! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
+    int64_t seekTimeMs = 0;
+    if (playRangeStartTime_ != PLAY_RANGE_DEFAULT_VALUE) {
+        seekTimeMs = playRangeStartTime_;
+    }
+    if (demuxer_ != nullptr) {
+        pipeline_->Flush();
+        if (IsSeekInSitu(seekTimeMs) && demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+            rtv = pipeline_->PrepareFrame(true);
+        } else {
+            MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, seekTimeMs);
+            rtv = doSeek(seekTimeMs, playRangeSeekMode_);
+            if (rtv != Status::OK) {
+                UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+                MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, seekTimeMs);
+                return TransStatus(rtv);
+            }
+            if (demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
+                rtv = pipeline_->PrepareFrame(true);
+            }
+        }
+    }
+    MEDIA_LOG_I_SHORT("SetPlayRange start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                 playRangeStartTime_, playRangeEndTime_);
-    return TransStatus(Status::OK);
+    return TransStatus(rtv);
+}
+
+int64_t HiPlayerImpl::GetPlayRangeStartTime()
+{
+    return playRangeStartTime_;
 }
 
 int64_t HiPlayerImpl::GetPlayRangeEndTime()
@@ -495,20 +540,19 @@ Status HiPlayerImpl::DoSetPlayRange()
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         return Status::ERROR_INVALID_OPERATION;
     }
-    if (pipeline_ != nullptr) {
+    if ((pipeline_ != nullptr) && (playRangeEndTime_ > PLAY_RANGE_DEFAULT_VALUE)) {
         pipeline_->SetPlayRange(playRangeStartTime_, playRangeEndTime_);
     }
     if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
         MEDIA_LOG_I_SHORT("seek to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
-        int64_t realSeekTime = playRangeStartTime_;
-        Status ret = demuxer_->SeekTo(playRangeStartTime_,
-            Transform2SeekMode(PlayerSeekMode::SEEK_PREVIOUS_SYNC), realSeekTime);
+        Status ret = doSeek(playRangeStartTime_, playRangeSeekMode_);
         if (ret != Status::OK) {
             UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
             MEDIA_LOG_E_SHORT("seek failed to start time: " PUBLIC_LOG_D64, playRangeStartTime_);
             return ret;
         }
     }
+    renderFirstFrame_ = isSetPlayRange_;
     return Status::OK;
 }
 
@@ -618,32 +662,16 @@ int32_t HiPlayerImpl::Play()
     MEDIA_LOG_I_SHORT("Play entered.");
     startTime_ = GetCurrentMillisecond();
     int32_t ret = MSERR_INVALID_VAL;
-    if (!IsValidPlayRange(playRangeStartTime_, playRangeEndTime_)) {
-        MEDIA_LOG_E_SHORT("SetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
-                    playRangeStartTime_, playRangeEndTime_);
-        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
-        return TransStatus(Status::ERROR_INVALID_OPERATION);
-    }
     if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE || pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         isStreaming_ = true;
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        } else {
-            ret = TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        }
+        ret = TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
         callbackLooper_.StartReportMediaProgress(100); // 100 ms
         callbackLooper_.startCollectMaxAmplitude(SAMPLE_AMPLITUDE_INTERVAL);
     } else if (pipelineStates_ == PlayerStates::PLAYER_PAUSED) {
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        }
         callbackLooper_.StartReportMediaProgress(100); // 100 ms
         callbackLooper_.startCollectMaxAmplitude(SAMPLE_AMPLITUDE_INTERVAL);
         ret = TransStatus(Resume());
     } else {
-        if (playRangeStartTime_ > PLAY_RANGE_DEFAULT_VALUE) {
-            ret = TransStatus(Seek(playRangeStartTime_, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false));
-        }
         callbackLooper_.StartReportMediaProgress(100); // 100 ms
         callbackLooper_.startCollectMaxAmplitude(SAMPLE_AMPLITUDE_INTERVAL);
         syncManager_->Resume();
@@ -953,6 +981,11 @@ void HiPlayerImpl::NotifySeek(Status rtv, bool flag, int64_t seekPos)
 int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
 {
     MediaTrace trace("HiPlayerImpl::Seek.");
+    if (IsInValidSeekTime(mSeconds)) {
+        MEDIA_LOG_E_SHORT("Current seek time is not at playRange");
+        UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
+        return TransStatus(Status::ERROR_INVALID_PARAMETER);
+    }
     MEDIA_LOG_I_SHORT("Seek.");
     return TransStatus(Seek(mSeconds, mode, true));
 }

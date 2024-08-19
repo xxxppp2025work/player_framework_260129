@@ -333,24 +333,24 @@ int32_t PlayerServer::SetRenderFirstFrame(bool display)
     return MSERR_OK;
 }
 
-int32_t PlayerServer::SetPlayRange(int64_t start, int64_t end)
+int32_t PlayerServer::SetPlayRange(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (lastOpStatus_ != PLAYER_INITIALIZED
+        && lastOpStatus_ != PLAYER_PREPARED
         && lastOpStatus_ != PLAYER_PAUSED
+        && lastOpStatus_ != PLAYER_STOPPED
         && lastOpStatus_ != PLAYER_PLAYBACK_COMPLETE) {
         MEDIA_LOGE("Can not SetPlayRange, currentState is %{public}s",
             GetStatusDescription(lastOpStatus_).c_str());
         return MSERR_INVALID_OPERATION;
     }
-
     if (isLiveStream_) {
         MEDIA_LOGE("Can not SetPlayRange, it is live-stream");
-        return MSERR_OK;
+        return MSERR_INVALID_OPERATION;
     }
-
     if (playerEngine_ != nullptr) {
-        int32_t ret = playerEngine_->SetPlayRange(start, end);
+        int32_t ret = playerEngine_->SetPlayRange(start, end, mode);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetPlayRange Failed!");
     }
     return MSERR_OK;
@@ -1051,8 +1051,14 @@ void PlayerServer::HandleEos()
         auto seekTask = std::make_shared<TaskHandler<void>>([this]() {
             MediaTrace::TraceBegin("PlayerServer::Seek", FAKE_POINTER(this));
             disableNextSeekDone_ = true;
+            int64_t startTime = playerEngine_->GetPlayRangeStartTime();
+            int64_t endTime = playerEngine_->GetPlayRangeEndTime();
+            int32_t seekTime = 0;
+            if (startTime != -1 && endTime != -1) {
+                seekTime = startTime;
+            }
             auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
-            (void)currState->Seek(0, SEEK_PREVIOUS_SYNC);
+            (void)currState->Seek(seekTime, SEEK_PREVIOUS_SYNC);
         });
 
         auto cancelTask = std::make_shared<TaskHandler<void>>([this]() {
