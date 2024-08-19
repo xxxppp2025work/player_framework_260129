@@ -17,7 +17,7 @@
 #include "audio_haptic_sound_low_latency_impl.h"
 #include "audio_haptic_sound_normal_impl.h"
 
-#include "media_log.h"
+#include "audio_haptic_log.h"
 #include "media_errors.h"
 
 namespace {
@@ -381,7 +381,9 @@ void AudioHapticPlayerImpl::NotifyInterruptEvent(const AudioStandard::InterruptE
 void AudioHapticPlayerImpl::NotifyEndOfStreamEvent()
 {
     MEDIA_LOGI("NotifyEndOfStreamEvent");
+    std::unique_lock<std::mutex> lock(audioHapticPlayerLock_);
     StopVibrate();
+    lock.unlock();
     playerState_ = AudioHapticPlayerState::STATE_STOPPED;
     std::shared_ptr<AudioHapticPlayerCallback> cb = audioHapticPlayerCallback_.lock();
     if (cb != nullptr) {

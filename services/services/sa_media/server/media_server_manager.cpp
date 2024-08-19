@@ -335,10 +335,6 @@ sptr<IRemoteObject> MediaServerManager::CreateAVMetadataHelperStubObject()
 #ifdef SUPPORT_SCREEN_CAPTURE
 sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureStubObject()
 {
-    CHECK_AND_RETURN_RET_LOG(screenCaptureStubMap_.size() < SERVER_MAX_NUMBER,
-        nullptr, "The number of screen capture services(%{public}zu) has reached the upper limit."
-            "Please release the applied resources.", screenCaptureStubMap_.size());
-
     sptr<ScreenCaptureServiceStub> screenCaptureStub = ScreenCaptureServiceStub::Create();
     CHECK_AND_RETURN_RET_LOG(screenCaptureStub != nullptr, nullptr,
         "failed to create ScreenCaptureServiceStub");
@@ -361,10 +357,6 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureStubObject()
 
 sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureMonitorStubObject()
 {
-    CHECK_AND_RETURN_RET_LOG(screenCaptureMonitorStubMap_.size() < SERVER_MAX_NUMBER,
-        nullptr, "The number of screen capture monitor services(%{public}zu) has reached the upper limit."
-            "Please release the applied resources.", screenCaptureMonitorStubMap_.size());
-
     sptr<ScreenCaptureMonitorServiceStub> screenCaptureMonitorStub = ScreenCaptureMonitorServiceStub::Create();
     CHECK_AND_RETURN_RET_LOG(screenCaptureMonitorStub != nullptr, nullptr,
         "failed to create ScreenCaptureMonitorServiceStub");
@@ -387,11 +379,6 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureMonitorStubObject()
 
 sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureControllerStubObject()
 {
-    MEDIA_LOGI("MediaServerManager::CreateScreenCaptureControllerStubObject() start");
-    CHECK_AND_RETURN_RET_LOG(screenCaptureControllerStubMap_.size() < SERVER_MAX_NUMBER,
-        nullptr, "The number of screen capture controller services(%{public}zu) has reached the upper limit."
-            "Please release the applied resources.", screenCaptureControllerStubMap_.size());
-
     sptr<ScreenCaptureControllerStub> screenCaptureControllerStub = ScreenCaptureControllerStub::Create();
     CHECK_AND_RETURN_RET_LOG(screenCaptureControllerStub != nullptr, nullptr,
         "failed to create ScreenCaptureControllerStub");
@@ -532,6 +519,51 @@ void MediaServerManager::DestroyAVRecorderStub(StubType type, sptr<IRemoteObject
     }
 }
 
+void MediaServerManager::DestroyAVScreenCaptureStub(StubType type, sptr<IRemoteObject> object, pid_t pid)
+{
+    switch (type) {
+        case SCREEN_CAPTURE: {
+            for (auto it = screenCaptureStubMap_.begin(); it != screenCaptureStubMap_.end(); it++) {
+                if (it->first == object) {
+                    MEDIA_LOGD("destroy screen capture stub services(%{public}zu) pid(%{public}d).",
+                        screenCaptureStubMap_.size(), pid);
+                    (void)screenCaptureStubMap_.erase(it);
+                    return;
+                }
+            }
+            MEDIA_LOGE("find screen capture object failed, pid(%{public}d).", pid);
+            break;
+        }
+        case SCREEN_CAPTURE_MONITOR: {
+            for (auto it = screenCaptureMonitorStubMap_.begin(); it != screenCaptureMonitorStubMap_.end(); it++) {
+                if (it->first == object) {
+                    MEDIA_LOGD("destroy screen capture monitor stub services(%{public}zu) pid(%{public}d).",
+                        screenCaptureMonitorStubMap_.size(), pid);
+                    (void)screenCaptureMonitorStubMap_.erase(it);
+                    return;
+                }
+            }
+            MEDIA_LOGE("find screen capture monitor object failed, pid(%{public}d).", pid);
+            break;
+        }
+        case SCREEN_CAPTURE_CONTROLLER: {
+            for (auto it = screenCaptureControllerStubMap_.begin();
+                it != screenCaptureControllerStubMap_.end(); it++) {
+                if (it->first == object) {
+                    MEDIA_LOGD("destroy screen capture controller stub services(%{public}zu) pid(%{public}d).",
+                        screenCaptureControllerStubMap_.size(), pid);
+                    (void)screenCaptureControllerStubMap_.erase(it);
+                    return;
+                }
+            }
+            MEDIA_LOGE("find screen capture controller object failed, pid(%{public}d).", pid);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 void MediaServerManager::DestroyStubObject(StubType type, sptr<IRemoteObject> object)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -553,43 +585,11 @@ void MediaServerManager::DestroyStubObject(StubType type, sptr<IRemoteObject> ob
         case AVCODECLIST:
             DestroyAVCodecStub(type, object, pid);
             break;
-        case SCREEN_CAPTURE: {
-            for (auto it = screenCaptureStubMap_.begin(); it != screenCaptureStubMap_.end(); it++) {
-                if (it->first == object) {
-                    MEDIA_LOGD("destroy screen capture stub services(%{public}zu) pid(%{public}d).",
-                        screenCaptureStubMap_.size(), pid);
-                    (void)screenCaptureStubMap_.erase(it);
-                    return;
-                }
-            }
-            MEDIA_LOGE("find screen capture object failed, pid(%{public}d).", pid);
+        case SCREEN_CAPTURE:
+        case SCREEN_CAPTURE_MONITOR:
+        case SCREEN_CAPTURE_CONTROLLER:
+            DestroyAVScreenCaptureStub(type, object, pid);
             break;
-        }
-        case SCREEN_CAPTURE_MONITOR: {
-            for (auto it = screenCaptureMonitorStubMap_.begin(); it != screenCaptureMonitorStubMap_.end(); it++) {
-                if (it->first == object) {
-                    MEDIA_LOGD("destroy screen capture monitor stub services(%{public}zu) pid(%{public}d).",
-                               screenCaptureMonitorStubMap_.size(), pid);
-                    (void)screenCaptureMonitorStubMap_.erase(it);
-                    return;
-                }
-            }
-            MEDIA_LOGE("find screen capture monitor object failed, pid(%{public}d).", pid);
-            break;
-        }
-        case SCREEN_CAPTURE_CONTROLLER: {
-            for (auto it = screenCaptureControllerStubMap_.begin();
-                it != screenCaptureControllerStubMap_.end(); it++) {
-                if (it->first == object) {
-                    MEDIA_LOGD("destroy screen capture controller stub services(%{public}zu) pid(%{public}d).",
-                        screenCaptureControllerStubMap_.size(), pid);
-                    (void)screenCaptureControllerStubMap_.erase(it);
-                    return;
-                }
-            }
-            MEDIA_LOGE("find screen capture controller object failed, pid(%{public}d).", pid);
-            break;
-        }
         default: {
             MEDIA_LOGE("default case, media server manager failed, pid(%{public}d).", pid);
             break;

@@ -32,6 +32,7 @@
 #include "media_sync_manager.h"
 #include "pipeline/pipeline.h"
 #include "seek_agent.h"
+#include "dfx_agent.h"
 #include "subtitle_sink_filter.h"
 #include "meta/meta.h"
 #include <chrono>
@@ -147,6 +148,7 @@ public:
     void OnEvent(const Event &event);
     void OnEventSub(const Event &event);
     void OnEventSubTrackChange(const Event &event);
+    void OnDfxEvent(const Event &event);
     void OnStateChanged(PlayerStateId state);
     Status OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd,
                     StreamType outType);
@@ -156,6 +158,8 @@ public:
     int32_t ResumeDemuxer() override;
     int32_t SetPlaybackStrategy(AVPlayStrategy playbackStrategy) override;
     int32_t SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted) override;
+    float GetMaxAmplitude() override;
+    int32_t SetMaxAmplitudeCbStatus(bool status) override;
 
 private:
     enum HiplayerSvpMode : int32_t {
@@ -308,6 +312,8 @@ private:
     uint32_t bufferDuration_ = 0;
     bool preferHDR_ = false;
     OHOS::Media::MediaType mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    std::string audioLanguage_;
+    std::string subtitleLanguage_;
     std::string playerId_;
     int32_t currentAudioTrackId_ = -1;
     int32_t defaultAudioTrackId_ = -1;
@@ -335,6 +341,8 @@ private:
     int64_t lastSeekContinousPos_ {-1};
     bool isSetVideoSurface_ = false;
     std::atomic<bool> needUpdateSubtitle_ {true};
+    std::shared_ptr<DfxAgent> dfxAgent_{};
+    bool maxAmplitudeCbStatus_ {false};
 };
 } // namespace Media
 } // namespace OHOS

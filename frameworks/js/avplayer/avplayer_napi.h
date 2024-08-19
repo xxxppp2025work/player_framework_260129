@@ -64,6 +64,7 @@ const std::string EVENT_SET_DECRYPT_CONFIG_DONE = "setDecryptConfigDone";
 const std::string EVENT_AUDIO_DEVICE_CHANGE = "audioOutputDeviceChangeWithInfo";
 const std::string EVENT_SUBTITLE_UPDATE = "subtitleUpdate";
 const std::string EVENT_ERROR = "error";
+const std::string EVENT_AMPLITUDE_UPDATE = "amplitudeUpdate";
 }
 
 using TaskRet = std::pair<int32_t, std::string>;
@@ -324,9 +325,12 @@ private:
     void NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos) override;
     void StopTaskQue();
     void WaitTaskQueStop();
+    void MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
+    void MaxAmplitudeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
 
     std::condition_variable stopTaskQueCond_;
     bool taskQueStoped_ = false;
+    bool calMaxAmplitude_ = false;
 
     struct AVPlayerContext : public MediaAsyncContext {
         explicit AVPlayerContext(napi_env env) : MediaAsyncContext(env) {}
@@ -350,6 +354,7 @@ private:
     std::shared_ptr<AVPlayerCallback> playerCb_ = nullptr;
     std::shared_ptr<MediaDataSourceCallback> dataSrcCb_ = nullptr;
     std::atomic<bool> isReleased_ = false;
+    std::atomic<bool> isInterrupted_ = false;
     std::string url_ = "";
     struct AVFileDescriptor fileDescriptor_;
     struct AVDataSrcDescriptor dataSrcDescriptor_;

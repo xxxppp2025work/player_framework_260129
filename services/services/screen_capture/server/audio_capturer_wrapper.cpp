@@ -62,7 +62,8 @@ int32_t AudioCapturerWrapper::Start(const OHOS::AudioStandard::AppInfo &appInfo)
     CHECK_AND_RETURN_RET_LOG(audioCapturer != nullptr, MSERR_UNKNOWN, "Start failed, create AudioCapturer failed");
     if (SCREEN_RECORDER_BUNDLE_NAME.compare(bundleName_) == 0) {
         std::vector<SourceType> targetSources = {
-            SourceType::SOURCE_TYPE_MIC
+            SourceType::SOURCE_TYPE_MIC,
+            SourceType::SOURCE_TYPE_VOICE_RECOGNITION
         };
         std::string region = Global::I18n::LocaleConfig::GetSystemRegion();
         if (region == "CN") {
@@ -123,8 +124,6 @@ int32_t AudioCapturerWrapper::Resume()
 
     if (!audioCapturer_->Start()) {
         MEDIA_LOGE("AudioCapturer Start failed, threadName:%{public}s", threadName_.c_str());
-        audioCapturer_->Release();
-        audioCapturer_ = nullptr;
         OnStartFailed(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, SCREEN_CAPTURE_ERR_UNKNOWN);
         return MSERR_UNKNOWN;
     }
@@ -141,20 +140,17 @@ int32_t AudioCapturerWrapper::Stop()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop S, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
-    if (isRunning_.load()) {
-        isRunning_.store(false);
-        if (readAudioLoop_ != nullptr && readAudioLoop_->joinable()) {
-            readAudioLoop_->join();
-            readAudioLoop_.reset();
-            readAudioLoop_ = nullptr;
-        }
-        if (audioCapturer_ != nullptr) {
-            audioCapturer_->Stop();
-            audioCapturer_->Release();
-            audioCapturer_ = nullptr;
-        }
+    isRunning_.store(false);
+    if (readAudioLoop_ != nullptr && readAudioLoop_->joinable()) {
+        readAudioLoop_->join();
+        readAudioLoop_.reset();
+        readAudioLoop_ = nullptr;
     }
-
+    if (audioCapturer_ != nullptr) {
+        audioCapturer_->Stop();
+        audioCapturer_->Release();
+        audioCapturer_ = nullptr;
+    }
     std::unique_lock<std::mutex> bufferLock(bufferMutex_);
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Stop pop, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     while (!availBuffers_.empty()) {
@@ -167,18 +163,6 @@ int32_t AudioCapturerWrapper::Stop()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop E, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     captureState_.store(CAPTURER_STOPED);
     return MSERR_OK;
-}
-
-void AudioCapturerWrapper::SetIsMuted(bool isMuted)
-{
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetIsMuted isMuted:%{public}d", FAKE_POINTER(this), isMuted);
-    isMuted_.store(isMuted);
-}
-
-bool AudioCapturerWrapper::GetIsMuted()
-{
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetIsMuted isMuted:%{public}d", FAKE_POINTER(this), isMuted_.load());
-    return isMuted_.load();
 }
 
 int32_t AudioCapturerWrapper::UpdateAudioCapturerConfig(ScreenCaptureContentFilter &filter)

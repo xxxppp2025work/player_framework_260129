@@ -41,6 +41,8 @@ struct AVPlayStrategy {
     uint32_t preferredBufferDuration = 0;
     bool preferredHdr = false;
     OHOS::Media::MediaType mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    std::string preferredAudioLanguage = "";
+    std::string preferredSubtitleLanguage = "";
 };
 
 struct DrmInfoItem {
@@ -75,6 +77,14 @@ public:
 
 class PlayerKeys {
 public:
+    static constexpr std::string_view PLAYER_MESSAGE_TYPE = "message_type";
+    static constexpr std::string_view PLAYER_IS_LIVE_STREAM = "is_live_stream";
+    static constexpr std::string_view PLAYER_SEEK_POSITION = "seek_done";
+    static constexpr std::string_view PLAYER_PLAYBACK_SPEED = "speed_done";
+    static constexpr std::string_view PLAYER_BITRATE_DONE = "bitrate_done";
+    static constexpr std::string_view PLAYER_CURRENT_POSITION = "current_position";
+    static constexpr std::string_view PLAYER_DURATION = "duration";
+    static constexpr std::string_view PLAYER_STATE_CHANGE = "player_state_change";
     static constexpr std::string_view PLAYER_STATE_CHANGED_REASON = "state_changed_reason";
     static constexpr std::string_view PLAYER_VOLUME_LEVEL = "volume_level";
     static constexpr std::string_view PLAYER_TRACK_INDEX = "track_index";
@@ -88,6 +98,8 @@ public:
     static constexpr std::string_view PLAYER_LANGUGAE = "language_code";
     static constexpr std::string_view PLAYER_SAMPLE_RATE = "sample_rate";
     static constexpr std::string_view PLAYER_CHANNELS = "channel_count";
+    static constexpr std::string_view PLAYER_BUFFERING_TYPE = "buffering_type";
+    static constexpr std::string_view PLAYER_BUFFERING_VALUE = "buffering_value";
     static constexpr std::string_view PLAYER_BUFFERING_START = "buffering_start";
     static constexpr std::string_view PLAYER_BUFFERING_END = "buffering_end";
     static constexpr std::string_view PLAYER_BUFFERING_PERCENT = "buffering_percent";
@@ -113,6 +125,7 @@ public:
     static constexpr std::string_view PLAYER_DRM_INFO_ADDR = "drm_info_addr";
     static constexpr std::string_view PLAYER_DRM_INFO_COUNT = "drm_info_count";
     static constexpr std::string_view PLAYER_AVAILABLE_BITRATES = "available_bitRates";
+    static constexpr std::string_view AUDIO_MAX_AMPLITUDE = "max_amplitude";
 };
 
 class PlaybackInfoKey {
@@ -209,6 +222,8 @@ enum PlayerOnInfoType : int32_t {
     INFO_TYPE_AUDIO_DEVICE_CHANGE,
     /* return the subtitle info */
     INFO_TYPE_SUBTITLE_UPDATE_INFO,
+    /* return audio uv value */
+    INFO_TYPE_MAX_AMPLITUDE_COLLECT,
 };
 
 enum PlayerStates : int32_t {
@@ -756,6 +771,20 @@ public:
     {
         (void)start;
         (void)end;
+        return 0;
+    }
+
+    /**
+     * @brief set get max amplitude callback status.
+     *
+     * @return Returns {@link MSERR_OK} if the single display is set; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetMaxAmplitudeCbStatus(bool status)
+    {
+        (void)status;
         return 0;
     }
 };

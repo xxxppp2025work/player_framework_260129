@@ -17,7 +17,7 @@
 #include "avplayer_callback.h"
 #include "media_errors.h"
 #include "common_napi.h"
-#ifdef SUPPORT_DRM
+#ifdef SUPPORT_AVPLAYER_DRM
 #include "key_session_impl.h"
 #endif
 #ifdef SUPPORT_VIDEO
@@ -228,7 +228,9 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PrepareTask()
                 return TaskRet(errCode, "failed to prepare");
             }
             stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+            stateChangeCond_.wait(lock, [this]() {
+                return stopWait_.load() || isInterrupted_.load() || avplayerExit_;
+            });
 
             if (GetCurrentState() == AVPlayerState::STATE_ERROR) {
                 return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -523,6 +525,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ResetTask()
         PauseListenCurrentResource(); // Pause event listening for the current resource
         ResetUserParameters();
         {
+            isInterrupted_.store(false);
             std::unique_lock<std::mutex> lock(taskMutex_);
             if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
                 return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -543,6 +546,8 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ResetTask()
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
+    isInterrupted_.store(true);
+    stateChangeCond_.notify_all();
     return task;
 }
 
@@ -1136,7 +1141,7 @@ napi_value AVPlayerNapi::JsSetUrl(napi_env env, napi_callback_info info)
     return result;
 }
 
-#ifdef SUPPORT_DRM
+#ifdef SUPPORT_AVPLAYER_DRM
 napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVPlayerNapi::JsSetDecryptConfig");
@@ -1245,11 +1250,9 @@ napi_value AVPlayerNapi::JsGetPlaybackInfo(napi_env env, napi_callback_info info
     MEDIA_LOGI("GetPlaybackInfo In");
 
     auto promiseCtx = std::make_unique<AVPlayerContext>(env);
-    napi_value args[1] = { nullptr };
-    size_t argCount = 1;
-    promiseCtx->napi = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
-    promiseCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
-    promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result);
+    promiseCtx->napi = AVPlayerNapi::GetJsInstance(env, info);
+    CHECK_AND_RETURN_RET_LOG(promiseCtx->napi != nullptr, result, "failed to GetJsInstance");
+    promiseCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
     // async work
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsGetPlaybackInfo", NAPI_AUTO_LENGTH, &resource);
@@ -1269,7 +1272,7 @@ napi_value AVPlayerNapi::JsGetPlaybackInfo(napi_env env, napi_callback_info info
                 (void)jsPlayer->player_->GetPlaybackInfo(playbackInfo);
             } else {
                 return promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-                    "current state unsupport get track description");
+                    "current state unsupport get playback info");
             }
             promiseCtx->JsResult = std::make_unique<AVCodecJsResultFormat>(playbackInfo);
         },
@@ -1312,7 +1315,9 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
                 .preferredHeight = strategyTmp.preferredHeight,
                 .preferredBufferDuration = strategyTmp.preferredBufferDuration,
                 .preferredHdr = strategyTmp.preferredHdr,
-                .mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType)
+                .mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType),
+                .preferredAudioLanguage = strategyTmp.preferredAudioLanguage,
+                .preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage
             };
             promiseCtx->asyncTask = jsPlayer->SetPlaybackStrategyTask(strategy);
         }
@@ -1538,10 +1543,8 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
         return result;
     }
     std::shared_ptr<AVMediaSourceTmp> srcTmp = MediaSourceNapi::GetMediaSource(env, args[0]);
-    if (srcTmp == nullptr) {
-        MEDIA_LOGE("get GetMediaSource argument failed!");
-        return result;
-    }
+    CHECK_AND_RETURN_RET_LOG(srcTmp != nullptr, result, "get GetMediaSource argument failed!");
+
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(srcTmp->url, srcTmp->header);
     mediaSource->SetMimeType(srcTmp->GetMimeType());
 
@@ -1555,6 +1558,8 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     strategy.preferredHeight = strategyTmp.preferredHeight;
     strategy.preferredWidth = strategyTmp.preferredWidth;
     strategy.preferredHdr = strategyTmp.preferredHdr;
+    strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
+    strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, mediaSource, strategy]() {
         if (jsPlayer->player_ != nullptr) {
             (void)jsPlayer->player_->SetMediaSource(mediaSource, strategy);
@@ -2557,6 +2562,19 @@ void AVPlayerNapi::GetCurrentTrackTask(std::unique_ptr<AVPlayerContext> &promise
     return;
 }
 
+void AVPlayerNapi::MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName)
+{
+    if (jsPlayer == nullptr) {
+        calMaxAmplitude_ = false;
+    }
+    if (callbackName == "amplitudeUpdate") {
+        calMaxAmplitude_ = true;
+    }
+    if (jsPlayer->player_ != nullptr && calMaxAmplitude_) {
+        (void)jsPlayer->player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
+    }
+}
+
 napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVPlayerNapi::on");
@@ -2593,6 +2611,7 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     }
 
     std::string callbackName = CommonNapi::GetStringArgument(env, args[0]);
+    jsPlayer->MaxAmplitudeCallbackOn(jsPlayer, callbackName);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
 
     napi_ref ref = nullptr;
@@ -2605,6 +2624,16 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetOnCallback callbackName: %{public}s success",
         FAKE_POINTER(jsPlayer), callbackName.c_str());
     return result;
+}
+
+void AVPlayerNapi::MaxAmplitudeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName)
+{
+    if (jsPlayer != nullptr && calMaxAmplitude_ && callbackName == "amplitudeUpdate") {
+        calMaxAmplitude_ = false;
+        if (jsPlayer->player_ != nullptr) {
+            (void)jsPlayer->player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
+        }
+    }
 }
 
 napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info)
@@ -2635,6 +2664,7 @@ napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info
     }
 
     std::string callbackName = CommonNapi::GetStringArgument(env, args[0]);
+    jsPlayer->MaxAmplitudeCallbackOn(jsPlayer, callbackName);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
 
     jsPlayer->ClearCallbackReference(callbackName);
