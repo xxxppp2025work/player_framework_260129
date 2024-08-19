@@ -238,8 +238,15 @@ bool HiPlayerImpl::IsValidPlayRange(int64_t start, int64_t end) const
 
 bool HiPlayerImpl::IsInValidSeekTime(int32_t seekPos)
 {
+    if (endTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE) {
+        return false;
+    }
     int64_t seekTime = static_cast<int64_t>(seekPos);
-    if ((startTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE || endTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE)) {
+    if (startTimeWithMode_ == PLAY_RANGE_DEFAULT_VALUE) {
+        if (seekTime > endTimeWithMode_) {
+            endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
+            pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
+        }
         return false;
     }
     return seekTime < startTimeWithMode_ || seekTime > endTimeWithMode_;
@@ -463,6 +470,10 @@ int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
         }
         if (demuxer_->IsRenderNextVideoFrameSupported() && !demuxer_->IsVideoEos()) {
             rtv = pipeline_->PrepareFrame(true);
+        }
+        if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE) {
+            isDoCompletedSeek_ = true;
+            OnStateChanged(PlayerStateId::PAUSE);
         }
         Format format;
         callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, static_cast<int32_t>(seekTimeMs), format);
