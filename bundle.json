@@ -116,7 +116,8 @@
           "data_share",
           "ringtone_library",
           "os_account",
-          "i18n"
+          "i18n",
+          "camera_framework"
         ],
         "third_party": [
           "bounds_checking_function"
