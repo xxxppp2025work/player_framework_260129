@@ -27,6 +27,10 @@
 #include "audio_info.h"
 #include "audio_effect.h"
 #include "task_queue.h"
+#include "tokenid_kit.h"
+#include "ipc_skeleton.h"
+#include "access_token.h"
+#include "accesstoken_kit.h"
 
 namespace OHOS {
 namespace Media {
@@ -316,6 +320,8 @@ private:
     std::string GetCurrentState();
     bool IsControllable();
     bool CanSetPlayRange();
+    bool IsSystemApp();
+    bool SystemPermission();
     bool IsLiveSource() const;
     void EnqueueNetworkTask(const std::string url);
     void EnqueueFdTask(const int32_t fd);
