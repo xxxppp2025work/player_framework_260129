@@ -21,6 +21,8 @@
 #include "ringtone_player_napi.h"
 #include "system_tone_player_napi.h"
 #include "tone_attrs_napi.h"
+#include "tone_haptics_attrs_napi.h"
+#include "tone_haptics_settings_napi.h"
 
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
@@ -49,6 +51,22 @@ static const std::map<std::string, ToneCustomizedType> toneCustomizedTypeMap = {
     {"CUSTOMISED",  CUSTOMISED}
 };
 
+static const std::map<std::string, ToneHapticsType> toneHapticsTypeMap = {
+    {"RINGTONE_TYPE_DEFAULT", HAPTICS_RINGTONE_TYPE_SIM_CARD_0},
+    {"RINGTONE_TYPE_MULTISIM", HAPTICS_RINGTONE_TYPE_SIM_CARD_1},
+    {"RINGTONE_TYPE_SIM_CARD_0", HAPTICS_RINGTONE_TYPE_SIM_CARD_0},
+    {"RINGTONE_TYPE_SIM_CARD_1", HAPTICS_RINGTONE_TYPE_SIM_CARD_1},
+    {"SYSTEM_TONE_TYPE_SIM_CARD_0", HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_0},
+    {"SYSTEM_TONE_TYPE_SIM_CARD_1", HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_1},
+    {"SYSTEM_TONE_TYPE_NOTIFICATION", HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION}
+};
+
+static const std::map<std::string, ToneHapticsMode> toneHapticsModeMap = {
+    {"NONE", NONE},
+    {"SYNC", SYNC},
+    {"NON_SYNC", NON_SYNC},
+};
+
 class SystemSoundManagerNapi {
 public:
     static napi_value Init(napi_env env, napi_value exports);
@@ -69,6 +87,8 @@ private:
     static napi_value CreateToneCategoryTextMessageObject(napi_env env);
     static napi_value CreateToneCategoryNotificationObject(napi_env env);
     static napi_value CreateToneCategoryAlarmObject(napi_env env);
+    static napi_value CreateToneHapticsTypeObject(napi_env env);
+    static napi_value CreateToneHapticsModeObject(napi_env env);
     static std::shared_ptr<AbilityRuntime::Context> GetAbilityContext(napi_env env, napi_value contextArg);
     static bool VerifySelfSystemPermission();
     static bool VerifyRingtonePermission();
@@ -126,10 +146,28 @@ private:
     static napi_value ThrowErrorAndReturn(napi_env env, const std::string& napiMessage, int32_t napiCode);
     static napi_value AsyncThrowErrorAndReturn(napi_env env, const std::string& napiMessage, int32_t napiCode);
 
+    static napi_value GetToneHapticsSettings(napi_env env, napi_callback_info info);
+    static void AsyncGetToneHapticsSettings(napi_env env, void *data);
+    static void GetToneHapticsSettingsAsyncCallbackComp(napi_env env, napi_status status, void* data);
+    static napi_value SetToneHapticsSettings(napi_env env, napi_callback_info info);
+    static void AsyncSetToneHapticsSettings(napi_env env, void *data);
+    static void SetToneHapticsSettingsAsyncCallbackComp(napi_env env, napi_status status, void* data);
+    static napi_value GetToneHapticsList(napi_env env, napi_callback_info info);
+    static void AsyncGetToneHapticsList(napi_env env, void *data);
+    static void GetToneHapticsListAsyncCallbackComp(napi_env env, napi_status status, void* data);
+    static napi_value GetHapticsAttrsSyncedWithTone(napi_env env, napi_callback_info info);
+    static void AsyncGetHapticsAttrsSyncedWithTone(napi_env env, void *data);
+    static void GetHapticsAttrsSyncedWithToneAsyncCallbackComp(napi_env env, napi_status status, void* data);
+    static napi_value OpenToneHaptics(napi_env env, napi_callback_info info);
+    static void AsyncOpenToneHaptics(napi_env env, void *data);
+    static void OpenToneHapticsAsyncCallbackComp(napi_env env, napi_status status, void* data);
+
     static thread_local napi_ref sConstructor_;
     static thread_local napi_ref ringtoneType_;
     static thread_local napi_ref systemToneType_;
     static thread_local napi_ref toneCustomizedType_;
+    static thread_local napi_ref toneHapticsMode_;
+    static thread_local napi_ref toneHapticsType_;
 
     napi_env env_;
 
@@ -159,6 +197,13 @@ struct SystemSoundManagerAsyncContext {
     int32_t result;
     int32_t errCode;
     std::string errMessage;
+    bool isSynced;
+    std::vector<std::shared_ptr<ToneHapticsAttrs>> toneHapticsAttrsArray;
+    std::shared_ptr<ToneHapticsAttrs> toneHapticsAttrs;
+    std::string toneUri;
+    std::string hapticsUri;
+    int32_t toneHapticsType;
+    ToneHapticsSettings toneHapticsSettings;
 };
 } // namespace Media
 } // namespace OHOS
