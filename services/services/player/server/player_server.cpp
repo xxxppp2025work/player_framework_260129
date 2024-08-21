@@ -34,6 +34,7 @@
 #include "qos.h"
 #include "player_server_event_receiver.h"
 #include "common/media_source.h"
+#include "audio_info.h"
 
 using namespace OHOS::QOS;
 
@@ -1120,6 +1121,24 @@ void PlayerServer::PreparedHandleEos()
     }
 }
 
+void PlayerServer::HandleInterruptEvent(const Format &infoBody)
+{
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " HandleInterruptEvent in ", FAKE_POINTER(this));
+    int32_t hintType = -1;
+    int32_t forceType = -1;
+    int32_t eventType = -1;
+    (void)infoBody.GetIntValue(PlayerKeys::AUDIO_INTERRUPT_TYPE, eventType);
+    (void)infoBody.GetIntValue(PlayerKeys::AUDIO_INTERRUPT_FORCE, forceType);
+    (void)infoBody.GetIntValue(PlayerKeys::AUDIO_INTERRUPT_HINT, hintType);
+    if (forceType == OHOS::AudioStandard::INTERRUPT_FORCE) {
+        if (hintType == OHOS::AudioStandard::INTERRUPT_HINT_PAUSE ||
+            hintType == OHOS::AudioStandard::INTERRUPT_HINT_STOP) {
+            interruptEventState_ = PLAYER_PAUSED;
+            (void)BackGroundChangeState(PLAYER_PAUSED, true);
+        }
+    }
+}
+
 int32_t PlayerServer::GetPlaybackSpeed(PlaybackRateMode &mode)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -1528,7 +1547,8 @@ void PlayerServer::OnInfo(PlayerOnInfoType type, int32_t extra, const Format &in
     }
 
     if (playerCb_ != nullptr && ret == MSERR_OK) {
-        if (isBackgroundChanged_ && type == INFO_TYPE_STATE_CHANGE && extra == backgroundState_) {
+        if (isBackgroundChanged_ && type == INFO_TYPE_STATE_CHANGE &&
+            (extra == backgroundState_ || extra == interruptEventState_)) {
             MEDIA_LOGI("Background change state to %{public}d, Status reporting %{public}d", extra, isBackgroundCb_);
             if (isBackgroundCb_) {
                 Format newInfo = infoBody;
@@ -1537,6 +1557,7 @@ void PlayerServer::OnInfo(PlayerOnInfoType type, int32_t extra, const Format &in
                 isBackgroundCb_ = false;
             }
             isBackgroundChanged_ = false;
+            interruptEventState_ = PLAYER_IDLE;
         } else {
             playerCb_->OnInfo(type, extra, infoBody);
         }

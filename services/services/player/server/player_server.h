@@ -209,6 +209,7 @@ private:
 
     void HandleEos();
     void PreparedHandleEos();
+    void HandleInterruptEvent(const Format &infoBody);
     void FormatToString(std::string &dumpString, std::vector<Format> &videoTrack);
     void OnErrorCb(int32_t errorCode, const std::string &errorMsg);
 
@@ -227,6 +228,7 @@ private:
     bool isBackgroundCb_ = false;
     bool isBackgroundChanged_ = false;
     PlayerStates backgroundState_ = PLAYER_IDLE;
+    PlayerStates interruptEventState_ = PLAYER_IDLE;
     uint32_t appTokenId_ = 0;
     uint32_t subtitleTrackNum_ = 0;
     int32_t appUid_ = 0;
