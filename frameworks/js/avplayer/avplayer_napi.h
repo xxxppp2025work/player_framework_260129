@@ -27,6 +27,10 @@
 #include "audio_info.h"
 #include "audio_effect.h"
 #include "task_queue.h"
+#include "tokenid_kit.h"
+#include "ipc_skeleton.h"
+#include "access_token.h"
+#include "accesstoken_kit.h"
 
 namespace OHOS {
 namespace Media {
@@ -320,6 +324,7 @@ private:
     void EnqueueNetworkTask(const std::string url);
     void EnqueueFdTask(const int32_t fd);
 
+    bool VerifySelfSystemPermission();
     PlayerSeekMode TransferSeekMode(int32_t mode);
     PlayerSwitchMode TransferSwitchMode(int32_t mode);
 
