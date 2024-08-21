@@ -62,7 +62,6 @@ thread_local napi_ref SystemSoundManagerNapi::ringtoneType_ = nullptr;
 thread_local napi_ref SystemSoundManagerNapi::systemToneType_ = nullptr;
 thread_local napi_ref SystemSoundManagerNapi::toneCustomizedType_ = nullptr;
 thread_local napi_ref SystemSoundManagerNapi::toneHapticsMode_ = nullptr;
-thread_local napi_ref SystemSoundManagerNapi::toneHapticsType_ = nullptr;
 
 SystemSoundManagerNapi::SystemSoundManagerNapi()
     : env_(nullptr), sysSoundMgrClient_(nullptr) {}
@@ -163,36 +162,6 @@ napi_value SystemSoundManagerNapi::CreateToneCustomizedTypeObject(napi_env env)
         }
         if (status == napi_ok) {
             status = napi_create_reference(env, result, refCount, &toneCustomizedType_);
-            if (status == napi_ok) {
-                return result;
-            }
-        }
-    }
-    napi_get_undefined(env, &result);
-
-    return result;
-}
-
-napi_value SystemSoundManagerNapi::CreateToneHapticsTypeObject(napi_env env)
-{
-    napi_value result = nullptr;
-    napi_status status;
-    std::string propName;
-    int32_t refCount = 1;
-
-    status = napi_create_object(env, &result);
-    if (status == napi_ok) {
-        for (auto &iter: toneHapticsTypeMap) {
-            propName = iter.first;
-            status = AddNamedProperty(env, result, propName, iter.second);
-            if (status != napi_ok) {
-                MEDIA_LOGE("CreateToneHapticsTypeObject: Failed to add named prop!");
-                break;
-            }
-            propName.clear();
-        }
-        if (status == napi_ok) {
-            status = napi_create_reference(env, result, refCount, &toneHapticsType_);
             if (status == napi_ok) {
                 return result;
             }
@@ -305,7 +274,6 @@ napi_value SystemSoundManagerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_PROPERTY("TONE_CATEGORY_TEXT_MESSAGE", CreateToneCategoryTextMessageObject(env)),
         DECLARE_NAPI_PROPERTY("TONE_CATEGORY_NOTIFICATION", CreateToneCategoryNotificationObject(env)),
         DECLARE_NAPI_PROPERTY("TONE_CATEGORY_ALARM", CreateToneCategoryAlarmObject(env)),
-        DECLARE_NAPI_PROPERTY("ToneHapticsType", CreateToneCategoryAlarmObject(env)),
         DECLARE_NAPI_PROPERTY("ToneHapticsMode", CreateToneHapticsModeObject(env)),
     };
 
@@ -558,7 +526,7 @@ void SystemSoundManagerNapi::AsyncSetRingtoneUri(napi_env env, void *data)
         context->status = ERROR;
     } else {
         context->status = context->objectInfo->sysSoundMgrClient_->SetRingtoneUri(
-            context->abilityContext_, context->uri, static_cast<RingtoneType>(context->ringtoneType));
+            context->abilityContext_, context->uri, ConvertRingtoneTypeToToneRealyType(context->ringtoneType));
     }
     if (context->status) {
         context->errCode = NAPI_ERR_IO_ERROR;
@@ -624,7 +592,7 @@ void SystemSoundManagerNapi::AsyncGetRingtoneUri(napi_env env, void *data)
     SystemSoundManagerAsyncContext *context
         = static_cast<SystemSoundManagerAsyncContext *>(data);
     context->uri = context->objectInfo->sysSoundMgrClient_->GetRingtoneUri(
-        context->abilityContext_, static_cast<RingtoneType>(context->ringtoneType));
+        context->abilityContext_, ConvertRingtoneTypeToToneRealyType(context->ringtoneType));
     context->status = SUCCESS;
 }
 
@@ -730,7 +698,7 @@ void SystemSoundManagerNapi::AsyncGetRingtonePlayer(napi_env env, void *data)
 {
     SystemSoundManagerAsyncContext *context = static_cast<SystemSoundManagerAsyncContext *>(data);
     std::shared_ptr<RingtonePlayer> ringtonePlayer =context->objectInfo->sysSoundMgrClient_->
-        GetRingtonePlayer(context->abilityContext_, static_cast<RingtoneType>(context->ringtoneType));
+        GetRingtonePlayer(context->abilityContext_, ConvertRingtoneTypeToToneRealyType(context->ringtoneType));
     if (ringtonePlayer != nullptr) {
         context->ringtonePlayer = ringtonePlayer;
         context->status = SUCCESS;
@@ -804,7 +772,7 @@ void SystemSoundManagerNapi::AsyncSetSystemToneUri(napi_env env, void *data)
         context->status = ERROR;
     } else {
         context->status = context->objectInfo->sysSoundMgrClient_->SetSystemToneUri(
-            context->abilityContext_, context->uri, static_cast<SystemToneType>(context->systemToneType));
+            context->abilityContext_, context->uri, ConvertSystemToneTypeToToneRealyType(context->systemToneType));
     }
     if (context->status) {
         context->errCode = NAPI_ERR_IO_ERROR;
@@ -870,7 +838,7 @@ void SystemSoundManagerNapi::AsyncGetSystemToneUri(napi_env env, void *data)
     SystemSoundManagerAsyncContext *context
         = static_cast<SystemSoundManagerAsyncContext *>(data);
     context->uri = context->objectInfo->sysSoundMgrClient_->GetSystemToneUri(
-        context->abilityContext_, static_cast<SystemToneType>(context->systemToneType));
+        context->abilityContext_, ConvertSystemToneTypeToToneRealyType(context->systemToneType));
     context->status = SUCCESS;
 }
 
@@ -930,7 +898,7 @@ void SystemSoundManagerNapi::AsyncGetSystemTonePlayer(napi_env env, void *data)
 {
     SystemSoundManagerAsyncContext *context = static_cast<SystemSoundManagerAsyncContext *>(data);
     std::shared_ptr<SystemTonePlayer> systemTonePlayer =context->objectInfo->sysSoundMgrClient_->
-        GetSystemTonePlayer(context->abilityContext_, static_cast<SystemToneType>(context->systemToneType));
+        GetSystemTonePlayer(context->abilityContext_, ConvertSystemToneTypeToToneRealyType(context->systemToneType));
     if (systemTonePlayer != nullptr) {
         context->systemTonePlayer = systemTonePlayer;
         context->status = SUCCESS;
@@ -1054,7 +1022,7 @@ void SystemSoundManagerNapi::AsyncGetDefaultRingtoneAttrs(napi_env env, void *da
     SystemSoundManagerAsyncContext *context = static_cast<SystemSoundManagerAsyncContext *>(data);
     if (context->objectInfo->sysSoundMgrClient_ != nullptr) {
         context->toneAttrs = context->objectInfo->sysSoundMgrClient_->GetDefaultRingtoneAttrs(
-            context->abilityContext_, static_cast<RingtoneType>(context->ringtoneType));
+            context->abilityContext_, ConvertRingtoneTypeToToneRealyType(context->ringtoneType));
     }
     if (context->toneAttrs == nullptr) {
         context->status = ERROR;
@@ -1140,7 +1108,7 @@ void SystemSoundManagerNapi::AsyncGetRingtoneAttrList(napi_env env, void *data)
     SystemSoundManagerAsyncContext *context = static_cast<SystemSoundManagerAsyncContext *>(data);
     if (context->objectInfo->sysSoundMgrClient_ != nullptr) {
         context->toneAttrsArray = context->objectInfo->sysSoundMgrClient_->GetRingtoneAttrList(
-            context->abilityContext_, static_cast<RingtoneType>(context->ringtoneType));
+            context->abilityContext_, ConvertRingtoneTypeToToneRealyType(context->ringtoneType));
     }
     if (context->toneAttrsArray.empty()) {
         context->status = ERROR;
@@ -1231,7 +1199,7 @@ void SystemSoundManagerNapi::AsyncGetDefaultSystemToneAttrs(napi_env env, void *
     SystemSoundManagerAsyncContext *context = static_cast<SystemSoundManagerAsyncContext *>(data);
     if (context->objectInfo->sysSoundMgrClient_ != nullptr) {
         context->toneAttrs= context->objectInfo->sysSoundMgrClient_->GetDefaultSystemToneAttrs(
-            context->abilityContext_, static_cast<SystemToneType>(context->systemToneType));
+            context->abilityContext_, ConvertSystemToneTypeToToneRealyType(context->systemToneType));
     }
     if (context->toneAttrs == nullptr) {
         context->status = ERROR;
@@ -1291,7 +1259,7 @@ void SystemSoundManagerNapi::AsyncGetSystemToneAttrList(napi_env env, void *data
     SystemSoundManagerAsyncContext *context = static_cast<SystemSoundManagerAsyncContext *>(data);
     if (context->objectInfo->sysSoundMgrClient_ != nullptr) {
         context->toneAttrsArray = context->objectInfo->sysSoundMgrClient_->GetSystemToneAttrList(
-            context->abilityContext_, static_cast<SystemToneType>(context->systemToneType));
+            context->abilityContext_, ConvertSystemToneTypeToToneRealyType(context->systemToneType));
     }
     if (context->toneAttrsArray.empty()) {
         context->status = ERROR;
@@ -1933,9 +1901,8 @@ napi_value SystemSoundManagerNapi::AsyncThrowErrorAndReturn(napi_env env, const 
 
 napi_value SystemSoundManagerNapi::GetToneHapticsSettings(napi_env env, napi_callback_info info)
 {
-    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(),
-        ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO, NAPI_ERR_PERMISSION_DENIED),
-        "No system permission");
+    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(), ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO,
+        NAPI_ERR_PERMISSION_DENIED), "No system permission");
     napi_value result = nullptr;
     napi_value resource = nullptr;
     napi_value thisVar = nullptr;
@@ -1962,7 +1929,7 @@ napi_value SystemSoundManagerNapi::GetToneHapticsSettings(napi_env env, napi_cal
             napi_get_value_int32(env, argv[PARAM1], &asyncContext->toneHapticsType);
         }
     }
-
+    MEDIA_LOGI("GetToneHapticsSettings toneHapticsType : %{public}d", asyncContext->toneHapticsType);
     CHECK_AND_RETURN_RET_LOG(asyncContext->abilityContext_ != nullptr,
         ThrowErrorAndReturn(env, NAPI_ERR_INPUT_INVALID_INFO, NAPI_ERR_INPUT_INVALID), "invalid arguments");
     napi_create_promise(env, &asyncContext->deferred, &result);
@@ -1970,6 +1937,7 @@ napi_value SystemSoundManagerNapi::GetToneHapticsSettings(napi_env env, napi_cal
     status = napi_create_async_work(env, nullptr, resource, AsyncGetToneHapticsSettings,
         GetToneHapticsSettingsAsyncCallbackComp, static_cast<void*>(asyncContext.get()), &asyncContext->work);
     if (status != napi_ok) {
+        MEDIA_LOGE("GetToneHapticsSettings: Failed to get create async work");
         napi_get_undefined(env, &result);
     } else {
         napi_queue_async_work(env, asyncContext->work);
@@ -1985,7 +1953,7 @@ void SystemSoundManagerNapi::AsyncGetToneHapticsSettings(napi_env env, void *dat
         return;
     }
     auto settings = context->objectInfo->sysSoundMgrClient_->GetToneHapticsSettings(
-            context->abilityContext_, static_cast<ToneHapticsType>(context->toneHapticsType));
+        context->abilityContext_, ConvertToneHapticsTypeToToneRealyType(context->toneHapticsType));
     if (settings == nullptr) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
@@ -2023,17 +1991,33 @@ void SystemSoundManagerNapi::GetToneHapticsSettingsAsyncCallbackComp(napi_env en
     context = nullptr;
 }
 
-napi_value SystemSoundManagerNapi::SetToneHapticsSettings(napi_env env, napi_callback_info info)
+void SystemSoundManagerNapi::GetToneHapticsSettingsToEnv(const napi_env &env, const napi_value &argv,
+    ToneHapticsSettings &toneHapticsSettings)
 {
-    napi_value result = nullptr;
-    napi_value resource = nullptr;
     napi_value property = nullptr;
-    size_t argc = ARGS_THREE;
-    napi_value argv[ARGS_THREE] = {0};
     char buffer[SIZE] = {0};
-    napi_value thisVar = nullptr;
     size_t res = 0;
     int32_t mode = 0;
+
+    if (napi_get_named_property(env, argv, "mode", &property) == napi_ok) {
+        napi_get_value_int32(env, property, &mode);
+        toneHapticsSettings.mode = static_cast<ToneHapticsMode>(mode);
+    }
+    if (napi_get_named_property(env, argv, "hapticsUri", &property) == napi_ok) {
+        napi_get_value_string_utf8(env, property, buffer, SIZE, &res);
+        toneHapticsSettings.hapticsUri = std::string(buffer);
+    }
+}
+
+napi_value SystemSoundManagerNapi::SetToneHapticsSettings(napi_env env, napi_callback_info info)
+{
+    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(), ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO,
+        NAPI_ERR_PERMISSION_DENIED), "No system permission");
+    napi_value result = nullptr;
+    napi_value resource = nullptr;
+    napi_value thisVar = nullptr;
+    size_t argc = ARGS_THREE;
+    napi_value argv[ARGS_THREE] = {0};
     napi_status status = napi_get_cb_info(env, info, &argc, argv, &thisVar, nullptr);
     napi_get_undefined(env, &result);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && thisVar != nullptr, result,
@@ -2052,16 +2036,11 @@ napi_value SystemSoundManagerNapi::SetToneHapticsSettings(napi_env env, napi_cal
         } else if (i == PARAM1 && valueType == napi_number) {
             napi_get_value_int32(env, argv[i], &asyncContext->toneHapticsType);
         } else if (i == PARAM2 && valueType == napi_object) {
-            if (napi_get_named_property(env, argv[PARAM2], "mode", &property) == napi_ok) {
-                napi_get_value_int32(env, property, &mode);
-                asyncContext->toneHapticsSettings.mode = static_cast<ToneHapticsMode>(mode);
-            }
-            if (napi_get_named_property(env, argv[PARAM2], "hapticsUri", &property) == napi_ok) {
-                napi_get_value_string_utf8(env, property, buffer, SIZE, &res);
-                asyncContext->toneHapticsSettings.hapticsUri = std::string(buffer);
-            }
+            GetToneHapticsSettingsToEnv(env, argv[PARAM2], asyncContext->toneHapticsSettings);
         }
     }
+    MEDIA_LOGI("SetToneHapticsSettings toneHapticsType : %{public}d mode : %{public}d", asyncContext->toneHapticsType,
+        asyncContext->toneHapticsSettings.mode);
     CHECK_AND_RETURN_RET_LOG(asyncContext->abilityContext_ != nullptr,
         ThrowErrorAndReturn(env, NAPI_ERR_INPUT_INVALID_INFO, NAPI_ERR_INPUT_INVALID), "invalid arguments");
     napi_create_promise(env, &asyncContext->deferred, &result);
@@ -2069,7 +2048,7 @@ napi_value SystemSoundManagerNapi::SetToneHapticsSettings(napi_env env, napi_cal
     status = napi_create_async_work(env, nullptr, resource, AsyncSetToneHapticsSettings,
         SetToneHapticsSettingsAsyncCallbackComp, static_cast<void*>(asyncContext.get()), &asyncContext->work);
     if (status != napi_ok) {
-        MEDIA_LOGE("Failed to get create async work");
+        MEDIA_LOGE("SetToneHapticsSettings: Failed to get create async work");
         napi_get_undefined(env, &result);
     } else {
         napi_queue_async_work(env, asyncContext->work);
@@ -2088,7 +2067,7 @@ void SystemSoundManagerNapi::AsyncSetToneHapticsSettings(napi_env env, void *dat
     settings->mode = context->toneHapticsSettings.mode;
     settings->hapticsUri = context->toneHapticsSettings.hapticsUri;
     int32_t result = context->objectInfo->sysSoundMgrClient_->SetToneHapticsSettings(
-        context->abilityContext_, static_cast<ToneHapticsType>(context->systemToneType), settings);
+        context->abilityContext_, ConvertToneHapticsTypeToToneRealyType(context->toneHapticsType), settings);
     if (result == ERROR) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
@@ -2128,9 +2107,8 @@ void SystemSoundManagerNapi::SetToneHapticsSettingsAsyncCallbackComp(napi_env en
 
 napi_value SystemSoundManagerNapi::GetToneHapticsList(napi_env env, napi_callback_info info)
 {
-    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(),
-        ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO, NAPI_ERR_PERMISSION_DENIED),
-        "No system permission");
+    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(), ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO,
+        NAPI_ERR_PERMISSION_DENIED), "No system permission");
     napi_value result = nullptr;
     napi_value resource = nullptr;
     napi_value thisVar = nullptr;
@@ -2156,6 +2134,7 @@ napi_value SystemSoundManagerNapi::GetToneHapticsList(napi_env env, napi_callbac
             napi_get_value_bool(env, argv[i], &asyncContext->isSynced);
         }
     }
+    MEDIA_LOGI("GetToneHapticsList isSynced : %{public}s", asyncContext->isSynced ? "true" : "false");
     CHECK_AND_RETURN_RET_LOG(asyncContext->abilityContext_ != nullptr,
         ThrowErrorAndReturn(env, NAPI_ERR_INPUT_INVALID_INFO, NAPI_ERR_INPUT_INVALID), "Parameter error");
     napi_create_promise(env, &asyncContext->deferred, &result);
@@ -2163,6 +2142,7 @@ napi_value SystemSoundManagerNapi::GetToneHapticsList(napi_env env, napi_callbac
     status = napi_create_async_work(env, nullptr, resource, AsyncGetToneHapticsList,
         GetToneHapticsListAsyncCallbackComp, static_cast<void*>(asyncContext.get()), &asyncContext->work);
     if (status != napi_ok) {
+        MEDIA_LOGE("Failed to get create async work");
         napi_get_undefined(env, &result);
     } else {
         napi_queue_async_work(env, asyncContext->work);
@@ -2219,9 +2199,8 @@ void SystemSoundManagerNapi::GetToneHapticsListAsyncCallbackComp(napi_env env, n
 
 napi_value SystemSoundManagerNapi::GetHapticsAttrsSyncedWithTone(napi_env env, napi_callback_info info)
 {
-    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(),
-        ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO, NAPI_ERR_PERMISSION_DENIED),
-        "No system permission");
+    CHECK_AND_RETURN_RET_LOG(VerifySelfSystemPermission(), ThrowErrorAndReturn(env, NAPI_ERR_PERMISSION_DENIED_INFO,
+        NAPI_ERR_PERMISSION_DENIED), "No system permission");
     napi_value result = nullptr;
     napi_value resource = nullptr;
     napi_value thisVar = nullptr;
@@ -2229,7 +2208,6 @@ napi_value SystemSoundManagerNapi::GetHapticsAttrsSyncedWithTone(napi_env env, n
     napi_value argv[ARGS_TWO] = {};
     char buffer[SIZE];
     size_t res = 0;
-
     napi_status status = napi_get_cb_info(env, info, &argc, argv, &thisVar, nullptr);
     napi_get_undefined(env, &result);
     CHECK_AND_RETURN_RET_LOG((status == napi_ok && thisVar != nullptr), result,
@@ -2240,7 +2218,6 @@ napi_value SystemSoundManagerNapi::GetHapticsAttrsSyncedWithTone(napi_env env, n
     status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&asyncContext->objectInfo));
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && asyncContext->objectInfo != nullptr, result,
         "GetHapticsAttrsSyncedWithTone: Failed to unwrap object");
-
     for (size_t i = PARAM0; i < argc; i++) {
         napi_valuetype valueType = napi_undefined;
         napi_typeof(env, argv[i], &valueType);
@@ -2251,6 +2228,7 @@ napi_value SystemSoundManagerNapi::GetHapticsAttrsSyncedWithTone(napi_env env, n
             asyncContext->toneUri = std::string(buffer);
         }
     }
+    MEDIA_LOGI("GetHapticsAttrsSyncedWithTone toneUri : %{public}s", asyncContext->toneUri.c_str());
     CHECK_AND_RETURN_RET_LOG(asyncContext->abilityContext_ != nullptr && !asyncContext->toneUri.empty(),
         ThrowErrorAndReturn(env, NAPI_ERR_INPUT_INVALID_INFO, NAPI_ERR_INPUT_INVALID), "invalid arguments");
     napi_create_promise(env, &asyncContext->deferred, &result);
@@ -2259,6 +2237,7 @@ napi_value SystemSoundManagerNapi::GetHapticsAttrsSyncedWithTone(napi_env env, n
         GetHapticsAttrsSyncedWithToneAsyncCallbackComp, static_cast<void*>(asyncContext.get()),
         &asyncContext->work);
     if (status != napi_ok) {
+        MEDIA_LOGE("GetHapticsAttrsSyncedWithTone : Failed to get create async work");
         napi_get_undefined(env, &result);
     } else {
         napi_queue_async_work(env, asyncContext->work);
@@ -2340,6 +2319,7 @@ napi_value SystemSoundManagerNapi::OpenToneHaptics(napi_env env, napi_callback_i
             asyncContext->hapticsUri = std::string(buffer);
         }
     }
+    MEDIA_LOGI("OpenToneHaptics hapticsUri : %{public}s", asyncContext->hapticsUri.c_str());
     CHECK_AND_RETURN_RET_LOG(asyncContext->abilityContext_ != nullptr && !asyncContext->hapticsUri.empty(),
         ThrowErrorAndReturn(env, NAPI_ERR_INPUT_INVALID_INFO, NAPI_ERR_INPUT_INVALID), "invalid arguments");
     napi_create_promise(env, &asyncContext->deferred, &result);
@@ -2347,6 +2327,7 @@ napi_value SystemSoundManagerNapi::OpenToneHaptics(napi_env env, napi_callback_i
     status = napi_create_async_work(env, nullptr, resource, AsyncOpenToneHaptics,
         OpenToneHapticsAsyncCallbackComp, static_cast<void*>(asyncContext.get()), &asyncContext->work);
     if (status != napi_ok) {
+        MEDIA_LOGE("OpenToneHaptics : Failed to get create async work");
         napi_get_undefined(env, &result);
     } else {
         napi_queue_async_work(env, asyncContext->work);
@@ -2394,6 +2375,54 @@ void SystemSoundManagerNapi::OpenToneHapticsAsyncCallbackComp(napi_env env, napi
     napi_delete_async_work(env, context->work);
     delete context;
     context = nullptr;
+}
+
+RingtoneType SystemSoundManagerNapi::ConvertRingtoneTypeToToneRealyType(int32_t toneRealyType)
+{
+    switch (toneRealyType) {
+        case ToneRealyType::REALY_RINGTONE_TYPE_SIM_CARD_0:
+            return RINGTONE_TYPE_SIM_CARD_0;
+        case ToneRealyType::REALY_RINGTONE_TYPE_SIM_CARD_1:
+            return RINGTONE_TYPE_SIM_CARD_1;
+        default:
+            MEDIA_LOGE("ConvertRingtoneTypeToToneRealyType: toneRealyType %{public}d is unavailable", toneRealyType);
+            return RINGTONE_TYPE_SIM_CARD_0;
+    }
+}
+
+SystemToneType SystemSoundManagerNapi::ConvertSystemToneTypeToToneRealyType(int32_t toneRealyType)
+{
+    switch (toneRealyType) {
+        case ToneRealyType::REALY_SYSTEM_TONE_TYPE_SIM_CARD_0:
+            return SYSTEM_TONE_TYPE_SIM_CARD_0;
+        case ToneRealyType::REALY_SYSTEM_TONE_TYPE_SIM_CARD_1:
+            return SYSTEM_TONE_TYPE_SIM_CARD_1;
+        case ToneRealyType::REALY_SYSTEM_TONE_TYPE_NOTIFICATION:
+            return SYSTEM_TONE_TYPE_NOTIFICATION;
+        default:
+            MEDIA_LOGE("ConvertSystemToneTypeToToneRealyType: toneRealyType %{public}d is unavailable", toneRealyType);
+            return SYSTEM_TONE_TYPE_SIM_CARD_0;
+    }
+}
+
+ToneHapticsType SystemSoundManagerNapi::ConvertToneHapticsTypeToToneRealyType(int32_t toneRealyType)
+{
+    switch (toneRealyType){
+        case ToneRealyType::REALY_RINGTONE_TYPE_SIM_CARD_0:
+            return HAPTICS_RINGTONE_TYPE_SIM_CARD_0;
+        case ToneRealyType::REALY_RINGTONE_TYPE_SIM_CARD_1:
+            return HAPTICS_RINGTONE_TYPE_SIM_CARD_1;
+        case ToneRealyType::REALY_SYSTEM_TONE_TYPE_SIM_CARD_0:
+            return HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_0;
+        case ToneRealyType::REALY_SYSTEM_TONE_TYPE_SIM_CARD_1:
+            return HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_1;
+        case ToneRealyType::REALY_SYSTEM_TONE_TYPE_NOTIFICATION:
+            return HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION;
+        default:
+            MEDIA_LOGE("ConvertToneHapticsTypeToToneRealyType: toneRealyType %{public}d is unavailable",
+                toneRealyType);
+            return HAPTICS_RINGTONE_TYPE_SIM_CARD_0;
+    }
 }
 
 static napi_value Init(napi_env env, napi_value exports)

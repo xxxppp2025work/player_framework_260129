@@ -33,32 +33,30 @@ namespace OHOS {
 namespace Media {
 static const std::string SYSTEM_SND_MNGR_NAPI_CLASS_NAME = "SystemSoundManager";
 
-static const std::map<std::string, RingtoneType> ringtoneTypeMap = {
-    {"RINGTONE_TYPE_DEFAULT", RINGTONE_TYPE_SIM_CARD_0}, // deprecated
-    {"RINGTONE_TYPE_MULTISIM", RINGTONE_TYPE_SIM_CARD_1}, // deprecated
-    {"RINGTONE_TYPE_SIM_CARD_0", RINGTONE_TYPE_SIM_CARD_0},
-    {"RINGTONE_TYPE_SIM_CARD_1", RINGTONE_TYPE_SIM_CARD_1}
+enum ToneRealyType {
+    REALY_RINGTONE_TYPE_SIM_CARD_0,
+    REALY_RINGTONE_TYPE_SIM_CARD_1,
+    REALY_SYSTEM_TONE_TYPE_SIM_CARD_0,
+    REALY_SYSTEM_TONE_TYPE_SIM_CARD_1,
+    REALY_SYSTEM_TONE_TYPE_NOTIFICATION,
 };
 
-static const std::map<std::string, SystemToneType> systemToneTypeMap = {
-    {"SYSTEM_TONE_TYPE_SIM_CARD_0", SYSTEM_TONE_TYPE_SIM_CARD_0},
-    {"SYSTEM_TONE_TYPE_SIM_CARD_1", SYSTEM_TONE_TYPE_SIM_CARD_1},
-    {"SYSTEM_TONE_TYPE_NOTIFICATION", SYSTEM_TONE_TYPE_NOTIFICATION}
+static const std::map<std::string, ToneRealyType> ringtoneTypeMap = {
+    {"RINGTONE_TYPE_DEFAULT", REALY_RINGTONE_TYPE_SIM_CARD_0}, // deprecated
+    {"RINGTONE_TYPE_MULTISIM", REALY_RINGTONE_TYPE_SIM_CARD_1}, // deprecated
+    {"RINGTONE_TYPE_SIM_CARD_0", REALY_RINGTONE_TYPE_SIM_CARD_0},
+    {"RINGTONE_TYPE_SIM_CARD_1", REALY_RINGTONE_TYPE_SIM_CARD_1}
+};
+
+static const std::map<std::string, ToneRealyType> systemToneTypeMap = {
+    {"SYSTEM_TONE_TYPE_SIM_CARD_0", REALY_SYSTEM_TONE_TYPE_SIM_CARD_0},
+    {"SYSTEM_TONE_TYPE_SIM_CARD_1", REALY_SYSTEM_TONE_TYPE_SIM_CARD_1},
+    {"SYSTEM_TONE_TYPE_NOTIFICATION", REALY_SYSTEM_TONE_TYPE_NOTIFICATION}
 };
 
 static const std::map<std::string, ToneCustomizedType> toneCustomizedTypeMap = {
     {"PRE_INSTALLED", PRE_INSTALLED},
     {"CUSTOMISED",  CUSTOMISED}
-};
-
-static const std::map<std::string, ToneHapticsType> toneHapticsTypeMap = {
-    {"RINGTONE_TYPE_DEFAULT", HAPTICS_RINGTONE_TYPE_SIM_CARD_0},
-    {"RINGTONE_TYPE_MULTISIM", HAPTICS_RINGTONE_TYPE_SIM_CARD_1},
-    {"RINGTONE_TYPE_SIM_CARD_0", HAPTICS_RINGTONE_TYPE_SIM_CARD_0},
-    {"RINGTONE_TYPE_SIM_CARD_1", HAPTICS_RINGTONE_TYPE_SIM_CARD_1},
-    {"SYSTEM_TONE_TYPE_SIM_CARD_0", HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_0},
-    {"SYSTEM_TONE_TYPE_SIM_CARD_1", HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_1},
-    {"SYSTEM_TONE_TYPE_NOTIFICATION", HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION}
 };
 
 static const std::map<std::string, ToneHapticsMode> toneHapticsModeMap = {
@@ -161,13 +159,17 @@ private:
     static napi_value OpenToneHaptics(napi_env env, napi_callback_info info);
     static void AsyncOpenToneHaptics(napi_env env, void *data);
     static void OpenToneHapticsAsyncCallbackComp(napi_env env, napi_status status, void* data);
+    static void GetToneHapticsSettingsToEnv(const napi_env &env, const napi_value &argv,
+        ToneHapticsSettings &toneHapticsSettings);
+    static RingtoneType ConvertRingtoneTypeToToneRealyType(int32_t toneRealyType);
+    static SystemToneType ConvertSystemToneTypeToToneRealyType(int32_t toneRealyType);
+    static ToneHapticsType ConvertToneHapticsTypeToToneRealyType(int32_t toneRealyType);
 
     static thread_local napi_ref sConstructor_;
     static thread_local napi_ref ringtoneType_;
     static thread_local napi_ref systemToneType_;
     static thread_local napi_ref toneCustomizedType_;
     static thread_local napi_ref toneHapticsMode_;
-    static thread_local napi_ref toneHapticsType_;
 
     napi_env env_;
 

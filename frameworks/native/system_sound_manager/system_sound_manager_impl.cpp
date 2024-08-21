@@ -1335,7 +1335,7 @@ ToneHapticsMode SystemSoundManagerImpl::IntToToneHapticsMode(int32_t value)
 }
 
 std::string SystemSoundManagerImpl::GetCurrentToneUri(const std::shared_ptr<AbilityRuntime::Context> &context,
-   ToneHapticsType toneHapticsType)
+    ToneHapticsType toneHapticsType)
 {
    string currentToneUri = "";
    RingtoneType ringtoneType;
@@ -1448,7 +1448,7 @@ std::shared_ptr<ToneHapticsSettings> SystemSoundManagerImpl::GetToneHapticsSetti
 }
 
 int32_t SystemSoundManagerImpl::SetToneHapticsSettings(const std::shared_ptr<AbilityRuntime::Context> &context,
-        ToneHapticsType toneHapticsType, const std::shared_ptr<ToneHapticsSettings> &settings)
+    ToneHapticsType toneHapticsType, const std::shared_ptr<ToneHapticsSettings> &settings)
 {
     CHECK_AND_RETURN_RET_LOG(isToneHapticsTypeValid(toneHapticsType), ERROR, "Invalid tone haptics type");
     CHECK_AND_RETURN_RET_LOG(settings != nullptr, ERROR, "Invalid settings");
@@ -1501,12 +1501,12 @@ int32_t SystemSoundManagerImpl::SetToneHapticsSettings(const std::shared_ptr<Abi
 std::vector<std::shared_ptr<ToneHapticsAttrs>> SystemSoundManagerImpl::GetToneHapticsList(
     const std::shared_ptr<AbilityRuntime::Context> &context, bool isSynced)
 {
+    MEDIA_LOGI("GetToneHapticsList: get vibration list, type : %{public}s.", isSynced ? "sync" : "non sync");
     std::vector<std::shared_ptr<ToneHapticsAttrs>> toneHapticsAttrsArray;
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, toneHapticsAttrsArray,
         "Create dataShare failed, datashare or ringtone library error.");
 
-    MEDIA_LOGI("GetToneHapticsList: get %{public}s vibration list.", isSynced ? "sync" : "non sync");
     DataShare::DatashareBusinessError businessError;
     DataShare::DataSharePredicates queryPredicates;
     queryPredicates.EqualTo(VIBRATE_COLUMN_VIBRATE_TYPE, VIBRATE_TYPE_STANDARD);
@@ -1532,7 +1532,8 @@ std::vector<std::shared_ptr<ToneHapticsAttrs>> SystemSoundManagerImpl::GetToneHa
     return toneHapticsAttrsArray;
 }
 
-std::string SystemSoundManagerImpl::ConvertToHapticsFileName(const std::string& fileName) {
+std::string SystemSoundManagerImpl::ConvertToHapticsFileName(const std::string& fileName)
+{
     size_t dotPos = fileName.find_last_of('.');
     if (dotPos != std::string::npos) {
         std::string baseName = fileName.substr(0, dotPos);
@@ -1545,6 +1546,8 @@ std::string SystemSoundManagerImpl::ConvertToHapticsFileName(const std::string& 
 std::shared_ptr<ToneHapticsAttrs> SystemSoundManagerImpl::GetHapticsAttrsSyncedWithTone (
     const std::shared_ptr<AbilityRuntime::Context> &context, const std::string &toneUri)
 {
+    CHECK_AND_RETURN_RET_LOG(!toneUri.empty(), nullptr, "Invalid toneUri");
+    MEDIA_LOGI("GetHapticsAttrsSyncedWithTone: get %{public}s sync vibration.", toneUri.c_str());
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, nullptr,
         "Create dataShare failed, datashare or ringtone library error.");
@@ -1595,6 +1598,8 @@ std::shared_ptr<ToneHapticsAttrs> SystemSoundManagerImpl::GetHapticsAttrsSyncedW
 int32_t SystemSoundManagerImpl::OpenToneHaptics(const std::shared_ptr<AbilityRuntime::Context> &context,
     const std::string &hapticsUri)
 {
+    CHECK_AND_RETURN_RET_LOG(!hapticsUri.empty(), ERROR, "Invalid hapticsUri");
+    MEDIA_LOGI("OpenToneHaptics: open %{public}s vibration.", hapticsUri.c_str());
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, ERROR,
         "Create dataShare failed, datashare or ringtone library error.");
@@ -1642,8 +1647,8 @@ std::string SystemSoundManagerImpl::GetWeakHapticsByUri(const std::string &hapti
     queryPredicatesByDisplayName.EqualTo(VIBRATE_COLUMN_PLAY_MODE, vibrateAssetByUri->GetPlayMode());
     queryPredicatesByDisplayName.And();
     queryPredicatesByDisplayName.EqualTo(VIBRATE_COLUMN_VIBRATE_TYPE, VIBRATE_TYPE_WEAK);
-    auto resultSetByDisplayName = dataShareHelper->Query(VIBRATEURI, queryPredicatesByDisplayName, VIBRATE_TABLE_COLUMNS,
-        &businessError);
+    auto resultSetByDisplayName = dataShareHelper->Query(VIBRATEURI, queryPredicatesByDisplayName,
+        VIBRATE_TABLE_COLUMNS, &businessError);
     auto resultsByDisplayName = make_unique<RingtoneFetchResult<VibrateAsset>>(move(resultSetByDisplayName));
     unique_ptr<VibrateAsset> vibrateAssetByDisplayName = resultsByDisplayName->GetFirstObject();
     if (vibrateAssetByDisplayName == nullptr) {

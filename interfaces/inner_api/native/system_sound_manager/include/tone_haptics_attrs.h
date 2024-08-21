@@ -27,8 +27,7 @@ enum ToneHapticsMode {
     NON_SYNC = 2,
 };
 
-struct ToneHapticsSettings
-{
+struct ToneHapticsSettings {
     ToneHapticsMode mode = NONE;
     std::string hapticsUri = "";
 };

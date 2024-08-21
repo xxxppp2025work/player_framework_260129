@@ -379,9 +379,9 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_SetToneHapticsSettings_001
 
     auto dstSetting = systemSoundManager_->GetToneHapticsSettings(context_,
         ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION);
+    EXPECT_NE(dstSetting, nullptr);
     EXPECT_EQ(srcSetting->hapticsUri, dstSetting->hapticsUri);
     EXPECT_EQ(srcSetting->mode, dstSetting->mode);
-
 }
 
 /**
