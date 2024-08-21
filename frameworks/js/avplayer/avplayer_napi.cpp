@@ -789,7 +789,9 @@ napi_value AVPlayerNapi::JsSetPlaybackRange(napi_env env, napi_callback_info inf
     int32_t startTimeMs = PLAY_RANGE_DEFAULT_VALUE;
     int32_t endTimeMs = PLAY_RANGE_DEFAULT_VALUE;
     int32_t mode = SEEK_PREVIOUS_SYNC;
-    if (!jsPlayer->CanSetPlayRange()) {
+    if (!VerifySelfSystemPermission()) {
+        promiseCtx->SignError(MSERR_EXT_API9_PERMISSION_DENIED, "called from Non-System applications");
+    } else if (!jsPlayer->CanSetPlayRange()) {
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlaybackRange operation");
     } else if (argCount < ARRAY_ARG_COUNTS_TWO || napi_typeof(env, args[INDEX_A], &valueType) != napi_ok ||
@@ -2294,6 +2296,18 @@ bool AVPlayerNapi::CanSetPlayRange()
     if (state == AVPlayerState::STATE_INITIALIZED || state == AVPlayerState::STATE_PREPARED ||
         state == AVPlayerState::STATE_PAUSED || state == AVPlayerState::STATE_STOPPED ||
         state == AVPlayerState::STATE_COMPLETED) {
+        return true;
+    }
+    return false;
+}
+
+bool AVPlayerNapi::VerifySelfSystemPermission()
+{
+    Security::AccessToken::FullTokenID selfTokenID = IPCSkeleton::GetSelfTokenID();
+    auto tokenTypeFlag == Security::AccessToken::AccessTokenKit::GetTokenTypeFlag(static_cast<uint32_t>(selfTokenID));
+    if (tokenTypeFlag == Security::AccessToken::TOKEN_NATIVE ||
+        tokenTypeFlag == Security::AccessToken::TOKEN_SHELL ||
+        Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(selfTokenID)) {
         return true;
     }
     return false;
