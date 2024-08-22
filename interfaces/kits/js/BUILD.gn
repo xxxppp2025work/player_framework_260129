@@ -24,6 +24,7 @@ group("napi_packages") {
       "./../../../frameworks/js/system_sound_manager:systemsoundmanager",
       "//foundation/multimedia/player_framework/interfaces/kits/js:media",
       "//foundation/multimedia/player_framework/interfaces/kits/js:media_js",
+      "//foundation/ability/ability_runtime/interfaces/inner_api/napi_base_context/include"
     ]
   }
 }
@@ -171,7 +172,7 @@ ohos_shared_library("media") {
     "av_codec:av_codec_client",
     "c_utils:utils",
     "data_share:datashare_common",
-    "data_share:datashare_consumer",
+    "data_share:datashare_consumer",   
     "hilog:libhilog",
     "image_framework:image",
     "image_framework:image_native",
@@ -179,12 +180,13 @@ ohos_shared_library("media") {
     "ipc:ipc_single",
     "libuv:uv",
     "media_foundation:media_foundation",
-    "media_library:media_library",
+    "media_library   :media_library",
     "media_library:media_library_manager",
     "media_library:medialibrary_nutils",
     "napi:ace_napi",
     "qos_manager:qos",
     "window_manager:libdm",
+    "ability_runtime:napi_base_context"
   ]
 
   if (player_framework_support_player_js_api9) {

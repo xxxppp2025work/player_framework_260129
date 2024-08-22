@@ -33,6 +33,8 @@
 #include "meta/video_types.h"
 #include "media_source_napi.h"
 #include "media_log.h"
+#include "napi_base_context.h"
+#include "ability.h"
 
 using namespace OHOS::AudioStandard;
 
@@ -210,7 +212,9 @@ napi_value AVPlayerNapi::JsCreateAVPlayer(napi_env env, napi_callback_info info)
     asyncContext->deferred = CommonNapi::CreatePromise(env, asyncContext->callbackRef, result);
     asyncContext->JsResult = std::make_unique<MediaJsResultInstance>(constructor_);
     asyncContext->ctorFlag = true;
-
+    auto abilityContext = GetAbilityContext(env, args[0]);
+    auto apiVersion = abilityContext->GetApplicationInfo()->apiTargetVersion;
+    MEDIA_LOGI("apiVersion: %{public}d", apiVersion);
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsCreateAVPlayer", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void *data) {},
@@ -219,6 +223,29 @@ napi_value AVPlayerNapi::JsCreateAVPlayer(napi_env env, napi_callback_info info)
     asyncContext.release();
     MEDIA_LOGD("0x%{public}06" PRIXPTR " JsCreateAVPlayer Out", FAKE_POINTER(jsThis));
     return result;
+}
+
+std::shared_ptr<AbilityRuntime::Context> AVPlayerNapi::GetAbilityContext(napi_env env, napi_value contextArg)
+{
+
+    MEDIA_LOGI("AVPlayerNapi::GetAbilityContext");
+    bool stageMode = false;
+
+    napi_status status = AbilityRuntime::IsStageContext(env, contextArg, stageMode);
+    if (status == napi_ok && stageMode) {
+        MEDIA_LOGI("GetAbilityContext: Getting context with stage model");
+        auto context = AbilityRuntime::GetStageModeContext(env, contextArg);
+        CHECK_AND_RETURN_RET_LOG(context != nullptr, nullptr, "Failed to obtain ability in STAGE mode");
+        return context;
+    } else {
+        MEDIA_LOGI("GetAbilityContext: Getting context with FA model");
+        auto ability = AbilityRuntime::GetCurrentAbility(env);
+        CHECK_AND_RETURN_RET_LOG(ability != nullptr, nullptr, "Failed to obtain ability in FA mode");
+        auto faContext = ability->GetAbilityContext();
+
+        CHECK_AND_RETURN_RET_LOG(faContext != nullptr, nullptr, "GetAbilityContext returned null in FA model");
+        return faContext;
+    }
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PrepareTask()

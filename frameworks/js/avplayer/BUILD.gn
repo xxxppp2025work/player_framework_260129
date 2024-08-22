@@ -33,6 +33,7 @@ ohos_shared_library("media_avplayer") {
     "//foundation/multimedia/player_framework/frameworks/js/common",
     "$MEDIA_ROOT_DIR/frameworks/js/mediasource",
     "//foundation/multimedia/player_framework/services/utils/include",
+    "//foundation/ability/ability_runtime/interfaces/inner_api/napi_base_context/include"
   ]
 
   sources = [
@@ -86,6 +87,9 @@ ohos_shared_library("media_avplayer") {
     "napi:ace_napi",
     "qos_manager:qos",
     "samgr:samgr_proxy",
+    "ability_runtime:abilitykit_native",
+    "ability_runtime:extensionkit_native",
+    "ability_runtime:napi_base_context",
   ]
 
   if (player_framework_support_video) {
