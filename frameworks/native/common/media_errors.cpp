@@ -51,7 +51,7 @@ const std::map<MediaServiceErrCode, std::string> MSERRCODE_INFOS = {
     {MSERR_UNSUPPORT_FILE, "this appears to be a text file"},
     {MSERR_UNSUPPORT_SOURCE, "unsupport source type"},
     {MSERR_AUD_ENC_FAILED, "audio encode failed"},
-    {MSERR_AUD_RENDER_FAILED, "audio render failed"},
+    {MSERR_AUD_RENDER_FAILED, "audio render failed"}, 
     {MSERR_VID_ENC_FAILED, "video encode failed"},
     {MSERR_AUD_DEC_FAILED, "audio decode failed"},
     {MSERR_VID_DEC_FAILED, "video decode failed"},
