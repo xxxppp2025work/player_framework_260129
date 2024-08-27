@@ -43,6 +43,7 @@ constexpr float BYTES_PER_PIXEL_YUV = 1.5;
 constexpr int32_t RATE_UV = 2;
 constexpr int32_t SHIFT_BITS_P010_2_NV12 = 8;
 constexpr double VIDEO_FRAME_RATE = 2000.0;
+constexpr int32_t TIME_WAIT_MAX_SECOND = 3;
 
 class ThumnGeneratorCodecCallback : public OHOS::MediaAVCodec::MediaCodecCallback {
 public:
@@ -241,10 +242,13 @@ std::shared_ptr<AVSharedMemory> AVThumbnailGenerator::FetchFrameAtTime(int64_t t
     CHECK_AND_RETURN_RET_LOG(res == Status::OK, nullptr, "Seek fail");
     CHECK_AND_RETURN_RET_LOG(InitDecoder() == Status::OK, nullptr, "FetchFrameAtTime InitDecoder failed.");
     {
-        std::unique_lock<std::mutex> lock(mutex_);
-
-        // wait up to 3s to fetch frame AVSharedMemory at time.
-        if (cond_.wait_for(lock, std::chrono::seconds(3), [this] { return hasFetchedFrame_.load(); })) {
+        bool fetchFrameRes = false;
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            fetchFrameRes = cond_.wait_for(
+                lock, std::chrono::seconds(TIME_WAIT_MAX_SECOND), [this] { return hasFetchedFrame_.load(); });
+        }
+        if (fetchFrameRes) {
             MEDIA_LOGI("0x%{public}06" PRIXPTR " Fetch frame OK width:%{public}d, height:%{public}d",
                        FAKE_POINTER(this), outputConfig_.dstWidth, outputConfig_.dstHeight);
             ConvertToAVSharedMemory();
@@ -276,10 +280,13 @@ std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, in
     CHECK_AND_RETURN_RET_LOG(res == Status::OK, nullptr, "Seek fail");
     CHECK_AND_RETURN_RET_LOG(InitDecoder() == Status::OK, nullptr, "FetchFrameAtTime InitDecoder failed.");
     {
-        std::unique_lock<std::mutex> lock(mutex_);
-
-        // wait up to 3s to fetch frame AVSharedMemory at time.
-        if (cond_.wait_for(lock, std::chrono::seconds(3), [this] { return hasFetchedFrame_.load(); })) {
+        bool fetchFrameRes = false;
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            fetchFrameRes = cond_.wait_for(
+                lock, std::chrono::seconds(TIME_WAIT_MAX_SECOND), [this] { return hasFetchedFrame_.load(); });
+        }
+        if (fetchFrameRes) {
             MEDIA_LOGI("0x%{public}06" PRIXPTR " Fetch frame OK width:%{public}d, height:%{public}d",
                        FAKE_POINTER(this), outputConfig_.dstWidth, outputConfig_.dstHeight);
             avBuffer_ = GenerateAlignmentAvBuffer();
