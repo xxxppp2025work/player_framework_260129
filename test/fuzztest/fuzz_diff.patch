@@ -1,0 +1,915 @@
+diff --git a/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.cpp b/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.cpp
+index cacfcfd6..e6a26c1f 100644
+--- a/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.cpp
++++ b/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.cpp
+@@ -15,24 +15,31 @@
+ 
+ #include "avmetadata_service_proxy_fuzzer.h"
+ #include <iostream>
++#include <map>
+ #include <fcntl.h>
+ #include <unistd.h>
+ #include <sys/stat.h>
+ 
+ namespace OHOS {
+ namespace Media {
++namespace {
++    using Fuzzer = AVMetadataServiceProxyFuzzer;
++    using AVMetaStubFunc = std::function<int32_t(Fuzzer*, uint8_t*, size_t, bool)>;
++    std::map<uint32_t, AVMetaStubFunc> avmetaFuncs_ = {
++        {Fuzzer::SET_URI_SOURCE, Fuzzer::SetUriSourceStatic},
++        {Fuzzer::SET_FD_SOURCE, Fuzzer::SetFdSourceStatic},
++        {Fuzzer::RESOLVE_METADATA, Fuzzer::ResolveMetadataStatic},
++        {Fuzzer::RESOLVE_METADATA_MAP, Fuzzer::ResolveMetadataMapStatic},
++        {Fuzzer::GET_AVMETADATA, Fuzzer::GetAVMetadataStatic},
++        {Fuzzer::FETCH_ALBUM_COVER, Fuzzer::FetchArtPictureStatic},
++        {Fuzzer::FETCH_FRAME_AT_TIME, Fuzzer::FetchFrameAtTimeStatic},
++        {Fuzzer::RELEASE, Fuzzer::ReleaseStatic},
++        {Fuzzer::DESTROY, Fuzzer::DestroyStubStatic}
++    };
++}
+ AVMetadataServiceProxyFuzzer::AVMetadataServiceProxyFuzzer(const sptr<IRemoteObject> &impl)
+     : IRemoteProxy<IStandardAVMetadataHelperService>(impl)
+ {
+-    avmetaFuncs_[SET_URI_SOURCE] = &AVMetadataServiceProxyFuzzer::SetUriSource;
+-    avmetaFuncs_[SET_FD_SOURCE] = &AVMetadataServiceProxyFuzzer::SetFdSource;
+-    avmetaFuncs_[RESOLVE_METADATA] = &AVMetadataServiceProxyFuzzer::ResolveMetadata;
+-    avmetaFuncs_[RESOLVE_METADATA_MAP] = &AVMetadataServiceProxyFuzzer::ResolveMetadataMap;
+-    avmetaFuncs_[GET_AVMETADATA] = &AVMetadataServiceProxyFuzzer::GetAVMetadata;
+-    avmetaFuncs_[FETCH_ALBUM_COVER] = &AVMetadataServiceProxyFuzzer::FetchArtPicture;
+-    avmetaFuncs_[FETCH_FRAME_AT_TIME] = &AVMetadataServiceProxyFuzzer::FetchFrameAtTime;
+-    avmetaFuncs_[RELEASE] = &AVMetadataServiceProxyFuzzer::Release;
+-    avmetaFuncs_[DESTROY] = &AVMetadataServiceProxyFuzzer::DestroyStub;
+ }
+ 
+ sptr<AVMetadataServiceProxyFuzzer> AVMetadataServiceProxyFuzzer::Create()
+@@ -64,18 +71,19 @@ sptr<AVMetadataServiceProxyFuzzer> AVMetadataServiceProxyFuzzer::Create()
+     return avmetaProxy;
+ }
+ 
+-void AVMetadataServiceProxyFuzzer::SendRequest(int32_t code, uint8_t *inputData, size_t size, bool isFuzz)
++void AVMetadataServiceProxyFuzzer::SendRequest(uint32_t code, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     auto itFunc = avmetaFuncs_.find(code);
+     if (itFunc != avmetaFuncs_.end()) {
+         auto memberFunc = itFunc->second;
+         if (memberFunc != nullptr) {
+-            (this->*memberFunc)(inputData, size, isFuzz);
++            memberFunc(this, inputData, size, isFuzz);
+         }
+     }
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::SetUriSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::SetUriSourceStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     MessageParcel data;
+     MessageParcel reply;
+@@ -89,10 +97,11 @@ int32_t AVMetadataServiceProxyFuzzer::SetUriSource(uint8_t *inputData, size_t si
+     std::string url(reinterpret_cast<const char *>(inputData), size);
+     (void)data.WriteString(url);
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_URI_SOURCE, data, reply, option);
++    return ptr->SendRequest(SET_URI_SOURCE, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::SetFdSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::SetFdSourceStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     MessageParcel data;
+     MessageParcel reply;
+@@ -117,7 +126,7 @@ int32_t AVMetadataServiceProxyFuzzer::SetFdSource(uint8_t *inputData, size_t siz
+         (void)data.WriteInt64(offset);
+         (void)data.WriteInt64(lengthValue);
+         (void)data.WriteInt32(usage);
+-        return SendRequest(SET_FD_SOURCE, data, reply, option);
++        return ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
+     } else {
+         const std::string filePath = "/data/test/media/H264_AAC.mp4";
+         fdValue = open(filePath.c_str(), O_RDONLY);
+@@ -140,13 +149,14 @@ int32_t AVMetadataServiceProxyFuzzer::SetFdSource(uint8_t *inputData, size_t siz
+         (void)data.WriteInt64(offset);
+         (void)data.WriteInt64(lengthValue);
+         (void)data.WriteInt32(usage);
+-        int32_t ret = SendRequest(SET_FD_SOURCE, data, reply, option);
++        int32_t ret = ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
+         (void)close(fdValue);
+         return ret;
+     }
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::ResolveMetadata(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::ResolveMetadataStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)isFuzz;
+     (void)size;
+@@ -160,10 +170,11 @@ int32_t AVMetadataServiceProxyFuzzer::ResolveMetadata(uint8_t *inputData, size_t
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(RESOLVE_METADATA, data, reply, option);
++    return ptr->SendRequest(RESOLVE_METADATA, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::ResolveMetadataMap(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::ResolveMetadataMapStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -177,10 +188,11 @@ int32_t AVMetadataServiceProxyFuzzer::ResolveMetadataMap(uint8_t *inputData, siz
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(RESOLVE_METADATA_MAP, data, reply, option);
++    return ptr->SendRequest(RESOLVE_METADATA_MAP, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::GetAVMetadata(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::GetAVMetadataStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -194,10 +206,11 @@ int32_t AVMetadataServiceProxyFuzzer::GetAVMetadata(uint8_t *inputData, size_t s
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(RESOLVE_METADATA_MAP, data, reply, option);
++    return ptr->SendRequest(RESOLVE_METADATA_MAP, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::FetchArtPicture(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::FetchArtPictureStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -211,10 +224,11 @@ int32_t AVMetadataServiceProxyFuzzer::FetchArtPicture(uint8_t *inputData, size_t
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(FETCH_ALBUM_COVER, data, reply, option);
++    return ptr->SendRequest(FETCH_ALBUM_COVER, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::FetchFrameAtTime(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::FetchFrameAtTimeStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)isFuzz;
+     (void)size;
+@@ -232,10 +246,11 @@ int32_t AVMetadataServiceProxyFuzzer::FetchFrameAtTime(uint8_t *inputData, size_
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(FETCH_FRAME_AT_TIME, data, reply, option);
++    return ptr->SendRequest(FETCH_FRAME_AT_TIME, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::Release(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::ReleaseStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -249,10 +264,11 @@ int32_t AVMetadataServiceProxyFuzzer::Release(uint8_t *inputData, size_t size, b
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(RELEASE, data, reply, option);
++    return ptr->SendRequest(RELEASE, data, reply, option);
+ }
+ 
+-int32_t AVMetadataServiceProxyFuzzer::DestroyStub(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t AVMetadataServiceProxyFuzzer::DestroyStubStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData,
++    size_t size, bool isFuzz)
+ {
+     (void)size;
+     MessageParcel data;
+@@ -267,7 +283,7 @@ int32_t AVMetadataServiceProxyFuzzer::DestroyStub(uint8_t *inputData, size_t siz
+     if (isFuzz) {
+         (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+     }
+-    return SendRequest(DESTROY, data, reply, option);
++    return ptr->SendRequest(DESTROY, data, reply, option);
+ }
+ 
+ int32_t AVMetadataServiceProxyFuzzer::SendRequest(uint32_t code,
+diff --git a/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.h b/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.h
+index bcbcb1bd..1c2a465d 100644
+--- a/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.h
++++ b/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/avmetadata_service_proxy_fuzzer.h
+@@ -26,7 +26,7 @@ public:
+     static sptr<AVMetadataServiceProxyFuzzer> Create();
+     explicit AVMetadataServiceProxyFuzzer(const sptr<IRemoteObject> &impl);
+     virtual ~AVMetadataServiceProxyFuzzer() {}
+-    void SendRequest(int32_t code, uint8_t *inputData, size_t size, bool isFuzz);
++    void SendRequest(uint32_t code, uint8_t *inputData, size_t size, bool isFuzz);
+     int32_t SetSource(const std::string &uri, int32_t usage) override
+     {
+         return 0;
+@@ -90,20 +90,18 @@ public:
+     {
+         return 0;
+     }
++    static int32_t SetUriSourceStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetFdSourceStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t ResolveMetadataStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t ResolveMetadataMapStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetAVMetadataStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t FetchArtPictureStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t FetchFrameAtTimeStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t ReleaseStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t DestroyStubStatic(AVMetadataServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
+ private:
+-    int32_t SetUriSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetFdSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t ResolveMetadata(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t ResolveMetadataMap(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetAVMetadata(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t FetchArtPicture(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t FetchFrameAtTime(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Release(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t DestroyStub(uint8_t *inputData, size_t size, bool isFuzz);
+     int32_t SendRequest(uint32_t code, MessageParcel &inputData, MessageParcel &reply, MessageOption &option);
+     static inline BrokerDelegator<AVMetadataServiceProxyFuzzer> delegator_;
+-    using AVMetaStubFunc = int32_t(AVMetadataServiceProxyFuzzer::*)(uint8_t *inputData, size_t size, bool isFuzz);
+-    std::map<uint32_t, AVMetaStubFunc> avmetaFuncs_;
+ };
+ }
+ }
+diff --git a/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.cpp b/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.cpp
+index 415aeb89..529f6261 100644
+--- a/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.cpp
++++ b/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.cpp
+@@ -22,44 +22,50 @@
+ 
+ namespace OHOS {
+ namespace Media {
++namespace {
++    using Fuzzer = PlayerServiceProxyFuzzer;
++    using PlayerStubFunc = std::function<int32_t(Fuzzer*, uint8_t*, size_t, bool)>;
++    std::map<uint32_t, PlayerStubFunc> playerFuncs_ {
++        {Fuzzer::SET_LISTENER_OBJ, Fuzzer::SetListenerObjectStatic},
++        {Fuzzer::SET_SOURCE, Fuzzer::SetSourceStatic},
++        {Fuzzer::SET_MEDIA_DATA_SRC_OBJ, Fuzzer::SetMediaDataSourceStatic},
++        {Fuzzer::SET_FD_SOURCE, Fuzzer::SetFdSourceStatic},
++        {Fuzzer::ADD_SUB_SOURCE, Fuzzer::AddSubSourceStatic},
++        {Fuzzer::ADD_SUB_FD_SOURCE, Fuzzer::AddSubFdSourceStatic},
++        {Fuzzer::PLAY, Fuzzer::PlayStatic},
++        {Fuzzer::PREPARE, Fuzzer::PrepareStatic},
++        {Fuzzer::PREPAREASYNC, Fuzzer::PrepareAsyncStatic},
++        {Fuzzer::PAUSE, Fuzzer::PauseStatic},
++        {Fuzzer::STOP, Fuzzer::StopStatic},
++        {Fuzzer::RESET, Fuzzer::ResetStatic},
++        {Fuzzer::RELEASE, Fuzzer::ReleaseStatic},
++        {Fuzzer::SET_VOLUME, Fuzzer::SetVolumeStatic},
++        {Fuzzer::SEEK, Fuzzer::SeekStatic},
++        {Fuzzer::GET_CURRENT_TIME, Fuzzer::GetCurrentTimeStatic},
++        {Fuzzer::GET_DURATION, Fuzzer::GetDurationStatic},
++        {Fuzzer::SET_PLAYERBACK_SPEED, Fuzzer::SetPlaybackSpeedStatic},
++        {Fuzzer::GET_PLAYERBACK_SPEED, Fuzzer::GetPlaybackSpeedStatic},
++        {Fuzzer::SET_VIDEO_SURFACE, Fuzzer::SetVideoSurfaceStatic},
++        {Fuzzer::IS_PLAYING, Fuzzer::IsPlayingStatic},
++        {Fuzzer::IS_LOOPING, Fuzzer::IsLoopingStatic},
++        {Fuzzer::SET_LOOPING, Fuzzer::SetLoopingStatic},
++        {Fuzzer::SET_RENDERER_DESC, Fuzzer::SetParameterStatic},
++        {Fuzzer::DESTROY, Fuzzer::DestroyStubStatic},
++        {Fuzzer::SET_CALLBACK, Fuzzer::SetPlayerCallbackStatic},
++        {Fuzzer::GET_VIDEO_TRACK_INFO, Fuzzer::GetVideoTrackInfoStatic},
++        {Fuzzer::GET_AUDIO_TRACK_INFO, Fuzzer::GetAudioTrackInfoStatic},
++        {Fuzzer::GET_SUBTITLE_TRACK_INFO, Fuzzer::GetSubtitleTrackInfoStatic},
++        {Fuzzer::GET_VIDEO_WIDTH, Fuzzer::GetVideoWidthStatic},
++        {Fuzzer::GET_VIDEO_HEIGHT, Fuzzer::GetVideoHeightStatic},
++        {Fuzzer::SELECT_BIT_RATE, Fuzzer::SelectBitRateStatic},
++        {Fuzzer::SELECT_TRACK, Fuzzer::SelectTrackStatic},
++        {Fuzzer::DESELECT_TRACK, Fuzzer::DeselectTrackStatic},
++        {Fuzzer::GET_CURRENT_TRACK, Fuzzer::GetCurrentTrackStatic},
++    };
++}
+ PlayerServiceProxyFuzzer::PlayerServiceProxyFuzzer(const sptr<IRemoteObject> &impl)
+     : IRemoteProxy<IStandardPlayerService>(impl)
+ {
+-    playerFuncs_[SET_LISTENER_OBJ] = &PlayerServiceProxyFuzzer::SetListenerObject;
+-    playerFuncs_[SET_SOURCE] = &PlayerServiceProxyFuzzer::SetSource;
+-    playerFuncs_[SET_MEDIA_DATA_SRC_OBJ] = &PlayerServiceProxyFuzzer::SetMediaDataSource;
+-    playerFuncs_[SET_FD_SOURCE] = &PlayerServiceProxyFuzzer::SetFdSource;
+-    playerFuncs_[ADD_SUB_SOURCE] = &PlayerServiceProxyFuzzer::AddSubSource;
+-    playerFuncs_[ADD_SUB_FD_SOURCE] = &PlayerServiceProxyFuzzer::AddSubFdSource;
+-    playerFuncs_[PLAY] = &PlayerServiceProxyFuzzer::Play;
+-    playerFuncs_[PREPARE] = &PlayerServiceProxyFuzzer::Prepare;
+-    playerFuncs_[PREPAREASYNC] = &PlayerServiceProxyFuzzer::PrepareAsync;
+-    playerFuncs_[PAUSE] = &PlayerServiceProxyFuzzer::Pause;
+-    playerFuncs_[STOP] = &PlayerServiceProxyFuzzer::Stop;
+-    playerFuncs_[RESET] = &PlayerServiceProxyFuzzer::Reset;
+-    playerFuncs_[RELEASE] = &PlayerServiceProxyFuzzer::Release;
+-    playerFuncs_[SET_VOLUME] = &PlayerServiceProxyFuzzer::SetVolume;
+-    playerFuncs_[SEEK] = &PlayerServiceProxyFuzzer::Seek;
+-    playerFuncs_[GET_CURRENT_TIME] = &PlayerServiceProxyFuzzer::GetCurrentTime;
+-    playerFuncs_[GET_DURATION] = &PlayerServiceProxyFuzzer::GetDuration;
+-    playerFuncs_[SET_PLAYERBACK_SPEED] = &PlayerServiceProxyFuzzer::SetPlaybackSpeed;
+-    playerFuncs_[GET_PLAYERBACK_SPEED] = &PlayerServiceProxyFuzzer::GetPlaybackSpeed;
+-    playerFuncs_[SET_VIDEO_SURFACE] = &PlayerServiceProxyFuzzer::SetVideoSurface;
+-    playerFuncs_[IS_PLAYING] = &PlayerServiceProxyFuzzer::IsPlaying;
+-    playerFuncs_[IS_LOOPING] = &PlayerServiceProxyFuzzer::IsLooping;
+-    playerFuncs_[SET_LOOPING] = &PlayerServiceProxyFuzzer::SetLooping;
+-    playerFuncs_[SET_RENDERER_DESC] = &PlayerServiceProxyFuzzer::SetParameter;
+-    playerFuncs_[DESTROY] = &PlayerServiceProxyFuzzer::DestroyStub;
+-    playerFuncs_[SET_CALLBACK] = &PlayerServiceProxyFuzzer::SetPlayerCallback;
+-    playerFuncs_[GET_VIDEO_TRACK_INFO] = &PlayerServiceProxyFuzzer::GetVideoTrackInfo;
+-    playerFuncs_[GET_AUDIO_TRACK_INFO] = &PlayerServiceProxyFuzzer::GetAudioTrackInfo;
+-    playerFuncs_[GET_SUBTITLE_TRACK_INFO] = &PlayerServiceProxyFuzzer::GetSubtitleTrackInfo;
+-    playerFuncs_[GET_VIDEO_WIDTH] = &PlayerServiceProxyFuzzer::GetVideoWidth;
+-    playerFuncs_[GET_VIDEO_HEIGHT] = &PlayerServiceProxyFuzzer::GetVideoHeight;
+-    playerFuncs_[SELECT_BIT_RATE] = &PlayerServiceProxyFuzzer::SelectBitRate;
+-    playerFuncs_[SELECT_TRACK] = &PlayerServiceProxyFuzzer::SelectTrack;
+-    playerFuncs_[DESELECT_TRACK] = &PlayerServiceProxyFuzzer::DeselectTrack;
+-    playerFuncs_[GET_CURRENT_TRACK] = &PlayerServiceProxyFuzzer::GetCurrentTrack;
+ }
+ 
+ sptr<PlayerServiceProxyFuzzer> PlayerServiceProxyFuzzer::Create()
+@@ -97,12 +103,12 @@ void PlayerServiceProxyFuzzer::SendRequest(int32_t code, uint8_t *inputData, siz
+     if (itFunc != playerFuncs_.end()) {
+         auto memberFunc = itFunc->second;
+         if (memberFunc != nullptr) {
+-            (this->*memberFunc)(inputData, size, isFuzz);
++            memberFunc(this, inputData, size, isFuzz);
+         }
+     }
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetListenerObject(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetListenerObjectStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     MessageParcel data;
+     MessageParcel reply;
+@@ -114,10 +120,10 @@ int32_t PlayerServiceProxyFuzzer::SetListenerObject(uint8_t *inputData, size_t s
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_LISTENER_OBJ, data, reply, option);
++    return ptr->SendRequest(SET_LISTENER_OBJ, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     MessageParcel data;
+     MessageParcel reply;
+@@ -130,10 +136,10 @@ int32_t PlayerServiceProxyFuzzer::SetSource(uint8_t *inputData, size_t size, boo
+     }
+     std::string urlStr(reinterpret_cast<const char *>(inputData), size);
+     (void)data.WriteString(urlStr);
+-    return SendRequest(SET_SOURCE, data, reply, option);
++    return ptr->SendRequest(SET_SOURCE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetMediaDataSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetMediaDataSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -147,10 +153,10 @@ int32_t PlayerServiceProxyFuzzer::SetMediaDataSource(uint8_t *inputData, size_t
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_MEDIA_DATA_SRC_OBJ, data, reply, option);
++    return ptr->SendRequest(SET_MEDIA_DATA_SRC_OBJ, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetFdSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetFdSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     MessageParcel data;
+     MessageParcel reply;
+@@ -172,7 +178,7 @@ int32_t PlayerServiceProxyFuzzer::SetFdSource(uint8_t *inputData, size_t size, b
+         (void)data.WriteFileDescriptor(fdValue);
+         (void)data.WriteInt64(offsetValue);
+         (void)data.WriteInt64(lengthValue);
+-        return SendRequest(SET_FD_SOURCE, data, reply, option);
++        return ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
+     } else {
+         const std::string path = "/data/test/media/H264_AAC.mp4";
+         fdValue = open(path.c_str(), O_RDONLY);
+@@ -193,13 +199,13 @@ int32_t PlayerServiceProxyFuzzer::SetFdSource(uint8_t *inputData, size_t size, b
+         (void)data.WriteFileDescriptor(fdValue);
+         (void)data.WriteInt64(offsetValue);
+         (void)data.WriteInt64(lengthValue);
+-        int32_t ret = SendRequest(SET_FD_SOURCE, data, reply, option);
++        int32_t ret = ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
+         (void)close(fdValue);
+         return ret;
+     }
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::AddSubSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::AddSubSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -214,10 +220,10 @@ int32_t PlayerServiceProxyFuzzer::AddSubSource(uint8_t *inputData, size_t size,
+     }
+     std::string url(reinterpret_cast<const char *>(inputData), size);
+     (void)data.WriteString(url);
+-    return SendRequest(ADD_SUB_SOURCE, data, reply, option);
++    return ptr->SendRequest(ADD_SUB_SOURCE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::AddSubFdSource(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::AddSubFdSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -237,10 +243,10 @@ int32_t PlayerServiceProxyFuzzer::AddSubFdSource(uint8_t *inputData, size_t size
+     (void)data.WriteFileDescriptor(fdValue);
+     (void)data.WriteInt64(offsetValue);
+     (void)data.WriteInt64(lengthValue);
+-    return SendRequest(ADD_SUB_FD_SOURCE, data, reply, option);
++    return ptr->SendRequest(ADD_SUB_FD_SOURCE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Play(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::PlayStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -254,10 +260,10 @@ int32_t PlayerServiceProxyFuzzer::Play(uint8_t *inputData, size_t size, bool isF
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(PLAY, data, reply, option);
++    return ptr->SendRequest(PLAY, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Prepare(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::PrepareStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -271,10 +277,10 @@ int32_t PlayerServiceProxyFuzzer::Prepare(uint8_t *inputData, size_t size, bool
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(PREPARE, data, reply, option);
++    return ptr->SendRequest(PREPARE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::PrepareAsync(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::PrepareAsyncStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -288,10 +294,10 @@ int32_t PlayerServiceProxyFuzzer::PrepareAsync(uint8_t *inputData, size_t size,
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(PREPAREASYNC, data, reply, option);
++    return ptr->SendRequest(PREPAREASYNC, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Pause(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::PauseStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -305,10 +311,10 @@ int32_t PlayerServiceProxyFuzzer::Pause(uint8_t *inputData, size_t size, bool is
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(PAUSE, data, reply, option);
++    return ptr->SendRequest(PAUSE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Stop(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::StopStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -322,10 +328,10 @@ int32_t PlayerServiceProxyFuzzer::Stop(uint8_t *inputData, size_t size, bool isF
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(STOP, data, reply, option);
++    return ptr->SendRequest(STOP, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Reset(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::ResetStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -339,10 +345,10 @@ int32_t PlayerServiceProxyFuzzer::Reset(uint8_t *inputData, size_t size, bool is
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(RESET, data, reply, option);
++    return ptr->SendRequest(RESET, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Release(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::ReleaseStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -356,10 +362,10 @@ int32_t PlayerServiceProxyFuzzer::Release(uint8_t *inputData, size_t size, bool
+         return false;
+     }
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(RELEASE, data, reply, option);
++    return ptr->SendRequest(RELEASE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetVolume(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetVolumeStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -375,10 +381,10 @@ int32_t PlayerServiceProxyFuzzer::SetVolume(uint8_t *inputData, size_t size, boo
+ 
+     (void)data.WriteFloat(*reinterpret_cast<int32_t *>(inputData));
+     (void)data.WriteFloat(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_VOLUME, data, reply, option);
++    return ptr->SendRequest(SET_VOLUME, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::Seek(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SeekStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -394,10 +400,10 @@ int32_t PlayerServiceProxyFuzzer::Seek(uint8_t *inputData, size_t size, bool isF
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SEEK, data, reply, option);
++    return ptr->SendRequest(SEEK, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetCurrentTime(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetCurrentTimeStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -412,10 +418,10 @@ int32_t PlayerServiceProxyFuzzer::GetCurrentTime(uint8_t *inputData, size_t size
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_CURRENT_TIME, data, reply, option);
++    return ptr->SendRequest(GET_CURRENT_TIME, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetDuration(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetDurationStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -430,10 +436,10 @@ int32_t PlayerServiceProxyFuzzer::GetDuration(uint8_t *inputData, size_t size, b
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_DURATION, data, reply, option);
++    return ptr->SendRequest(GET_DURATION, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetPlaybackSpeed(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetPlaybackSpeedStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -448,10 +454,10 @@ int32_t PlayerServiceProxyFuzzer::SetPlaybackSpeed(uint8_t *inputData, size_t si
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_PLAYERBACK_SPEED, data, reply, option);
++    return ptr->SendRequest(SET_PLAYERBACK_SPEED, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetPlaybackSpeed(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetPlaybackSpeedStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -466,10 +472,10 @@ int32_t PlayerServiceProxyFuzzer::GetPlaybackSpeed(uint8_t *inputData, size_t si
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_PLAYERBACK_SPEED, data, reply, option);
++    return ptr->SendRequest(GET_PLAYERBACK_SPEED, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetVideoSurface(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetVideoSurfaceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -484,10 +490,10 @@ int32_t PlayerServiceProxyFuzzer::SetVideoSurface(uint8_t *inputData, size_t siz
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_VIDEO_SURFACE, data, reply, option);
++    return ptr->SendRequest(SET_VIDEO_SURFACE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::IsPlaying(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::IsPlayingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -502,10 +508,10 @@ int32_t PlayerServiceProxyFuzzer::IsPlaying(uint8_t *inputData, size_t size, boo
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(IS_PLAYING, data, reply, option);
++    return ptr->SendRequest(IS_PLAYING, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::IsLooping(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::IsLoopingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -520,10 +526,10 @@ int32_t PlayerServiceProxyFuzzer::IsLooping(uint8_t *inputData, size_t size, boo
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(IS_LOOPING, data, reply, option);
++    return ptr->SendRequest(IS_LOOPING, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetLooping(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetLoopingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -537,10 +543,10 @@ int32_t PlayerServiceProxyFuzzer::SetLooping(uint8_t *inputData, size_t size, bo
+         return false;
+     }
+     (void)data.WriteBool(*reinterpret_cast<int32_t *>(inputData) % 2);  // 2 true or false
+-    return SendRequest(SET_LOOPING, data, reply, option);
++    return ptr->SendRequest(SET_LOOPING, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetParameter(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetParameterStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)isFuzz;
+     MessageParcel data;
+@@ -554,10 +560,10 @@ int32_t PlayerServiceProxyFuzzer::SetParameter(uint8_t *inputData, size_t size,
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_RENDERER_DESC, data, reply, option);
++    return ptr->SendRequest(SET_RENDERER_DESC, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::DestroyStub(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::DestroyStubStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     MessageParcel data;
+@@ -573,10 +579,10 @@ int32_t PlayerServiceProxyFuzzer::DestroyStub(uint8_t *inputData, size_t size, b
+     if (isFuzz) {
+         (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+     }
+-    return SendRequest(DESTROY, data, reply, option);
++    return ptr->SendRequest(DESTROY, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SetPlayerCallback(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SetPlayerCallbackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -591,10 +597,10 @@ int32_t PlayerServiceProxyFuzzer::SetPlayerCallback(uint8_t *inputData, size_t s
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SET_CALLBACK, data, reply, option);
++    return ptr->SendRequest(SET_CALLBACK, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetVideoTrackInfo(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetVideoTrackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -609,11 +615,11 @@ int32_t PlayerServiceProxyFuzzer::GetVideoTrackInfo(uint8_t *inputData, size_t s
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_VIDEO_TRACK_INFO, data, reply, option);
++    return ptr->SendRequest(GET_VIDEO_TRACK_INFO, data, reply, option);
+ }
+ 
+ 
+-int32_t PlayerServiceProxyFuzzer::GetPlaybackInfo(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetPlaybackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -628,10 +634,10 @@ int32_t PlayerServiceProxyFuzzer::GetPlaybackInfo(uint8_t *inputData, size_t siz
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_PLAYBACK_INFO, data, reply, option);
++    return ptr->SendRequest(GET_PLAYBACK_INFO, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetAudioTrackInfo(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetAudioTrackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -646,10 +652,10 @@ int32_t PlayerServiceProxyFuzzer::GetAudioTrackInfo(uint8_t *inputData, size_t s
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_AUDIO_TRACK_INFO, data, reply, option);
++    return ptr->SendRequest(GET_AUDIO_TRACK_INFO, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetSubtitleTrackInfo(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetSubtitleTrackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -664,10 +670,10 @@ int32_t PlayerServiceProxyFuzzer::GetSubtitleTrackInfo(uint8_t *inputData, size_
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_SUBTITLE_TRACK_INFO, data, reply, option);
++    return ptr->SendRequest(GET_SUBTITLE_TRACK_INFO, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetVideoWidth(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetVideoWidthStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -682,10 +688,10 @@ int32_t PlayerServiceProxyFuzzer::GetVideoWidth(uint8_t *inputData, size_t size,
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_VIDEO_WIDTH, data, reply, option);
++    return ptr->SendRequest(GET_VIDEO_WIDTH, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetVideoHeight(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetVideoHeightStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -700,10 +706,10 @@ int32_t PlayerServiceProxyFuzzer::GetVideoHeight(uint8_t *inputData, size_t size
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_VIDEO_HEIGHT, data, reply, option);
++    return ptr->SendRequest(GET_VIDEO_HEIGHT, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SelectBitRate(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SelectBitRateStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -718,10 +724,10 @@ int32_t PlayerServiceProxyFuzzer::SelectBitRate(uint8_t *inputData, size_t size,
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SELECT_BIT_RATE, data, reply, option);
++    return ptr->SendRequest(SELECT_BIT_RATE, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::SelectTrack(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::SelectTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -736,10 +742,10 @@ int32_t PlayerServiceProxyFuzzer::SelectTrack(uint8_t *inputData, size_t size, b
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(SELECT_TRACK, data, reply, option);
++    return ptr->SendRequest(SELECT_TRACK, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::DeselectTrack(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::DeselectTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -754,10 +760,10 @@ int32_t PlayerServiceProxyFuzzer::DeselectTrack(uint8_t *inputData, size_t size,
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(DESELECT_TRACK, data, reply, option);
++    return ptr->SendRequest(DESELECT_TRACK, data, reply, option);
+ }
+ 
+-int32_t PlayerServiceProxyFuzzer::GetCurrentTrack(uint8_t *inputData, size_t size, bool isFuzz)
++int32_t PlayerServiceProxyFuzzer::GetCurrentTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz)
+ {
+     (void)size;
+     (void)isFuzz;
+@@ -772,7 +778,7 @@ int32_t PlayerServiceProxyFuzzer::GetCurrentTrack(uint8_t *inputData, size_t siz
+     }
+ 
+     (void)data.WriteInt32(*reinterpret_cast<int32_t *>(inputData));
+-    return SendRequest(GET_CURRENT_TRACK, data, reply, option);
++    return ptr->SendRequest(GET_CURRENT_TRACK, data, reply, option);
+ }
+ 
+ int32_t PlayerServiceProxyFuzzer::SendRequest(uint32_t code,
+diff --git a/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.h b/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.h
+index 2fa6206a..98199fee 100755
+--- a/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.h
++++ b/test/fuzztest/player_fuzztest/playerstub_fuzzer/player_service_proxy_fuzzer.h
+@@ -188,48 +188,46 @@ public:
+     {
+         return 0;
+     }
++    static int32_t SetListenerObjectStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetMediaDataSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetFdSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t AddSubSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t AddSubFdSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t PlayStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t PrepareStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t PrepareAsyncStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t PauseStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t StopStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t ResetStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t ReleaseStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetVolumeStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SeekStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetCurrentTimeStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetDurationStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetPlaybackSpeedStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetPlaybackSpeedStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetVideoSurfaceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t IsPlayingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t IsLoopingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetLoopingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetParameterStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t DestroyStubStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SetPlayerCallbackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetVideoTrackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetPlaybackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetAudioTrackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetSubtitleTrackInfoStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetVideoWidthStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetVideoHeightStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SelectBitRateStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t SelectTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t DeselectTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
++    static int32_t GetCurrentTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size, bool isFuzz);
+ 
+ private:
+-    int32_t SetListenerObject(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetMediaDataSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetFdSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t AddSubSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t AddSubFdSource(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Play(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Prepare(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t PrepareAsync(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Pause(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Stop(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Reset(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Release(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetVolume(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t Seek(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetCurrentTime(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetDuration(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetPlaybackSpeed(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetPlaybackSpeed(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetVideoSurface(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t IsPlaying(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t IsLooping(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetLooping(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetParameter(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t DestroyStub(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SetPlayerCallback(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetVideoTrackInfo(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetPlaybackInfo(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetAudioTrackInfo(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetSubtitleTrackInfo(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetVideoWidth(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetVideoHeight(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SelectBitRate(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t SelectTrack(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t DeselectTrack(uint8_t *inputData, size_t size, bool isFuzz);
+-    int32_t GetCurrentTrack(uint8_t *inputData, size_t size, bool isFuzz);
+     int32_t SendRequest(uint32_t code, MessageParcel &inputData, MessageParcel &reply, MessageOption &option);
+     static inline BrokerDelegator<PlayerServiceProxyFuzzer> delegator_;
+-    using PlayerStubFunc = int32_t(PlayerServiceProxyFuzzer::*)(uint8_t *inputData, size_t size, bool isFuzz);
+-    std::map<uint32_t, PlayerStubFunc> playerFuncs_;
+ };
+ }
+ }
