@@ -761,7 +761,7 @@ int32_t HiPlayerImpl::Stop()
     ResetPlayRangeParameter();
     AppendPlayerMediaInfo();
     OnStateChanged(PlayerStateId::STOPPED);
-    ReportMediaInfo(instanceId_);
+    ReportMediaInfo(instanceId);
     return TransStatus(ret);
 }
 
@@ -1931,9 +1931,9 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     if (ret != Status::OK) {
         return ret;
     }
-
+    auto isDrmProtected = demuxer_->IsDrmProtected();
     std::unique_lock<std::mutex> lock(drmMutex_);
-    isDrmProtected_ = demuxer_->IsDrmProtected();
+    isDrmProtected_ = isDrmProtected;
     MEDIA_LOG_I_SHORT("Is the source drm-protected : %{public}d", isDrmProtected_);
     lock.unlock();
 
@@ -2457,19 +2457,18 @@ Status HiPlayerImpl::LinkAudioDecoderFilter(const std::shared_ptr<Filter>& preFi
     // set decrypt config for drm audios
     if (isDrmProtected_) {
         MEDIA_LOG_D_SHORT("HiPlayerImpl::LinkAudioDecoderFilter will SetDecryptConfig");
-        std::unique_lock<std::mutex> lock(drmMutex_);
-        static constexpr int32_t timeout = 5;
-        bool notTimeout = drmConfigCond_.wait_for(lock, std::chrono::seconds(timeout), [this]() {
-            return this->isDrmPrepared_ || this->stopWaitingDrmConfig_;
-        });
-        if (notTimeout && isDrmPrepared_) {
-            MEDIA_LOG_I_SHORT("LinkAudioDecoderFilter will SetDecryptConfig");
-            bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
-            audioDecoder_->SetDecryptionConfig(keySessionServiceProxy_, svpFlag);
-        } else {
-            MEDIA_LOG_E_SHORT("HiPlayerImpl Drmcond wait timeout or has been stopped!");
-            return Status::ERROR_INVALID_OPERATION;
+        {
+            std::unique_lock<std::mutex> lock(drmMutex_);
+            static constexpr int32_t timeout = 5;
+            bool notTimeout = drmConfigCond_.wait_for(lock, std::chrono::seconds(timeout), [this]() {
+                return this->isDrmPrepared_ || this->stopWaitingDrmConfig_;
+            });
+            FALSE_RETURN_V_MSG_E(notTimeout && isDrmPrepared_, Status::ERROR_INVALID_OPERATION,
+                "HiPlayerImpl Drmcond wait timeout or has been stopped!");
         }
+        MEDIA_LOG_I_SHORT("LinkAudioDecoderFilter will SetDecryptConfig");
+        bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
+        audioDecoder_->SetDecryptionConfig(keySessionServiceProxy_, svpFlag);
     } else {
         MEDIA_LOG_D_SHORT("HiPlayerImpl::LinkAudioDecoderFilter, and it's not drm-protected.");
     }

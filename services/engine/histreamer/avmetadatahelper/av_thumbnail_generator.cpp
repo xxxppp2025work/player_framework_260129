@@ -213,6 +213,7 @@ void AVThumbnailGenerator::OnOutputBufferAvailable(uint32_t index, std::shared_p
         }
         MEDIA_LOGI("dstTime %{public}ld resTime %{public}ld", seekTime_, buffer->pts_);
         PauseFetchFrame();
+        std::lock_guard<std::mutex> lock(mutex_);
         cond_.notify_all();
         return;
     }
