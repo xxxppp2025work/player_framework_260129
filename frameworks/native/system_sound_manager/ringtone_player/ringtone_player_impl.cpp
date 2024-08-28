@@ -69,6 +69,26 @@ bool RingtonePlayerImpl::IsFileExisting(const std::string &fileUri)
     return (stat(fileUri.c_str(), &buffer) == 0);
 }
 
+ToneHapticsType ConvertToToneHapticsType(RingtoneType ringtoneType)
+{
+    if (ringtoneType == RINGTONE_TYPE_SIM_CARD_0) {
+        return ToneHapticsType::HAPTICS_RINGTONE_TYPE_SIM_CARD_0;
+    } else {
+        return ToneHapticsType::HAPTICS_RINGTONE_TYPE_SIM_CARD_1;
+    }
+}
+
+bool RingtonePlayerImpl::GetHapticUriForSystemSoundManager(std::string &hapticUri)
+{
+    std::shared_ptr<ToneHapticsSettings> settings = systemSoundMgr_.GetToneHapticsSettings(context_,
+        ConvertToToneHapticsType(type_));
+    if (settings == nullptr || settings->hapticsUri.empty()) {
+        return false;
+    }
+    hapticUri = settings->hapticsUri;
+    return true;
+}
+
 std::string RingtonePlayerImpl::GetHapticUriForAudioUri(const std::string &audioUri)
 {
     std::string hapticUri = "";
@@ -149,10 +169,15 @@ void RingtonePlayerImpl::InitPlayer(std::string &audioUri)
 
     AudioHapticPlayerOptions options = {false, false};
     // Get the haptic file uri according to the audio file uri.
-    std::string hapticUri = GetHapticUriForAudioUri(audioUri);
-    if (hapticUri == "") {
-        MEDIA_LOGW("haptic uri is empty. Play ringtone without vibration");
-        options.muteHaptics = true;
+    std::string hapticUri;
+    if (GetHapticUriForSystemSoundManager(hapticUri)) {
+        options.muteHaptics = hapticUri.empty();
+    } else {
+        hapticUri = GetHapticUriForAudioUri(audioUri);
+        if (hapticUri == "") {
+            MEDIA_LOGW("haptic uri is empty. Play ringtone without vibration");
+            options.muteHaptics = true;
+        }
     }
 
     sourceId_ = audioHapticManager_->RegisterSource(ChangeUri(audioUri), hapticUri);

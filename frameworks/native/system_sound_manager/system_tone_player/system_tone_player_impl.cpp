@@ -146,6 +146,38 @@ bool SystemTonePlayerImpl::GetMuteHapticsValue()
     return muteHaptics;
 }
 
+ToneHapticsType ConvertToToneHapticsType(SystemToneType systemToneType)
+{
+    switch (systemToneType) {
+        case SYSTEM_TONE_TYPE_SIM_CARD_0:
+            return ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_0;
+        case SYSTEM_TONE_TYPE_SIM_CARD_1:
+            return ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_1;
+        default:
+            return ToneHapticsType::HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION;
+    }
+}
+
+bool SystemTonePlayerImpl::GetHapticUriForSystemSoundManager(std::map<ToneHapticsFeature, std::string> &hapticsUriMap)
+{
+    std::shared_ptr<ToneHapticsSettings> settings = systemSoundMgr_.GetToneHapticsSettings(context_,
+        ConvertToToneHapticsType(systemToneType_));
+    if (settings == nullptr) {
+        return false;
+    }
+    if (settings->mode == ToneHapticsMode::NONE) {
+        return false;
+    }
+    supportedHapticsFeatures_.push_back(ToneHapticsFeature::STANDARD);
+    hapticsUriMap[ToneHapticsFeature::STANDARD] = settings->hapticsUri;
+    std::string weakHapticUri = systemSoundMgr_.GetWeakHapticsByUri(settings->hapticsUri);
+    if (!weakHapticUri.empty()) {
+        supportedHapticsFeatures_.push_back(ToneHapticsFeature::GENTLE);
+        hapticsUriMap[ToneHapticsFeature::GENTLE] = weakHapticUri;
+    }
+    return true;
+}
+
 void SystemTonePlayerImpl::GetHapticUriForAudioUri(const std::string &audioUri,
     std::map<ToneHapticsFeature, std::string> &hapticsUriMap)
 {
@@ -459,7 +491,10 @@ void SystemTonePlayerImpl::InitHapticsSourceIds(const std::string &audioUri)
         return;
     }
     std::map<ToneHapticsFeature, std::string> uriMap;
-    GetHapticUriForAudioUri(audioUri, uriMap);
+    if (!GetHapticUriForSystemSoundManager(uriMap)) {
+        GetHapticUriForAudioUri(audioUri, uriMap);
+    }
+
     int32_t sourceId;
     for (auto it = uriMap.begin(); it != uriMap.end(); ++it) {
         sourceId = audioHapticManager_->RegisterSource(ChangeUri(audioUri), it->second);

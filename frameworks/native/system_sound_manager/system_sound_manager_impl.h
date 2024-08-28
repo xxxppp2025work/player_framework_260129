@@ -28,6 +28,8 @@
 #include "system_ability_definition.h"
 #include "ringtone_db_const.h"
 #include "ringtone_asset.h"
+#include "simcard_setting_asset.h"
+#include "vibrate_asset.h"
 #include "ringtone_fetch_result.h"
 #include "iservice_registry.h"
 #include <unistd.h>
@@ -66,7 +68,7 @@ public:
         SystemToneType systemToneType) override;
     std::shared_ptr<SystemTonePlayer> GetSystemTonePlayer(const std::shared_ptr<AbilityRuntime::Context> &context,
         SystemToneType systemToneType) override;
-    
+
     std::shared_ptr<ToneAttrs> GetDefaultRingtoneAttrs(const std::shared_ptr<AbilityRuntime::Context> &context,
         RingtoneType ringtoneType) override;
     std::vector<std::shared_ptr<ToneAttrs>> GetRingtoneAttrList(const std::shared_ptr<AbilityRuntime::Context> &context,
@@ -93,6 +95,11 @@ public:
     int32_t RemoveCustomizedTone(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &uri) override;
     std::string GetRingtoneTitle(const std::string &ringtoneUri);
+    std::shared_ptr<ToneHapticsSettings> GetToneHapticsSettings(const std::shared_ptr<AbilityRuntime::Context> &context,
+        ToneHapticsType toneHapticsType) override;
+    std::shared_ptr<ToneHapticsAttrs> GetHapticsAttrsSyncedWithTone(
+        const std::shared_ptr<AbilityRuntime::Context> &context, const std::string &toneUri) override;
+    std::string GetWeakHapticsByUri(const std::string &hapticsUri);
 
 private:
     void InitDefaultUriMap();
@@ -121,8 +128,26 @@ private:
     int32_t UpdateNotificatioToneUri(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
         const int32_t &toneId);
 
+    bool ConvertToRingtoneType(ToneHapticsType toneHapticsType, RingtoneType &ringtoneType);
+    bool ConvertToSystemToneType(ToneHapticsType toneHapticsType, SystemToneType &systemToneType);
+    std::string ConvertToHapticsFileName(const std::string& fileName);
+    ToneHapticsMode IntToToneHapticsMode(int32_t value);
+    std::string GetCurrentToneUri(const std::shared_ptr<AbilityRuntime::Context> &context,
+        ToneHapticsType toneHapticsType);
+    int32_t UpdateToneHapticsSettings(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        const std::string &toneUri, ToneHapticsType toneHapticsType, std::shared_ptr<ToneHapticsSettings> settings);
+    std::unique_ptr<SimcardSettingAsset> GetSimcardSettingAssetByToneHapticsType(
+        std::shared_ptr<DataShare::DataShareHelper> dataShareHelper, ToneHapticsType toneHapticsType);
+    std::shared_ptr<ToneHapticsSettings> GetToneSyncedHapticsSettingsByUri(
+        const std::shared_ptr<AbilityRuntime::Context> &context, const std::string &toneUri);
+    bool GetWeakVibrateType(int standardVibrateType, int &weakVibrateType);
+    std::unique_ptr<RingtoneAsset> IsPresetRingtone(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        const std::string &toneUri);
+    int GetStandardVibrateType(int toneType);
+
     bool isRingtoneTypeValid(RingtoneType ringtongType);
     bool isSystemToneTypeValid(SystemToneType systemToneType);
+    bool isToneHapticsTypeValid(ToneHapticsType toneHapticsType);
 
     std::string systemSoundPath_ = "";
     std::mutex uriMutex_;
