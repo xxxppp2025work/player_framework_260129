@@ -23,6 +23,7 @@
 #include "ringtone_player.h"
 #include "system_tone_player.h"
 #include "tone_attrs.h"
+#include "tone_haptics_attrs.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,14 @@ enum SystemToneType {
     SYSTEM_TONE_TYPE_SIM_CARD_0 = 0,
     SYSTEM_TONE_TYPE_SIM_CARD_1 = 1,
     SYSTEM_TONE_TYPE_NOTIFICATION = 32,
+};
+
+enum ToneHapticsType {
+    HAPTICS_RINGTONE_TYPE_SIM_CARD_0 = 0,
+    HAPTICS_RINGTONE_TYPE_SIM_CARD_1 = 1,
+    HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_0 = 2,
+    HAPTICS_SYSTEM_TONE_TYPE_SIM_CARD_1 = 3,
+    HAPTICS_SYSTEM_TONE_TYPE_NOTIFICATION = 32,
 };
 
 class SystemSoundManager {
@@ -265,6 +274,28 @@ public:
      */
     virtual int32_t RemoveCustomizedTone(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &uri) = 0;
+
+    /**
+     * @brief Returns the tone haptics settings.
+     *
+     * @param context Indicates the Context object on OHOS.
+     * @param toneHapticsType Indicates the tone type.
+     * @return Returns the tone haptics settings.
+     * @since 12
+     */
+    virtual std::shared_ptr<ToneHapticsSettings> GetToneHapticsSettings(
+        const std::shared_ptr<AbilityRuntime::Context> &context, ToneHapticsType toneHapticsType) = 0;
+
+    /**
+     * @brief Returns the haptics attributes synced with tone.
+     *
+     * @param context Indicates the Context object on OHOS.
+     * @param toneUri Get the ringtone uri of the sync haptics.
+     * @return Returns the haptics attrs synced with tone.
+     * @since 12
+     */
+    virtual std::shared_ptr<ToneHapticsAttrs> GetHapticsAttrsSyncedWithTone(
+        const std::shared_ptr<AbilityRuntime::Context> &context, const std::string &toneUri) = 0;
 };
 
 class __attribute__((visibility("default"))) SystemSoundManagerFactory {
