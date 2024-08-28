@@ -174,7 +174,12 @@ void DraggingPlayerAgent::Release()
  
 void *DraggingPlayerAgent::LoadLibrary()
 {
-    auto ptr = ::dlopen(REFENCE_LIB_ABSOLUTE_PATH.c_str(), RTLD_NOW | RTLD_LOCAL);
+    char *canonicalPath = realpath(REFENCE_LIB_ABSOLUTE_PATH.c_str(), nullptr);
+    if (canonicalPath == nullptr) {
+        MEDIA_LOG_E("load library fail  due to error path");
+        return nullptr;
+    }
+    auto ptr = ::dlopen(canonicalPath, RTLD_NOW | RTLD_LOCAL);
     if (ptr == nullptr) {
         MEDIA_LOG_E("dlopen failed due to %{public}s", ::dlerror());
     }
