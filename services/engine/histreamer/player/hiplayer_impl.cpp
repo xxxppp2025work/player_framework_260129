@@ -2447,8 +2447,13 @@ Status HiPlayerImpl::LinkAudioDecoderFilter(const std::shared_ptr<Filter>& preFi
 
     audioDecoder_->SetCallerInfo(instanceId_, bundleName_);
     audioDecoder_->SetDumpFlag(isDump_);
+    bool isDrmProtected = false;
+    {
+        std::unique_lock<std::mutex> lock(drmMutex_);
+        isDrmProtected = isDrmProtected_;
+    }
     // set decrypt config for drm audios
-    if (isDrmProtected_) {
+    if (isDrmProtected) {
         MEDIA_LOG_D_SHORT("HiPlayerImpl::LinkAudioDecoderFilter will SetDecryptConfig");
         {
             std::unique_lock<std::mutex> lock(drmMutex_);
@@ -2522,8 +2527,13 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
             videoDecoder_->SetVideoSurface(surface_);
         }
 
+        bool isDrmProtected = false;
+        {
+            std::unique_lock<std::mutex> lock(drmMutex_);
+            isDrmProtected = isDrmProtected_;
+        }
         // set decrypt config for drm videos
-        if (isDrmProtected_) {
+        if (isDrmProtected) {
             {
                 std::unique_lock<std::mutex> lock(drmMutex_);
                 static constexpr int32_t timeout = 5;
