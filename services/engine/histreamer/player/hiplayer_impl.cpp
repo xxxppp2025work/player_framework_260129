@@ -813,7 +813,6 @@ int32_t HiPlayerImpl::Stop()
 {
     MediaTrace trace("HiPlayerImpl::Stop");
     MEDIA_LOG_I_SHORT("Stop entered.");
-    auto instanceId = instanceId_;
     // triger drm waiting condition
     if (isDrmProtected_) {
         std::unique_lock<std::mutex> drmLock(drmMutex_);
@@ -852,7 +851,7 @@ int32_t HiPlayerImpl::Stop()
     ResetPlayRangeParameter();
     AppendPlayerMediaInfo();
     OnStateChanged(PlayerStateId::STOPPED);
-    ReportMediaInfo(instanceId);
+    ReportMediaInfo(instanceId_);
     return TransStatus(ret);
 }
 
@@ -2681,19 +2680,18 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
 
         // set decrypt config for drm videos
         if (isDrmProtected_) {
-            std::unique_lock<std::mutex> lock(drmMutex_);
-            static constexpr int32_t timeout = 5;
-            bool notTimeout = drmConfigCond_.wait_for(lock, std::chrono::seconds(timeout), [this]() {
-                return this->isDrmPrepared_ || this->stopWaitingDrmConfig_;
-            });
-            if (notTimeout && isDrmPrepared_) {
-                MEDIA_LOG_I_SHORT("LinkVideoDecoderFilter will SetDecryptConfig");
-                bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
-                videoDecoder_->SetDecryptConfig(keySessionServiceProxy_, svpFlag);
-            } else {
-                MEDIA_LOG_E_SHORT("HiPlayerImpl Drmcond wait timeout or has been stopped!");
-                return Status::ERROR_INVALID_OPERATION;
+            {
+                std::unique_lock<std::mutex> lock(drmMutex_);
+                static constexpr int32_t timeout = 5;
+                bool notTimeout = drmConfigCond_.wait_for(lock, std::chrono::seconds(timeout), [this]() {
+                    return this->isDrmPrepared_ || this->stopWaitingDrmConfig_;
+                });
+                FALSE_RETURN_V_MSG_E(notTimeout && isDrmPrepared_, Status::ERROR_INVALID_OPERATION,
+                    "HiPlayerImpl Drmcond wait timeout or has been stopped!");
             }
+            MEDIA_LOG_I_SHORT("LinkVideoDecoderFilter will SetDecryptConfig");
+            bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
+            videoDecoder_->SetDecryptConfig(keySessionServiceProxy_, svpFlag);
         } else {
             MEDIA_LOG_D_SHORT("HiPlayerImpl::LinkVideoDecoderFilter, and it's not drm-protected.");
         }
