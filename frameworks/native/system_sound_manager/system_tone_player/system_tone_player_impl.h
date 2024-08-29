@@ -50,6 +50,7 @@ private:
     int32_t CreatePlayerWithOptions(const AudioHapticPlayerOptions &options);
     void DeletePlayer(const int32_t &streamId);
     void DeleteAllPlayer();
+    bool GetHapticUriForSystemSoundManager(std::map<ToneHapticsFeature, std::string> &hapticsUriMap);
     void GetHapticUriForAudioUri(const std::string &audioUri, std::map<ToneHapticsFeature, std::string> &hapticsUris);
     bool GetMuteHapticsValue();
     std::string ChangeUri(const std::string &uri);

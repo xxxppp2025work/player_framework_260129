@@ -49,6 +49,7 @@ public:
 
 private:
     void InitPlayer(std::string &audioUri);
+    bool GetHapticUriForSystemSoundManager(std::string &hapticUri);
     std::string GetHapticUriForAudioUri(const std::string &audioUri);
     bool IsFileExisting(const std::string &fileUri);
     std::string ChangeUri(const std::string &audioUri);
