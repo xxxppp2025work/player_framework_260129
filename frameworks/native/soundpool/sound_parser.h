@@ -65,6 +65,7 @@ public:
     {
         (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundDecoderCallback",
             "%{public}s:%{public}d", __func__, __LINE__);
+        std::unique_lock<std::mutex> lock(amutex_);
         if (listener == nullptr) {
             (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundDecodeListener", "Invalid listener");
             return MSERR_INVALID_VAL;

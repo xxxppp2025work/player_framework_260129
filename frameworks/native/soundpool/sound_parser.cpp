@@ -221,6 +221,7 @@ SoundDecoderCallback::~SoundDecoderCallback()
 }
 void SoundDecoderCallback::OnError(AVCodecErrorType errorType, int32_t errorCode)
 {
+    std::unique_lock<std::mutex> lock(amutex_);
     if (isRawFile_) {
         MEDIA_LOGI("Recive error, errorType:%{public}d,errorCode:%{public}d", errorType, errorCode);
     }
@@ -320,6 +321,7 @@ void SoundDecoderCallback::OnOutputBufferAvailable(uint32_t index, AVCodecBuffer
 int32_t SoundDecoderCallback::SetCallback(const std::shared_ptr<ISoundPoolCallback> &callback)
 {
     MEDIA_LOGI("SoundDecoderCallback::SetCallback");
+    std::unique_lock<std::mutex> lock(amutex_);
     callback_ = callback;
     return MSERR_OK;
 }
