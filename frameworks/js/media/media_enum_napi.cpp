@@ -108,6 +108,7 @@ static const std::vector<struct JsEnumInt> g_playbackSpeed = {
     { "SPEED_FORWARD_2_00_X", PlaybackRateMode::SPEED_FORWARD_2_00_X },
     { "SPEED_FORWARD_0_50_X", PlaybackRateMode::SPEED_FORWARD_0_50_X },
     { "SPEED_FORWARD_1_50_X", PlaybackRateMode::SPEED_FORWARD_1_50_X },
+    { "SPEED_FORWARD_3_00_X", PlaybackRateMode::SPEED_FORWARD_3_00_X },
     { "SPEED_FORWARD_0_25_X", PlaybackRateMode::SPEED_FORWARD_0_25_X },
     { "SPEED_FORWARD_0_125_X", PlaybackRateMode::SPEED_FORWARD_0_125_X },
 };
@@ -288,6 +289,7 @@ static const std::vector<struct JsEnumInt> g_stateChangeReason = {
 static const std::vector<struct JsEnumString> g_containerFormatType = {
     { "CFT_MPEG_4", ContainerFormatType::CFT_MPEG_4 },
     { "CFT_MPEG_4A", ContainerFormatType::CFT_MPEG_4A },
+    { "CFT_MP3 ", ContainerFormatType::CFT_MP3 }
 };
 
 static const std::vector<struct JsEnumString> g_avMimeTypes = {
@@ -317,6 +319,7 @@ static const std::vector<struct JsEnumString> g_codecMimeType = {
     { "AUDIO_VORBIS", OHOS::Media::Plugins::MimeType::AUDIO_VORBIS },
     { "AUDIO_OPUS", OHOS::Media::Plugins::MimeType::AUDIO_OPUS },
     { "AUDIO_FLAC", OHOS::Media::Plugins::MimeType::AUDIO_FLAC },
+    { "AUDIO_RAW", OHOS::Media::Plugins::MimeType::AUDIO_RAW },
     { "AUDIO_RAW", OHOS::Media::Plugins::MimeType::AUDIO_RAW },
 };
 
