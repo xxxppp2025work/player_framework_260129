@@ -514,7 +514,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
         widthScaleRate = param.dstWidth == 0 ? heightScaleRate : widthScaleRate;
     }
     if (isWScale || isHScale) {
-        pixelMap->scale(widthScaleRate, heightScaleRate);
+        pixelMap->scale(widthScaleRate, heightScaleRate, AntiAliasingOption::LOW);
     }
     return pixelMap;
 }
@@ -566,7 +566,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameYuv(int64_t timeUs, in
         if (!pixelMapInfo.isHdr) {
             pixelMap->SetAllocatorType(AllocatorType::SHARE_MEM_ALLOC);
         }
-        pixelMap->scale(widthScaleRate, heightScaleRate);
+        pixelMap->scale(widthScaleRate, heightScaleRate, AntiAliasingOption::LOW);
     }
     if (pixelMapInfo.rotation > 0) {
         if (!pixelMapInfo.isHdr) {
