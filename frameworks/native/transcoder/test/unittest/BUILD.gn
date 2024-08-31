@@ -43,7 +43,6 @@ ohos_unittest("transcoder_unit_test") {
   } else {
     av_codec_path = "\"/system/lib\""
   }
-
   defines = [ "AV_CODEC_PATH=${av_codec_path}" ]
 
   deps = [ "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client" ]
