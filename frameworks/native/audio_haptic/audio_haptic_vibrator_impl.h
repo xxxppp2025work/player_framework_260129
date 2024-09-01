@@ -45,6 +45,8 @@ public:
 private:
     int32_t StartVibrateForSoundPool();
     int32_t StartVibrateForAVPlayer();
+    int32_t StartNonSyncVibration();
+    int32_t OpenHapticFile(const std::string &hapticUri);
 
     AudioHapticPlayer &audioHapticPlayer_;
 
