@@ -370,9 +370,12 @@ int32_t RecorderClient::SetRecorderCallback(const std::shared_ptr<RecorderCallba
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_NO_MEMORY, "input param callback is nullptr.");
     CHECK_AND_RETURN_RET_LOG(listenerStub_ != nullptr, MSERR_NO_MEMORY, "listenerStub_ is nullptr.");
 
-    callback_ = callback;
-    MEDIA_LOGD("SetRecorderCallback");
-    listenerStub_->SetRecorderCallback(callback);
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        MEDIA_LOGD("SetRecorderCallback");
+        callback_ = callback;
+        listenerStub_->SetRecorderCallback(callback);
+    }
     return MSERR_OK;
 }
 
