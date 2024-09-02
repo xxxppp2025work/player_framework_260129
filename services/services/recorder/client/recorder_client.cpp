@@ -51,6 +51,8 @@ RecorderClient::~RecorderClient()
             (void)recorderProxy_->DestroyStub();
             recorderProxy_ = nullptr;
         }
+        listenerStub_ = nullptr;
+        callback_ = nullptr;
     }
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
@@ -368,11 +370,16 @@ void RecorderClient::SetOrientationHint(int32_t rotation)
 int32_t RecorderClient::SetRecorderCallback(const std::shared_ptr<RecorderCallback> &callback)
 {
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_NO_MEMORY, "input param callback is nullptr.");
-    CHECK_AND_RETURN_RET_LOG(listenerStub_ != nullptr, MSERR_NO_MEMORY, "listenerStub_ is nullptr.");
 
-    callback_ = callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        CHECK_AND_RETURN_RET_LOG(listenerStub_ != nullptr, MSERR_NO_MEMORY, "listenerStub_ is nullptr.");
+        callback_ = callback;
+        listenerStub_->SetRecorderCallback(callback);
+    }
+
     MEDIA_LOGD("SetRecorderCallback");
-    listenerStub_->SetRecorderCallback(callback);
+
     return MSERR_OK;
 }
 
