@@ -18,7 +18,7 @@
 
 #include <shared_mutex>
 #include <unordered_map>
-#include "video_editor.h"
+#include "video_editor_impl.h"
 
 namespace OHOS {
 namespace Media {
@@ -29,10 +29,11 @@ public:
 
     std::shared_ptr<VideoEditor> CreateVideoEditor();
     void ReleaseVideoEditor(uint64_t id);
+    bool IsFlowControlPass() const;
 
 private:
     mutable std::shared_mutex editorMapMutex_;
-    std::unordered_map<uint64_t, std::weak_ptr<VideoEditor>> editorMap_;
+    std::unordered_map<uint64_t, std::weak_ptr<VideoEditorImpl>> editorMap_;
     std::atomic<uint64_t> id_{ 1 };
 };
 
