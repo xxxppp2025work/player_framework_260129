@@ -24,9 +24,17 @@
 #include "scope_guard.h"
 #include "event_queue.h"
 #include "avplayer_callback.h"
+#include "os_account_manager.h"
+#include "bundle_mgr_interface.h"
+#include "system_ability_definition.h"
+#include "iservice_registry.h"
+#include "ipc_skeleton.h"
 
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
+    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
+    int32_t ROUND_VERSION_NUMBER = 100;
+    int32_t API_VERSION_12 = 12;
+    int32_t FAULT_API_VERSION = -1;
 }
 
 namespace OHOS {
@@ -694,6 +702,9 @@ AVPlayerCallback::~AVPlayerCallback()
 
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
 {
+    appUid_ = getuid();
+    auto apiTargetVersion = GetApiversion(appUid_, false);
+    MEDIA_LOGI("AVPlayer get apiVersion: %{public}d", apiTargetVersion);
     MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
     if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION ||
         errorCodeApi9 == MSERR_EXT_API9_NO_MEMORY ||
@@ -702,6 +713,9 @@ void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
         errorCodeApi9 == MSERR_EXT_API9_UNSUPPORT_FORMAT) {
         Format infoBody;
         AVPlayerCallback::OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_STATE_ERROR, infoBody);
+    }
+    if (errorCodeApi9 >= MSERR_EXT_API12_IO_CANNOT_FIND_HOST && apiTargetVersion <= API_VERSION_12) {
+        errorCodeApi9 = MSERR_EXT_API9_IO;
     }
     AVPlayerCallback::OnErrorCb(errorCodeApi9, errorMsg);
 }
@@ -1352,6 +1366,50 @@ void AVPlayerCallback::Release()
     Format infoBody;
     AVPlayerCallback::OnStateChangeCb(PlayerStates::PLAYER_RELEASED, infoBody);
     listener_ = nullptr;
+}
+
+int32_t AVPlayerCallback::GetApiversion(int32_t uid)
+{
+    MEDIA_LOGI("AVPlayerCallback::GetApiversion");
+    std::string bundleName = "";
+    int32_t userId = 0;
+    AppExecFwk::ApplicationInfo appInfo;
+
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    if (samgr == nullptr) {
+        MEDIA_LOGE("Get ability manager failed");
+        return FAULT_API_VERSION;
+    }
+
+    sptr<IRemoteObject> object = samgr->GetSystemAbility(BUNDLE_MGR_SERVICE_SYS_ABILITY_ID);
+    if (object == nullptr) {
+        MEDIA_LOGE("object is NULL.");
+        return FAULT_API_VERSION;
+    }
+
+    sptr<OHOS::AppExecFwk::IBundleMgr> bms = iface_cast<OHOS::AppExecFwk::IBundleMgr>(object);
+    if (bms == nullptr) {
+        MEDIA_LOGE("bundle manager service is NULL.");
+        return FAULT_API_VERSION;
+    }
+
+    auto result = bms->GetNameForUid(uid, bundleName);
+    MEDIA_LOGI("bundle name is %{public}s ", bundleName.c_str());
+    if (result != ERR_OK) {
+        MEDIA_LOGE("Error GetBundleNameForUid fail");
+        return FAULT_API_VERSION;
+    }
+
+    OHOS::AccountSA::OsAccountManager::GetOsAccountLocalIdFromUid(uid, userId);
+    auto flags = static_cast<int32_t>(AppExecFwk::GetApplicationFlag::GET_APPLICATION_INFO_DEFAULT);
+    auto applicationResult = bms->GetApplicationInfo(bundleName, flags, userId, appInfo);
+    if (applicationResult != true) {
+        MEDIA_LOGE("Error GetApplicationInfo fail");
+        return FAULT_API_VERSION;
+    }
+    auto apiVersion = appInfo.apiTargetVersion;
+    auto apiVersionResult = apiVersion % ROUND_VERSION_NUMBER;
+    return apiVersionResult;
 }
 } // namespace Media
 } // namespace OHOS

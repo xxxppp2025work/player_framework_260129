@@ -81,6 +81,8 @@ private:
     void OnTrackChangedCb(const int32_t extra, const Format &infoBody);
     void OnTrackInfoUpdate(const int32_t extra, const Format &infoBody);
     bool IsValidState(PlayerStates state, std::string &stateStr);
+    int32_t GetApiversion(int32_t uid);
+    int32_t appUid_ = 0;
 
     std::mutex mutex_;
     napi_env env_ = nullptr;
