@@ -41,9 +41,11 @@ public:
     static int32_t g_normalSourceId;
     static int32_t g_lowLatencySourceId;
     static int32_t g_effectSourceId;
+    static int32_t g_nonSyncSourceId;
     static std::shared_ptr<AudioHapticPlayer> g_normalAudioHapticPlayer;
     static std::shared_ptr<AudioHapticPlayer> g_lowLatencyAudioHapticPlayer;
     static std::shared_ptr<AudioHapticPlayer> g_effectAudioHapticPlayer;
+    static std::shared_ptr<AudioHapticPlayer> g_nonSyncAudioHapticPlayer;
     static Security::AccessToken::AccessTokenID g_tokenId;
 };
 } // namespace Media

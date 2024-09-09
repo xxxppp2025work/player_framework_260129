@@ -16,6 +16,8 @@
 #include "audio_haptic_unit_test.h"
 
 #include "media_errors.h"
+#include <fcntl.h>
+#include <sys/stat.h>
 
 namespace OHOS {
 namespace Media {
@@ -33,9 +35,11 @@ std::shared_ptr<AudioHapticManager> AudioHapticUnitTest::g_audioHapticManager = 
 int32_t AudioHapticUnitTest::g_normalSourceId = -1;
 int32_t AudioHapticUnitTest::g_lowLatencySourceId = -1;
 int32_t AudioHapticUnitTest::g_effectSourceId = -1;
+int32_t AudioHapticUnitTest::g_nonSyncSourceId = -1;
 std::shared_ptr<AudioHapticPlayer> AudioHapticUnitTest::g_normalAudioHapticPlayer = nullptr;
 std::shared_ptr<AudioHapticPlayer> AudioHapticUnitTest::g_lowLatencyAudioHapticPlayer = nullptr;
 std::shared_ptr<AudioHapticPlayer> AudioHapticUnitTest::g_effectAudioHapticPlayer = nullptr;
+std::shared_ptr<AudioHapticPlayer> AudioHapticUnitTest::g_nonSyncAudioHapticPlayer = nullptr;
 
 AccessTokenID AudioHapticUnitTest::g_tokenId = 0;
 
@@ -55,9 +59,7 @@ void AudioHapticUnitTest::SetUpTestCase(void)
     g_audioHapticManager->SetAudioLatencyMode(g_normalSourceId, latencyMode);
     AudioStandard::StreamUsage streamUsage = AudioStandard::StreamUsage::STREAM_USAGE_MUSIC;
     g_audioHapticManager->SetStreamUsage(g_normalSourceId, streamUsage);
-    AudioHapticPlayerOptions options;
-    options.muteAudio = false;
-    options.muteHaptics = false;
+    AudioHapticPlayerOptions options = {false, false};
     g_normalAudioHapticPlayer = g_audioHapticManager->CreatePlayer(g_normalSourceId, options);
     ASSERT_NE(g_normalAudioHapticPlayer, nullptr);
 
@@ -77,6 +79,17 @@ void AudioHapticUnitTest::SetUpTestCase(void)
     g_audioHapticManager->SetStreamUsage(g_effectSourceId, streamUsage);
     g_effectAudioHapticPlayer = g_audioHapticManager->CreatePlayer(g_effectSourceId, options);
     ASSERT_NE(g_effectAudioHapticPlayer, nullptr);
+
+    int32_t fd = open(HAPTIC_TEST_URI.c_str(), O_RDONLY);
+    ASSERT_NE(-1, fd);
+    std::string newHapticUri = "fd://" + to_string(fd);
+    g_nonSyncSourceId = g_audioHapticManager->RegisterSource(AUDIO_TEST_URI, newHapticUri);
+    latencyMode = AudioLatencyMode::AUDIO_LATENCY_MODE_NORMAL;
+    g_audioHapticManager->SetAudioLatencyMode(g_nonSyncSourceId, latencyMode);
+    streamUsage = AudioStandard::StreamUsage::STREAM_USAGE_MUSIC;
+    g_audioHapticManager->SetStreamUsage(g_nonSyncSourceId, streamUsage);
+    g_nonSyncAudioHapticPlayer = g_audioHapticManager->CreatePlayer(g_nonSyncSourceId, options);
+    ASSERT_NE(g_nonSyncAudioHapticPlayer, nullptr);
 }
 
 void AudioHapticUnitTest::TearDownTestCase(void)
@@ -538,6 +551,41 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticManager_CreatePlayer_005, TestSize.Leve
     std::shared_ptr<AudioHapticPlayer> audioHapticPlayer =
         AudioHapticUnitTest::g_audioHapticManager->CreatePlayer(-1, options);
     EXPECT_EQ(nullptr, audioHapticPlayer);
+}
+
+/**
+ * @tc.name  : Test AudioHapticManager CreatePlayer API
+ * @tc.number: AudioHapticManager_CreatePlayer_006
+ * @tc.desc  : Test AudioHapticManager CreatePlayer interface
+ */
+HWTEST_F(AudioHapticUnitTest, AudioHapticManager_CreatePlayer_006, TestSize.Level1)
+{
+    EXPECT_NE(AudioHapticUnitTest::g_audioHapticManager, nullptr);
+
+    std::string audioUri = AUDIO_TEST_URI;
+    std::string hapticUri = HAPTIC_TEST_URI;
+    int32_t fd = open(hapticUri.c_str(), O_RDONLY);
+    EXPECT_NE(-1, fd);
+    std::string newHapticUri = "fd://" + to_string(fd);
+
+    int32_t sourceId = AudioHapticUnitTest::g_audioHapticManager->RegisterSource(audioUri, newHapticUri);
+    EXPECT_NE(-1, sourceId);
+
+    int32_t result = MSERR_OK;
+    AudioLatencyMode latencyMode = AudioLatencyMode::AUDIO_LATENCY_MODE_NORMAL;
+    result = AudioHapticUnitTest::g_audioHapticManager->SetAudioLatencyMode(sourceId, latencyMode);
+    EXPECT_EQ(MSERR_OK, result);
+
+    AudioStandard::StreamUsage streamUsage = AudioStandard::StreamUsage::STREAM_USAGE_MUSIC;
+    result = AudioHapticUnitTest::g_audioHapticManager->SetStreamUsage(sourceId, streamUsage);
+    EXPECT_EQ(MSERR_OK, result);
+
+    AudioHapticPlayerOptions options = {false, false};
+    std::shared_ptr<AudioHapticPlayer> audioHapticPlayer =
+       AudioHapticUnitTest::g_audioHapticManager->CreatePlayer(sourceId, options);
+    EXPECT_NE(nullptr, audioHapticPlayer);
+
+    AudioHapticUnitTest::g_audioHapticManager->UnregisterSource(sourceId);
 }
 
 /**
@@ -1149,6 +1197,31 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Release_003, TestSize.Level1)
     AudioHapticUnitTest::g_effectAudioHapticPlayer->Stop();
 
     result = AudioHapticUnitTest::g_effectAudioHapticPlayer->Release();
+    EXPECT_EQ(MSERR_OK, result);
+}
+
+/**
+ * @tc.name  : Test AudioHapticPlayer Release API
+ * @tc.number: AudioHapticPlayer_Release_004
+ * @tc.desc  : Test AudioHapticPlayer Release interface
+ */
+HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Release_004, TestSize.Level1)
+{
+    EXPECT_NE(AudioHapticUnitTest::g_nonSyncAudioHapticPlayer, nullptr);
+
+    int32_t result = MSERR_OK;
+    g_nonSyncAudioHapticPlayer->SetHapticsMode(HapticsMode::HAPTICS_MODE_NON_SYNC);
+    result = AudioHapticUnitTest::g_nonSyncAudioHapticPlayer->Prepare();
+    if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
+        // The source file is invalid or the path is inaccessible. Return directly.
+        EXPECT_NE(MSERR_OK, result);
+        return;
+    }
+
+    AudioHapticUnitTest::g_nonSyncAudioHapticPlayer->Start();
+    AudioHapticUnitTest::g_nonSyncAudioHapticPlayer->Stop();
+
+    result = AudioHapticUnitTest::g_nonSyncAudioHapticPlayer->Release();
     EXPECT_EQ(MSERR_OK, result);
 }
 
