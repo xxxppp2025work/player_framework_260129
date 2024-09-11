@@ -1725,8 +1725,7 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
             int32_t height;
             trackInfo->GetData(Tag::VIDEO_HEIGHT, height);
             videoTrackInfo.PutIntValue("height", height);
-            int32_t width;
-            trackInfo->GetData(Tag::VIDEO_WIDTH, width);
+            int32_t width = GetSarVideoWidth(trackInfo);
             playStatisticalInfo_.videoResolution = std::to_string(width) + "x" + std::to_string(height);
             videoTrackInfo.PutIntValue("width", width);
             Plugins::VideoRotation rotation;
@@ -1746,6 +1745,18 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
         }
     }
     return TransStatus(Status::OK);
+}
+
+int32_t HiPlayerImpl::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
+{
+    int32_t width;
+    trackInfo->GetData(Tag::VIDEO_WIDTH, width);
+    double videoSar;
+    bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
+    if (ret) {
+        width = static_cast<int32_t>(width * videoSar);
+    }
+    return width;
 }
 
 int32_t HiPlayerImpl::GetPlaybackInfo(Format& playbackInfo)
