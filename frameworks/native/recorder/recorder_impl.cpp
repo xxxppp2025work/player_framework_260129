@@ -258,6 +258,7 @@ int32_t RecorderImpl::SetFileGenerationMode(FileGenerationMode mode)
     return recorderService_->SetFileGenerationMode(mode);
 }
 
+
 int32_t RecorderImpl::SetNextOutputFile(int32_t fd)
 {
     MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetNextOutputFile in", FAKE_POINTER(this));
@@ -382,16 +383,5 @@ int32_t RecorderImpl::GetMaxAmplitude()
     return recorderService_->GetMaxAmplitude();
 }
 
-int32_t RecorderImpl::IsWatermarkSupported(bool &isWatermarkSupported)
-{
-    CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_INVALID_OPERATION, "recorder service does not exist..");
-    return recorderService_->IsWatermarkSupported(isWatermarkSupported);
-}
-
-int32_t RecorderImpl::SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer)
-{
-    CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_INVALID_OPERATION, "recorder service does not exist..");
-    return recorderService_->SetWatermark(waterMarkBuffer);
-}
 } // namespace Media
 } // namespace OHOS

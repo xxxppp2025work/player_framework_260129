@@ -36,7 +36,7 @@ public:
     virtual void NotifyIsLiveStream() = 0;
     virtual void NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos) = 0;
 };
-using OnInfoFunc = std::function<void(const int32_t, const Format &)>;
+using OnInfoFunc = std::function<void (const int32_t, const Format &)>;
 class AVPlayerCallback : public PlayerCallback {
 public:
     AVPlayerCallback(napi_env env, AVPlayerNotify *listener);

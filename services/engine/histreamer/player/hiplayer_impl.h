@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -35,7 +35,6 @@
 #include "subtitle_sink_filter.h"
 #include "meta/meta.h"
 #include <chrono>
-#include "dragging_player_agent.h"
 #ifdef SUPPORT_VIDEO
 #include "decoder_surface_filter.h"
 #endif
@@ -153,8 +152,6 @@ public:
     void OnStateChanged(PlayerStateId state);
     Status OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd,
                     StreamType outType);
-    int32_t SeekContinous(int32_t mSeconds, int64_t seekContinousBatchNo) override;
-    int32_t ExitSeekContinous(bool align, int64_t seekContinousBatchNo) override;
     int32_t PauseDemuxer() override;
     int32_t ResumeDemuxer() override;
     int32_t SetPlaybackStrategy(AVPlayStrategy playbackStrategy) override;
@@ -216,15 +213,16 @@ private:
     bool IsAudioMime(const std::string& mime);
     bool IsSubtitleMime(const std::string& mime);
     Status Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeekDone);
-    
+    Status PrepareForSeek();
+
     Status doPreparedSeek(int64_t seekPos, PlayerSeekMode mode);
     Status doStartedSeek(int64_t seekPos, PlayerSeekMode mode);
     Status doPausedSeek(int64_t seekPos, PlayerSeekMode mode);
     Status doCompletedSeek(int64_t seekPos, PlayerSeekMode mode);
     Status doSeek(int64_t seekPos, PlayerSeekMode mode);
+    void NotifySeek(Status rtv, bool flag, int64_t seekPos);
     void ResetIfSourceExisted();
     void ReleaseInner();
-    void NotifySeek(Status rtv, bool flag, int64_t seekPos);
     int32_t InitDuration();
     int32_t InitVideoWidthAndHeight();
     int32_t SetFrameRateForSeekPerformance(double frameRate);
@@ -241,7 +239,6 @@ private:
     void ResetPlayRangeParameter();
     bool IsInValidSeekTime(int32_t seekPos);
     int64_t GetPlayStartTime();
-    Status StartSeekContinous();
     int32_t InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode);
     void HandleEosFlagState(const Event& event);
 
@@ -252,6 +249,7 @@ private:
     int32_t appTokenId_{0};
     int64_t appFullTokenId_{0};
     OHOS::Media::Mutex stateMutex_{};
+    OHOS::Media::Mutex initialPlayingEventMutex_{};
     OHOS::Media::ConditionVariable cond_{};
     std::atomic<bool> renderFirstFrame_ {false};
     std::atomic<bool> singleLoop_ {false};
@@ -290,6 +288,11 @@ private:
 
     bool isStreaming_{false};
 
+    int32_t rotation90 = 90;
+    int32_t rotation270 = 270;
+
+    std::shared_ptr<SeekAgent> seekAgent_;
+
     std::mutex drmMutex_;
     std::condition_variable drmConfigCond_;
     bool isDrmProtected_ = false;
@@ -303,10 +306,9 @@ private:
     std::vector<std::pair<std::string, bool>> completeState_;
     std::mutex seekMutex_;
     std::string bundleName_ {};
-    std::shared_ptr<SeekAgent> seekAgent_;
 
-    int32_t rotation90 = 90;
-    int32_t rotation270 = 270;
+    bool isInCompleted_ {false};
+    
     std::map<std::string, std::string> header_;
     uint32_t preferedWidth_ = 0;
     uint32_t preferedHeight_ = 0;
@@ -314,6 +316,7 @@ private:
     bool preferHDR_ = false;
     OHOS::Media::MediaType mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
     std::string playerId_;
+    std::string mimeType_;
     int32_t currentAudioTrackId_ = -1;
     int32_t defaultAudioTrackId_ = -1;
     int32_t currentVideoTrackId_ = -1;
@@ -328,20 +331,14 @@ private:
     int64_t maxSurfaceSwapLatency_ = 0;
     int64_t playTotalDuration_ = 0;
     bool inEosSeek_ = false;
-    std::string mimeType_;
+    std::atomic<bool> isDoCompletedSeek_{false};
+    OHOS::Media::Mutex stateChangeMutex_{};
     int64_t playRangeStartTime_ = -1;
     int64_t playRangeEndTime_ = -1;
     bool isSetPlayRange_ = false;
     int64_t startTimeWithMode_ = -1;
     int64_t endTimeWithMode_ = -1;
     PlayerSeekMode playRangeSeekMode_ = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
-    std::atomic<bool> isDoCompletedSeek_{false};
-    OHOS::Media::Mutex stateChangeMutex_{};
-
-    std::mutex seekContinousMutex_;
-    std::atomic<int64_t> seekContinousBatchNo_ {-1};
-    std::shared_ptr<DraggingPlayerAgent> draggingPlayerAgent_ {nullptr};
-    int64_t lastSeekContinousPos_ {-1};
     std::atomic<bool> needUpdateSubtitle_ {true};
     OHOS::Media::Mutex handleCompleteMutex_{};
 };

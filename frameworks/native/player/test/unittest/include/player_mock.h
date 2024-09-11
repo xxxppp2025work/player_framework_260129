@@ -29,14 +29,13 @@ inline constexpr int32_t SEEK_TIME_9_SEC = 9000;
 inline constexpr int32_t SEEK_TIME_5_SEC = 5000;
 inline constexpr int32_t SEEK_TIME_4_SEC = 4000;
 inline constexpr int32_t SEEK_TIME_2_SEC = 2000;
-inline constexpr int32_t waitsecond = 10;
+inline constexpr int32_t waitsecond = 6;
 inline constexpr int32_t DELTA_TIME = 1000;
 inline constexpr int32_t PLAYING_TIME_2_SEC = 2;
 inline constexpr int32_t PLAYING_TIME_1_SEC = 1;
 inline constexpr int32_t PLAYING_TIME_10_SEC = 10;
 const std::string MEDIA_ROOT = "file:///data/test/";
 const std::string VIDEO_FILE1 = MEDIA_ROOT + "H264_AAC.mp4";
-const std::string VIDEO_FILE2 = MEDIA_ROOT + "H264_AAC_multi_track.mp4";
 const std::string SUBTITLE_SRT_FIELE = MEDIA_ROOT + "utf8.srt";
 const std::string SUBTITLE_SRT_FIELE1 = MEDIA_ROOT + "utf8_test1.srt";
 const std::string SUBTITLE_0_SEC = "MediaOS: test for subtitle_1";
@@ -104,7 +103,6 @@ public:
     int32_t TrackSync(bool &trackChange);
     int32_t TrackInfoUpdateSync();
     std::string SubtitleTextUpdate(std::string text);
-    PlayerStates GetState();
 private:
     void HandleTrackChangeCallback(int32_t extra, const Format &infoBody);
     void HandleSubtitleCallback(int32_t extra, const Format &infoBody);
@@ -122,7 +120,6 @@ public:
     int32_t SetSource(int32_t fd, int64_t offset, int64_t size);
     int32_t SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy);
     int32_t Prepare();
-    int32_t SetRenderFirstFrame(bool display);
     int32_t PrepareAsync();
     int32_t Play();
     int32_t Pause();
@@ -156,9 +153,7 @@ public:
     int32_t AddSubSource(const std::string &path, int64_t offset, int64_t size);
     std::string GetSubtitleText(std::string text);
     sptr<Surface> GetVideoSurfaceNext();
-    PlayerStates GetState();
     int32_t SetPlayRange(int64_t start, int64_t end);
-    int32_t SeekContinuous(int32_t mseconds);
 private:
     void SeekPrepare(int32_t &mseconds, PlayerSeekMode &mode);
     std::shared_ptr<Player> player_ = nullptr;

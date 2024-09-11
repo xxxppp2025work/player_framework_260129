@@ -259,11 +259,6 @@ std::string PlayerCallbackTest::SubtitleTextUpdate(std::string text)
     return text_;
 }
 
-PlayerStates PlayerCallbackTest::GetState()
-{
-    return state_;
-}
-
 void PlayerCallbackTest::OnError(int32_t errorCode, const std::string &errorMsg)
 {
     if (!trackDoneFlag_) {
@@ -420,13 +415,6 @@ int32_t PlayerMock::Prepare()
         return callback_->PrepareSync();
     }
     return ret;
-}
-
-int32_t PlayerMock::SetRenderFirstFrame(bool display)
-{
-    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr && callback_ != nullptr, -1, "player or callback is nullptr");
-    std::unique_lock<std::mutex> lock(mutex_);
-    return player_->SetRenderFirstFrame(display);
 }
 
 int32_t PlayerMock::PrepareAsync()
@@ -743,23 +731,11 @@ sptr<Surface> PlayerMock::GetVideoSurfaceNext()
     return surfaceNode->GetSurface();
 }
 
-PlayerStates PlayerMock::GetState()
-{
-    return callback_->GetState();
-}
-
 int32_t PlayerMock::SetPlayRange(int64_t start, int64_t end)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
     std::unique_lock<std::mutex> lock(mutex_);
     return player_->SetPlayRange(start, end);
-}
-
-int32_t PlayerMock::SeekContinuous(int32_t mseconds)
-{
-    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
-    std::unique_lock<std::mutex> lock(mutex_);
-    return player_->Seek(mseconds, PlayerSeekMode::SEEK_CONTINOUS);
 }
 } // namespace Media
 } // namespace OHOS

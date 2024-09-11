@@ -22,11 +22,11 @@
 #include "hitrace/tracechain.h"
 #include "system_ability_definition.h"
 #include "iservice_registry.h"
- 
+
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_RECORDER, "RecorderServer"};
 }
- 
+
 namespace OHOS {
 namespace Media {
 namespace MeidaLibraryAdapter {
@@ -35,76 +35,76 @@ constexpr std::string_view connector = "_";
 class RecorderPhotoProxy : public PhotoProxy {
 public:
     RecorderPhotoProxy() { }
- 
+
     std::string GetDisplayName()
     {
         return GetTitle() + '.' + GetExtension();
     }
- 
+
     void SetDisplayName(const std::string &displayName)
     {
         displayName_ = displayName;
     }
- 
+
     std::string GetExtension() override
     {
         return "mp4";
     }
- 
+
     std::string GetPhotoId() override
     {
         return "";
     }
- 
+
     DeferredProcType GetDeferredProcType() override
     {
         return DeferredProcType::BACKGROUND;
     }
- 
+
     int32_t GetWidth() override
     {
         return 0;
     }
- 
+
     int32_t GetHeight() override
     {
         return 0;
     }
- 
+
     void* GetFileDataAddr() override
     {
         return fileDataAddr_;
     }
- 
+
     size_t GetFileSize() override
     {
         return 0;
     }
- 
+
     void Release() override
     {
     }
- 
+
     PhotoFormat GetFormat() override
     {
         return photoFormat_;
     }
- 
+
     void SetFormat(PhotoFormat format)
     {
         photoFormat_ = format;
     }
- 
+
     PhotoQuality GetPhotoQuality() override
     {
         return PhotoQuality::HIGH;
     }
- 
+
     double GetLatitude() override
     {
         return 0.0;
     }
- 
+
     double GetLongitude() override
     {
         return 0.0;
@@ -113,17 +113,17 @@ public:
     {
         return displayName_;
     }
- 
+
     int32_t GetShootingMode() override
     {
         return 0;
     }
- 
+
     std::string GetBurstKey() override
     {
         return "";
     }
- 
+
     bool IsCoverPhoto() override
     {
         return false;
@@ -133,7 +133,7 @@ private:
     std::string displayName_;
     PhotoFormat photoFormat_ = PhotoFormat::RGBA;
 };
- 
+
 struct tm *GetLocaltime(const time_t* clock, struct tm *result)
 {
     struct tm *ptr = localtime(clock);
@@ -143,12 +143,12 @@ struct tm *GetLocaltime(const time_t* clock, struct tm *result)
     *result = *ptr;
     return result;
 }
- 
+
 std::string CreateDisplayName()
 {
     struct tm currentTime;
     std::string formattedTime = "";
- 
+
     auto clock =  std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
     struct tm* timeResult = GetLocaltime(&clock, &currentTime);
     int32_t yearWidth = 4;
@@ -169,7 +169,7 @@ std::string CreateDisplayName()
     }
     return formattedTime;
 }
- 
+
 bool CreateMediaLibrary(int32_t &fd, std::string &uri)
 {
     MediaTrace trace("RecorderServer::CreateMediaLibrary");
@@ -191,7 +191,7 @@ bool CreateMediaLibrary(int32_t &fd, std::string &uri)
     int32_t userId = uid / BASE_USER_RANGE;
     MEDIA_LOGD("get uid:%{public}d, userId:%{public}d, tokenId:%{public}d", uid, userId,
         IPCSkeleton::GetCallingTokenID());
- 
+
     auto photoAssetProxy = mediaLibraryManager->CreatePhotoAssetProxy(CameraShotType::VIDEO, uid, userId);
     sptr<RecorderPhotoProxy> recorderPhotoProxy = new(std::nothrow) RecorderPhotoProxy();
     CHECK_AND_RETURN_RET_LOG(recorderPhotoProxy != nullptr, false,

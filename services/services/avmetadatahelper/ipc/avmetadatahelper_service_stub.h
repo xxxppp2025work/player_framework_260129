@@ -25,7 +25,7 @@
 
 namespace OHOS {
 namespace Media {
-using AVMetadataHelperStubFunc = std::function<int32_t(MessageParcel &, MessageParcel &)>;
+using AVMetadataHelperStubFunc = std::function<int32_t (MessageParcel &, MessageParcel &)>;
 class AVMetadataHelperServiceStub : public IRemoteStub<IStandardAVMetadataHelperService>, public NoCopyable {
 public:
     static sptr<AVMetadataHelperServiceStub> Create();

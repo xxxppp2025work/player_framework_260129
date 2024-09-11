@@ -24,7 +24,7 @@
 #include "meta/video_types.h"
 #include "nocopyable.h"
 
-#include "i_keysession_service.h"
+#include "foundation/multimedia/drm_framework/services/drm_service/ipc/i_keysession_service.h"
 
 namespace OHOS {
 class Surface;
@@ -188,27 +188,6 @@ public:
     {
         (void)instanceId;
     }
-    virtual int32_t PauseDemuxer()
-    {
-        return 0;
-    }
-    virtual int32_t ResumeDemuxer()
-    {
-        return 0;
-    }
-    virtual int32_t SeekContinous(int32_t mSeconds, int64_t seekContinousBatchNo)
-    {
-        (void)mSeconds;
-        (void)seekContinousBatchNo;
-        return 0;
-    }
-
-    virtual int32_t ExitSeekContinous(bool align, int64_t seekContinousBatchNo)
-    {
-        (void)align;
-        (void)seekContinousBatchNo;
-        return 0;
-    }
 
     virtual int64_t GetPlayRangeStartTime()
     {
@@ -225,6 +204,14 @@ public:
         return 0;
     }
 
+    virtual int32_t PauseDemuxer()
+    {
+        return 0;
+    }
+    virtual int32_t ResumeDemuxer()
+    {
+        return 0;
+    }
     virtual int32_t SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
     {
         return 0;

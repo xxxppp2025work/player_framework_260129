@@ -22,7 +22,7 @@
 
 namespace OHOS {
 namespace Media {
-using MonitorStubFunc = std::function<int32_t(MessageParcel &data, MessageParcel &reply)>;
+using MonitorStubFunc = std::function<int32_t (MessageParcel &data, MessageParcel &reply)>;
 class MonitorServiceStub : public IRemoteStub<IStandardMonitorService>, public NoCopyable {
 public:
     virtual ~MonitorServiceStub();
