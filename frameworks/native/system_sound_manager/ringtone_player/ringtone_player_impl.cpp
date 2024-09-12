@@ -230,10 +230,10 @@ HapticsMode RingtonePlayerImpl::ConvertToHapticsMode(ToneHapticsMode toneHaptics
     }
 }
 
-std::shared_ptr<ToneHapticsSettings> RingtonePlayerImpl::GetNewHapticSettings()
+std::shared_ptr<ToneHapticsSettings> RingtonePlayerImpl::GetNewHapticSettings(const std::string &audioUri)
 {
     ToneHapticsSettings settings;
-    int32_t result = systemSoundMgr_.GetToneHapticsSettings(context_, ConvertToToneHapticsType(type_), settings);
+    int32_t result = systemSoundMgr_.GetToneHapticsSettings(audioUri, ConvertToToneHapticsType(type_), settings);
     if (result == 0) {
         auto tmpSettings = std::make_shared<ToneHapticsSettings>();
         tmpSettings->mode = settings.mode;
@@ -253,7 +253,7 @@ void RingtonePlayerImpl::InitPlayer(std::string &audioUri)
     }
 
     AudioHapticPlayerOptions options = {false, false};
-    auto settings = GetNewHapticSettings();
+    auto settings = GetNewHapticSettings(audioUri);
     if (settings == nullptr) {
         settings = std::make_shared<ToneHapticsSettings>();
         settings->mode = ToneHapticsMode::SYNC;

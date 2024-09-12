@@ -113,6 +113,14 @@ public:
         const std::string &hapticsUri) override;
     std::string GetHapticsUriByStyle(const std::string &standardHapticsUri, HapticsStyle hapticsStyle);
 
+    std::string GetHapticsUriSyncedWithTone(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        const std::string &toneUri);
+    std::string GetFirstNonSyncedHapticsUri(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper);
+    int32_t GetDefaultToneHapticsSettings(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        const std::string &toneUri, ToneHapticsSettings &settings);
+    int32_t GetToneHapticsSettings(const std::string &toneUri, ToneHapticsType toneHapticsType,
+        ToneHapticsSettings &settings);
+
 private:
     void InitDefaultUriMap();
     void InitDefaultRingtoneUriMap(const std::string &ringtoneJsonPath);
