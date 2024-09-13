@@ -33,6 +33,8 @@ ohos_unittest("system_sound_manager_unit_test") {
     "-Werror",
   ]
 
+  cflags += [ "-fno-access-control" ]
+
   sources = [
     "../../ringtone_player/ringtone_player_impl.cpp",
     "../../system_sound_manager_impl.cpp",

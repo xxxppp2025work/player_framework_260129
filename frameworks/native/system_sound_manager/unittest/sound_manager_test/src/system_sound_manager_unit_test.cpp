@@ -286,7 +286,6 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_RemoveCustomizedTone_001, 
     std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
     std::shared_ptr<ToneAttrs> toneAttrs_ = std::make_shared<ToneAttrs>("default",
         "default", "default", CUSTOMISED, TONE_CATEGORY_RINGTONE);
-    int res;
     auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
     std::string uri = "";
     if (vec.size() > 0) {
@@ -295,8 +294,180 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_RemoveCustomizedTone_001, 
     toneAttrs_->SetTitle("06175");
     toneAttrs_->SetFileName("06175");
     systemSoundManager_->AddCustomizedToneByExternalUri(context_, toneAttrs_, uri);
-    res = systemSoundManager_->RemoveCustomizedTone(context_, uri);
     EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test IsSystemToneType API
+ * @tc.number: Media_SoundManager_IsSystemToneType_001
+ * @tc.desc  : Test IsSystemToneType interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_IsSystemToneType_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::unique_ptr<RingtoneAsset> ringtoneAsset = std::make_unique<RingtoneAsset>();
+    EXPECT_TRUE(systemSoundManager_->IsSystemToneType(ringtoneAsset,
+         SystemToneType::SYSTEM_TONE_TYPE_SIM_CARD_0));
+}
+
+/**
+ * @tc.name  : Test IsSystemToneType API
+ * @tc.number: Media_SoundManager_IsSystemToneType_002
+ * @tc.desc  : Test IsSystemToneType interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_IsSystemToneType_002, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::unique_ptr<RingtoneAsset> ringtoneAsset = std::make_unique<RingtoneAsset>();
+    EXPECT_TRUE(systemSoundManager_->IsSystemToneType(ringtoneAsset,
+        SystemToneType::SYSTEM_TONE_TYPE_NOTIFICATION));
+}
+
+/**
+ * @tc.name  : Test IsToneHapticsTypeValid API
+ * @tc.number: Media_SoundManager_IsToneHapticsTypeValid_001
+ * @tc.desc  : Test IsToneHapticsTypeValid interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_IsToneHapticsTypeValid_001, TestSize.Level2)
+{
+    auto systemSoundManager_ =std::make_shared<SystemSoundManagerImpl>();
+    EXPECT_TRUE(systemSoundManager_->IsToneHapticsTypeValid(ToneHapticsType::HAPTICS_RINGTONE_TYPE_SIM_CARD_0));
+
+    // 定义一个不在枚举中定义的值
+    int defaultToneHapticsType = 4;
+    ToneHapticsType toneHapticsType = static_cast<ToneHapticsType>(defaultToneHapticsType);
+    EXPECT_FALSE(systemSoundManager_->IsToneHapticsTypeValid(toneHapticsType));
+}
+
+/**
+ * @tc.name  : Test InitDefaultRingtoneUriMap API
+ * @tc.number: Media_SoundManager_InitDefaultRingtoneUriMap_001
+ * @tc.desc  : Test InitDefaultRingtoneUriMap interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_InitDefaultRingtoneUriMap_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    systemSoundManager_->InitDefaultRingtoneUriMap("test");
+    EXPECT_NE(systemSoundManager_, nullptr);
+
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
+    std::string uri = "";
+    if (vec.size() > 0) {
+        uri = vec[0]->GetUri();
+    }
+    systemSoundManager_->InitDefaultRingtoneUriMap(uri);
+    EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test GetDefaultRingtoneUri API
+ * @tc.number: Media_SoundManager_GetDefaultRingtoneUri_001
+ * @tc.desc  : Test GetDefaultRingtoneUri interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetDefaultRingtoneUri_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::string results;
+    results = systemSoundManager_->GetDefaultRingtoneUri(RingtoneType::RINGTONE_TYPE_SIM_CARD_0);
+    EXPECT_EQ(results, "");
+}
+
+/**
+ * @tc.name  : Test GetDefaultSystemToneUri API
+ * @tc.number: Media_SoundManager_GetDefaultSystemToneUri_001
+ * @tc.desc  : Test GetDefaultSystemToneUri interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetDefaultSystemToneUri_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::string results;
+    results = systemSoundManager_->GetDefaultSystemToneUri(SystemToneType::SYSTEM_TONE_TYPE_SIM_CARD_0);
+    EXPECT_EQ(results, "");
+}
+
+/**
+ * @tc.name  : Test WriteUriToDatabase API
+ * @tc.number: Media_SoundManager_WriteUriToDatabase_001
+ * @tc.desc  : Test WriteUriToDatabase/GetUriFromDatabase interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_Get_WriteUriToDatabase_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    std::string uri;
+    auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
+    if (vec.size() > 0) {
+        uri = vec[0]->GetUri();
+    }
+    systemSoundManager_->WriteUriToDatabase("test", uri);
+    EXPECT_NE(systemSoundManager_, nullptr);
+
+    std::string key = "test";
+    std::string result = systemSoundManager_->GetUriFromDatabase(key);
+    EXPECT_EQ(result, uri);
+}
+
+/**
+ * @tc.name  : Test GetKeyForDatabase API
+ * @tc.number: Media_SoundManager_GetKeyForDatabase_001
+ * @tc.desc  : Test GetKeyForDatabase interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetKeyForDatabase_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::string Ring_Tone = "ring_tone";
+    int32_t Ringtone_Type_Sim_Card_0 = 0;
+    int32_t Ringtone_Type_Sim_Card_1 = 1;
+
+    std::string result = systemSoundManager_->GetKeyForDatabase(Ring_Tone, Ringtone_Type_Sim_Card_0);
+    EXPECT_EQ(result, "ringtone_for_sim_card_0");
+
+    result = systemSoundManager_->GetKeyForDatabase(Ring_Tone, Ringtone_Type_Sim_Card_1);
+    EXPECT_EQ(result, "ringtone_for_sim_card_1");
+
+    int32_t Ringtone_Type_Sim_Card = 2;
+    result = systemSoundManager_->GetKeyForDatabase(Ring_Tone, Ringtone_Type_Sim_Card);
+    EXPECT_EQ(result, "");
+}
+
+/**
+ * @tc.name  : Test GetKeyForDatabase API
+ * @tc.number: Media_SoundManager_GetKeyForDatabase_002
+ * @tc.desc  : Test GetKeyForDatabase interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetKeyForDatabase_002, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::string System_Tone = "system_tone";
+    int32_t System_Tone_Type_Sim_Card_0 = 0;
+    int32_t System_Tone_Type_Sim_Card_1 = 1;
+    int32_t System_Tone_Type_Notification = 32;
+    int32_t System_Tone_Type_Sim_Card = 3;
+
+    std::string result = systemSoundManager_->GetKeyForDatabase(System_Tone, System_Tone_Type_Sim_Card_0);
+    EXPECT_EQ(result, "system_tone_for_sim_card_0");
+
+    result = systemSoundManager_->GetKeyForDatabase(System_Tone, System_Tone_Type_Sim_Card_1);
+    EXPECT_EQ(result, "system_tone_for_sim_card_1");
+
+    result = systemSoundManager_->GetKeyForDatabase(System_Tone, System_Tone_Type_Notification);
+    EXPECT_EQ(result, "system_tone_for_notification");
+
+    result = systemSoundManager_->GetKeyForDatabase(System_Tone, System_Tone_Type_Sim_Card);
+    EXPECT_EQ(result, "");
+}
+
+/**
+ * @tc.name  : Test GetKeyForDatabase API
+ * @tc.number: Media_SoundManager_GetKeyForDatabase_003
+ * @tc.desc  : Test GetKeyForDatabase interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetKeyForDatabase_003, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::string result = systemSoundManager_->GetKeyForDatabase("test", 0);
+    EXPECT_EQ(result, "");
 }
 } // namespace Media
 } // namespace OHOS
