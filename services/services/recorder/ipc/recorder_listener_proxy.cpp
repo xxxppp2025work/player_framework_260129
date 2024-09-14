@@ -123,7 +123,7 @@ void RecorderListenerCallback::OnAudioCaptureChange(const AudioRecorderChangeInf
         listener_->OnAudioCaptureChange(audioRecorderChangeInfo);
     }
 }
- 
+
 void RecorderListenerCallback::OnPhotoAssertAvailable(const std::string &uri)
 {
     if (listener_ != nullptr) {

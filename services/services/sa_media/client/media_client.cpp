@@ -155,7 +155,6 @@ int32_t MediaClient::DestroyTransCoderService(std::shared_ptr<ITransCoderService
     return MSERR_OK;
 }
 #endif
-
 #ifdef SUPPORT_PLAYER
 std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
 {

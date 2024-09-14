@@ -185,7 +185,7 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_SetAlarmToneUri_001, TestS
     auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
     std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
     std::string srcUri, dstUri;
-
+    
     auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
     if (vec.size() > 0) {
         srcUri = vec[0]->GetUri();

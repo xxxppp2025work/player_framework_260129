@@ -27,7 +27,7 @@
 #include <cstdint>
 
 namespace {
-    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_SYSTEM_PLAYER, "HiStreamer" };
+    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiStreamer" };
 
     constexpr uint32_t MAX_STRING_SIZE = 256;
     constexpr int64_t HOURS_BETWEEN_REPORTS = 4;
@@ -50,7 +50,7 @@ namespace {
         std::pair<uint64_t, std::shared_ptr<OHOS::Media::Meta>> metaAppIdPair;
         {
             std::lock_guard<std::mutex> lock(collectMut_);
-            MEDIA_LOG_I("CollectReportMediaInfo, instanceId is : %{public}" PRIu64, instanceId);
+            MEDIA_LOG_I("CollectReportMediaInfo, instanceId is %{public}" PRIu64, instanceId);
             auto idMapIt = idMap_.find(instanceId);
             if (idMapIt == idMap_.end()) {
                 MEDIA_LOG_W("Not found instanceId in idMap, instanceId is : %{public}" PRIu64, instanceId);
@@ -206,7 +206,6 @@ void MediaEvent::CommonStatisicsEventWrite(CallType callType, OHOS::HiviewDFX::H
         return;
     }
     std::vector<std::string> infoArr;
-#ifdef SUPPORT_JSON
     for (const auto& kv : infoMap) {
         json jsonArray;
         json eventInfoJson;
@@ -221,12 +220,10 @@ void MediaEvent::CommonStatisicsEventWrite(CallType callType, OHOS::HiviewDFX::H
         jsonArray.push_back(eventInfoJson);
         infoArr.push_back(jsonArray.dump());
     }
-#endif
+
     StatisicsHiSysEventWrite(callType, type, infoArr);
 }
 
-
-#ifdef SUPPORT_JSON
 void MediaEvent::ParseOneEvent(const std::pair<uint64_t, std::shared_ptr<OHOS::Media::Meta>> &listPair,
     json& metaInfoJson)
 {
@@ -264,7 +261,6 @@ void MediaEvent::ParseOneEvent(const std::pair<uint64_t, std::shared_ptr<OHOS::M
         }
     }
 }
-#endif
 
 void MediaEvent::StatisicsHiSysEventWrite(CallType callType, OHOS::HiviewDFX::HiSysEvent::EventType type,
     const std::vector<std::string>& infoArr)

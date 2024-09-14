@@ -147,7 +147,7 @@ static const std::vector<struct JsEnumInt> g_videoSourceType = {
 static const std::vector<struct JsEnumInt> g_metaSourceType = {
     { "VIDEO_MAKER_INFO", MetaSourceType::VIDEO_META_MAKER_INFO },
 };
- 
+
 static const std::vector<struct JsEnumInt> g_fileGenerationMode = {
     { "APP_CREATE", FileGenerationMode::APP_CREATE },
     { "AUTO_CREATE_CAMERA_SCENE", FileGenerationMode::AUTO_CREATE_CAMERA_SCENE },
@@ -168,12 +168,12 @@ static const std::vector<struct JsEnumInt> g_hdrType = {
 static const std::vector<struct JsEnumInt> g_seekMode = {
     { "SEEK_NEXT_SYNC", PlayerSeekMode::SEEK_NEXT_SYNC },
     { "SEEK_PREV_SYNC", PlayerSeekMode::SEEK_PREVIOUS_SYNC },
+    { "SEEK_CLOSEST_SYNC", 3 }, // 3 is consistent with the SeekMode defination in ohos.multimedia.media.d.ts.
     { "SEEK_CLOSEST", 2 }, // 2 is consistent with the SeekMode defination in ohos.multimedia.media.d.ts.
-    { "SEEK_CONTINUOUS", 3 }, // 3 is consistent with the SeekMode defination in ohos.multimedia.media.d.ts.
 };
 
 static const std::vector<struct JsEnumInt> g_switchMode = {
-    { "SMOOTH", PlayerSwitchMode::SWITCH_SMOOTH },
+    { "SMOOTH", PlayerSwitchMode::SWITCH_SMOOTH  },
     { "SEGMENT", PlayerSwitchMode::SWITCH_SEGMENT },
     { "CLOSEST", PlayerSwitchMode::SWITCH_CLOSEST },
 };

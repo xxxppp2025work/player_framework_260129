@@ -85,15 +85,6 @@ int32_t PlayerServer::BaseState::SetPlaybackSpeed(PlaybackRateMode mode)
     return MSERR_INVALID_STATE;
 }
 
-int32_t PlayerServer::BaseState::SeekContinous(int32_t mSeconds, int64_t batchNo)
-{
-    (void)mSeconds;
-    (void)batchNo;
-
-    ReportInvalidOperation();
-    return MSERR_INVALID_STATE;
-}
-
 int32_t PlayerServer::BaseState::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     (void)start;
@@ -146,12 +137,12 @@ int32_t PlayerServer::BaseState::MessageStateChange(int32_t extra)
     } else {
         HandleStateChange(extra);
         BehaviorEventWrite(server_.GetStatusDescription(extra).c_str(), "Player");
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " > %{public}s",
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " Callback State change, currentState is %{public}s",
             FAKE_POINTER(this), server_.GetStatusDescription(extra).c_str());
     }
 
     if (extra == PLAYER_STOPPED && server_.disableStoppedCb_) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " disable StoppedCb", FAKE_POINTER(this));
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " Callback State change disable StoppedCb", FAKE_POINTER(this));
         server_.disableStoppedCb_ = false;
         return MSERR_UNSUPPORT;
     }
@@ -192,11 +183,10 @@ int32_t PlayerServer::BaseState::OnMessageReceived(PlayerOnInfoType type, int32_
         case INFO_TYPE_TRACK_INFO_UPDATE:
             ret = MessageTrackInfoUpdate();
             break;
-        
         case INFO_TYPE_INTERRUPT_EVENT:
             HandleInterruptEvent(infoBody);
             break;
-
+            
         default:
             break;
     }
@@ -273,11 +263,6 @@ int32_t PlayerServer::PreparedState::SetPlaybackSpeed(PlaybackRateMode mode)
     return server_.HandleSetPlaybackSpeed(mode);
 }
 
-int32_t PlayerServer::PreparedState::SeekContinous(int32_t mSeconds, int64_t batchNo)
-{
-    return server_.HandleSeekContinous(mSeconds, batchNo);
-}
-
 int32_t PlayerServer::PreparedState::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     return server_.HandleSetPlayRange(start, end, mode);
@@ -294,7 +279,6 @@ void PlayerServer::PreparedState::HandleStateChange(int32_t newState)
         server_.ChangeState(server_.stoppedState_);
         (void)server_.taskMgr_.MarkTaskDone("prepared->stopped done");
     } else if (newState == PLAYER_STATE_ERROR) {
-        MediaTrace::TraceEnd("PlayerServer::Error", FAKE_POINTER(&server_));
         server_.lastOpStatus_ = PLAYER_STATE_ERROR;
         server_.ChangeState(server_.initializedState_);
         (void)server_.taskMgr_.MarkTaskDone("prepared->error done");
@@ -342,15 +326,6 @@ int32_t PlayerServer::PlayingState::SetPlaybackSpeed(PlaybackRateMode mode)
     return server_.HandleSetPlaybackSpeed(mode);
 }
 
-int32_t PlayerServer::PlayingState::SeekContinous(int32_t mSeconds, int64_t batchNo)
-{
-    MEDIA_LOGE("not supported SeekContinous in PlayingState, please pause in player server");
-    (void)mSeconds;
-    (void)batchNo;
-    ReportInvalidOperation();
-    return MSERR_INVALID_STATE;
-}
-
 void PlayerServer::PlayingState::HandleStateChange(int32_t newState)
 {
     if (newState == PLAYER_PAUSED) {
@@ -387,13 +362,14 @@ void PlayerServer::PlayingState::StateEnter()
     int32_t userId = server_.GetUserId();
     bool isBootCompleted = server_.IsBootCompleted();
     if (userId <= 0 || !isBootCompleted) {
-        MEDIA_LOGI("PlayingState userId %{public}d, isBootCompleted %{public}d", userId, isBootCompleted);
+        MEDIA_LOGI("PlayingState::StateEnter userId = %{public}d, isBootCompleted = %{public}d, return",
+            userId, isBootCompleted);
         return;
     }
 
     bool isForeground = true;
     AccountSA::OsAccountManager::IsOsAccountForeground(userId, isForeground);
-    MEDIA_LOGI("PlayingState userId %{public}d isForeground %{public}d isBootCompleted %{public}d",
+    MEDIA_LOGI("PlayingState::StateEnter userId = %{public}d isForeground = %{public}d isBootCompleted = %{public}d",
         userId, isForeground, isBootCompleted);
     if (!isForeground) {
         server_.Pause();
@@ -433,11 +409,6 @@ int32_t PlayerServer::PausedState::Stop()
 int32_t PlayerServer::PausedState::SetPlaybackSpeed(PlaybackRateMode mode)
 {
     return server_.HandleSetPlaybackSpeed(mode);
-}
-
-int32_t PlayerServer::PausedState::SeekContinous(int32_t mSeconds, int64_t batchNo)
-{
-    return server_.HandleSeekContinous(mSeconds, batchNo);
 }
 
 int32_t PlayerServer::PausedState::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
@@ -497,11 +468,6 @@ int32_t PlayerServer::PlaybackCompletedState::Play()
 int32_t PlayerServer::PlaybackCompletedState::Seek(int32_t mSeconds, PlayerSeekMode mode)
 {
     return server_.HandleSeek(mSeconds, mode);
-}
-
-int32_t PlayerServer::PlaybackCompletedState::SeekContinous(int32_t mSeconds, int64_t batchNo)
-{
-    return server_.HandleSeekContinous(mSeconds, batchNo);
 }
 
 int32_t PlayerServer::PlaybackCompletedState::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)

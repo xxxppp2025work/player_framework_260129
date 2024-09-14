@@ -213,12 +213,6 @@ private:
     void OnErrorCb(int32_t errorCode, const std::string &errorMsg);
     void InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody, const int32_t ret);
 
-    int32_t CheckSeek(int32_t mSeconds, PlayerSeekMode mode);
-    int32_t SeekContinous(int32_t mSeconds);
-    int32_t HandleSeekContinous(int32_t mSeconds, int64_t batchNo);
-    int32_t ExitSeekContinous(bool align);
-    void UpdateContinousBatchNo();
-
 #ifdef SUPPORT_VIDEO
     sptr<Surface> surface_ = nullptr;
 #endif
@@ -236,13 +230,10 @@ private:
     std::atomic<bool> inReleasing_ = false;
     std::atomic<int32_t> userId_ = -1;
     std::atomic<bool> isBootCompleted_ = false;
-    uint64_t instanceId_ = 0;
     std::shared_ptr<AVMediaSource> mediaSource_ = nullptr;
     AVPlayStrategy strategy_;
+    uint64_t instanceId_ = 0;
     std::atomic<bool> isInterruptNeeded_{false};
-    std::mutex seekContinousMutex_;
-    std::atomic<bool> isInSeekContinous_ {false};
-    std::atomic<int64_t> seekContinousBatchNo_ {-1};
     bool isAudioMuted_ = false;
 };
 } // namespace Media
