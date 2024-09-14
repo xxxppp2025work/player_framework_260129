@@ -57,6 +57,7 @@ ohos_shared_library("soundpool_client") {
     "ffrt:libffrt",
     "graphic_surface:surface",
     "hilog:libhilog",
+    "hisysevent:libhisysevent",
     "init:libbegetutil",
     "ipc:ipc_core",
     "qos_manager:qos",
