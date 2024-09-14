@@ -119,6 +119,7 @@ int32_t CacheBuffer::PreparePlay(const int32_t streamID, const AudioStandard::Au
 
 int32_t CacheBuffer::DoPlay(const int32_t streamID)
 {
+    MediaTrace trace("CacheBuffer::DoPlay");
     CHECK_AND_RETURN_RET_LOG(streamID == streamID_, MSERR_INVALID_VAL, "Invalid streamID, failed to DoPlay.");
     std::lock_guard lock(cacheBufferLock_);
     CHECK_AND_RETURN_RET_LOG(fullCacheData_ != nullptr, MSERR_INVALID_VAL, "fullCacheData_ is nullptr.");
