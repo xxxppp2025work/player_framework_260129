@@ -26,6 +26,7 @@
 #include "osal/task/pipeline_threadpool.h"
 #include "osal/task/task.h"
 #include "osal/utils/dump_buffer.h"
+#include "osal/utils/util.h"
 #include "plugin/plugin_time.h"
 #include "media_dfx.h"
 #include "media_utils.h"
@@ -1091,10 +1092,28 @@ Status HiPlayerImpl::doPreparedSeek(int64_t seekPos, PlayerSeekMode mode)
 Status HiPlayerImpl::doStartedSeek(int64_t seekPos, PlayerSeekMode mode)
 {
     MEDIA_LOG_I_SHORT("doStartedSeek");
+    bool reportFlag = false;
     pipeline_ -> Pause();
     pipeline_ -> Flush();
+    reportBufferingStatus_ = false;
     auto rtv = doSeek(seekPos, mode);
-    pipeline_ -> Resume();
+    bool flag = demuxer_->IsBuffering();
+    if (flag == true) {
+        NotifyBufferingStart(1);
+        reportFlag = true;
+    }
+    while (flag == true) {
+        OSAL::SleepFor(100); //ms
+        flag = demuxer_->IsBuffering();
+    }
+    if (flag == false) 
+        MEDIA_LOG_I("doStartedSeek resume");
+        pipeline_ -> Resume();
+        reportBufferingStatus_ = true;
+        if (reportFlag) {
+            NotifyBufferingEnd(2);	
+        }
+    }
     inEosSeek_ = false;
     return rtv;
 }
@@ -1979,12 +1998,16 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_END : {
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
-            NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+	    if (reportBufferingStatus_ == true) {
+                NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+	    }
             break;
         }
         case EventType::BUFFERING_START : {
             MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
-            NotifyBufferingStart(AnyCast<int32_t>(event.param));
+	    if (reportBufferingStatus_ == true) {
+                NotifyBufferingStart(AnyCast<int32_t>(event.param));
+	    }
             break;
         }
         case EventType::EVENT_SOURCE_BITRATE_START: {
