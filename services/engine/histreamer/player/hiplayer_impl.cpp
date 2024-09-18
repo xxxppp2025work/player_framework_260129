@@ -573,6 +573,12 @@ void HiPlayerImpl::DoSetMediaSource(Status& ret)
             ret = DoSetSource(std::make_shared<MediaSource>(url_));
         }
     }
+    if (ret == Status::OK && demuxer_ != nullptr) {
+        bool hlsDisContinuity = demuxer_->GetHLSDisContinuity();
+        if (hlsDisContinuity) {
+            demuxer_->SetAutoMaintainPts(true); // 设置需要自动维护pts
+        }
+    }
 }
 
 Status HiPlayerImpl::DoSetPlayRange()
