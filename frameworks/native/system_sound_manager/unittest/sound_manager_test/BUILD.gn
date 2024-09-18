@@ -31,6 +31,7 @@ ohos_unittest("system_sound_manager_unit_test") {
   cflags = [
     "-Wall",
     "-Werror",
+    "-fno-access-control",
   ]
 
   sources = [
