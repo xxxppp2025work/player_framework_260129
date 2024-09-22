@@ -578,7 +578,12 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameYuv(int64_t timeUs, in
     PixelMapInfo pixelMapInfo = { .pixelFormat = param.colorFormat };
     auto pixelMap = CreatePixelMapYuv(frameBuffer, pixelMapInfo);
     CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "convert to pixelMap failed");
-
+    if (pixelMapInfo.rotation > 0) {
+        if (!pixelMapInfo.isHdr) {
+            pixelMap->SetAllocatorType(AllocatorType::SHARE_MEM_ALLOC);
+        }
+        pixelMap->rotate(pixelMapInfo.rotation);
+    }
     int32_t srcWidth = pixelMap->GetWidth();
     int32_t srcHeight = pixelMap->GetHeight();
     bool needScale = (param.dstWidth > 0 && param.dstHeight > 0) &&
@@ -589,12 +594,6 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameYuv(int64_t timeUs, in
             pixelMap->SetAllocatorType(AllocatorType::SHARE_MEM_ALLOC);
         }
         pixelMap->scale((1.0f * param.dstWidth) / srcWidth, (1.0f * param.dstHeight) / srcHeight);
-    }
-    if (pixelMapInfo.rotation > 0) {
-        if (!pixelMapInfo.isHdr) {
-            pixelMap->SetAllocatorType(AllocatorType::SHARE_MEM_ALLOC);
-        }
-        pixelMap->rotate(pixelMapInfo.rotation);
     }
     return pixelMap;
 }
