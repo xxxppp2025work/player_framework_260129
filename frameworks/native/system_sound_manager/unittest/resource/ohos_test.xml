@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration ver="2.0">
+    <target name="system_tone_player_unit_test">
+        <preparer>
+            <option name="push" value="res_system_tone_player/ringtone.ogg -> /data/test/" src="res"/>
+            <option name="push" value="res_system_tone_player/ringtone.json -> /data/test/" src="res"/>
+            <option name="shell" value="restorecon /data/test/"/>
+        </preparer>
+    </target>
+</configuration>
