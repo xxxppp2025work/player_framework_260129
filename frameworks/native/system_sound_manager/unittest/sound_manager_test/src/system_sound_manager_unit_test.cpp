@@ -885,5 +885,124 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_AddCustomizedToneByFdAndOf
     EXPECT_NE(systemSoundManager_, nullptr);
     systemSoundManager_->Close(fd);
 }
+
+/**
+ * @tc.name  : Test AddCustomizedToneByFd API
+ * @tc.number: Media_SoundManager_AddCustomizedToneByFd_001
+ * @tc.desc  : Test AddCustomizedToneByFd interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_AddCustomizedToneByFd_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    std::shared_ptr<ToneAttrs> toneAttrs_ = std::make_shared<ToneAttrs>("default",
+        "default", "default", CUSTOMISED, TONE_CATEGORY_INVALID);
+    auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
+    std::string uri = "";
+    if (vec.size() > 0) {
+        uri = vec[0]->GetUri();
+    }
+    int fd = systemSoundManager_->OpenAlarmTone(context_, uri);
+    toneAttrs_->SetTitle("06172");
+    toneAttrs_->SetFileName("06172");
+    systemSoundManager_->AddCustomizedToneByFd(context_, toneAttrs_, fd);
+    EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test AddCustomizedToneByFd API
+ * @tc.number: Media_SoundManager_AddCustomizedToneByFd_002
+ * @tc.desc  : Test AddCustomizedToneByFd interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_AddCustomizedToneByFd_002, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    std::shared_ptr<ToneAttrs> toneAttrs_ = std::make_shared<ToneAttrs>("default",
+        "default", "default", CUSTOMISED, TONE_CATEGORY_TEXT_MESSAGE);
+    auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
+    std::string uri = "";
+    if (vec.size() > 0) {
+        uri = vec[0]->GetUri();
+    }
+    int fd = systemSoundManager_->OpenAlarmTone(context_, uri);
+    toneAttrs_->SetTitle("06172");
+    toneAttrs_->SetFileName("06172");
+    systemSoundManager_->AddCustomizedToneByFd(context_, toneAttrs_, fd);
+    EXPECT_NE(systemSoundManager_, nullptr);
+
+    toneAttrs_->SetCategory(TONE_CATEGORY_NOTIFICATION);
+    systemSoundManager_->AddCustomizedToneByFd(context_, toneAttrs_, fd);
+    EXPECT_NE(systemSoundManager_, nullptr);
+
+    toneAttrs_->SetCategory(TONE_CATEGORY_ALARM);
+    systemSoundManager_->AddCustomizedToneByFd(context_, toneAttrs_, fd);
+    EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test GetCustomizedTone API
+ * @tc.number: Media_SoundManager_GetCustomizedTone_001
+ * @tc.desc  : Test GetCustomizedTone interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetCustomizedTone_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::shared_ptr<ToneAttrs> toneAttrs_ = std::make_shared<ToneAttrs>("default",
+        "default", "default", CUSTOMISED, TONE_CATEGORY_INVALID);
+    toneAttrs_->SetTitle("06172");
+    toneAttrs_->SetFileName("06172");
+    systemSoundManager_->GetCustomizedTone(toneAttrs_);
+    EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test ConvertToSystemToneType API
+ * @tc.number: Media_SoundManager_ConvertToSystemToneType_001
+ * @tc.desc  : Test ConvertToSystemToneType interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_ConvertToSystemToneType_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    SystemToneType systemToneType;
+    int HAPTICS_RINGTONE_TYPE_SIM_CARD_DEFAULT = 4;
+    systemSoundManager_->ConvertToSystemToneType(static_cast<ToneHapticsType>(HAPTICS_RINGTONE_TYPE_SIM_CARD_DEFAULT),
+        systemToneType);
+    EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test IntToToneHapticsMode API
+ * @tc.number: Media_SoundManager_IntToToneHapticsMode_001
+ * @tc.desc  : Test IntToToneHapticsMode interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_IntToToneHapticsMode_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    int32_t result = systemSoundManager_->IntToToneHapticsMode(ToneHapticsMode::NONE);
+    EXPECT_EQ(result, 0);
+
+    result = systemSoundManager_->IntToToneHapticsMode(ToneHapticsMode::SYNC);
+    EXPECT_EQ(result, 1);
+
+    result = systemSoundManager_->IntToToneHapticsMode(ToneHapticsMode::NON_SYNC);
+    EXPECT_EQ(result, 2);
+
+    int32_t DEFAULT_SYNC = 3;
+    result = systemSoundManager_->IntToToneHapticsMode(static_cast<ToneHapticsMode>(DEFAULT_SYNC));
+    EXPECT_EQ(result, 0);
+}
+
+/**
+ * @tc.name  : Test SetRingerMode API
+ * @tc.number: Media_SoundManager_SetRingerMode_001
+ * @tc.desc  : Test SetRingerMode interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_SetRingerMode_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    int32_t result = systemSoundManager_->SetRingerMode(AudioStandard::AudioRingerMode::RINGER_MODE_NORMAL);
+    EXPECT_EQ(result, 0);
+}
 } // namespace Media
 } // namespace OHOS
