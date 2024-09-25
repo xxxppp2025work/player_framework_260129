@@ -169,7 +169,6 @@ void MonitorClient::ClickThread()
 
 void MonitorClient::ClickThreadCtrl()
 {
-    MEDIA_LOGD("ClickThreadCtrl start");
     while (true) {
         ClickThread();
         std::unique_lock<std::mutex> lock(mutex_);
