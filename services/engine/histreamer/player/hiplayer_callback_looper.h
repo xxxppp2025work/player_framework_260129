@@ -72,10 +72,10 @@ private:
         void Quit();
     private:
         OHOS::Media::Mutex queueMutex_ {};
-        OHOS::Media::conditionVariable queueHeadUpdatedCond_ {};
+        OHOS::Media::ConditionVariable queueHeadUpdatedCond_ {};
         std::list<std::shared_ptr<Event>> queue_ {};
         bool quit_ {false};
-    }
+    };
 
     void LoopOnce(const std::shared_ptr<HiPlayerCallbackLooper::Event>& item);
     void Enqueue(const std::shared_ptr<Event>& event);
