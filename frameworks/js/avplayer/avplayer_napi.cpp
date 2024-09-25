@@ -2424,7 +2424,7 @@ napi_value AVPlayerNapi::JsGetSelectedTracks(napi_env env, napi_callback_info in
     MediaTrace trace("AVPlayerNapi::get selected tracks");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-    MEDIA_LOGI("JsGetSelectedTracks In");
+    MEDIA_LOGI("JsGetSelectedTracks  In");
 
     auto promiseCtx = std::make_unique<AVPlayerContext>(env);
     napi_value args[1] = { nullptr };
@@ -2434,7 +2434,7 @@ napi_value AVPlayerNapi::JsGetSelectedTracks(napi_env env, napi_callback_info in
     promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result);
     // async work
     napi_value resource = nullptr;
-    napi_create_string_utf8(env, "JsGetSelectedTracks", NAPI_AUTO_LENGTH, &resource);
+    napi_create_string_utf8(env, "JsGetSelectedTracks ", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void *data) {
             MEDIA_LOGI("JsGetSelectedTracks Task");
             auto promiseCtx = reinterpret_cast<AVPlayerContext *>(data);

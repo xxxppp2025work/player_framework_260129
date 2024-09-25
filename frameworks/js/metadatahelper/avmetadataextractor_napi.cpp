@@ -25,10 +25,8 @@
 #include "xpower_event_js.h"
 #endif
 #include "av_common.h"
-#if !defined(ANDROID_PLATFORM) && !defined(IOS_PLATFORM)
 #include "ipc_skeleton.h"
 #include "tokenid_kit.h"
-#endif
 
 using namespace OHOS::AudioStandard;
 
@@ -296,7 +294,7 @@ void AVMetadataExtractorNapi::ResolveMetadataComplete(napi_env env, napi_status 
             CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
             for (auto iter = customData->begin(); iter != customData->end(); ++iter) {
                 AnyValueType type = customData->GetValueType(iter->first);
-                CHECK_AND_CONTINUE_LOG(type == AnyValueType::STRING, "key is not string");
+                CHECK_AND_CONTINUE_LOG(type == AnyValueType::STRING, "key not string");
                 CHECK_AND_CONTINUE_LOG(CommonNapi::SetPropertyByValueType(env, customInfo, customData, iter->first),
                     "SetProperty failed, key: %{public}s", key.c_str());
             }
@@ -817,7 +815,8 @@ napi_value AVMetadataExtractorNapi::JsSetDataSrc(napi_env env, napi_callback_inf
     napi_status status = napi_create_reference(env, callback, 1, &ref);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && ref != nullptr, result, "failed to create reference!");
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, ref);
-    jsMetaHelper->dataSrcCb_->SaveCallbackReference(HELPER_READAT_CALLBACK_NAME, autoRef);
+    const std::string callbackName = "readAt";
+    jsMetaHelper->dataSrcCb_->SaveCallbackReference(callbackName, autoRef);
 
     jsMetaHelper->SetDataSrcTask(jsMetaHelper->helper_, jsMetaHelper->dataSrcCb_);
 

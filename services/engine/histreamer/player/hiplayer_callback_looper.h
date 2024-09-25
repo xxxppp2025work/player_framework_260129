@@ -64,6 +64,18 @@ private:
         int64_t whenMs {INT64_MAX};
         Any detail;
     };
+    class EventQueue {
+    public:
+        void Enqueue(const std::shared_ptr<Event>& event);
+        std::shared_ptr<Event> Next();
+        void RemoveMediaProgressEvent();
+        void Quit();
+    private:
+        OHOS::Media::Mutex queueMutex_ {};
+        OHOS::Media::conditionVariable queueHeadUpdatedCond_ {};
+        std::list<std::shared_ptr<Event>> queue_ {};
+        bool quit_ {false};
+    }
 
     void LoopOnce(const std::shared_ptr<HiPlayerCallbackLooper::Event>& item);
     void Enqueue(const std::shared_ptr<Event>& event);
