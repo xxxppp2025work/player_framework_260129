@@ -93,7 +93,12 @@ public:
         (void)playbackStrategy;
         return 0;
     }
-    virtual int32_t SetMediaMuted(MediaType mediaType, bool isMuted) = 0;
+    virtual int32_t SetMediaMuted(MediaType mediaType, bool isMuted)
+    {
+        (void)mediaType;
+        (void)isMuted;
+        return 0;
+    }
 
     virtual int32_t SetDecryptConfig(const sptr<OHOS::DrmStandard::IMediaKeySessionService> &keySessionProxy,
         bool svp)
@@ -146,9 +151,9 @@ public:
         GET_CURRENT_TRACK,
         GET_SUBTITLE_TRACK_INFO,
         SET_DECRYPT_CONFIG,
-        GET_PLAYBACK_INFO,
         SET_PLAYBACK_STRATEGY,
         SET_MEDIA_MUTED,
+        GET_PLAYBACK_INFO,
         MAX_IPC_ID,
     };
 
