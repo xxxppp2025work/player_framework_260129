@@ -2225,19 +2225,19 @@ void AVRecorderNapi::GetResultandSetJsResultExecuteCB(napi_env env, void *data)
         auto result = asyncCtx->task_->GetResult();
         if (result.Value().first != MSERR_EXT_API9_OK) {
             asyncCtx->SignError(result.Value().first, result.Value().second);
-            MEDIA_LOGE("The js thread of %{public}s execution error, Result not get", asyncCtx->opt_);
+            MEDIA_LOGE("The js thread of %{public}s execution error, Result not get", asyncCtx->opt_.c_str());
             return;
         }
         HandleSetJsResultExecute(asyncCtx, result);
     }
-    MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_);
+    MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
 }
 
 void AVRecorderNapi::HandleSetJsResultExecute(AVRecorderAsyncContext *asyncCtx,
                                               TaskResult<std::pair<int, std::string> > &result)
 {
     const std::string &opt = asyncCtx->opt_;
-    CHECK_AND_RETURN_RET_LOG(!opt.empty(), "HandleSetJsResultExecute failed to get AsyncContext operation");
+    CHECK_AND_RETURN_LOG(!opt.empty(), "HandleSetJsResultExecute failed to get AsyncContext operation");
 
     if (opt == AVRecordergOpt::PREPARE ||
         opt == AVRecordergOpt::START ||
