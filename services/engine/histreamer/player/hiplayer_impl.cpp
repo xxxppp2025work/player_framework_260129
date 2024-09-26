@@ -665,7 +665,7 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
         seekAgent_->SetInterruptState(isInterruptNeeded);
     }
     if (videoDecoder_ != nullptr) {
-        videoDecoder_->SetinterruptState(isInterruptNeeded);
+        videoDecoder_->SetInterruptState(isInterruptNeeded);
     }
 }
 
