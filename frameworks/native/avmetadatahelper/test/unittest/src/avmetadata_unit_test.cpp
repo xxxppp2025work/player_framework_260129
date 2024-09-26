@@ -360,10 +360,22 @@ HWTEST_F(AVMetadataUnitTest, FetchArtPicture_Format_MP3_0200, Function | MediumT
 
 /**
  * @tc.number    : FetchFrameAtTime_Resolution_0100
- * @tc.name      : Resolution 480x320
+ * @tc.name      : Resolution 170x170
  * @tc.desc      : Get THUMBNAIL
  */
 HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_Resolution_0100, TestSize.Level0)
+{
+    std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
+        std::string("out_170_170.mp4");
+    GetThumbnail(uri);
+}
+
+/**
+ * @tc.number    : FetchFrameAtTime_Resolution_0200
+ * @tc.name      : Resolution 480x320
+ * @tc.desc      : Get THUMBNAIL
+ */
+HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_Resolution_0200, TestSize.Level0)
 {
     std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
         std::string("out_480_320.mp4");
@@ -594,7 +606,11 @@ HWTEST_F(AVMetadataUnitTest, SetSource_API_0500, Level2)
     std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_NE(MSERR_OK, helper->SetSource(uri, 0, 0, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
+    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, 0, 0, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
+    uint64_t time = 0;
+    PixelMapParams param;
+    auto pixelMap = helper->FetchFrameYuv(0, time, param);
+    ASSERT_EQ(pixelMap, nullptr);
 }
 
 /**
