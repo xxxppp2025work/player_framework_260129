@@ -55,6 +55,8 @@ std::unordered_map<RingtoneType, RingToneType> ringtoneTypeMap_;
 std::unordered_map<int32_t, ToneCustomizedType> sourceTypeMap_;
 std::unordered_map<SystemToneType, int32_t> systemTypeMap_;
 std::unordered_map<SystemToneType, ShotToneType> shotToneTypeMap_;
+std::unordered_map<RingtoneType, DefaultSystemToneType> defaultoneTypeMap_;
+std::unordered_map<SystemToneType, int32_t> defaultsystemTypeMap_;
 Uri RINGTONEURI(RINGTONE_PATH_URI);
 vector<string> COLUMNS = {{RINGTONE_COLUMN_TONE_ID}, {RINGTONE_COLUMN_DATA}, {RINGTONE_COLUMN_DISPLAY_NAME},
     {RINGTONE_COLUMN_TITLE}, {RINGTONE_COLUMN_TONE_TYPE}, {RINGTONE_COLUMN_SOURCE_TYPE},
@@ -118,6 +120,12 @@ void SystemSoundManagerImpl::InitMap(void)
     systemTypeMap_[SYSTEM_TONE_TYPE_NOTIFICATION] = NOTIFICATION_TONE_TYPE;
     shotToneTypeMap_[SYSTEM_TONE_TYPE_SIM_CARD_0] = SHOT_TONE_TYPE_SIM_CARD_1;
     shotToneTypeMap_[SYSTEM_TONE_TYPE_SIM_CARD_1] = SHOT_TONE_TYPE_SIM_CARD_2;
+    defaultoneTypeMap_[RINGTONE_TYPE_SIM_CARD_0] = DEFAULT_RING_TYPE_SIM_CARD_1;
+    defaultoneTypeMap_[RINGTONE_TYPE_SIM_CARD_1] = DEFAULT_RING_TYPE_SIM_CARD_2;
+    defaultsystemTypeMap_[SYSTEM_TONE_TYPE_SIM_CARD_0] = DEFAULT_SHOT_TYPE_SIM_CARD_1;
+    defaultsystemTypeMap_[SYSTEM_TONE_TYPE_SIM_CARD_1] = DEFAULT_SHOT_TYPE_SIM_CARD_2;
+    defaultsystemTypeMap_[SYSTEM_TONE_TYPE_NOTIFICATION] = DEFAULT_NOTIFICATION_TYPE;
+
 }
 
 void SystemSoundManagerImpl::InitRingerMode(void)
@@ -716,8 +724,8 @@ std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultRingtoneAttrs(
         "Create dataShare failed, datashare or ringtone library error.");
     DataShare::DatashareBusinessError businessError;
     DataShare::DataSharePredicates queryPredicates;
+    GetDefaultRingtoneAttrsExt(queryPredicates, ringtoneType);
     ringtoneAttrs_ = nullptr;
-    queryPredicates.EqualTo(RINGTONE_COLUMN_RING_TONE_TYPE, to_string(ringtoneTypeMap_[ringtoneType]));
     auto resultSet = dataShareHelper->Query(RINGTONEURI, queryPredicates, COLUMNS, &businessError);
     auto results = make_unique<RingtoneFetchResult<RingtoneAsset>>(move(resultSet));
     unique_ptr<RingtoneAsset> ringtoneAsset = results->GetFirstObject();
@@ -750,6 +758,18 @@ std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultRingtoneAttrs(
     resultSet == nullptr ? : resultSet->Close();
     dataShareHelper->Release();
     return ringtoneAttrs_;
+}
+
+void SystemSoundManagerImpl::GetDefaultRingtoneAttrsExt(
+    DataShare::DataSharePredicates queryPredicates, RingtoneType ringtoneType)
+{
+    std::string onClause = PRELOAD_CONFIG_TABLE + "." + PRELOAD_CONFIG_COLUMN_TONE_ID + " = " +
+    RINGTONE_TABLE + "." + RINGTONE_COLUMN_TONE_ID;
+    queryPredicates.InnerJoin(PRELOAD_CONFIG_TABLE)->On({ onClause });
+    queryPredicates.SetWhereClause(PRELOAD_CONFIG_TABLE + "." + PRELOAD_CONFIG_COLUMN_RING_TONE_TYPE + " = ? ");
+    std::string subquery = to_string(defaultoneTypeMap_[ringtoneType]);
+    std::vectorstd::string whereArgs = {subquery};
+    queryPredicates.SetWhereArgs(whereArgs);
 }
 
 std::vector<std::shared_ptr<ToneAttrs>> SystemSoundManagerImpl::GetRingtoneAttrList(
@@ -798,8 +818,8 @@ std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultSystemToneAttrs(
         NOTIFICATION_TONE_TYPE : SHOT_TONE_TYPE_SIM_CARD_BOTH;
     DataShare::DatashareBusinessError businessError;
     DataShare::DataSharePredicates queryPredicates;
+    GetDefaultSystemToneAttrsExt(queryPredicates, systemToneType);
     systemtoneAttrs_ = nullptr;
-    queryPredicates.EqualTo(ringToneType, to_string(systemTypeMap_[systemToneType]));
     auto resultSet = dataShareHelper->Query(RINGTONEURI, queryPredicates, COLUMNS, &businessError);
     auto results = make_unique<RingtoneFetchResult<RingtoneAsset>>(move(resultSet));
     unique_ptr<RingtoneAsset> ringtoneAsset = results->GetFirstObject();
@@ -830,6 +850,18 @@ std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultSystemToneAttrs(
     resultSet == nullptr ? : resultSet->Close();
     dataShareHelper->Release();
     return systemtoneAttrs_;
+}
+
+void SystemSoundManagerImpl::GetDefaultSystemToneAttrsExt(
+    DataShare::DataSharePredicates queryPredicates, SystemToneType systemToneType)
+{
+    std::string onClause = PRELOAD_CONFIG_TABLE + "." + PRELOAD_CONFIG_COLUMN_TONE_ID + " = " +
+    RINGTONE_TABLE + "." + RINGTONE_COLUMN_TONE_ID;
+    queryPredicates.InnerJoin(PRELOAD_CONFIG_TABLE)->On({ onClause });
+    queryPredicates.SetWhereClause(PRELOAD_CONFIG_TABLE + "." + PRELOAD_CONFIG_COLUMN_RING_TONE_TYPE + " = ? ");
+    std::string subquery = to_string(defaultsystemTypeMap_[systemToneType]);
+    std::vectorstd::string whereArgs = {subquery};
+    queryPredicates.SetWhereArgs(whereArgs);
 }
 
 std::vector<std::shared_ptr<ToneAttrs>> SystemSoundManagerImpl::GetSystemToneAttrList(
