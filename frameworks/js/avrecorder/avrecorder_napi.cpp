@@ -249,7 +249,7 @@ napi_value AVRecorderNapi::JsPrepare(napi_env env, napi_callback_info info)
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[1]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->napi->GetConfig(asyncCtx, env, args[0]) == MSERR_OK) {
             asyncCtx->task_ = AVRecorderNapi::GetPrepareTask(asyncCtx);
@@ -261,18 +261,9 @@ napi_value AVRecorderNapi::JsPrepare(napi_env env, napi_callback_info info)
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-        }
-        MEDIA_LOGI("The js thread of prepare finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -301,7 +292,7 @@ napi_value AVRecorderNapi::JsSetOrientationHint(napi_env env, napi_callback_info
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[1]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->napi->GetRotation(asyncCtx, env, args[0]) == MSERR_OK) {
             asyncCtx->task_ = AVRecorderNapi::GetSetOrientationHintTask(asyncCtx);
@@ -313,18 +304,9 @@ napi_value AVRecorderNapi::JsSetOrientationHint(napi_env env, napi_callback_info
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-        }
-        MEDIA_LOGI("The js thread of prepare finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -352,7 +334,7 @@ napi_value AVRecorderNapi::JsSetWatermark(napi_env env, napi_callback_info info)
     CHECK_AND_RETURN_RET_LOG(asyncCtx->napi->taskQue_ != nullptr, result, "taskQue is nullptr!");
 
     asyncCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->napi->GetWatermarkParameter(asyncCtx, env, args[0], args[1]) == MSERR_OK) {
             asyncCtx->task_ = AVRecorderNapi::SetWatermarkTask(asyncCtx);
@@ -364,18 +346,9 @@ napi_value AVRecorderNapi::JsSetWatermark(napi_env env, napi_callback_info info)
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-        }
-        MEDIA_LOGI("The js thread of setWatermark finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -455,7 +428,7 @@ napi_value AVRecorderNapi::JsGetInputMetaSurface(napi_env env, napi_callback_inf
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->napi->GetMetaType(asyncCtx, env, args[0]) == MSERR_OK) {
             asyncCtx->task_ = AVRecorderNapi::GetInputMetaSurface(asyncCtx);
@@ -467,7 +440,9 @@ napi_value AVRecorderNapi::JsGetInputMetaSurface(napi_env env, napi_callback_inf
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, , MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -545,7 +520,7 @@ napi_value AVRecorderNapi::JsGetAVRecorderProfile(napi_env env, napi_callback_in
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[callbackParam]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->GetSourceIdAndQuality(asyncCtx, env, args[0], args[1], opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetAVRecorderProfileTask(asyncCtx);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
@@ -553,7 +528,9 @@ napi_value AVRecorderNapi::JsGetAVRecorderProfile(napi_env env, napi_callback_in
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, , MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -633,7 +610,7 @@ napi_value AVRecorderNapi::JsSetAVRecorderConfig(napi_env env, napi_callback_inf
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[1]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->napi->GetConfig(asyncCtx, env, args[0]) == MSERR_OK) {
             asyncCtx->task_ = AVRecorderNapi::SetAVRecorderConfigTask(asyncCtx);
@@ -645,17 +622,9 @@ napi_value AVRecorderNapi::JsSetAVRecorderConfig(napi_env env, napi_callback_inf
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-        }
-        MEDIA_LOGI("The js thread of prepare finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -682,18 +651,19 @@ napi_value AVRecorderNapi::JsGetAVRecorderConfig(napi_env env, napi_callback_inf
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetAVRecorderConfigTask(asyncCtx);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
-        asyncCtx->opt_ = opt;
     } else {
         asyncCtx->AVRecorderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, , MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -720,17 +690,19 @@ napi_value AVRecorderNapi::JsGetCurrentAudioCapturerInfo(napi_env env, napi_call
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetCurrentCapturerChangeInfoTask(asyncCtx);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
-        asyncCtx->opt_ = opt;
     } else {
         asyncCtx->AVRecorderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, , MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -756,32 +728,19 @@ napi_value AVRecorderNapi::JsGetAudioCapturerMaxAmplitude(napi_env env,  napi_ca
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetMaxAmplitudeTask(asyncCtx);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
-        asyncCtx->opt_ = opt;
     } else {
         asyncCtx->AVRecorderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-
-            if ((result.Value().first == MSERR_EXT_API9_OK) &&
-                (asyncCtx->opt_ == AVRecordergOpt::GET_MAX_AMPLITUDE)) {
-                asyncCtx->JsResult = std::make_unique<MediaJsResultInt>(asyncCtx->maxAmplitude_);
-            }
-        }
-        MEDIA_LOGI("The js thread of prepare finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -807,32 +766,19 @@ napi_value AVRecorderNapi::JsGetAvailableEncoder(napi_env env,  napi_callback_in
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetEncoderInfoTask(asyncCtx);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
-        asyncCtx->opt_ = opt;
     } else {
         asyncCtx->AVRecorderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-
-            if ((result.Value().first == MSERR_EXT_API9_OK) &&
-                (asyncCtx->opt_ == AVRecordergOpt::GET_ENCODER_INFO)) {
-                asyncCtx->JsResult = std::make_unique<MediaJsEncoderInfo>(asyncCtx->encoderInfo_);
-            }
-        }
-        MEDIA_LOGI("The js thread of prepare finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -974,33 +920,19 @@ napi_value AVRecorderNapi::JsIsWatermarkSupported(napi_env env, napi_callback_in
     CHECK_AND_RETURN_RET_LOG(asyncCtx->napi->taskQue_ != nullptr, result, "taskQue is nullptr!");
 
     asyncCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::IsWatermarkSupportedTask(asyncCtx);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
-        asyncCtx->opt_ = opt;
     } else {
         asyncCtx->AVRecorderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-
-            if ((result.Value().first == MSERR_EXT_API9_OK) &&
-                (asyncCtx->opt_ == AVRecordergOpt::IS_WATERMARK_SUPPORTED)) {
-                asyncCtx->JsResult = std::make_unique<MediaJsResultBoolean>(asyncCtx->isWatermarkSupported_);
-            }
-        }
-        MEDIA_LOGI("The js thread of prepare finishes execution and returns");
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -1064,18 +996,19 @@ napi_value AVRecorderNapi::ExecuteByPromise(napi_env env, napi_callback_info inf
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-
+    asyncCtx->opt_ = opt;
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetPromiseTask(asyncCtx->napi, opt);
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
-        asyncCtx->opt_ = opt;
     } else {
         asyncCtx->AVRecorderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, , MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, GetResultandSetJsResultExecuteCB,
+                                          MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()),
+                                          &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     asyncCtx.release();
 
@@ -2286,13 +2219,13 @@ int32_t AVRecorderNapi::GetPropertyInt32Vec(napi_env env, napi_value configObj, 
 
 void AVRecorderNapi::GetResultandSetJsResultExecuteCB(napi_env env, void *data)
 {
-    AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
+    AVRecorderAsyncContext *asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
     CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
     if (asyncCtx->task_) {
         auto result = asyncCtx->task_->GetResult();
         if (result.Value().first != MSERR_EXT_API9_OK) {
             asyncCtx->SignError(result.Value().first, result.Value().second);
-            MEDIA_LOGE("GetResultandSetJsResultExecuteCB AVRecorderAsyncContext GetResult is not OK");
+            MEDIA_LOGE("The js thread of %{public}s execution error, Result not get", asyncCtx->opt_);
             return;
         }
         HandleSetJsResultExecute(asyncCtx, result);
@@ -2300,72 +2233,48 @@ void AVRecorderNapi::GetResultandSetJsResultExecuteCB(napi_env env, void *data)
     MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_);
 }
 
-
-void AVRecorderNapi::HandleSetJsResultExecute(AVRecorderAsyncContext *asyncCtx,  TaskResult<std::pair<int, std::string>> &result)
+void AVRecorderNapi::HandleSetJsResultExecute(AVRecorderAsyncContext *asyncCtx,
+                                              TaskResult<std::pair<int, std::string> > &result)
 {
     const std::string &opt = asyncCtx->opt_;
     CHECK_AND_RETURN_RET_LOG(!opt.empty(), "HandleSetJsResultExecute failed to get AsyncContext operation");
-    auto it =AVRecordergOpt::AVRecordergOptMap.find(opt);
-    if(it != AVRecordergOpt::AVRecordergOptMap.end()){
-        switch (it->second) {
-            case AVRecordergOpt::AVRecordergOptEnum::PREPARE:
-            case AVRecordergOpt::AVRecordergOptEnum::START:
-            case AVRecordergOpt::AVRecordergOptEnum::PAUSE:
-            case AVRecordergOpt::AVRecordergOptEnum::RESUME:
-            case AVRecordergOpt::AVRecordergOptEnum::STOP:
-            case AVRecordergOpt::AVRecordergOptEnum::RESET:
-            case AVRecordergOpt::AVRecordergOptEnum::RELEASE:
-            case AVRecordergOpt::AVRecordergOptEnum::SET_ORIENTATION_HINT:
-            case AVRecordergOpt::AVRecordergOptEnum::SET_AV_RECORDER_CONFIG:
-            case AVRecordergOpt::AVRecordergOptEnum::SET_WATERMARK:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do no operation", opt.c_str());
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::GETINPUTSURFACE:
-            case AVRecordergOpt::AVRecordergOptEnum::GETINPUTMETASURFACE:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);}
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::GET_AV_RECORDER_PROFILE:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->profile_);
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::GET_AV_RECORDER_CONFIG:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderConfig>(asyncCtx->config_);
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::GET_CURRENT_AUDIO_CAPTURER_INFO:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<AudioCaptureChangeInfoJsCallback>(asyncCtx->changeInfo_);
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::GET_MAX_AMPLITUDE:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->maxAmplitude_);
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::GET_ENCODER_INFO:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->encoderInfo_);
-                break;
-            case AVRecordergOpt::AVRecordergOptEnum::IS_WATERMARK_SUPPORTED:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->isWatermarkSupported_);
-                break;
-            default:
-                MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
-                break;
-        }
+
+    if (opt == AVRecordergOpt::PREPARE ||
+        opt == AVRecordergOpt::START ||
+        opt == AVRecordergOpt::PAUSE ||
+        opt == AVRecordergOpt::RESUME ||
+        opt == AVRecordergOpt::STOP ||
+        opt == AVRecordergOpt::RESET ||
+        opt == AVRecordergOpt::RELEASE ||
+        opt == AVRecordergOpt::SET_ORIENTATION_HINT ||
+        opt == AVRecordergOpt::SET_AV_RECORDER_CONFIG ||
+        opt == AVRecordergOpt::SET_WATERMARK) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do no operation", opt.c_str());
+    } else if (opt == AVRecordergOpt::GETINPUTSURFACE || opt == AVRecordergOpt::GETINPUTMETASURFACE) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);
+    } else if (opt == AVRecordergOpt::GET_AV_RECORDER_PROFILE) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->profile_);
+    } else if (opt == AVRecordergOpt::GET_AV_RECORDER_CONFIG) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderConfig>(asyncCtx->config_);
+    } else if (opt == AVRecordergOpt::GET_CURRENT_AUDIO_CAPTURER_INFO) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<AudioCaptureChangeInfoJsCallback>(asyncCtx->changeInfo_);
+    } else if (opt == AVRecordergOpt::GET_MAX_AMPLITUDE) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->maxAmplitude_);
+    } else if (opt == AVRecordergOpt::GET_ENCODER_INFO) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->encoderInfo_);
+    } else if (opt == AVRecordergOpt::IS_WATERMARK_SUPPORTED) {
+        MEDIA_LOGI("HandleSetJsResultExecute %{public}s do operation", opt.c_str());
+        asyncCtx->JsResult = std::make_unique<MediaJsAVRecorderProfile>(asyncCtx->isWatermarkSupported_);
+    } else {
+        MEDIA_LOGI("Unsupported HandleSetJsResultExecute %{public}s operation", opt.c_str());
     }
 }
-
-
-
-
-
-
-
-
-
-
-
 
 napi_status MediaJsAVRecorderProfile::GetJsResult(napi_env env, napi_value &result)
 {

@@ -59,47 +59,6 @@ const std::string GET_MAX_AMPLITUDE = "GetMaxAmplitude";
 const std::string GET_ENCODER_INFO = "GetEncoderInfo";
 const std::string IS_WATERMARK_SUPPORTED = "IsWatermarkSupported";
 const std::string SET_WATERMARK = "SetWatermark";
-
-enum class AVRecordergOptEnum {
-    PREPARE,
-    SET_ORIENTATION_HINT,
-    GETINPUTSURFACE,
-    GETINPUTMETASURFACE,
-    START,
-    PAUSE,
-    RESUME,
-    STOP,
-    RESET,
-    RELEASE,
-    GET_AV_RECORDER_PROFILE,
-    SET_AV_RECORDER_CONFIG,
-    GET_AV_RECORDER_CONFIG,
-    GET_CURRENT_AUDIO_CAPTURER_INFO,
-    GET_MAX_AMPLITUDE,
-    GET_ENCODER_INFO,
-    IS_WATERMARK_SUPPORTED,
-    SET_WATERMARK,
-};
-const std::unordered_map<std::string, AVRecordergOptEnum> AVRecordergOptMap = {
-    { PREPARE, AVRecordergOptEnum::PREPARE },
-    { SET_ORIENTATION_HINT, AVRecordergOptEnum::SET_ORIENTATION_HINT },
-    { GETINPUTSURFACE, AVRecordergOptEnum::GETINPUTSURFACE },
-    { GETINPUTMETASURFACE, AVRecordergOptEnum::GETINPUTMETASURFACE },
-    { START, AVRecordergOptEnum::START },
-    { PAUSE, AVRecordergOptEnum::PAUSE },
-    { RESUME, AVRecordergOptEnum::RESUME },
-    { STOP, AVRecordergOptEnum::STOP },
-    { RESET, AVRecordergOptEnum::RESET },
-    { RELEASE, AVRecordergOptEnum::RELEASE },
-    { GET_AV_RECORDER_PROFILE, AVRecordergOptEnum::GET_AV_RECORDER_PROFILE },
-    { SET_AV_RECORDER_CONFIG, AVRecordergOptEnum::SET_AV_RECORDER_CONFIG },
-    { GET_AV_RECORDER_CONFIG, AVRecordergOptEnum::GET_AV_RECORDER_CONFIG },
-    { GET_CURRENT_AUDIO_CAPTURER_INFO, AVRecordergOptEnum::GET_CURRENT_AUDIO_CAPTURER_INFO },
-    { GET_MAX_AMPLITUDE, AVRecordergOptEnum::GET_MAX_AMPLITUDE },
-    { GET_ENCODER_INFO, AVRecordergOptEnum::GET_ENCODER_INFO },
-    { IS_WATERMARK_SUPPORTED, AVRecordergOptEnum::IS_WATERMARK_SUPPORTED },
-    { SET_WATERMARK, AVRecordergOptEnum::SET_WATERMARK },
-}
 }
 
 constexpr int32_t AVRECORDER_DEFAULT_AUDIO_BIT_RATE = 48000;
