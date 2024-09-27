@@ -130,7 +130,5 @@ int32_t MediaServer::Dump(int32_t fd, const std::vector<std::u16string> &args)
         OHOS::INVALID_OPERATION, "Failed to call MediaServerManager::Dump.");
     return OHOS::NO_ERROR;
 }
-
-}
 } // namespace Media
 } // namespace OHOS
