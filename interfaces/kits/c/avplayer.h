@@ -236,6 +236,18 @@ OH_AVErrCode OH_AVPlayer_Seek(OH_AVPlayer *player, int32_t mSeconds, AVPlayerSee
 OH_AVErrCode OH_AVPlayer_GetCurrentTime(OH_AVPlayer *player, int32_t *currentTime);
 
 /**
+ * @brief Obtains the playback position compatible with the livestream, accurate to millisecond.
+ * @syscap SystemCapability.Multimedia.Media.AVPlayer
+ * @param player Pointer to an OH_AVPlayer instance
+ * @param currentTime Indicates the playback position.
+ * @return Returns {@link AV_ERR_OK} if the current position is get; returns an error code defined
+ * in {@link native_averrors.h} otherwise.
+ * @since 13
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVPlayer_GetPlaybackPosition(OH_AVPlayer *player, int32_t *playbackPosition);
+
+/**
  * @brief get the video width.
  * @syscap SystemCapability.Multimedia.Media.AVPlayer
  * @param player Pointer to an OH_AVPlayer instance
