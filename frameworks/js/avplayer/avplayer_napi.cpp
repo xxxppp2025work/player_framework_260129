@@ -114,6 +114,7 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
 
         DECLARE_NAPI_GETTER("state", JsGetState),
         DECLARE_NAPI_GETTER("currentTime", JsGetCurrentTime),
+        DECLARE_NAPI_GETTER("playbackPosition", JsGetPlaybackPosition),
         DECLARE_NAPI_GETTER("duration", JsGetDuration),
         DECLARE_NAPI_GETTER("width", JsGetWidth),
         DECLARE_NAPI_GETTER("height", JsGetHeight),
@@ -2251,6 +2252,29 @@ napi_value AVPlayerNapi::JsGetCurrentTime(napi_env env, napi_callback_info info)
     if (currentTime != -1) {
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsGetCurrenTime Out, state %{public}s, time: %{public}d",
             FAKE_POINTER(jsPlayer), curState.c_str(), currentTime);
+    }
+    return value;
+}
+
+napi_value AVPlayerNapi::JsGetPlaybackPosition(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("AVPlayerNapi::get playbackPosition");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    MEDIA_LOGD("JsGetPlaybackPosition In");
+
+    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstance(env, info);
+    CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
+    CHECK_AND_RETURN_RET_LOG(jsPlayer->player_ != nullptr, result, "failed to check player_");
+    
+    int32_t playbackPosition = -1;
+    (void)jsPlayer->player_->GetPlaybackPosition(playbackPosition);
+    napi_value value = nullptr;
+    (void)napi_create_int32(env, playbackPosition, &value);
+    std::string curState = jsPlayer->GetCurrentState();
+    if (playbackPosition != -1) {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsGetCurrenTime Out, state %{public}s, time: %{public}d",
+            FAKE_POINTER(jsPlayer), curState.c_str(), playbackPosition);
     }
     return value;
 }
