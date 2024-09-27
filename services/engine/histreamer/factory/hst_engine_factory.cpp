@@ -61,9 +61,8 @@ int32_t HstEngineFactory::Score(Scene scene, const int32_t& appUid, const std::s
     MEDIA_LOG_E("Score in");
     (void)scene;
     (void)uri;
-
-    std::string bundleName = GetClientBundleName(appUid);
-    (void) bundleName;
+    (void)appUid;
+    
     return MAX_SCORE;
 }
 

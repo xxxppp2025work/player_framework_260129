@@ -463,8 +463,8 @@ public:
     virtual int32_t SetHelperCallback(const std::shared_ptr<HelperCallback> &callback) = 0;
 
     /**
-     * Set the media source uri to resolve. Calling this method before the reset
-     * of the methods in this class. This method maybe time consuming.
+     * Set scene, to identity the sepcial scene.
+     *
      * @param scene indicates which scene the avmedatahelper's instance will
      * be used to, see {@link Scene}.
      */
