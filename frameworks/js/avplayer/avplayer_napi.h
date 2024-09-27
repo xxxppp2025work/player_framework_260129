@@ -191,6 +191,10 @@ private:
      */
     static napi_value JsGetCurrentTime(napi_env env, napi_callback_info info);
     /**
+     * readonly currentPlaybackPosition: number
+     */
+    static napi_value JsGetPlaybackPosition(napi_env env, napi_callback_info info);
+    /**
      * readonly duration: number
      */
     static napi_value JsGetDuration(napi_env env, napi_callback_info info);
