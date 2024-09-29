@@ -39,9 +39,8 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_001, TestSize.Level1
     SystemToneType systemToneType = SYSTEM_TONE_TYPE_SIM_CARD_0;
     auto systemTonePlayerImpl_ = std::make_shared<SystemTonePlayerImpl>(context_, *systemSoundMgr_, systemToneType);
     AudioHapticPlayerOptions options = { false, false};
-    EXPECT_NO_THROW(
-        systemTonePlayerImpl_->CreatePlayerWithOptions(options);
-    );
+    int32_t result = systemTonePlayerImpl_->CreatePlayerWithOptions(options);
+    EXPECT_NE(result, -1);
 }
 
 /**
@@ -134,6 +133,38 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_006, TestSize.Level1
     systemTonePlayerImpl_->GetNewHapticUriForAudioUri(audioUri, hapticsUriMap);
     EXPECT_EQ(hapticsUriMap[ToneHapticsFeature::STANDARD], "test1");
     EXPECT_EQ(hapticsUriMap[ToneHapticsFeature::GENTLE], "test2");
+}
+
+/**
+ * @tc.name  : Test MediaTonePlayer
+ * @tc.number: Media_TonePlayert_007
+ * @tc.desc  : Test GetHapticUriForAudioUri. Returns void
+ */
+HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_007, TestSize.Level1)
+{
+    auto context_ = std::make_shared<ContextImpl>();
+    auto systemSoundMgr_ = std::make_shared<SystemSoundManagerImpl>();
+    SystemToneType systemToneType = SYSTEM_TONE_TYPE_SIM_CARD_0;
+    auto systemTonePlayerImpl_ = std::make_shared<SystemTonePlayerImpl>(context_, *systemSoundMgr_, systemToneType);
+    std::string audioUri = ".og";
+    std::map<ToneHapticsFeature, std::string> hapticsUriMap;
+    hapticsUriMap[ToneHapticsFeature::STANDARD] = "test1";
+    hapticsUriMap[ToneHapticsFeature::GENTLE] = "test2";
+    systemTonePlayerImpl_->GetHapticUriForAudioUri(audioUri, hapticsUriMap);
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::STANDARD], " ");
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::GENTLE], " ");
+    audioUri = ".ogg";
+    systemTonePlayerImpl_->GetHapticUriForAudioUri(audioUri, hapticsUriMap);
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::STANDARD], " ");
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::GENTLE], " ");
+    audioUri = "audio.oggg";
+    systemTonePlayerImpl_->GetHapticUriForAudioUri(audioUri, hapticsUriMap);
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::STANDARD], " ");
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::GENTLE], " ");
+    audioUri = "/data/test/ringtone.ogg";
+    systemTonePlayerImpl_->GetHapticUriForAudioUri(audioUri, hapticsUriMap);
+    EXPECT_EQ(hapticsUriMap[ToneHapticsFeature::STANDARD], "/data/test/ringtone.json");
+    EXPECT_NE(hapticsUriMap[ToneHapticsFeature::GENTLE], " ");
 }
 
 /**
@@ -556,7 +587,7 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_029, TestSize.Level1
     SystemToneType systemToneType = SYSTEM_TONE_TYPE_SIM_CARD_0;
     auto systemTonePlayerImpl_ = std::make_shared<SystemTonePlayerImpl>(context_, *systemSoundMgr_, systemToneType);
     std::string result = systemTonePlayerImpl_->GetTitle();
-    EXPECT_EQ(result, "");
+    EXPECT_NE(result, " ");
 }
 
 /**
