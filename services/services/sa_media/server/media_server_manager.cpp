@@ -115,18 +115,18 @@ int32_t MediaServerManager::Dump(int32_t fd, const std::vector<std::u16string> &
     ret = WriteInfo(fd, dumpString, dumperTbl_[StubType::AVMETADATAHELPER], false);
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
         OHOS::INVALID_OPERATION, "Failed to write AVMetaServer information");
-    
-    dumpString += "------------------TranscoderServer------------------\n";
-    ret = WriteInfo(fd, dumpString, dumperTbl_[StubType::TRANSCODER],
-        argSets.find(u"transcoder") != argSets.end());
-    CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
-        OHOS::INVALID_OPERATION, "Failed to write Transcoder information");
 
     dumpString += "------------------ScreenCaptureServer------------------\n";
     ret = WriteInfo(fd, dumpString, dumperTbl_[StubType::SCREEN_CAPTURE],
         argSets.find(u"screencapture") != argSets.end());
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
         OHOS::INVALID_OPERATION, "Failed to write ScreenCapture information");
+    
+    dumpString += "------------------TranscoderServer------------------\n";
+    ret = WriteInfo(fd, dumpString, dumperTbl_[StubType::TRANSCODER],
+        argSets.find(u"transcoder") != argSets.end());
+    CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
+        OHOS::INVALID_OPERATION, "Failed to write Transcoder information");
 
     ret = ServiceDumpManager::GetInstance().Dump(fd, argSets);
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
@@ -341,10 +341,6 @@ sptr<IRemoteObject> MediaServerManager::CreateAVMetadataHelperStubObject()
 #ifdef SUPPORT_SCREEN_CAPTURE
 sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureStubObject()
 {
-    CHECK_AND_RETURN_RET_LOG(screenCaptureStubMap_.size() < SERVER_MAX_NUMBER,
-        nullptr, "The number of screen capture services(%{public}zu) has reached the upper limit."
-            "Please release the applied resources.", screenCaptureStubMap_.size());
-
     sptr<ScreenCaptureServiceStub> screenCaptureStub = ScreenCaptureServiceStub::Create();
     CHECK_AND_RETURN_RET_LOG(screenCaptureStub != nullptr, nullptr,
         "failed to create ScreenCaptureServiceStub");
@@ -367,10 +363,6 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureStubObject()
 
 sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureMonitorStubObject()
 {
-    CHECK_AND_RETURN_RET_LOG(screenCaptureMonitorStubMap_.size() < SERVER_MAX_NUMBER,
-        nullptr, "The number of screen capture monitor services(%{public}zu) has reached the upper limit."
-            "Please release the applied resources.", screenCaptureMonitorStubMap_.size());
-
     sptr<ScreenCaptureMonitorServiceStub> screenCaptureMonitorStub = ScreenCaptureMonitorServiceStub::Create();
     CHECK_AND_RETURN_RET_LOG(screenCaptureMonitorStub != nullptr, nullptr,
         "failed to create ScreenCaptureMonitorServiceStub");
@@ -393,11 +385,6 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureMonitorStubObject()
 
 sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureControllerStubObject()
 {
-    MEDIA_LOGI("MediaServerManager::CreateScreenCaptureControllerStubObject() start");
-    CHECK_AND_RETURN_RET_LOG(screenCaptureControllerStubMap_.size() < SERVER_MAX_NUMBER,
-        nullptr, "The number of screen capture controller services(%{public}zu) has reached the upper limit."
-            "Please release the applied resources.", screenCaptureControllerStubMap_.size());
-
     sptr<ScreenCaptureControllerStub> screenCaptureControllerStub = ScreenCaptureControllerStub::Create();
     CHECK_AND_RETURN_RET_LOG(screenCaptureControllerStub != nullptr, nullptr,
         "failed to create ScreenCaptureControllerStub");
@@ -616,6 +603,44 @@ void MediaServerManager::DestroyStubObject(StubType type, sptr<IRemoteObject> ob
     }
 }
 
+void MediaServerManager::DestroyAVScreenCaptureStubForPid(pid_t pid)
+{
+    MEDIA_LOGD("ScreenCapture stub services(%{public}zu) pid(%{public}d).", screenCaptureStubMap_.size(), pid);
+    for (auto itScreenCapture = screenCaptureStubMap_.begin(); itScreenCapture != screenCaptureStubMap_.end();) {
+        if (itScreenCapture->second == pid) {
+            executor_.Commit(itScreenCapture->first);
+            itScreenCapture = screenCaptureStubMap_.erase(itScreenCapture);
+        } else {
+            itScreenCapture++;
+        }
+    }
+    MEDIA_LOGD("ScreenCapture stub services(%{public}zu).", screenCaptureStubMap_.size());
+    MEDIA_LOGD("ScreenCapture monitor stub services(%{public}zu) pid(%{public}d).",
+        screenCaptureMonitorStubMap_.size(), pid);
+    for (auto itScreenCaptureMonitor = screenCaptureMonitorStubMap_.begin();
+         itScreenCaptureMonitor != screenCaptureMonitorStubMap_.end();) {
+        if (itScreenCaptureMonitor->second == pid) {
+            executor_.Commit(itScreenCaptureMonitor->first);
+            itScreenCaptureMonitor = screenCaptureMonitorStubMap_.erase(itScreenCaptureMonitor);
+        } else {
+            itScreenCaptureMonitor++;
+        }
+    }
+    MEDIA_LOGD("ScreenCapture monitor stub services(%{public}zu).", screenCaptureMonitorStubMap_.size());
+    MEDIA_LOGD("ScreenCapture controller stub services(%{public}zu) pid(%{public}d).",
+        screenCaptureControllerStubMap_.size(), pid);
+    for (auto itScreenCaptureController = screenCaptureControllerStubMap_.begin();
+         itScreenCaptureController != screenCaptureControllerStubMap_.end();) {
+        if (itScreenCaptureController->second == pid) {
+            executor_.Commit(itScreenCaptureController->first);
+            itScreenCaptureController = screenCaptureControllerStubMap_.erase(itScreenCaptureController);
+        } else {
+            itScreenCaptureController++;
+        }
+    }
+    MEDIA_LOGD("ScreenCapture controller stub services(%{public}zu).", screenCaptureControllerStubMap_.size());
+}
+
 void MediaServerManager::DestroyAVTranscoderStubForPid(pid_t pid)
 {
     MEDIA_LOGD("AVTranscoder stub services(%{public}zu) pid(%{public}d).", transCoderStubMap_.size(), pid);
@@ -713,17 +738,7 @@ void MediaServerManager::DestroyStubObjectForPid(pid_t pid)
     DestroyAVPlayerStubForPid(pid);
     DestroyAVCodecStubForPid(pid);
     DestroyAVTranscoderStubForPid(pid);
-
-    MEDIA_LOGD("screencapture stub services(%{public}zu) pid(%{public}d).", screenCaptureStubMap_.size(), pid);
-    for (auto itScreenCapture = screenCaptureStubMap_.begin(); itScreenCapture != screenCaptureStubMap_.end();) {
-        if (itScreenCapture->second == pid) {
-            executor_.Commit(itScreenCapture->first);
-            itScreenCapture = screenCaptureStubMap_.erase(itScreenCapture);
-        } else {
-            itScreenCapture++;
-        }
-    }
-    MEDIA_LOGD("screencapture stub services(%{public}zu).", screenCaptureStubMap_.size());
+    DestroyAVScreenCaptureStubForPid(pid);
     MonitorServiceStub::GetInstance()->OnClientDie(pid);
     executor_.Clear();
 }
