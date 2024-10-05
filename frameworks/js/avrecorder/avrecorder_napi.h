@@ -347,6 +347,9 @@ private:
         const int32_t sourceId, const int32_t qualityLevel);
     static void MediaProfileLog(bool isVideo, AVRecorderProfile &profile);
 
+    static void GetResultandSetJsResultExecuteCB(napi_env env, void *data);
+    static void HandleSetJsResultExecute(AVRecorderAsyncContext *asyncCtx, TaskResult<std::pair<int, std::string>> &result);
+
     AVRecorderNapi();
     ~AVRecorderNapi();
 
