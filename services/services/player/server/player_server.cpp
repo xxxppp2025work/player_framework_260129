@@ -70,7 +70,7 @@ private:
     ~VideoPlayerManager() = default;
     std::unordered_set<PlayerServer *> videoPlayerList;
     std::mutex mutex_;
-}
+};
 
 VideoPlayerManager &VideoPlayerManager::GetInstance()
 {
