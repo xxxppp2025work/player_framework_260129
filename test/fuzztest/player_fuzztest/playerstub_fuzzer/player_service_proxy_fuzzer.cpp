@@ -61,7 +61,7 @@ namespace {
         {Fuzzer::SELECT_TRACK, Fuzzer::SelectTrackStatic},
         {Fuzzer::DESELECT_TRACK, Fuzzer::DeselectTrackStatic},
         {Fuzzer::GET_CURRENT_TRACK, Fuzzer::GetCurrentTrackStatic},
-    }
+    };
 }
 PlayerServiceProxyFuzzer::PlayerServiceProxyFuzzer(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardPlayerService>(impl)
@@ -324,7 +324,7 @@ int32_t PlayerServiceProxyFuzzer::PauseStatic(PlayerServiceProxyFuzzer* ptr, uin
     return ptr->SendRequest(PAUSE, data, reply, option);
 }
 
-int32_t PlayerServiceProxyFuzzer::StopStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size
+int32_t PlayerServiceProxyFuzzer::StopStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size,
     bool isFuzz)
 {
     (void)size;
@@ -513,7 +513,7 @@ int32_t PlayerServiceProxyFuzzer::SetVideoSurfaceStatic(PlayerServiceProxyFuzzer
     return ptr->SendRequest(SET_VIDEO_SURFACE, data, reply, option);
 }
 
-int32_t PlayerServiceProxyFuzzer::IsPlayingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size
+int32_t PlayerServiceProxyFuzzer::IsPlayingStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size,
     bool isFuzz)
 {
     (void)size;
@@ -722,7 +722,7 @@ int32_t PlayerServiceProxyFuzzer::GetVideoWidthStatic(PlayerServiceProxyFuzzer* 
     return ptr->SendRequest(GET_VIDEO_WIDTH, data, reply, option);
 }
 
-int32_t PlayerServiceProxyFuzzer::GetVideoHeightStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData
+int32_t PlayerServiceProxyFuzzer::GetVideoHeightStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
     size_t size, bool isFuzz)
 {
     (void)size;
@@ -741,7 +741,7 @@ int32_t PlayerServiceProxyFuzzer::GetVideoHeightStatic(PlayerServiceProxyFuzzer*
     return ptr->SendRequest(GET_VIDEO_HEIGHT, data, reply, option);
 }
 
-int32_t PlayerServiceProxyFuzzer::SelectBitRateStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData
+int32_t PlayerServiceProxyFuzzer::SelectBitRateStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
     size_t size, bool isFuzz)
 {
     (void)size;
@@ -779,7 +779,7 @@ int32_t PlayerServiceProxyFuzzer::SelectTrackStatic(PlayerServiceProxyFuzzer* pt
     return ptr->SendRequest(SELECT_TRACK, data, reply, option);
 }
 
-int32_t PlayerServiceProxyFuzzer::DeselectTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData
+int32_t PlayerServiceProxyFuzzer::DeselectTrackStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
     size_t size, bool isFuzz)
 {
     (void)size;
