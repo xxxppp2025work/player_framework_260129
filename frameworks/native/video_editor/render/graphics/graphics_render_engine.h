@@ -18,6 +18,7 @@
 
 #include "render/graphics/graphics_render_info.h"
 #include "external_window.h"
+#include "native_avcodec_base.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,11 +41,17 @@ public:
     // Init the graphics render engine, parameter window is the output surface of the rendering engine in surface mode.
     // You can set it to xcomponent for screen preview, or as the input surface of the encoder to output data to the
     // encoder after rendering, or as the input surface of components such as vpe for more complex operations.
-    virtual VEFError Init(OHNativeWindow* window) = 0;
+    virtual VEFError Init(OHNativeWindow* window, OH_AVFormat* videoFormat) = 0;
 
     // Uninitialize the rendering engine
     // Before destructing the rendering engine, the caller needs to call this API to release some resources.
     virtual VEFError UnInit() = 0;
+
+    // Start the graphics render engine
+    virtual VEFError StartRender() = 0;
+
+    // Stop the graphics render engine
+    virtual VEFError StopRender() = 0;
 
     // Obtain the input surface of the rendering engine.
     // You can set the obtained surface to the decoder. In this way, the data decoded by the decoder is directly sent
