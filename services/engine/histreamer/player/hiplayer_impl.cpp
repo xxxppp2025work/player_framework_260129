@@ -1092,28 +1092,9 @@ Status HiPlayerImpl::doPreparedSeek(int64_t seekPos, PlayerSeekMode mode)
 Status HiPlayerImpl::doStartedSeek(int64_t seekPos, PlayerSeekMode mode)
 {
     MEDIA_LOG_I_SHORT("doStartedSeek");
-    bool reportFlag = false;
     pipeline_ -> Pause();
     pipeline_ -> Flush();
-    reportBufferingStatus_ = false;
     auto rtv = doSeek(seekPos, mode);
-    bool flag = demuxer_->IsBuffering();
-    if (flag == true) {
-        NotifyBufferingStart(1);
-        reportFlag = true;
-    }
-    while (flag == true) {
-        OSAL::SleepFor(100); //ms
-        flag = demuxer_->IsBuffering();
-    }
-    if (flag == false) 
-        MEDIA_LOG_I("doStartedSeek resume");
-        pipeline_ -> Resume();
-        reportBufferingStatus_ = true;
-        if (reportFlag) {
-            NotifyBufferingEnd(2);	
-        }
-    }
     inEosSeek_ = false;
     return rtv;
 }
@@ -2417,6 +2398,26 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
                 return !syncManager_->InSeeking();
             });
     }
+
+    bool reportFlag = false;
+    reportBufferingStatus_ = false;
+    bool flag = demuxer_->IsBuffering();
+    if (flag == true) {
+        NotifyBufferingStart(1);
+        reportFlag = true;
+    }
+    while (flag == true) {
+        OSAL::SleepFor(100); //ms
+        flag = demuxer_->IsBuffering();
+    }
+    if (flag == false) 
+        MEDIA_LOG_I("NotifySeekDone resume");
+        reportBufferingStatus_ = true;
+        if (reportFlag) {
+            NotifyBufferingEnd(2);	
+        }
+    }
+
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
