@@ -279,7 +279,7 @@ void AVMetadataHelperServer::Release()
         CHECK_AND_RETURN_LOG(avMetadataHelperEngine != nullptr, "avMetadataHelperEngine_ is nullptr");
         avMetadataHelperEngine->SetInterruptState(true);
     }
-
+    
     auto task = std::make_shared<TaskHandler<void>>([&, this] {
         avMetadataHelperEngine_ = nullptr;
     });
