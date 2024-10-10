@@ -805,6 +805,12 @@ public:
         (void)mode;
         return 0;
     }
+
+    virtual int32_t SetDeviceChangeCbStatus(bool status)
+    {
+        (void)status;
+        return 0;
+    }
 };
 
 class __attribute__((visibility("default"))) PlayerFactory {
