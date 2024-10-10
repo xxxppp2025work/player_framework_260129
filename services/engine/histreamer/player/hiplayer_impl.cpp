@@ -26,6 +26,7 @@
 #include "osal/task/pipeline_threadpool.h"
 #include "osal/task/task.h"
 #include "osal/utils/dump_buffer.h"
+#include "osal/utils/util.h"
 #include "plugin/plugin_time.h"
 #include "media_dfx.h"
 #include "media_utils.h"
@@ -39,6 +40,9 @@ const float MAX_MEDIA_VOLUME = 1.0f; // standard interface volume is between 0 t
 const int32_t AUDIO_SINK_MAX_LATENCY = 400; // audio sink write latency ms
 const int32_t FRAME_RATE_UNIT_MULTIPLE = 100; // the unit of frame rate is frames per 100s
 const int32_t PLAYING_SEEK_WAIT_TIME = 200; // wait up to 200 ms for new frame after seek in playing.
+const int32_t SLEEP_TIME = 100;
+const int32_t NOTIFY_BUFFERING_START_PARAM = 1;
+const int32_t NOTIFY_BUFFERING_END_PARAM = 2;
 const int64_t PLAY_RANGE_DEFAULT_VALUE = -1; // play range default value.
 const int64_t SAMPLE_AMPLITUDE_INTERVAL = 100;
 const int64_t REPORT_PROGRESS_INTERVAL = 100; // progress interval is 100ms
@@ -2009,12 +2013,16 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_END : {
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
-            NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+            if (reportBufferingStatus_ == true) {
+                NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+            }
             break;
         }
         case EventType::BUFFERING_START : {
             MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
-            NotifyBufferingStart(AnyCast<int32_t>(event.param));
+            if (reportBufferingStatus_ == true) {
+                NotifyBufferingStart(AnyCast<int32_t>(event.param));
+            }
             break;
         }
         case EventType::EVENT_SOURCE_BITRATE_START: {
@@ -2424,6 +2432,26 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
                 return !syncManager_->InSeeking();
             });
     }
+
+    bool reportFlag = false;
+    reportBufferingStatus_ = false;
+    bool flag = demuxer_->IsBuffering();
+    if (flag == true) {
+        NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
+        reportFlag = true;
+    }
+    while (flag == true) {
+        OSAL::SleepFor(SLEEP_TIME); //ms
+        flag = demuxer_->IsBuffering();
+    }
+    if (flag == false) {
+        MEDIA_LOG_I("NotifySeekDone resume");
+        reportBufferingStatus_ = true;
+        if (reportFlag) {
+            NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
+        }
+    }
+
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
