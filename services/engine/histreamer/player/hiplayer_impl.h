@@ -363,6 +363,7 @@ private:
     bool maxAmplitudeCbStatus_ {false};
     OHOS::Media::Mutex handleCompleteMutex_{};
     int64_t playStartTime_ = 0;
+    std::atomic<bool> reportBufferingStatus_ = true;
 };
 } // namespace Media
 } // namespace OHOS

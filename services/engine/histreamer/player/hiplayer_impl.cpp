@@ -26,6 +26,7 @@
 #include "osal/task/pipeline_threadpool.h"
 #include "osal/task/task.h"
 #include "osal/utils/dump_buffer.h"
+#include "osal/utils/util.h"
 #include "plugin/plugin_time.h"
 #include "media_dfx.h"
 #include "media_utils.h"
@@ -2012,12 +2013,16 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_END : {
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
-            NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+            if (reportBufferingStatus_ == true) {
+                NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+            }
             break;
         }
         case EventType::BUFFERING_START : {
             MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
-            NotifyBufferingStart(AnyCast<int32_t>(event.param));
+            if (reportBufferingStatus_ == true) {
+                NotifyBufferingStart(AnyCast<int32_t>(event.param));
+            }
             break;
         }
         case EventType::EVENT_SOURCE_BITRATE_START: {
@@ -2427,6 +2432,26 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
                 return !syncManager_->InSeeking();
             });
     }
+
+    bool reportFlag = false;
+    reportBufferingStatus_ = false;
+    bool flag = demuxer_->IsBuffering();
+    if (flag == true) {
+        NotifyBufferingStart(1);
+        reportFlag = true;
+    }
+    while (flag == true) {
+        OSAL::SleepFor(100); //ms
+        flag = demuxer_->IsBuffering();
+    }
+    if (flag == false) {
+        MEDIA_LOG_I("NotifySeekDone resume");
+        reportBufferingStatus_ = true;
+        if (reportFlag) {
+            NotifyBufferingEnd(2);
+        }
+    }
+
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
