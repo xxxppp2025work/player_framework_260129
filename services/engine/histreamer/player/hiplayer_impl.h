@@ -19,6 +19,8 @@
 #include <memory>
 #include <unordered_map>
 #include <queue>
+#include <mutex>
+#include <condition_variable>
 
 #include "audio_decoder_filter.h"
 #include "audio_sink_filter.h"
@@ -364,6 +366,8 @@ private:
     OHOS::Media::Mutex handleCompleteMutex_{};
     int64_t playStartTime_ = 0;
     std::atomic<bool> reportBufferingStatus_ = true;
+    std::mutex mutexLock_;
+    std::condition_variable bufferingEndCv_;
 };
 } // namespace Media
 } // namespace OHOS
