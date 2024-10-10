@@ -2016,6 +2016,9 @@ void HiPlayerImpl::OnEventSub(const Event &event)
             if (reportBufferingStatus_ == true) {
                 NotifyBufferingEnd(AnyCast<int32_t>(event.param));
             }
+            else {
+                bufferingEndCv_.notify_one();
+            }
             break;
         }
         case EventType::BUFFERING_START : {
@@ -2433,25 +2436,17 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
             });
     }
 
-    bool reportFlag = false;
-    reportBufferingStatus_ = false;
-    bool flag = demuxer_->IsBuffering();
-    if (flag == true) {
+    bool isBuffering = demuxer_->IsBuffering();
+    if (isBuffering) {
+        reportBufferingStatus_ = false;
         NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
-        reportFlag = true;
-    }
-    while (flag == true) {
-        OSAL::SleepFor(SLEEP_TIME); //ms
-        flag = demuxer_->IsBuffering();
-    }
-    if (flag == false) {
-        MEDIA_LOG_I("NotifySeekDone resume");
+        std::unique_lock<std::mutex> lock(mutexLock_);
+        bufferingEndCv_.wait(lock, [this] { return !demuxer_->IsBuffering(); });
+        isBuffering = false;
+        NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
         reportBufferingStatus_ = true;
-        if (reportFlag) {
-            NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
-        }
     }
-
+    MEDIA_LOG_I("NotifySeekDone resume");
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
