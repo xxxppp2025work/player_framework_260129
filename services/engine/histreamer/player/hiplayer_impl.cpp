@@ -40,9 +40,6 @@ const float MAX_MEDIA_VOLUME = 1.0f; // standard interface volume is between 0 t
 const int32_t AUDIO_SINK_MAX_LATENCY = 400; // audio sink write latency ms
 const int32_t FRAME_RATE_UNIT_MULTIPLE = 100; // the unit of frame rate is frames per 100s
 const int32_t PLAYING_SEEK_WAIT_TIME = 200; // wait up to 200 ms for new frame after seek in playing.
-const int32_t SLEEP_TIME = 100;
-const int32_t NOTIFY_BUFFERING_START_PARAM = 1;
-const int32_t NOTIFY_BUFFERING_END_PARAM = 2;
 const int64_t PLAY_RANGE_DEFAULT_VALUE = -1; // play range default value.
 const int64_t SAMPLE_AMPLITUDE_INTERVAL = 100;
 const int64_t REPORT_PROGRESS_INTERVAL = 100; // progress interval is 100ms
@@ -2437,18 +2434,18 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
     reportBufferingStatus_ = false;
     bool flag = demuxer_->IsBuffering();
     if (flag == true) {
-        NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
+        NotifyBufferingStart(1);
         reportFlag = true;
     }
     while (flag == true) {
-        OSAL::SleepFor(SLEEP_TIME); //ms
+        OSAL::SleepFor(100); //ms
         flag = demuxer_->IsBuffering();
     }
     if (flag == false) {
         MEDIA_LOG_I("NotifySeekDone resume");
         reportBufferingStatus_ = true;
         if (reportFlag) {
-            NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
+            NotifyBufferingEnd(2);
         }
     }
 
