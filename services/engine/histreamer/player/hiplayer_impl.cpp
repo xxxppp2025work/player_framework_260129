@@ -40,7 +40,6 @@ const float MAX_MEDIA_VOLUME = 1.0f; // standard interface volume is between 0 t
 const int32_t AUDIO_SINK_MAX_LATENCY = 400; // audio sink write latency ms
 const int32_t FRAME_RATE_UNIT_MULTIPLE = 100; // the unit of frame rate is frames per 100s
 const int32_t PLAYING_SEEK_WAIT_TIME = 200; // wait up to 200 ms for new frame after seek in playing.
-const int32_t SLEEP_TIME = 100;
 const int32_t NOTIFY_BUFFERING_START_PARAM = 1;
 const int32_t NOTIFY_BUFFERING_END_PARAM = 2;
 const int64_t PLAY_RANGE_DEFAULT_VALUE = -1; // play range default value.
@@ -48,6 +47,7 @@ const int64_t SAMPLE_AMPLITUDE_INTERVAL = 100;
 const int64_t REPORT_PROGRESS_INTERVAL = 100; // progress interval is 100ms
 const double FRAME_RATE_DEFAULT = -1.0;
 const double FRAME_RATE_FOR_SEEK_PERFORMANCE = 2000.0;
+bool isBuffering = false;
 }
 
 namespace OHOS {
@@ -2013,16 +2013,19 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_END : {
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
+            isBuffering = false;
             if (reportBufferingStatus_ == true) {
                 NotifyBufferingEnd(AnyCast<int32_t>(event.param));
             }
             else {
-                bufferingEndCv_.notify_one();
+                std::unique_lock<std::mutex> lock(mutexLock_);
+                bufferingEndCv_.notify_all();
             }
             break;
         }
         case EventType::BUFFERING_START : {
             MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
+            isBuffering = true;
             if (reportBufferingStatus_ == true) {
                 NotifyBufferingStart(AnyCast<int32_t>(event.param));
             }
@@ -2436,13 +2439,11 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
             });
     }
 
-    bool isBuffering = demuxer_->IsBuffering();
     if (isBuffering) {
         reportBufferingStatus_ = false;
         NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
         std::unique_lock<std::mutex> lock(mutexLock_);
-        bufferingEndCv_.wait(lock, [this] { return !demuxer_->IsBuffering(); });
-        isBuffering = false;
+        bufferingEndCv_.wait(lock, [this] { return !isBuffering; });
         NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
         reportBufferingStatus_ = true;
     }
