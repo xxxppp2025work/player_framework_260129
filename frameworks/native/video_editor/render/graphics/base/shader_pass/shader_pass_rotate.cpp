@@ -24,7 +24,7 @@
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 
 constexpr const char* SURFACE_VERTEX_SHADER_CODE = "uniform mat4 uTexMatrix;\n"
@@ -65,7 +65,7 @@ RenderTexturePtr ShaderPassRotate::Render()
     auto outputTex = std::make_shared<RenderTexture>(context_, renderEffectData_->outputWidth_,
         renderEffectData_->outputHeight_, GL_RGBA8);
     if(!outputTex->Init()) {
-        MEDIA_LOGD('init RenderTexture object failed.');
+        MEDIA_LOGD("init RenderTexture object failed.");
         return nullptr;
     }
     glBindFramebuffer(GL_FRAMEBUFFER, fbo_);

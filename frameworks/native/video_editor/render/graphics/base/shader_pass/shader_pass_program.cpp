@@ -34,7 +34,7 @@ ShaderPassProgram::~ShaderPassProgram()
     }
 }
 
-void ShaderPassProgram::UpdateShader(std::string vertexShader, std::string fragmentShader)
+void ShaderPassProgram::UpdateShader(std::string vertex, std::string fragment)
 {
     if (strcmp(vertex.c_str(), vertexShaderCode_.c_str()) == 0 &&
         strcmp(fragment.c_str(), fragmentShaderCode_.c_str()) == 0) {
@@ -72,45 +72,45 @@ int ShaderPassProgram::GetUniformLocation(std::string uniformName)
 
 void ShaderPassProgram::SetInt(std::string name, int value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetFloat(std::string name, float value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetVec2(std::string name, Vec2 value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetVec3(std::string name, Vec3 value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetVec4(std::string name, Vec4 value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetMat2(std::string name, Mat2x2 value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetMat3(std::string name, Mat3x3 value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
 void ShaderPassProgram::SetMat4(std::string name, Mat4x4 value)
 {
-    shader_->SetUniform(name.c_str, value);
+    shader_->SetUniform(name.c_str(), value);
 }
 
-void ShaderPassProgram::BindTexture(std::string name, int unitId, int textureId, GLenum target = GL_TEXTURE_2D)
+void ShaderPassProgram::BindTexture(std::string name, int unitId, int textureId, GLenum target)
 {
     glActiveTexture(GL_TEXTURE0 + unitId);
     glBindTexture(target, textureId);

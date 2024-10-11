@@ -19,7 +19,7 @@
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 RenderContext::RenderContext() : display_(EGL_NO_DISPLAY), context_(EGL_NO_CONTEXT), config_(EGL_NO_CONFIG_KHR) {}
 
@@ -95,7 +95,7 @@ bool RenderContext::ReleaseCurrent()
         return false;
     }
 
-    EGLBoolean ret = eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_context);
+    EGLBoolean ret = eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     if(ret != EGL_TRUE) {
         EGLint error = eglGetError();
         MEDIA_LOGI("[Render] ReleaseCurrent Fail 1! Code: %d", error);

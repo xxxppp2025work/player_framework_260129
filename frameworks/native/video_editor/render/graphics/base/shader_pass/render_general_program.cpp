@@ -18,7 +18,7 @@
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 RenderGeneralProgram::RenderGeneralProgram(RenderContext* context, const std::string& vss, const std::string& fss)
     : RenderProgram(context), vss_(vss), fss_(fss)
@@ -31,7 +31,7 @@ bool RenderGeneralProgram::Init()
     MEDIA_LOGD("RenderGeneralProgram Init begin");
     std::lock_guard<ffrt::mutex> lk(m_renderLock);
     if(IsReady()) {
-        return ture;
+        return true;
     }
     program_ = GLUtils::CreateProgram(vss_, fss_);
     SetReady(true);

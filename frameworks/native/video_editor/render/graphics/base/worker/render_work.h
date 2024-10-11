@@ -79,7 +79,7 @@ void RenderThread<QUEUE>::AddTask(const LocalTaskType& task, bool overwrite, std
 {
     std::unique_lock<std::mutex> lk(cvMutex);
     cvFull.wait(lk, [this, &task]() {
-        return (GetTag(task) == PREVIEW_TASK_TAG) || (m_localMsgQueue->GetSize() <this->qSize) || (!m_isWorking);
+        return (GetTag(task) == PREVIEW_TASK_TAG) || (m_localMsgQueue->GetSize() < this->qSize) || (!m_isWorking);
     });
     if(m_isWorking) {
         if(overwrite) {

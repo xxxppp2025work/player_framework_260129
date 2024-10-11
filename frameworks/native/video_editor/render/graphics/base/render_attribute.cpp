@@ -28,7 +28,7 @@ std::vector<EGLint> RenderAttribute::ToEglAttribList() const
         EGL_ALPHA_SIZE, alphaBits_,
         EGL_DEPTH_SIZE, depthBits_,
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-        EGL_GONE
+        EGL_NONE
     };
     std::vector<EGLint> attribs(configAttribs, configAttribs + sizeof(configAttribs) / sizeof(EGLint));
     return attribs;

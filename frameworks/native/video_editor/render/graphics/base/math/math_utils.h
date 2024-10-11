@@ -50,14 +50,14 @@ public:
 
     template<class R, class T> static void Transpose(R& result, const T& in)
     {
-        static_assert(std::is_same_v<R, decltype(glm::Transpose(in))>, "MathUtils::Transpose(): Wrong R Type!");
-        result = glm::Transpose(in);
+        static_assert(std::is_same_v<R, decltype(glm::transpose(in))>, "MathUtils::Transpose(): Wrong R Type!");
+        result = glm::transpose(in);
     }
 
-    template<class R, class T> static R Transpose(const T& in)
+    template<class R, class T> static R Transposed(const T& in)
     {
-        static_assert(std::is_same_v<R, decltype(glm::Transpose(in))>, "MathUtils::Transpose(): Wrong R Type!");
-        return glm::Transpose(in);
+        static_assert(std::is_same_v<R, decltype(glm::transpose(in))>, "MathUtils::Transpose(): Wrong R Type!");
+        return glm::transpose(in);
     }
 
     template <class T> static void Inverse(T& result, const T& in)
@@ -65,7 +65,7 @@ public:
         result = glm::inverse(in);
     }
 
-    template <class T> static T Inverse(const T& in)
+    template <class T> static T Inversed(const T& in)
     {
         return glm::inverse(in);
     }
@@ -128,7 +128,7 @@ public:
     static Mat3x3 CalProj2DInv(const Mat4x4& mvp);
     // rect的顶点按逆时针顺序输入
     static bool isPointInRect(const Vec2& p, const Vec2& rectP0, const Vec2& rectP1, const Vec2& rectP2,
-    const Vec2& rectP3)
+    const Vec2& rectP3);
 
     static bool IsSegmentsCross(const Vec2& s0, const Vec2& e0, const Vec2& s1, const Vec2& e1);
 

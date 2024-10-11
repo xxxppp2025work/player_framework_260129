@@ -39,6 +39,7 @@ public:
 using RenderEffectDataPtr = std::shared_ptr<RenderEffectData>;
 
 class ShaderPass {
+public:
     ShaderPass(RenderContext* context, std::string vertexShaderCode, std::string fragmentShaderCode,
         const std::vector<std::vector<float>>& meshData);
     virtual ~ShaderPass();

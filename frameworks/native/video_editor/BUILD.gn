@@ -68,6 +68,8 @@ ohos_shared_library("video_editor") {
     "${multimedia_player_framework_path}/interfaces/inner_api/native/video_editor/include",
     "${multimedia_player_framework_path}/services/utils/include",
     "//third_party/EGL/api",
+    "//third_party/openGLES/api",
+    "//third_party/skia/third_party/externals/oboe/samples/RhythmGame/third_party",
   ]
 
   deps = []
@@ -75,6 +77,14 @@ ohos_shared_library("video_editor") {
   external_deps = [
     "av_codec:av_codec_client",
     "hilog:libhilog",
+    "image_effect:image_effect",
+    "ffrt:libffrt",
+    "graphic_2d:EGL",
+    "graphic_2d:GLESv3",
+    "graphic_surface:surface",
+    "graphic_2d:libnative_image",
+    "av_codec:capi_packages",
+    "media_foundation:native_media_core"
   ]
 
   defines = []

@@ -21,7 +21,7 @@
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 const std::vector<std::vector<float>> DEFAULT_VERTEX_DATA = { { -1.0f, -1.0f, 0.0f, 1.0f, -1.0f, 0.0f, -1.0f, 1.0f,
                                                                 0.0f, 1.0f, 1.0f, 0.0f },

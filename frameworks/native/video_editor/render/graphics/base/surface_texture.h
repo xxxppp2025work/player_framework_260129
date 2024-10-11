@@ -26,7 +26,7 @@ class SurfaceTexture {
 public:
     std::shared_ptr<OH_NativeImage> nativeImage_{ nullptr };
 
-    OHNativeWindow* nativeWindow{ nullptr };
+    OHNativeWindow* nativeWindow_{ nullptr };
     GLuint nativeTexId_{ GL_NONE };
 
     static void OnFrameAvailable(void* context);

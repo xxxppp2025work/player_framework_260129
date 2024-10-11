@@ -39,7 +39,7 @@ public:
 protected:
     void PreDraw() override;
     void PostDraw() override;
-}:
+};
 using ShaderPassSurfacePtr = std::shared_ptr<ShaderPassSurface>;
 }
 }

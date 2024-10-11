@@ -19,7 +19,7 @@
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 const int WAIT_TIMEOUT_MS = 10;
 
@@ -42,7 +42,7 @@ void SurfaceTexture::AwaitNativeImage()
         frameNum_--;
         return;
     }
-    frameCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_MS), [this]() { return frameNum_ > 0 });
+    frameCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_MS), [this]() { return frameNum_ > 0; });
     if(frameNum_ == 0) {
         MEDIA_LOGW("[Render] Wait for frame available timeout, update directly");
         return;

@@ -29,7 +29,7 @@ public:
 
     size_t GetSize() override
     {
-        return _list.size;
+        return _list.size();
     }
 
     bool Push(const T& data) override

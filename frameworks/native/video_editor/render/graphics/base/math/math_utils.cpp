@@ -21,7 +21,7 @@ static Mat3x3 BasisToPoints(Vec2 a, Vec2 b, Vec2 c, Vec2 d)
 {
     Mat3x3 m = Mat3x3(Vec3(a, 1.0f), Vec3(b, 1.0f), Vec3(c, 1.0f));
     Vec3 v(d, 1.0f);
-    v = MathUtils::Inversed(m) * V;
+    v = MathUtils::Inversed(m) * v;
     Mat3x3 n = Mat3x3(v.x, 0.0, 0.0, 0.0, v.y, 0.0, 0.0, 0.0, v.z);
     return m * n;
 }

@@ -23,27 +23,27 @@ constexpr uint32_t MESSAGE_MAX_SIZE = 511;
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 GLuint GLUtils::CreateTexture2D(GLsizei width, GLsizei height, GLsizei levels, GLenum internalFormat, GLint minFilter,
     GLint magFilter, GLint wrapS, GLint wrapT)
 {
     GLuint textureId = 0;
-    glGenTexture(1, &textureId);
+    glGenTextures(1, &textureId);
     glBindTexture(GL_TEXTURE_2D, textureId);
     glTexStorage2D(GL_TEXTURE_2D, levels, internalFormat, width, height);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT);
-    glBindTexture(GL_TEXTURE_2D, GL_GONE);
+    glBindTexture(GL_TEXTURE_2D, GL_NONE);
     return textureId;
 }
 
 GLuint GLUtils::CreateTexture2DNoStorage(GLint minFilter, GLint magFilter, GLint wrapS, GLint wrapT)
 {
     GLuint tex;
-    glGenTexture(1, &tex);
+    glGenTextures(1, &tex);
     glBindTexture(GL_TEXTURE_2D, tex);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
@@ -56,7 +56,7 @@ GLuint GLUtils::CreateTexture2DNoStorage(GLint minFilter, GLint magFilter, GLint
 GLuint GLUtils::CreateFramebuffer(GLuint textureId)
 {
     GLuint fboId;
-    glGenFrameBuffers(1, &fboId);
+    glGenFramebuffers(1, &fboId);
     if(textureId != 0) {
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureId, 0);
@@ -75,28 +75,28 @@ void GLUtils::DeleteTexture(GLuint texture)
 
 void GLUtils::DeleteFboOnly(GLuint fbo)
 {
-    glDeleteFrameBuffers(1, &fbo);
+    glDeleteFramebuffers(1, &fbo);
 }
 
 void GLUtils::CopyTexture(GLuint srcTexId, GLuint dstTexId, GLint width, GLint height)
 {
     glBindTexture(GL_TEXTURE_2D, dstTexId);
     GLuint tempFbo;
-    glGenFrameBuffers(1, &tempFbo);
+    glGenFramebuffers(1, &tempFbo);
     glBindFramebuffer(GL_FRAMEBUFFER, tempFbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, srcTexId, 0);
     glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
 
-    glBindTexture(GL_TEXTURE_2D, GL_GONE);
-    glBindFramebuffer(GL_FRAMEBUFFER, GL_GONE);
-    glDeleteFrameBuffers(1, &tempFbo);
+    glBindTexture(GL_TEXTURE_2D, GL_NONE);
+    glBindFramebuffer(GL_FRAMEBUFFER, GL_NONE);
+    glDeleteFramebuffers(1, &tempFbo);
 }
 
 GLuint GLUtils::CreateTexWithStorage(RenderContext* context, GLenum target, int levels, GLenum internalFormat, 
     uint32_t width, uint32_t height)
 {
     GLuint tex;
-    glGenTexture(1, &tex);
+    glGenTextures(1, &tex);
     glBindTexture(target, tex);
     glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -115,7 +115,7 @@ GLuint GLUtils::CreateTexNoStorage(RenderContext* context, GLenum target)
 GLuint GLUtils::CreateTexNoStorage(GLenum target)
 {
     GLuint tex;
-    glGenTexture(1, &tex);
+    glGenTextures(1, &tex);
     glBindTexture(target, tex);
     glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -139,7 +139,7 @@ size_t GLUtils::GetInternalFormatPixelByteSize(GLenum internalFormat)
         case GL_R8:
             ret = 1;
             break;
-        case GL_RGB565;
+        case GL_RGB565:
             ret = 2;
             break;
         case GL_RGBA4:

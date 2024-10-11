@@ -19,13 +19,13 @@
 namespace OHOS {
 namespace Media {
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLable LABLE = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
 
 RenderSurface::RenderSurface(std::string tag)
     : display_(EGL_NO_DISPLAY), config_(EGL_NO_CONFIG_KHR), surface_(EGL_NO_SURFACE) {}
 
-RenderSurface::RenderSurface() {}
+RenderSurface::~RenderSurface() {}
 
 void RenderSurface::SetAttrib(const RenderAttribute& attrib)
 {
@@ -53,7 +53,7 @@ bool RenderSurface::Create(OHNativeWindow* window)
     };
     EGLNativeWindowType mEglWindow = reinterpret_cast<EGLNativeWindowType>(window);
 
-    surface_ = eglCreateWindowSurface(display_, config_, mEglWindow. surfaceAttribs);
+    surface_ = eglCreateWindowSurface(display_, config_, mEglWindow, surfaceAttribs);
     if(surface_ == EGL_NO_SURFACE) {
         EGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init ON Fail 1! Code: %d", error);
@@ -77,9 +77,9 @@ bool RenderSurface::Init()
     EGLint surfaceAttribs[] = {
         EGL_NONE
     };
-    surface_ = eglCreatePbufferSurface(display_, config_, mEglWindow. surfaceAttribs);
+    surface_ = eglCreatePbufferSurface(display_, config_, surfaceAttribs);
     if(surface_ == EGL_NO_SURFACE) {
-        GLint error = eglGetError();
+        EGGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 1! Code: %d", error);
         return false;
     }

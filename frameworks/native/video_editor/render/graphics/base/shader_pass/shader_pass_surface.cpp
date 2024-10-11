@@ -29,7 +29,7 @@ constexpr const char* SURFACE_VERTEX_SHADER_CODE = "uniform mat4 uTexMatrix;\n"
     "void main() {\n"
     "    gl_Position = aPosition;\n"
     "    vTextureCoord = (uTexMatrix * vec4(aTextureCoord.xy, 0.0, 1.0)).xy;\n"
-    "}\n"
+    "}\n";
 
 constexpr const char* SURFACE_FRAGMENT_SHADER_CODE = "#extension GL_OES_EGL_image_external : require\n"
     "precision mediump float;\n"
