@@ -238,10 +238,10 @@ VEFError GraphicsRenderEngineImpl::InitSurfaceTexture()
         }
         OH_OnFrameAvailableListener listener;
         listener.context = surfaceTexture.get();
-        listener.OnFrameAvailable = SurfaceTexture::onFrameAvailable;
+        listener.onFrameAvailable = SurfaceTexture::OnFrameAvailable;
         int32_t error = OH_NativeImage_SetOnFrameAvailableListener(surfaceTexture->nativeImage_.get(), listener);
         if(error != 0) {
-            MEDIA_LOGE("OH_NativeImage_SetOnFrameAvailableListener failed with error:%d."error);
+            MEDIA_LOGE("OH_NativeImage_SetOnFrameAvailableListener failed with error:%d.",error);
             break;
         }
         surfaceTexture_ = surfaceTexture;
