@@ -47,7 +47,6 @@ const int64_t SAMPLE_AMPLITUDE_INTERVAL = 100;
 const int64_t REPORT_PROGRESS_INTERVAL = 100; // progress interval is 100ms
 const double FRAME_RATE_DEFAULT = -1.0;
 const double FRAME_RATE_FOR_SEEK_PERFORMANCE = 2000.0;
-bool isBuffering = false;
 }
 
 namespace OHOS {
@@ -2013,7 +2012,6 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_END : {
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
-            isBuffering = false;
             if (reportBufferingStatus_ == true) {
                 NotifyBufferingEnd(AnyCast<int32_t>(event.param));
             }
@@ -2025,7 +2023,6 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_START : {
             MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
-            isBuffering = true;
             if (reportBufferingStatus_ == true) {
                 NotifyBufferingStart(AnyCast<int32_t>(event.param));
             }
@@ -2439,11 +2436,11 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
             });
     }
 
-    if (isBuffering) {
+    if (demuxer_->IsBuffering()) {
         reportBufferingStatus_ = false;
         NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
         std::unique_lock<std::mutex> lock(mutexLock_);
-        bufferingEndCv_.wait(lock, [this] { return isInterruptNeeded_.load() || !isBuffering; });
+        bufferingEndCv_.wait(lock, [this] { return isInterruptNeeded_.load() || !demuxer_->IsBuffering(); });
         NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
         reportBufferingStatus_ = true;
     }
