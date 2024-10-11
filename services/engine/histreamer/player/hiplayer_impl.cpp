@@ -2014,8 +2014,7 @@ void HiPlayerImpl::OnEventSub(const Event &event)
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
             if (reportBufferingStatus_ == true) {
                 NotifyBufferingEnd(AnyCast<int32_t>(event.param));
-            }
-            else {
+            } else {
                 std::unique_lock<std::mutex> lock(mutexLock_);
                 bufferingEndCv_.notify_all();
             }
