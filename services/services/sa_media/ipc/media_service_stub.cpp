@@ -98,17 +98,8 @@ int MediaServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, Messag
         }
         return MSERR_OK;
     }
-    MEDIA_LOGW("mediaFUncs_: no member func supporting, applying default process");
+    MEDIA_LOGW("mediaFuncs_: no member func supporting, applying default process");
     return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
-}
-
-MediaStubFunc MediaServiceStub::GetMediaStubFunc(uint32_t code)
-{
-    auto it = mediaFuncs_.find(code);
-    if (it != mediaFuncs_.end()) {
-        return it->second;
-    }
-    return nullptr;
 }
 
 void MediaServiceStub::ClientDied(pid_t pid)
