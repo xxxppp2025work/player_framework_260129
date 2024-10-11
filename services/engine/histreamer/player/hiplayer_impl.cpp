@@ -2443,7 +2443,7 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
         reportBufferingStatus_ = false;
         NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
         std::unique_lock<std::mutex> lock(mutexLock_);
-        bufferingEndCv_.wait(lock, [this] { return !isBuffering; });
+        bufferingEndCv_.wait(lock, [this] { return isInterruptNeeded_.load() || !isBuffering; });
         NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
         reportBufferingStatus_ = true;
     }
