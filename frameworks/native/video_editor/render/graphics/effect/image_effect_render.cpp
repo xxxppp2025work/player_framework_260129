@@ -30,20 +30,20 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 ImageEffectRender::ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect)
     : RenderObject(), imageEffect_(imageEffect)
 {
-    MEDIA_LOGI("construct.")
+    MEDIA_LOGI("construct.");
     auto initResult = Init();
     if(initResult == false) {
         MEDIA_LOGE("init image effect render failed.");
     }
     SetReady(initResult);
-    MEDIA_LOGI("construct finish.")
+    MEDIA_LOGI("construct finish.");
 }
 
 ImageEffectRender::~ImageEffectRender()
 {
-    MEDIA_LOGI("destruct.")
+    MEDIA_LOGI("destruct.");
     Release();
-    MEDIA_LOGI("destruct finish.")
+    MEDIA_LOGI("destruct finish.");
 }
 
 bool ImageEffectRender::Init()
@@ -138,7 +138,7 @@ void ImageEffectRender::ReleaseNativeBuffer()
 RenderTexturePtr ImageEffectRender::Render(RenderContext *context, RenderSurface* surface, const RenderTexturePtr& inputRenderTexture)
 {
     if(!IsReady()) {
-        MEDIA_LOGE("image effect render is not ready.")
+        MEDIA_LOGE("image effect render is not ready.");
         return inputRenderTexture;
     }
 
@@ -154,7 +154,7 @@ RenderTexturePtr ImageEffectRender::Render(RenderContext *context, RenderSurface
     GLUtils::CopyTexture(inputRenderTexture->GetTextureId(), inputTexForEffect_, width, height);
     GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
-    auto errorCode = OH_ImageEffect_Start(imageEffect.get());
+    auto errorCode = OH_ImageEffect_Start(imageEffect_.get());
     if(errorCode != ImageEffect_ErrorCode::EFFECT_SUCCESS) {
         MEDIA_LOGE("OH_ImageEffect_Start failed: %d.", errorCode);
     }
@@ -163,18 +163,18 @@ RenderTexturePtr ImageEffectRender::Render(RenderContext *context, RenderSurface
 
     auto tex = std::make_shared<RenderTexture>(context, width, height, GL_RGBA8);
     if(!tex->Init()) {
-        MEDIA_LOGE("init RenderTexture object failed.")
+        MEDIA_LOGE("init RenderTexture object failed.");
         return inputRenderTexture;
     }
 
     GLUtils::CopyTexture(outputTexForEffect_, tex->GetTextureId(), width, height);
 
-    MEDIA_LOGD("ImageEffectRender::Render finish.")
+    MEDIA_LOGD("ImageEffectRender::Render finish.");
     return tex;
 }
 
 VEFError ImageEffectRender::CreateNativeBuffer(int32_t width, int32_t height, GLuint textureId,
-    OH_NativeBuffer** nativeBuffer, OH_NativeWindowBuffer** nativeWindowBuffer)
+    OH_NativeBuffer** nativeBuffer, OHNativeWindowBuffer** nativeWindowBuffer)
 {
     OH_NativeBuffer_Config config {.width = static_cast<int32_t>(width),
                                    .height = static_cast<int32_t>(height),
@@ -182,7 +182,7 @@ VEFError ImageEffectRender::CreateNativeBuffer(int32_t width, int32_t height, GL
                                    .usage = NATIVEBUFFER_USAGE_CPU_READ | NATIVEBUFFER_USAGE_CPU_WRITE | NATIVEBUFFER_USAGE_MEM_DMA};
     OH_NativeBuffer *nativeBufferPtr = OH_NativeBuffer_Alloc(&config);
 
-    OH_NativeWindowBuffer* nativeWindowBufferPtr = OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer(nativeBufferPtr);
+    OHNativeWindowBuffer* nativeWindowBufferPtr = OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer(nativeBufferPtr);
     OH_NativeBuffer_SetColorSpace(nativeBufferPtr, OH_NativeBuffer_ColorSpace::OH_COLORSPACE_BT709_LIMIT);
 
     EGLint attrs[] = {EGL_IMAGE_PRESERVED, EGL_TRUE, EGL_NONE};
@@ -219,7 +219,7 @@ VEFError ImageEffectRender::CreateNativeBuffer(int32_t width, int32_t height, GL
 
     *nativeBuffer = nativeBufferPtr;
     *nativeWindowBuffer = nativeWindowBufferPtr;
-    MEDIA_LOGI("glEGLImageTargerTexture2DOESFunc finish.")
+    MEDIA_LOGI("glEGLImageTargerTexture2DOESFunc finish.");
     return VEFError::ERR_OK;
 }
 }

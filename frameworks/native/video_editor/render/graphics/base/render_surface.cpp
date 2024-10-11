@@ -79,7 +79,7 @@ bool RenderSurface::Init()
     };
     surface_ = eglCreatePbufferSurface(display_, config_, surfaceAttribs);
     if(surface_ == EGL_NO_SURFACE) {
-        EGGLint error = eglGetError();
+        EGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 1! Code: %d", error);
         return false;
     }

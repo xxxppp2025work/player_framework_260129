@@ -70,7 +70,7 @@ private:
     std::shared_ptr<ShaderPassSurface> shaderPassSurface_ = nullptr;
     std::shared_ptr<ShaderPassOnScreen> shaderPassOnScreen_ = nullptr;
     std::shared_ptr<ShaderPassRotate> shaderPassRotate_ = nullptr;
-    std::unOrdered_map<uint64_t, std::shared_ptr<ImageEffectRender>> imageEffectRenderList_;
+    std::unordered_map<uint64_t, std::shared_ptr<ImageEffectRender>> imageEffectRenderList_;
 
     uint64_t id_{ 0 };
     int32_t rotation_ = 0;

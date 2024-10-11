@@ -71,14 +71,14 @@ VEFError GraphicsRenderEngineImpl::Init(OHNativeWindow* window, OH_AVFormat* vid
 {
     MEDIA_LOGI("init graphics engine.");
     if(ready_) {
-        MEDIA_LOGW("[Render] graphics engine [id = %{public}" PRIu64 "] has been initialized, please do not initialize again.", id_)；
+        MEDIA_LOGW("[Render] graphics engine [id = %{public}" PRIu64 "] has been initialized, please do not initialize again.", id_);
         return VEFError::ERR_OK;
     }
 
     EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if(!eglInitialize(display, nullptr, nullptr)) {
         MEDIA_LOGE("unable to initialize display");
-        return VEF::ERR_INTERNAL_ERROR;
+        return VEFError::ERR_INTERNAL_ERROR;
     }
     MEDIA_LOGI("eglInitialize initialize finish");
 
@@ -150,7 +150,7 @@ VEFError GraphicsRenderEngineImpl::StopRender()
 
 VEFError GraphicsRenderEngineImpl::InitExportEngine(OHNativeWindow* window)
 {
-    MEDIA_LOGI("[Render] InitExportEngine %{public}" PRIu64 "begin", id_)；
+    MEDIA_LOGI("[Render] InitExportEngine %{public}" PRIu64 "begin", id_);
     if(window == nullptr) {
         MEDIA_LOGE("init export engine failed, the window is nullptr.");
         return VEFError::ERR_INVALID_PARAM;
@@ -164,9 +164,9 @@ VEFError GraphicsRenderEngineImpl::InitExportEngine(OHNativeWindow* window)
     }
 
     surface_->SetAttrib(attribute_);
-    surface_->create(window);
+    surface_->Create(window);
 
-    MEDIA_LOGI("[Render] InitExportEngine %{public}" PRIu64 "success", id_)
+    MEDIA_LOGI("[Render] InitExportEngine %{public}" PRIu64 "success", id_);
     return VEFError::ERR_OK;
 }
 
@@ -238,13 +238,13 @@ VEFError GraphicsRenderEngineImpl::InitSurfaceTexture()
         }
         OH_OnFrameAvailableListener listener;
         listener.context = surfaceTexture.get();
-        listener.OnFrameAvailable = SurfaceTexture::OnFrameAvailable;
+        listener.OnFrameAvailable = SurfaceTexture::onFrameAvailable;
         int32_t error = OH_NativeImage_SetOnFrameAvailableListener(surfaceTexture->nativeImage_.get(), listener);
         if(error != 0) {
             MEDIA_LOGE("OH_NativeImage_SetOnFrameAvailableListener failed with error:%d."error);
             break;
         }
-        surfaceTexture_ = SurfaceTexture;
+        surfaceTexture_ = surfaceTexture;
         result = VEFError::ERR_OK;
         MEDIA_LOGI("init render surface texture success.");
     } while(false);
@@ -265,7 +265,7 @@ OHNativeWindow* GraphicsRenderEngineImpl::GetRenderNativeWindow()
 VEFError GraphicsRenderEngineImpl::Render(uint64_t index, const std::shared_ptr<GraphicsRenderInfo>& effectInfo,
     const RenderResultCallback& cb)
 {
-    std::lock_guard<std::recursive_mutex> guard(renderMutex_)
+    std::lock_guard<std::recursive_mutex> guard(renderMutex_);
     if(ready_) {
         MEDIA_LOGD("render frame[index = %{public}" PRIu64 "]",index);
     } else {
@@ -305,7 +305,7 @@ RenderTexturePtr GraphicsRenderEngineImpl::RenderFrame(const std::shared_ptr<Gra
     glGetTexLevelParameteriv(GL_TEXTURE_EXTERNAL_OES, 0, GL_TEXTURE_HEIGHT, &bufferH);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
 
-    Mat4X4 matrix = GLUtils::GetOesSamplingMatrix({ bufferW, bufferH }, { bufferW, bufferH }, rotation_, false);
+    Mat4x4 matrix = GLUtils::GetOesSamplingMatrix({ bufferW, bufferH }, { bufferW, bufferH }, rotation_, false);
     SurfaceDataPtr surfaceData = shaderPassSurface_->GetRenderEffectData();
     surfaceData->nativeTexId = surfaceTexture_->nativeTexId_;
     surfaceData->uTexMatrix = matrix;
@@ -319,7 +319,7 @@ RenderTexturePtr GraphicsRenderEngineImpl::RenderFrame(const std::shared_ptr<Gra
     auto outputRenderTexture = shaderPassSurface_->Render();
     outputRenderTexture = RenderEffects(outputRenderTexture, graphicsRenderInfo);
     if(rotation_ != 0) {
-        Mat4X4 rotateMatrix = GLUtils::GetOesSamplingMatrix({ bufferW, bufferH }, { bufferW, bufferH }, -rotation_, false);
+        Mat4x4 rotateMatrix = GLUtils::GetOesSamplingMatrix({ bufferW, bufferH }, { bufferW, bufferH }, -rotation_, false);
         SurfaceDataPtr rotateSurfaceData = shaderPassRotate_->GetRenderEffectData();
         rotateSurfaceData->inputTexture_ = outputRenderTexture;
         rotateSurfaceData->outputWidth_ = bufferW;

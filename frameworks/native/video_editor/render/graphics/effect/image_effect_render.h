@@ -32,7 +32,7 @@ public:
 
 private:
     VEFError CreateNativeBuffer(int32_t width, int32_t height, GLuint textureId,
-        OH_NativeBuffer** nativeBuffer, OH_NativeWindowBuffer** nativeWindowBuffer);
+        OH_NativeBuffer** nativeBuffer, OHNativeWindowBuffer** nativeWindowBuffer);
     VEFError InitNativeBuffer(int32_t width, int32_t height);
     void ReleaseNativeBuffer();
 
