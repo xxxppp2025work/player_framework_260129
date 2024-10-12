@@ -80,7 +80,7 @@ protected:
     uint64_t m_id;
     uint64_t m_tag;
     uint64_t m_sequenceId;
-    std::function<RETURNTYPE(ARGSTYPE...)> m_runFunc; 
+    std::function<RETURNTYPE(ARGSTYPE...)> m_runFunc;
 };
 
 template <typename RETURNTYPE, typename... ARGSTYPE>

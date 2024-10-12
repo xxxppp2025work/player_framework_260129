@@ -51,18 +51,20 @@ void GraphicsRenderEngineImpl::Destroy()
 {
     std::lock_guard<std::recursive_mutex> guard(renderMutex_);
 
-    if(!ready_) {
+    if (!ready_) {
         MEDIA_LOGI("graphics render engine[id=%{public}" PRIu64 "] is not ready, need not destroy.", id_);
         return;
     }
     ready_ = false;
+
     if (renderThread_) {
-        auto task = 
+        auto task =
             std::make_shared<RenderTask<>>([this]() { this->ReleaseThread(); }, COMMON_TASK_TAG, RequestTaskId());
         renderThread_->ClearTaskQueue();
         renderThread_->AddTask(task);
         task->Wait();
         delete renderThread_;
+        renderThread_ = nullptr;
     }
     MEDIA_LOGI("[Render] Engine %{public}" PRIu64 " destroy end!", id_);
 }
@@ -70,36 +72,31 @@ void GraphicsRenderEngineImpl::Destroy()
 VEFError GraphicsRenderEngineImpl::Init(OHNativeWindow* window, OH_AVFormat* videoFormat)
 {
     MEDIA_LOGI("init graphics engine.");
-    if(ready_) {
-        MEDIA_LOGW("[Render] graphics engine [id = %{public}" PRIu64 "] has been initialized, please do not initialize again.", id_);
+    if (ready_) {
+        MEDIA_LOGW("[Render] graphics engine [id = %{public}" PRIu64 "] has been initialized,"
+                   "please do not initialize again.", id_);
         return VEFError::ERR_OK;
     }
-
     EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if(!eglInitialize(display, nullptr, nullptr)) {
+    if (!eglInitialize(display, nullptr, nullptr)) {
         MEDIA_LOGE("unable to initialize display");
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    MEDIA_LOGI("eglInitialize initialize finish");
-
     VEFError ret = InitExportEngine(window);
     if (ret != VEFError::ERR_OK) {
         MEDIA_LOGE("init export engine failed with error: %d.", ret);
         return ret;
     }
-
     auto func = [this]() {};
     renderThread_ = new (std::nothrow) RenderThread<>(RENDER_QUEUE_SIZE, func);
-    if(renderThread_ == nullptr) {
+    if (renderThread_ == nullptr) {
         MEDIA_LOGE("create render thread failed.");
         return VEFError::ERR_INTERNAL_ERROR;
     }
-
-    if(!OH_AVFormat_GetIntValue(videoFormat, OH_MD_KEY_ROTATION, &rotation_)) {
+    if (!OH_AVFormat_GetIntValue(videoFormat, OH_MD_KEY_ROTATION, &rotation_)) {
         MEDIA_LOGE("init render failed, OH_AVFormat_GetIntValue get [%s].", OH_MD_KEY_ROTATION);
         return VEFError::ERR_INTERNAL_ERROR;
     }
-
     renderThread_->Start();
     VEFError error = VEFError::ERR_OK;
     auto task = std::make_shared<RenderTask<>>(
@@ -121,7 +118,6 @@ VEFError GraphicsRenderEngineImpl::Init(OHNativeWindow* window, OH_AVFormat* vid
         COMMON_TASK_TAG, RequestTaskId());
     renderThread_->AddTask(task);
     task->Wait();
-
     MEDIA_LOGI("initEnv finish");
     return VEFError::ERR_OK;
 }
@@ -134,7 +130,7 @@ VEFError GraphicsRenderEngineImpl::StartRender()
 
 VEFError GraphicsRenderEngineImpl::UnInit()
 {
-    if(renderThread_ != nullptr) {
+    if (renderThread_ != nullptr) {
         delete renderThread_;
         renderThread_ = nullptr;
         MEDIA_LOGI("uninit graphics engine");
@@ -151,14 +147,14 @@ VEFError GraphicsRenderEngineImpl::StopRender()
 VEFError GraphicsRenderEngineImpl::InitExportEngine(OHNativeWindow* window)
 {
     MEDIA_LOGI("[Render] InitExportEngine %{public}" PRIu64 "begin", id_);
-    if(window == nullptr) {
+    if (window == nullptr) {
         MEDIA_LOGE("init export engine failed, the window is nullptr.");
         return VEFError::ERR_INVALID_PARAM;
     }
 
     exportWindow_ = window;
     surface_ = new (std::nothrow) RenderSurface(std::string());
-    if(surface_ == nullptr) {
+    if (surface_ == nullptr) {
         MEDIA_LOGE("create RenderSurface object failed.");
         return VEFError::ERR_OOM;
     }
@@ -183,11 +179,11 @@ VEFError GraphicsRenderEngineImpl::InitThread()
     MEDIA_LOGI("init render thread [%s].", threadID.c_str());
 
     auto context = std::make_shared<RenderContext>();
-    if(!context->Init()) {
+    if (!context->Init()) {
         MEDIA_LOGE("init render context failed");
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    if(!context->MakeCurrent(surface_)) {
+    if (!context->MakeCurrent(surface_)) {
         MEDIA_LOGE("make egl context to current context failed");
         return VEFError::ERR_INTERNAL_ERROR;
     }
@@ -212,27 +208,27 @@ VEFError GraphicsRenderEngineImpl::InitSurfaceTexture()
     MEDIA_LOGI("init render surface texture.");
     VEFError result = VEFError::ERR_INTERNAL_ERROR;
     GLuint oesTexId = GL_NONE;
-    do{
+    do {
         auto surfaceTexture = std::make_shared<SurfaceTexture>();
-        if(!context_->MakeCurrent(surface_)) {
+        if (!context_->MakeCurrent(surface_)) {
             MEDIA_LOGE("make egl context to current context failed.");
             break;
         }
         oesTexId = GLUtils::CreateTexNoStorage(GL_TEXTURE_EXTERNAL_OES);
-        if(oesTexId == GL_NONE) {
+        if (oesTexId == GL_NONE) {
             MEDIA_LOGE("create oes texture object failed.");
             break;
         }
         surfaceTexture->nativeTexId_ = oesTexId;
         auto nativeImage = OH_NativeImage_Create(oesTexId, GL_TEXTURE_EXTERNAL_OES);
-        if(nativeImage == nullptr) {
+        if (nativeImage == nullptr) {
             MEDIA_LOGE("create nativeImage object failed.");
             break;
         }
-        surfaceTexture->nativeImage_ = 
+        surfaceTexture->nativeImage_ =
             std::shared_ptr<OH_NativeImage>(nativeImage, [](OH_NativeImage* image) { OH_NativeImage_Destroy(&image); });
         surfaceTexture->nativeWindow_ = OH_NativeImage_AcquireNativeWindow(surfaceTexture->nativeImage_.get());
-        if(surfaceTexture->nativeWindow_ == nullptr) {
+        if (surfaceTexture->nativeWindow_ == nullptr) {
             MEDIA_LOGE("OH_NativeImage_AcquireNativeWindow failed.");
             break;
         }
@@ -240,15 +236,15 @@ VEFError GraphicsRenderEngineImpl::InitSurfaceTexture()
         listener.context = surfaceTexture.get();
         listener.onFrameAvailable = SurfaceTexture::OnFrameAvailable;
         int32_t error = OH_NativeImage_SetOnFrameAvailableListener(surfaceTexture->nativeImage_.get(), listener);
-        if(error != 0) {
-            MEDIA_LOGE("OH_NativeImage_SetOnFrameAvailableListener failed with error:%d.",error);
+        if (error != 0) {
+            MEDIA_LOGE("OH_NativeImage_SetOnFrameAvailableListener failed with error:%d.", error);
             break;
         }
         surfaceTexture_ = surfaceTexture;
         result = VEFError::ERR_OK;
         MEDIA_LOGI("init render surface texture success.");
-    } while(false);
-    if(result != VEFError::ERR_OK) {
+    } while (false);
+    if (result != VEFError::ERR_OK) {
         GLUtils::DeleteTexture(oesTexId);
     }
     return result;
@@ -256,7 +252,7 @@ VEFError GraphicsRenderEngineImpl::InitSurfaceTexture()
 
 OHNativeWindow* GraphicsRenderEngineImpl::GetRenderNativeWindow()
 {
-    if(surfaceTexture_ != nullptr) {
+    if (surfaceTexture_ != nullptr) {
         return surfaceTexture_->nativeWindow_;
     }
     return nullptr;
@@ -266,10 +262,10 @@ VEFError GraphicsRenderEngineImpl::Render(uint64_t index, const std::shared_ptr<
     const RenderResultCallback& cb)
 {
     std::lock_guard<std::recursive_mutex> guard(renderMutex_);
-    if(ready_) {
-        MEDIA_LOGD("render frame[index = %{public}" PRIu64 "]",index);
+    if (ready_) {
+        MEDIA_LOGD("render frame[index = %{public}" PRIu64 "]", index);
     } else {
-        MEDIA_LOGD("render engine not ready render frame[index = %{public}" PRIu64 "]",index);
+        MEDIA_LOGD("render engine not ready render frame[index = %{public}" PRIu64 "]", index);
         return VEFError::ERR_INTERNAL_ERROR;
     }
     auto taskId = RequestTaskId();
@@ -285,13 +281,17 @@ VEFError GraphicsRenderEngineImpl::Render(uint64_t index, const std::shared_ptr<
             std::chrono::duration<double, std::milli> queueDelay = beginTime - launchTime;
             std::chrono::duration<double, std::milli> renderTime = renderEndTime - beginTime;
             std::chrono::duration<double, std::milli> drawtime = drawEndtime - renderEndTime;
-            MEDIA_LOGD("renderTime: %lf frawTime: %lf, queueDelay: %lf, TaskId: %{public}" PRIu64 ", ExternId: %lu",
-                renderTime.count(), drawtime.count(), queueDelay.count(), taskId, index);
+            MEDIA_LOGD("renderTime: %lf frawTime: %lf, queueDelay: %lf, TaskId: %{public}" PRIu64 ","
+                "ExternId:  %{public}" PRIu64 ".", renderTime.count(), drawtime.count(), queueDelay.count(),
+                taskId, index);
             cb(GraphicsRenderResult::SUCCESS);
         },
         EXPORT_TASK_TAG, taskId);
 
-    renderThread_->AddTask(task, false, [this](){ surfaceTexture_->AwaitNativeImage(); });
+    renderThread_->AddTask(task, false,
+        [this]() {
+            surfaceTexture_->AwaitNativeImage();
+        });
     return VEFError::ERR_OK;
 }
 
@@ -309,7 +309,9 @@ RenderTexturePtr GraphicsRenderEngineImpl::RenderFrame(const std::shared_ptr<Gra
     SurfaceDataPtr surfaceData = shaderPassSurface_->GetRenderEffectData();
     surfaceData->nativeTexId = surfaceTexture_->nativeTexId_;
     surfaceData->uTexMatrix = matrix;
-    if(rotation_ == 90 || rotation_ == 270) {
+    const int32_t NINETY_DEGREE = 90;
+    const int32_t NEG_NINETY_DEGREE = 270;
+    if (rotation_ == NINETY_DEGREE || rotation_ == NINETY_DEGREE) {
         surfaceData->outputWidth_ = bufferH;
         surfaceData->outputHeight_ = bufferW;
     } else {
@@ -318,8 +320,12 @@ RenderTexturePtr GraphicsRenderEngineImpl::RenderFrame(const std::shared_ptr<Gra
     }
     auto outputRenderTexture = shaderPassSurface_->Render();
     outputRenderTexture = RenderEffects(outputRenderTexture, graphicsRenderInfo);
-    if(rotation_ != 0) {
-        Mat4x4 rotateMatrix = GLUtils::GetOesSamplingMatrix({ bufferW, bufferH }, { bufferW, bufferH }, -rotation_, false);
+    if (rotation_ != 0) {
+        Mat4x4 rotateMatrix = GLUtils::GetOesSamplingMatrix(
+            { bufferW, bufferH },
+            { bufferW, bufferH },
+            -rotation_,
+            false);
         SurfaceDataPtr rotateSurfaceData = shaderPassRotate_->GetRenderEffectData();
         rotateSurfaceData->inputTexture_ = outputRenderTexture;
         rotateSurfaceData->outputWidth_ = bufferW;
@@ -335,19 +341,19 @@ RenderTexturePtr GraphicsRenderEngineImpl::RenderFrame(const std::shared_ptr<Gra
 RenderTexturePtr GraphicsRenderEngineImpl::RenderEffects(const RenderTexturePtr& inputTexture,
     const std::shared_ptr<GraphicsRenderInfo>& graphicsRenderInfo)
 {
-    if(graphicsRenderInfo == nullptr) {
+    if (graphicsRenderInfo == nullptr) {
         MEDIA_LOGE("renderInfo is nullptr, not need render effect.");
         return inputTexture;
     }
 
     auto outputRenderTexture = inputTexture;
-    for(const auto& effectInfo : graphicsRenderInfo->effectInfoList_) {
-        if(effectInfo->type != EffectType::IMAGE_EFFECT) {
+    for (const auto& effectInfo : graphicsRenderInfo->effectInfoList_) {
+        if (effectInfo->type != EffectType::IMAGE_EFFECT) {
             MEDIA_LOGE("effectType [%d] is not supported.", effectInfo->type);
             continue;
         }
         auto it = imageEffectRenderList_.find(effectInfo->id);
-        if(it != imageEffectRenderList_.end()) {
+        if (it != imageEffectRenderList_.end()) {
             outputRenderTexture = it->second->Render(context_.get(), surface_, outputRenderTexture);
         } else {
             auto imageEffectRender = std::make_shared<ImageEffectRender>(effectInfo->imageEffect);
@@ -362,7 +368,7 @@ RenderTexturePtr GraphicsRenderEngineImpl::RenderEffects(const RenderTexturePtr&
 void GraphicsRenderEngineImpl::DrawFrame(uint64_t pts, const RenderTexturePtr& renderTexture)
 {
     auto retCode = OH_NativeWindow_NativeWindowHandleOpt(exportWindow_, SET_UI_TIMESTAMP, pts);
-    if(retCode != AV_ERR_OK) {
+    if (retCode != AV_ERR_OK) {
         MEDIA_LOGE("set native window opt faild, retcode = %d", retCode);
     }
     RenderEffectDataPtr renderEffectData = shaderPassOnScreen_->GetRenderEffectData();

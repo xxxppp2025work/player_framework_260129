@@ -26,21 +26,23 @@ RenderMesh::RenderMesh(RenderContext* context, const std::vector<std::vector<flo
 
 RenderMesh::~RenderMesh()
 {
-    if(vboIds_ != nullptr) {
-        glDeleteBuffers(2, vboIds_);
+    const int32_t ARGS_TWO = 2;
+    if (vboIds_ != nullptr) {
+        glDeleteBuffers(ARGS_TWO, vboIds_);
         delete[] vboIds_;
     }
-    if(vaoId_) {
+    if (vaoId_) {
         glDeleteVertexArrays(1, &vaoId_);
     }
 }
 
 void RenderMesh::Bind(std::shared_ptr<RenderGeneralProgram> shader)
 {
-    if(vaoId_ == 0) {
+    const int32_t NUM_VBOS = 2; // config + callbackRef
+    if (vaoId_ == 0) {
         glGenVertexArrays(1, &vaoId_);
         glBindVertexArray(vaoId_);
-        glGenBuffers(2, vboIds_);
+        glGenBuffers(NUM_VBOS, vboIds_);
         glBindBuffer(GL_ARRAY_BUFFER, vboIds_[0]);
         glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * meshData_[0].size(), meshData_[0].data(), GL_DYNAMIC_DRAW);
         int position = shader->GetAttributeLocation("aPosition");

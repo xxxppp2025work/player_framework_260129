@@ -61,7 +61,9 @@ private:
 
 using RenderObjectPtr = std::shared_ptr<RenderObject>;
 
-#define TO_RENDER_OBJECT(obj) (std::dynamic_pointer_cast<RenderObject>((obj)))
+auto TO_RENDER_OBJECT = [](auto obj) -> std::shared_ptr<RenderObject> {
+    return std::dynamic_pointer_cast<RenderObject>(obj);
+};
 }
 }
 

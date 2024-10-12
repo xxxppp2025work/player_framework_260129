@@ -28,14 +28,14 @@ RenderContext::~RenderContext() {}
 bool RenderContext::Create(RenderContext* sharedContext)
 {
     display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if(display_ == EGL_NO_DISPLAY) {
+    if (display_ == EGL_NO_DISPLAY) {
         MEDIA_LOGI("RenderContext: unable to get EGL display");
         return false;
     }
 
     int attribList[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
     context_ = eglCreateContext(display_, EGL_NO_CONFIG_KHR, sharedContext, attribList);
-    if(context_ == nullptr) {
+    if (context_ == nullptr) {
         MEDIA_LOGI("RenderContext: unable to create egl context");
         return false;
     }
@@ -53,9 +53,9 @@ bool RenderContext::Init()
 
 bool RenderContext::Release()
 {
-    if(IsReady()) {
+    if (IsReady()) {
         EGLBoolean ret = eglDestroyContext(display_, context_);
-        if(ret != EGL_TRUE) {
+        if (ret != EGL_TRUE) {
             EGLint error = eglGetError();
             MEDIA_LOGI("[render] RenderContext Release Fail 0! Code: %d", error);
             return false;
@@ -69,18 +69,18 @@ bool RenderContext::Release()
 
 bool RenderContext::MakeCurrent(const RenderSurface* surface)
 {
-    if(!IsReady()) {
+    if (!IsReady()) {
         MEDIA_LOGI("[Render] MakeCurrent Fail 0!");
         return false;
     }
 
     EGLSurface rawSurface = EGL_NO_SURFACE;
-    if(surface) {
+    if (surface) {
         rawSurface = (EGLSurface)(surface->GetRawSurface());
     }
 
     EGLBoolean ret = eglMakeCurrent(display_, rawSurface, rawSurface, context_);
-    if(ret != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
         MEDIA_LOGI("[Render] MakeCurrent Fail 1! Code: %d", error);
         return false;
@@ -90,13 +90,13 @@ bool RenderContext::MakeCurrent(const RenderSurface* surface)
 
 bool RenderContext::ReleaseCurrent()
 {
-    if(!IsReady()) {
+    if (!IsReady()) {
         MEDIA_LOGI("[Render] ReleaseCurrent Fail 0!");
         return false;
     }
 
     EGLBoolean ret = eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    if(ret != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
         MEDIA_LOGI("[Render] ReleaseCurrent Fail 1! Code: %d", error);
         return false;
@@ -106,17 +106,17 @@ bool RenderContext::ReleaseCurrent()
 
 bool RenderContext::SwapBuffers(const RenderSurface* surface)
 {
-    if(!IsReady()) {
+    if (!IsReady()) {
         MEDIA_LOGI("[Render] SwapBuffer Fail 0!");
         return false;
     }
-    if(surface == nullptr) {
+    if (surface == nullptr) {
         MEDIA_LOGI("[Render] surface is null!");
         return false;
     }
     EGLSurface rawSurface = (EGLSurface)(surface->GetRawSurface());
     EGLBoolean ret = eglSwapBuffers(display_, rawSurface);
-    if(ret != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
         MEDIA_LOGI("[Render] SwapBuffer Fail 1! Code: %d", error);
         return false;

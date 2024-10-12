@@ -41,8 +41,8 @@ constexpr const char* DEFAULT_FRAGMENT_SHADER_CODE = "precision highp float;\n"
 
 class ShaderPassOnScreen : public ShaderPass {
 public:
-    ShaderPassOnScreen(RenderContext* context);
-    ~ShaderPassOnScreen();
+    explicit ShaderPassOnScreen(RenderContext* context);
+    ~ShaderPassOnScreen() override;
 
     RenderEffectDataPtr GetRenderEffectData();
 

@@ -32,7 +32,7 @@ public:
         width_ = w;
         height_ = h;
     }
-    ~RenderTexture() = default;
+    ~RenderTexture() override;
 
     GLsizei Width()
     {
@@ -52,17 +52,16 @@ public:
         return textureId_;
     }
 
-    virtual bool Init() override
+    bool Init() override
     {
-        if(!IsReady()) {
-            textureId_ = GLUtils::CreateTexture2D(width_, height_, 1, internalFormat_, GL_LINEAR, GL_LINEAR,
-                GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+        if (!IsReady()) {
+            textureId_ = GLUtils::CreateTexture2D(width_, height_, internalFormat_, GL_LINEAR, GL_LINEAR);
             SetReady(true);
         }
         return true;
     }
 
-    virtual bool Release() override
+    bool Release() override
     {
         GLUtils::DeleteTexture(textureId_);
         textureId_ = GL_ZERO;

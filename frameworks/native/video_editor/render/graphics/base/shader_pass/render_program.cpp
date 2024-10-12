@@ -53,20 +53,20 @@ void RenderProgram::SetUniform(const std::string& name, const Vec4& value)
 
 void RenderProgram::SetUniform(const std::string& name, const Mat2x2& value)
 {
-    glUniformMatrix2fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE, 
-        reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
+    glUniformMatrix2fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE,
+                       reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
 }
 
 void RenderProgram::SetUniform(const std::string& name, const Mat3x3& value)
 {
-    glUniformMatrix3fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE, 
+    glUniformMatrix3fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE,
         reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
 }
 
 void RenderProgram::SetUniform(const std::string& name, const Mat4x4& value)
 {
-    glUniformMatrix4fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE, 
-        reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
+    glUniformMatrix4fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE,
+                       reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
 }
 
 void RenderProgram::Bind()

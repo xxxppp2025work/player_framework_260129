@@ -24,7 +24,7 @@ namespace OHOS {
 namespace Media {
 class ImageEffectRender : public RenderObject {
 public:
-    ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect);
+    explicit ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect);
     ~ImageEffectRender();
     bool Init() override;
     bool Release() override;

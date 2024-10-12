@@ -26,8 +26,8 @@ namespace OHOS {
 namespace Media {
 class GLUtils {
 public:
-    static GLuint CreateTexture2D(GLsizei width, GLsizei height, GLsizei levels, GLenum internalFormat, GLint minFilter,
-        GLint magFilter, GLint wrapS, GLint wrapT);
+    static GLuint CreateTexture2D(GLsizei width, GLsizei height, GLenum internalFormat, GLint minFilter,
+        GLint magFilter);
     
     static GLuint CreateTexture2DNoStorage(GLint minFilter, GLint magFilter, GLint wrapS, GLint wrapT);
 
@@ -38,9 +38,6 @@ public:
     static void DeleteFboOnly(GLuint fbo);
 
     static void CopyTexture(GLuint srcTexId, GLuint dstTexId, GLint width, GLint height);
-
-    static GLuint CreateTexWithStorage(RenderContext* context, GLenum target, int levels, GLenum internalFormat, 
-       uint32_t width, uint32_t height);
 
     static GLuint CreateTexNoStorage(RenderContext* context, GLenum target);
 

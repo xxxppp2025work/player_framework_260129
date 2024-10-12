@@ -22,8 +22,8 @@ namespace OHOS {
 namespace Media {
 class ShaderPassRotate : public ShaderPass {
 public:
-    ShaderPassRotate(RenderContext* context);
-    ~ShaderPassRotate();
+    explicit ShaderPassRotate(RenderContext* context);
+    ~ShaderPassRotate() override;
     SurfaceDataPtr GetRenderEffectData();
 
     RenderTexturePtr RenderTex();

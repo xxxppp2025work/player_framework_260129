@@ -28,7 +28,7 @@ ShaderPassProgram::ShaderPassProgram(RenderContext* context, std::string vertex,
 
 ShaderPassProgram::~ShaderPassProgram()
 {
-    if(shader_) {
+    if (shader_) {
         shader_->Release();
         shader_ = nullptr;
     }

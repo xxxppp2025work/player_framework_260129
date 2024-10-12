@@ -59,12 +59,12 @@ SurfaceDataPtr ShaderPassRotate::GetRenderEffectData()
 
 RenderTexturePtr ShaderPassRotate::Render()
 {
-    if(shader_ == nullptr) {
+    if (shader_ == nullptr) {
         shader_ = std::make_shared<ShaderPassProgram>(context_, vertexShaderCode_, fragmentShaderCode_);
     }
     auto outputTex = std::make_shared<RenderTexture>(context_, renderEffectData_->outputWidth_,
         renderEffectData_->outputHeight_, GL_RGBA8);
-    if(!outputTex->Init()) {
+    if (!outputTex->Init()) {
         MEDIA_LOGD("init RenderTexture object failed.");
         return nullptr;
     }
@@ -74,7 +74,7 @@ RenderTexturePtr ShaderPassRotate::Render()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     glViewport(0, 0, renderEffectData_->outputWidth_, renderEffectData_->outputHeight_);
     shader_->Bind();
-    if(renderMesh_ != nullptr) {
+    if (renderMesh_ != nullptr) {
         renderMesh_->Bind(shader_->GetShader());
     }
     PreDraw();
@@ -89,7 +89,7 @@ RenderTexturePtr ShaderPassRotate::Render()
 void ShaderPassRotate::PreDraw()
 {
     SurfaceDataPtr surfaceData = std::static_pointer_cast<SurfaceData>(renderEffectData_);
-    if(shader_) {
+    if (shader_) {
         shader_->BindTexture("sTexture", 0, surfaceData->inputTexture_->GetTextureId());
         shader_->SetMat4("uTexMatrix", surfaceData->uTexMatrix);
     }
@@ -98,7 +98,7 @@ void ShaderPassRotate::PreDraw()
 void ShaderPassRotate::PostDraw()
 {
     SurfaceDataPtr surfaceData = std::static_pointer_cast<SurfaceData>(renderEffectData_);
-    if(surfaceData->inputTexture_ != nullptr) {
+    if (surfaceData->inputTexture_ != nullptr) {
         shader_->UnBindTexture(0);
         surfaceData->inputTexture_.reset();
     }

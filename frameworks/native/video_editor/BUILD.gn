@@ -41,34 +41,32 @@ ohos_shared_library("video_editor") {
     "./data_center/effect/effect_factory.cpp",
     "./data_center/effect/effect_image_effect.cpp",
     "./data_center/impl/data_center_impl.cpp",
-    "./video_editor_impl.cpp",
-    "./video_editor_manager.cpp",
+    "./render/graphics/base/gl_utils.cpp",
     "./render/graphics/base/math/math_utils.cpp",
     "./render/graphics/base/render_attribute.cpp",
     "./render/graphics/base/render_context.cpp",
-    "./render/graphics/base/render_texture.cpp",
     "./render/graphics/base/render_surface.cpp",
-    "./render/graphics/base/gl_utils.cpp",
+    "./render/graphics/base/render_texture.cpp",
     "./render/graphics/base/shader_pass/render_general_program.cpp",
     "./render/graphics/base/shader_pass/render_mesh.cpp",
     "./render/graphics/base/shader_pass/render_program.cpp",
     "./render/graphics/base/shader_pass/shader_pass.cpp",
-    "./render/graphics/base/shader_pass/shader_pass_program.cpp",
-    "./render/graphics/base/shader_pass/shader_pass_surface.cpp",
     "./render/graphics/base/shader_pass/shader_pass_on_screen.cpp",
+    "./render/graphics/base/shader_pass/shader_pass_program.cpp",
     "./render/graphics/base/shader_pass/shader_pass_rotate.cpp",
+    "./render/graphics/base/shader_pass/shader_pass_surface.cpp",
     "./render/graphics/base/surface_texture.cpp",
     "./render/graphics/effect/image_effect_render.cpp",
     "./render/graphics/render_engine/graphics_render_engine.cpp",
     "./render/graphics/render_engine/graphics_render_engine_impl.cpp",
+    "./video_editor_impl.cpp",
+    "./video_editor_manager.cpp",
   ]
 
   include_dirs = [
     "./",
     "${multimedia_player_framework_path}/interfaces/inner_api/native/video_editor/include",
     "${multimedia_player_framework_path}/services/utils/include",
-    "//third_party/EGL/api",
-    "//third_party/openGLES/api",
     "//third_party/skia/third_party/externals/oboe/samples/RhythmGame/third_party",
   ]
 
@@ -76,15 +74,14 @@ ohos_shared_library("video_editor") {
 
   external_deps = [
     "av_codec:av_codec_client",
-    "hilog:libhilog",
-    "image_effect:image_effect",
+    "av_codec:capi_packages",
     "ffrt:libffrt",
     "graphic_2d:EGL",
     "graphic_2d:GLESv3",
-    "graphic_surface:surface",
     "graphic_2d:libnative_image",
-    "av_codec:capi_packages",
-    "media_foundation:native_media_core"
+    "graphic_surface:surface",
+    "hilog:libhilog",
+    "media_foundation:native_media_core",
   ]
 
   defines = []

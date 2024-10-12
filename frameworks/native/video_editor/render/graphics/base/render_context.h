@@ -24,11 +24,11 @@ namespace Media {
 class RenderContext : public RenderObject {
 public:
     RenderContext();
-    ~RenderContext();
+    ~RenderContext() override;
 
     virtual bool Create(RenderContext* sharedContext);
-    virtual bool Init() override;
-    virtual bool Release() override;
+    bool Init() override;
+    bool Release() override;
     virtual bool MakeCurrent(const RenderSurface* surface);
     virtual bool ReleaseCurrent();
     virtual bool SwapBuffers(const RenderSurface* surface);
