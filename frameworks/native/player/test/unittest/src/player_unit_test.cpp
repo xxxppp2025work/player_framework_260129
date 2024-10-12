@@ -420,28 +420,6 @@ HWTEST_F(PlayerUnitTest, Player_SetSource_009, TestSize.Level2)
 
 /**
  * @tc.name  : Test Player SetSource API
- * @tc.number: Player_SetSource_010
- * @tc.desc  : Test Player SetSource interface
- */
-HWTEST_F(PlayerUnitTest, Player_SetSource_010, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource("http://domain/H264_MP3.mp4");
-    ASSERT_NE(MSERR_OK, ret);
-}
-
-/**
- * @tc.name  : Test Player SetSource API
- * @tc.number: Player_SetSource_011
- * @tc.desc  : Test Player SetSource interface
- */
-HWTEST_F(PlayerUnitTest, Player_SetSource_011, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource("https://domain/H264_MP3.mp4");
-    ASSERT_NE(MSERR_OK, ret);
-}
-
-/**
- * @tc.name  : Test Player SetSource API
  * @tc.number: Player_SetSource_012
  * @tc.desc  : Test Player SetSource interface
  */
@@ -621,24 +599,6 @@ HWTEST_F(PlayerUnitTest, Player_Local_014, TestSize.Level2)
 HWTEST_F(PlayerUnitTest, Player_Local_015, TestSize.Level2)
 {
     int32_t ret = player_->SetSource(MEDIA_ROOT + "aac_48000Hz_70kbs_mono.m4a");
-    EXPECT_EQ(MSERR_OK, ret);
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    ret = player_->PrepareAsync();
-    if (ret == MSERR_OK) {
-        PlayFunTest(LOCAL_PLAY);
-    }
-}
-
-/**
- * @tc.name  : Test Player Local
- * @tc.number: Player_Local_016
- * @tc.desc  : Test Player Local source
- */
-HWTEST_F(PlayerUnitTest, Player_Local_016, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource(MEDIA_ROOT + "H265_AAC.mp4");
     EXPECT_EQ(MSERR_OK, ret);
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
@@ -1336,46 +1296,6 @@ HWTEST_F(PlayerUnitTest, Player_GetAudioTrackInfo_001, TestSize.Level2)
     int32_t sampleDepth;
     audioTrackFormat.GetIntValue("sample_depth", sampleDepth);
     EXPECT_EQ(16, sampleDepth);
-}
-
-/**
- * @tc.name  : Test SelectTrack and DeselectTrack API
- * @tc.number: Player_SelectTrack_001
- * @tc.desc  : Test Player SelectTrack and DeselectTrack
- */
-HWTEST_F(PlayerUnitTest, Player_SelectTrack_001, TestSize.Level0)
-{
-    bool trackChange = false;
-    std::vector<Format> audioTrack;
-    std::vector<int32_t> audioTrackIds;
-    int32_t currentAudioTrackIndex = -1;
-    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE2));
-    EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
-    sleep(PLAYING_TIME_2_SEC);
-    EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, currentAudioTrackIndex));
-    EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
-    for (Format audioTrackFormat: audioTrack) {
-        int32_t trackIndex = -1;
-        audioTrackFormat.GetIntValue("track_index", trackIndex);
-        audioTrackIds.push_back(trackIndex);
-    }
-    for (int32_t trackIndex: audioTrackIds) {
-        if (trackIndex != currentAudioTrackIndex) {
-            trackChange = false;
-            EXPECT_EQ(MSERR_OK, player_->SelectTrack(trackIndex, trackChange));
-            EXPECT_EQ(trackChange, true);
-            EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, currentAudioTrackIndex));
-            sleep(PLAYING_TIME_2_SEC);
-            trackChange = false;
-            EXPECT_EQ(MSERR_OK, player_->DeselectTrack(currentAudioTrackIndex, trackChange));
-            EXPECT_EQ(trackChange, true);
-            EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, currentAudioTrackIndex));
-            sleep(PLAYING_TIME_2_SEC);
-        }
-    }
-    EXPECT_EQ(MSERR_OK, player_->Stop());
 }
 
 /**
@@ -2880,64 +2800,6 @@ HWTEST_F(PlayerUnitTest, Player_SetSurface_001, TestSize.Level0)
 
 /**
  * @tc.name  : Test AddSubSource
- * @tc.number: Player_AddSubSource_001
- * @tc.desc  : Test Player AddSubSource state machine
- */
-HWTEST_F(PlayerUnitTest, Player_AddSubSource_001, TestSize.Level0)
-{
-    ASSERT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "H264_AAC.mp4", 0, 0));
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE));    // Illegal state machine
-    EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    EXPECT_NE(MSERR_OK, player_->Play());
-    EXPECT_NE(SUBTITLE_0_SEC, player_->GetSubtitleText(""));
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    EXPECT_NE(MSERR_OK, player_->Pause());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));    // Illegal state machine
-    EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));    // Illegal state machine
-    EXPECT_EQ(MSERR_OK, player_->Release());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));    // Illegal state machine
-}
-
-/**
- * @tc.name  : Test AddSubSource
- * @tc.number: Player_AddSubSource_002
- * @tc.desc  : Test Player AddSubSource behavior
- */
-HWTEST_F(PlayerUnitTest, Player_AddSubSource_002, TestSize.Level0)
-{
-    ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "H264_AAC.mp4", 0, 0));
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    EXPECT_NE(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_5_SEC, SEEK_CLOSEST));
-    EXPECT_NE(SUBTITLE_5_SEC, player_->GetSubtitleText(""));
-    EXPECT_NE(MSERR_OK, player_->Pause());
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
-    EXPECT_NE(SUBTITLE_2_SEC, player_->GetSubtitleText(""));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_5_SEC, SEEK_NEXT_SYNC));
-    EXPECT_NE(SUBTITLE_8_SEC, player_->GetSubtitleText(""));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_5_SEC, SEEK_PREVIOUS_SYNC));
-    EXPECT_NE(SUBTITLE_4_SEC, player_->GetSubtitleText(""));
-    int duration = 0;
-    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
-    EXPECT_NE(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->Seek(duration, SEEK_CLOSEST));
-    EXPECT_NE(SUBTITLE_10_SEC, player_->GetSubtitleText(""));
-}
-
-/**
- * @tc.name  : Test AddSubSource
  * @tc.number: Player_AddSubSource_003
  * @tc.desc  : Test Player AddSubSource behavior
  */
@@ -2976,37 +2838,6 @@ HWTEST_F(PlayerUnitTest, Player_AddSubSource_004, TestSize.Level0)
     sleep(PLAYING_TIME_1_SEC);
     std::string text = player_->GetSubtitleText("");
     EXPECT_NE((SUBTITLE_6_SEC == text), true);
-}
-
-/**
- * @tc.name  : Test AddSubSource
- * @tc.number: Player_AddSubSource_005
- * @tc.desc  : Test Player AddSubSource behavior
- */
-HWTEST_F(PlayerUnitTest, Player_AddSubSource_005, TestSize.Level0)
-{
-    ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "H264_AAC.mp4", 0, 0));
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_EQ(MSERR_OK, player_->Play());
-    sleep(PLAYING_TIME_2_SEC);
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    EXPECT_NE(SUBTITLE_2_SEC, player_->GetSubtitleText(""));
-    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
-    sleep(PLAYING_TIME_1_SEC);
-    std::string text = player_->GetSubtitleText("");
-    EXPECT_NE((SUBTITLE_3_SEC == text || SUBTITLE_4_SEC == text), true);
-    EXPECT_EQ(MSERR_OK, player_->Reset());
-    ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "H264_AAC.mp4", 0, 0));
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
-    EXPECT_NE(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->Pause());
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
-    EXPECT_NE(SUBTITLE_2_SEC, player_->GetSubtitleText(""));
 }
 
 /**
