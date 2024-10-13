@@ -15,6 +15,7 @@
 
 #include "player_service_proxy.h"
 #include "player_listener_stub.h"
+
 #ifdef SUPPORT_DRM
 #include "key_session_service_proxy.h"
 #endif
