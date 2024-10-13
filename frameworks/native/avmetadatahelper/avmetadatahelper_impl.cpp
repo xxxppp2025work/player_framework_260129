@@ -29,8 +29,8 @@
 #include "media_errors.h"
 #include "scope_guard.h"
 #include "hisysevent.h"
-#include "image_format_convert.h"
 #include "color_space.h"
+#include "image_type.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_METADATA, "AVMetadatahelperImpl" };
@@ -38,6 +38,7 @@ constexpr int32_t SCENE_CODE_EFFECTIVE_DURATION_MS = 20000;
 static constexpr char PERFORMANCE_STATS[] = "PERFORMANCE";
 static std::atomic<uint32_t> concurrentWorkCount_ = 0;
 static constexpr uint8_t HIGH_CONCRENT_WORK_NUM = 4;
+constexpr int32_t NUM_180 = 180;
 }
 
 namespace OHOS {
@@ -221,16 +222,18 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapYuv(const std::sha
         InitializationOptions options = { .size = { .width = mySurfaceBuffer->GetWidth(),
                                                     .height = mySurfaceBuffer->GetHeight() },
                                           .srcPixelFormat = PixelFormat::YCBCR_P010,
-                                          .pixelFormat = PixelFormat::YCBCR_P010 };
+                                          .pixelFormat = PixelFormat::YCBCR_P010,
+                                          .useDMA = true };
         int32_t colorLength = mySurfaceBuffer->GetWidth() * mySurfaceBuffer->GetHeight() * PIXEL_SIZE_HDR_YUV;
         auto pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(mySurfaceBuffer->GetVirAddr()),
             static_cast<uint32_t>(colorLength), options);
-        pixelMap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(ColorManager::ColorSpaceName::BT2020_HLG));
-        pixelMap->SetPixelsAddr(mySurfaceBuffer->GetVirAddr(), mySurfaceBuffer.GetRefPtr(), mySurfaceBuffer->GetSize(),
-                                AllocatorType::DMA_ALLOC, FreeSurfaceBuffer);
+        CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create pixel map failed");
         void* nativeBuffer = mySurfaceBuffer.GetRefPtr();
         RefBase *ref = reinterpret_cast<RefBase *>(nativeBuffer);
         ref->IncStrongRef(ref);
+        pixelMap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(ColorManager::ColorSpaceName::BT2020_HLG));
+        pixelMap->SetPixelsAddr(mySurfaceBuffer->GetVirAddr(), mySurfaceBuffer.GetRefPtr(), mySurfaceBuffer->GetSize(),
+                                AllocatorType::DMA_ALLOC, FreeSurfaceBuffer);
         return pixelMap;
     }
 
@@ -414,6 +417,8 @@ int32_t AVMetadataHelperImpl::SetSource(int32_t fd, int64_t offset, int64_t size
         "avmetadatahelper service does not exist..");
     MEDIA_LOGI("Set file source fd: %{public}d, offset: %{public}" PRIu64 ", size: %{public}" PRIu64,
         fd, offset, size);
+    CHECK_AND_RETURN_RET_LOG(fd > 0 && offset >= 0 && size >= -1, MSERR_INVALID_VAL,
+        "invalid param");
 
     concurrentWorkCount_++;
     ReportSceneCode(AV_META_SCENE_BATCH_HANDLE);
@@ -508,6 +513,31 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
     return pixelMap;
 }
 
+int32_t AVMetadataHelperImpl::GetTimeByFrameIndex(uint32_t index, uint64_t &time)
+{
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, 0, "avmetadatahelper service does not exist.");
+    return avMetadataHelperService_->GetTimeByFrameIndex(index, time);
+}
+
+int32_t AVMetadataHelperImpl::GetFrameIndexByTime(uint64_t time, uint32_t &index)
+{
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, 0, "avmetadatahelper service does not exist.");
+    return avMetadataHelperService_->GetFrameIndexByTime(time, index);
+}
+
+void AVMetadataHelperImpl::ScalePixelMap(
+    std::shared_ptr<PixelMap> &pixelMap, PixelMapInfo &info, const PixelMapParams &param)
+{
+    int32_t srcWidth = pixelMap->GetWidth();
+    int32_t srcHeight = pixelMap->GetHeight();
+    int32_t dstWidth = info.rotation % NUM_180 == 0 ? param.dstWidth : param.dstHeight;
+    int32_t dstHeight = info.rotation % NUM_180 == 0 ? param.dstHeight : param.dstWidth;
+    bool needScale = (dstWidth > 0 && dstHeight > 0) &&
+                     (dstWidth <= srcWidth && dstHeight <= srcHeight) &&
+                     (dstWidth < srcWidth || dstHeight < srcHeight) && srcWidth > 0 && srcHeight > 0;
+    CHECK_AND_RETURN(needScale);
+    pixelMap->scale((1.0f * dstWidth) / srcWidth, (1.0f * dstHeight) / srcHeight);
+}
 
 std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameYuv(int64_t timeUs, int32_t option,
                                                               const PixelMapParams &param)
@@ -537,34 +567,11 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameYuv(int64_t timeUs, in
                                 .uvStride = srcWidth,
                                 .uvOffset = srcWidth * srcHeight };
     pixelMap->SetImageYUVInfo(yuvDataInfo);
-    bool needScale = (param.dstWidth > 0 && param.dstHeight > 0) &&
-                     (param.dstWidth <= srcWidth && param.dstHeight <= srcHeight) &&
-                     (param.dstWidth < srcWidth || param.dstHeight < srcHeight) && srcWidth > 0 && srcHeight > 0;
-    if (needScale) {
-        if (!pixelMapInfo.isHdr) {
-            pixelMap->SetAllocatorType(AllocatorType::SHARE_MEM_ALLOC);
-        }
-        pixelMap->scale((1.0f * param.dstWidth) / srcWidth, (1.0f * param.dstHeight) / srcHeight);
-    }
+    ScalePixelMap(pixelMap, pixelMapInfo, param);
     if (pixelMapInfo.rotation > 0) {
         pixelMap->rotate(pixelMapInfo.rotation);
     }
-    if ((needScale || pixelMapInfo.rotation > 0) && pixelMapInfo.isHdr) {
-        pixelMap->SetAllocatorType(AllocatorType::CUSTOM_ALLOC);
-    }
     return pixelMap;
-}
-
-int32_t AVMetadataHelperImpl::GetTimeByFrameIndex(uint32_t index, uint64_t &time)
-{
-    CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, 0, "avmetadatahelper service does not exist.");
-    return avMetadataHelperService_->GetTimeByFrameIndex(index, time);
-}
-
-int32_t AVMetadataHelperImpl::GetFrameIndexByTime(uint64_t time, uint32_t &index)
-{
-    CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, 0, "avmetadatahelper service does not exist.");
-    return avMetadataHelperService_->GetFrameIndexByTime(time, index);
 }
 
 void AVMetadataHelperImpl::Release()
