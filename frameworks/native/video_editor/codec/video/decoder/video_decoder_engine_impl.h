@@ -16,8 +16,15 @@
 #ifndef OH_VEF_VIDEO_DECODER_ENGINE_IMPL_H
 #define OH_VEF_VIDEO_DECODER_ENGINE_IMPL_H
 
+#include <cstdint>
 #include <string>
+#include <list>
 #include "native_avsource.h"
+#include <native_avdemuxer.h>
+#include <native_avcodec_videodecoder.h>
+#include "video_decoder.h"
+#include "video_demuxer.h"
+#include "codec/audio/decoder/audio_decoder.h"
 #include "codec/video_decoder_engine.h"
 
 namespace OHOS {
@@ -34,17 +41,42 @@ public:
     VEFError StartDecode() override;
     VEFError StopDecode() override;
     OH_AVFormat* GetVideoFormat() override;
+    OH_AVFormat* GetAudioFormat() override;
 
+    VEFError TakePcmData(int64_t pts, std::list<PcmData>& data) override;
     void OnDecodeFrame(uint64_t pts) override;
-    void OnDecodeResult(VideoDecodeResult result) override;
+    void OnDecodeResult(CodecResult result) override;
 
     VEFError Init();
+
+private:
+    VEFError InitDeMuxer();
+    VEFError InitDecoder();
+    VEFError InitAudioDecoder();
+    VEFError ReadPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr);
+    VEFError ReadAudioPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr);
+    VEFError OnAudioDecodeOutput(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
 
 private:
     uint64_t id_ = 0;
     int fd_ = -1;
     std::string logTag_;
     std::weak_ptr<VideoDecodeCallback> cb_;
+    std::shared_ptr<VideoDeMuxer> deMuxer_{ nullptr };
+    std::shared_ptr<VideoDecoder> decoder_{ nullptr };
+    std::string codecMime_;
+
+    std::mutex streamFinishMutex_;
+    int32_t finishedTime { 0 };
+
+    // audio
+    std::shared_ptr<AudioDecoder> audioDecoder_{ nullptr };
+    std::mutex pcmDataMutex_;
+    std::condition_variable pcmDataProducerCV_;
+    std::condition_variable pcmDataConsumerCV_;
+    std::list<PcmData> pcmDataList_;
+    int64_t pcmDataByteSize_ { 0 };
+    int64_t pcmDataMaxByteSize_ { 1920000 }; // 1920000: 48k, 16bit, 2ch, 10s
 };
 
 } // namespace Media

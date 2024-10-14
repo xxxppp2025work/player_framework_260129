@@ -26,7 +26,7 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 
 static std::atomic<uint64_t> g_encoderId { 1 };
 std::shared_ptr<IVideoEncoderEngine> IVideoEncoderEngine::Create(int fd,
-    OH_AVFormat* videoFormat, std::weak_ptr<VideoEncodeCallback> cb)
+    OH_AVFormat* videoFormat, OH_AVFormat* audioFormat, std::weak_ptr<VideoEncodeCallback> cb)
 {
     if (cb.expired()) {
         MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter cb is nullptr.", fd);
@@ -39,7 +39,7 @@ std::shared_ptr<IVideoEncoderEngine> IVideoEncoderEngine::Create(int fd,
     }
 
     auto engine = std::make_shared<VideoEncoderEngineImpl>(g_encoderId.fetch_add(1), fd, cb);
-    auto error = engine->Init(videoFormat);
+    auto error = engine->Init(videoFormat, audioFormat);
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("init video encoder[id = %{public}" PRIu64 "] failed, error: %{public}d.", engine->GetId(), error);
         return nullptr;

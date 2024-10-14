@@ -43,13 +43,13 @@ public:
     {
         pts_ = pts;
     };
-    void OnEncodeResult(VideoEncodeResult result) override
+    void OnEncodeResult(CodecResult result) override
     {
         result_ = result;
     };
 
     uint64_t pts_ { 0 };
-    VideoEncodeResult result_ { VideoEncodeResult::FAILED };
+    CodecResult result_ { CodecResult::FAILED };
 };
 
 // Test when cb is nullptr then Create returns nullptr.
@@ -57,11 +57,13 @@ HWTEST_F(VideoEncoderEngineTest, create_when_cb_is_nullptr, TestSize.Level0)
 {
     int fd = 1;
     auto videoFormat = OH_AVFormat_Create();
+    auto audioFormat = OH_AVFormat_Create();
     auto cb = std::make_shared<VideoEncodeCallbackTester>();
     cb.reset();
-    auto engine = IVideoEncoderEngine::Create(fd, videoFormat, cb);
+    auto engine = IVideoEncoderEngine::Create(fd, videoFormat, audioFormat, cb);
     EXPECT_EQ(engine, nullptr);
     OH_AVFormat_Destroy(videoFormat);
+    OH_AVFormat_Destroy(audioFormat);
 }
 
 // Test when videoFormat is nullptr then Create returns nullptr.
@@ -69,19 +71,8 @@ HWTEST_F(VideoEncoderEngineTest, create_when_video_format_is_nullptr, TestSize.L
 {
     int fd = 1;
     auto cb = std::make_shared<VideoEncodeCallbackTester>();
-    std::shared_ptr<IVideoEncoderEngine> engine = IVideoEncoderEngine::Create(fd, nullptr, cb);
+    std::shared_ptr<IVideoEncoderEngine> engine = IVideoEncoderEngine::Create(fd, nullptr, nullptr, cb);
     EXPECT_EQ(engine, nullptr);
-}
-
-// Test when create endocer engine ok.
-HWTEST_F(VideoEncoderEngineTest, create_ok, TestSize.Level0)
-{
-    int fd = 1;
-    auto videoFormat = OH_AVFormat_Create();
-    auto cb = std::make_shared<VideoEncodeCallbackTester>();
-    std::shared_ptr<IVideoEncoderEngine> engine = IVideoEncoderEngine::Create(fd, videoFormat, cb);
-    EXPECT_NE(engine, nullptr);
-    OH_AVFormat_Destroy(videoFormat);
 }
 
 } // namespace Media

@@ -17,22 +17,18 @@
 #define OH_VEF_VIDEO_DECODER_ENGINE_H
 
 #include <memory>
+#include <list>
 #include "video_editor.h"
 #include "native_avcodec_base.h"
+#include "common/codec_decoder.h"
 
 namespace OHOS {
 namespace Media {
 
-enum class VideoDecodeResult : uint32_t {
-    SUCCESS,
-    FAILED,
-    CANCELED
-};
-
 class VideoDecodeCallback {
 public:
     virtual void OnDecodeFrame(uint64_t pts) = 0;
-    virtual void OnDecodeResult(VideoDecodeResult result) = 0;
+    virtual void OnDecodeResult(CodecResult result) = 0;
 };
 
 class IVideoDecoderEngine {
@@ -44,6 +40,8 @@ public:
     virtual VEFError StopDecode() = 0;
     virtual VEFError SetNativeWindow(OHNativeWindow* surfaceWindow) = 0;
     virtual OH_AVFormat* GetVideoFormat() = 0;
+    virtual OH_AVFormat* GetAudioFormat() = 0;
+    virtual VEFError TakePcmData(int64_t pts, std::list<PcmData>& data) = 0;
 };
 
 } // namespace Media

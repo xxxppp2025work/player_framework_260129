@@ -35,10 +35,10 @@ public:
     VEFError StopComposite() override;
 
     void OnDecodeFrame(uint64_t pts) override;
-    void OnDecodeResult(VideoDecodeResult result) override;
+    void OnDecodeResult(CodecResult result) override;
 
     void OnEncodeFrame(uint64_t pts) override;
-    void OnEncodeResult(VideoEncodeResult result) override;
+    void OnEncodeResult(CodecResult result) override;
 
     void OnRenderFinish(uint64_t pts, GraphicsRenderResult result);
 

@@ -1,0 +1,190 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ */
+
+#include <native_avcodec_audioencoder.h>
+#include "media_log.h"
+#include "codec/util/codec_util.h"
+#include "audio_encoder.h"
+#include "util/security_check.h"
+
+namespace OHOS {
+namespace Media {
+namespace {
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "AEnc"};
+}
+
+AudioEncoder::AudioEncoder(uint64_t id, const CodecOnInData& pcmReadFunc, const CodecOnOutData& encodeCallback)
+    : CodecEncoder(id, "audio-encoder"), pcmReadFunc_(pcmReadFunc), encodeCallback_(encodeCallback)
+{
+    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+}
+
+AudioEncoder::~AudioEncoder()
+{
+    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    encoderMutex_.lock();
+    if (encoder_) {
+        OH_AudioEncoder_Destroy(encoder_);
+        encoder_ = nullptr;
+    }
+    encoderMutex_.unlock();
+    MEDIA_LOGI("[%{public}s] destruct finish.", logTag_.c_str());
+}
+
+void AudioEncoder::CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode)
+{
+    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(codec);
+    MEDIA_LOGE("[%{public}s] CodecOnError occurred error: %{public}d.", logTag_.c_str(), errorCode);
+}
+
+void AudioEncoder::CodecOnNewOutputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
+    OH_AVCodecBufferAttr* attr)
+{
+    INVALID_POINT3_CHECK_WITHOUT_RETURNCODE(codec, data, attr)
+    MEDIA_LOGD("[%{public}s] CodecOnNewOutputData index: %{public}d.", logTag_.c_str(), index);
+    encodeCallback_(codec, index, data, attr);
+}
+
+void AudioEncoder::CodecOnStreamChangedInner(OH_AVFormat* format)
+{
+    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(format);
+    MEDIA_LOGI("[%{public}s] CodecOnStreamChanged", logTag_.c_str());
+}
+
+void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data)
+{
+    INVALID_POINT2_CHECK_WITHOUT_RETURNCODE(codec, data);
+
+    OH_AVCodecBufferAttr attr;
+    VEFError error = pcmReadFunc_(codec, data, &attr);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] read pcm data failed with error: %{public}d.", logTag_.c_str(), error);
+        return;
+    }
+    auto errCode = OH_AudioEncoder_PushInputData(encoder_, index, attr);
+    if (errCode != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] push inputData index %{public}u pts %{public}ld size %{public}d flags %{public}u ret"
+            " %{public}s", logTag_.c_str(), index, attr.pts, attr.size, attr.flags,
+            CodecUtil::GetCodecErrorStr(errCode));
+        return;
+    }
+}
+
+VEFError AudioEncoder::CreateEncoder()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+
+    MEDIA_LOGI("[%{public}s] create encoder, audio mime = %{public}s.", logTag_.c_str(), codecMime_.c_str());
+    encoder_ = OH_AudioEncoder_CreateByMime(codecMime_.c_str());
+    if (encoder_ == nullptr) {
+        MEDIA_LOGE("[%{public}s] create audio encoder failed, mime = %{public}s!", logTag_.c_str(), codecMime_.c_str());
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    auto ret = OH_AudioEncoder_SetCallback(encoder_, GetAVCodecAsyncCallback(), (CodecEncoder*)this);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] set callback failed, OH_AudioEncoder_SetCallback return: %{public}d.",
+            logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    return VEFError::ERR_OK;
+}
+
+VEFError AudioEncoder::ConfigureEncoder(OH_AVFormat* format)
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] configure.", logTag_.c_str());
+
+    auto ret = OH_AudioEncoder_Configure(encoder_, format);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] configure failed, OH_AudioEncoder_Configure return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    MEDIA_LOGI("[%{public}s] configure success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError AudioEncoder::Start()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] start encoder.", logTag_.c_str());
+
+    auto ret = OH_AudioEncoder_Prepare(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] start encoder failed, OH_AudioEncoder_Prepare return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    ret = OH_AudioEncoder_Start(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] start encoder failed, OH_AudioEncoder_Start return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] start encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError AudioEncoder::Stop()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] stop encoder.", logTag_.c_str());
+
+    OH_AVErrCode ret = OH_AudioEncoder_Flush(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] flush encoder failed, OH_AudioEncoder_Flush return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    ret = OH_AudioEncoder_Stop(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] stop encoder failed, OH_AudioEncoder_Stop return: %{public}d.", logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] stop encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError AudioEncoder::Finish()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] flush encoder.", logTag_.c_str());
+    MEDIA_LOGI("[%{public}s] flush encoder finish.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError AudioEncoder::Init(OH_AVFormat* format)
+{
+    MEDIA_LOGI("[%{public}s] init encoder.", logTag_.c_str());
+    std::string dumpInfo = OH_AVFormat_DumpInfo(format);
+    MEDIA_LOGI("[%{public}s] initializing encoder, format: %{public}s.", logTag_.c_str(), dumpInfo.c_str());
+
+    const char* mime = nullptr;
+    if (!OH_AVFormat_GetStringValue(format, OH_MD_KEY_CODEC_MIME, &mime)) {
+        MEDIA_LOGE("[%{public}s] get [%{public}s] from audio format failed.", logTag_.c_str(), OH_MD_KEY_CODEC_MIME);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    codecMime_ = mime;
+    VEFError error = CreateEncoder();
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] init AVCodec-encoder failed with error: %{public}d.", logTag_.c_str(), error);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    error = ConfigureEncoder(format);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] configure AVCodec-encoder failed with error: %{public}d.", logTag_.c_str(), error);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] init encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+} // namespace Media
+} // namespace OHOS

@@ -1,0 +1,237 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ */
+
+#include "media_log.h"
+#include "codec/video/encoder/video_encoder.h"
+#include "util/security_check.h"
+#include <native_avcapability.h>
+#include <native_avcodec_videoencoder.h>
+#include <native_averrors.h>
+#include <native_avformat.h>
+#include <external_window.h>
+
+namespace OHOS {
+namespace Media {
+namespace {
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorEncode"};
+}
+
+VideoEncoder::VideoEncoder(uint64_t id, const OnNewOutputDataCallBack& cb) : onNewOutputDataCallBack_(cb)
+{
+    logTag_ = "video-encoder-" + std::to_string(id);
+    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+}
+
+VideoEncoder::~VideoEncoder()
+{
+    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    encoderMutex_.lock();
+    if (encoder_) {
+        OH_VideoEncoder_Destroy(encoder_);
+        encoder_ = nullptr;
+    }
+    encoderMutex_.unlock();
+    if (nativeWindow_) {
+        OH_NativeWindow_DestroyNativeWindow(nativeWindow_);
+        nativeWindow_ = nullptr;
+    }
+    MEDIA_LOGI("[%{public}s] destruct finish.", logTag_.c_str());
+}
+
+void VideoEncoder::CodecOnError(OH_AVCodec* codec, int32_t errorCode, void* userData)
+{
+    INVALID_POINT2_CHECK_WITHOUT_RETURNCODE(codec, userData)
+    auto encoder = static_cast<VideoEncoder*>(userData);
+    MEDIA_LOGE("[%{public}s] CodecOnError occurred error: %{public}d.", encoder->logTag_.c_str(), errorCode);
+}
+
+void VideoEncoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
+    OH_AVCodecBufferAttr* attr, void* userData)
+{
+    INVALID_POINT4_CHECK_WITHOUT_RETURNCODE(codec, data, attr, userData)
+    auto encoder = static_cast<VideoEncoder*>(userData);
+    MEDIA_LOGD("[%{public}s] CodecOnNewOutputData index: %{public}d.", encoder->logTag_.c_str(), index);
+    encoder->WriteFrame(data, attr);
+    { // 此处codec其实就是VideoEncoder::encoder_对象，两个是同一个对象，加锁.
+        std::lock_guard<std::recursive_mutex> lk(encoder->encoderMutex_);
+        OH_VideoEncoder_FreeOutputData(codec, index);
+    }
+}
+
+void VideoEncoder::CodecOnStreamChanged(OH_AVCodec* codec, OH_AVFormat* format, void* userData)
+{
+    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(userData)
+    auto encoder = static_cast<VideoEncoder*>(userData);
+    MEDIA_LOGI("[%{public}s] CodecOnStreamChanged.", encoder->logTag_.c_str());
+}
+
+void VideoEncoder::CodecOnNeedInputData(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data, void* userData) {}
+
+VEFError VideoEncoder::WriteFrame(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
+{
+    if (running_ == false) {
+        MEDIA_LOGI("[%{public}s] encoder has been stopped, drop it pts=%{public}ld.", logTag_.c_str(), attr->pts);
+        return VEFError::ERR_OK;
+    }
+    if (onNewOutputDataCallBack_) {
+        onNewOutputDataCallBack_(data, attr);
+    }
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::CreateEncoder(OH_AVFormat* format)
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    const char* mime = nullptr;
+    if (!OH_AVFormat_GetStringValue(format, OH_MD_KEY_CODEC_MIME, &mime)) {
+        MEDIA_LOGE("[%{public}s] get [%{public}s] from video format failed.", logTag_.c_str(), OH_MD_KEY_CODEC_MIME);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] create encoder, video mime = %{public}s.", logTag_.c_str(), mime);
+    encoder_ = OH_VideoEncoder_CreateByMime(mime);
+    if (encoder_ == nullptr) {
+        MEDIA_LOGI("[%{public}s] create encoder failed, mime = %{public}s.", logTag_.c_str(), mime);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    OH_AVCodecAsyncCallback callback = { CodecOnError, CodecOnStreamChanged, CodecOnNeedInputData,
+        CodecOnNewOutputData };
+    auto ret = OH_VideoEncoder_SetCallback(encoder_, callback, this);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGI("[%{public}s] set callback failed, OH_VideoEncoder_SetCallback return: %{public}d.",
+            logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::ConfigureEncoder(OH_AVFormat* format)
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] configure.", logTag_.c_str());
+    if (format == nullptr) {
+        MEDIA_LOGE("[%{public}s] configure failed, parameter format is nullptr.", logTag_.c_str());
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    auto ret = OH_VideoEncoder_Configure(encoder_, format);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] configure failed, OH_VideoEncoder_Configure return: %{public}d.", logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    ret = OH_VideoEncoder_GetSurface(encoder_, &nativeWindow_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] configure failed, OH_VideoEncoder_GetSurface return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    int32_t width = 0;
+    if (!OH_AVFormat_GetIntValue(format, OH_MD_KEY_WIDTH, &width)) {
+        MEDIA_LOGE("[%{public}s] configure failed, OH_AVFormat_GetIntValue get [%{public}s].", logTag_.c_str(),
+            OH_MD_KEY_WIDTH);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    int32_t height = 0;
+    if (!OH_AVFormat_GetIntValue(format, OH_MD_KEY_HEIGHT, &height)) {
+        MEDIA_LOGE("[%{public}s] configure failed, OH_AVFormat_GetIntValue get [%{public}s].", logTag_.c_str(),
+            OH_MD_KEY_HEIGHT);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    auto retCode = OH_NativeWindow_NativeWindowHandleOpt(nativeWindow_, SET_BUFFER_GEOMETRY, width, height);
+    if (retCode != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] configure failed, OH_NativeWindow_NativeWindowHandleOpt return: %{public}d.",
+            logTag_.c_str(), retCode);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] configure success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::Start()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] start encoder.", logTag_.c_str());
+    running_ = true;
+    auto ret = OH_VideoEncoder_Prepare(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] start encoder failed, OH_VideoEncoder_Prepare return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    ret = OH_VideoEncoder_Start(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s]start encoder failed, OH_VideoEncoder_Start return: %{public}d.", logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] start encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::Stop()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] stop encoder.", logTag_.c_str());
+    running_ = false;
+    OH_AVErrCode ret = OH_VideoEncoder_Stop(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] stop encoder failed, OH_VideoEncoder_Stop return: %{public}d.", logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] stop encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::SendEOF()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] send video ofeof.", logTag_.c_str());
+    OH_AVErrCode ret = OH_VideoEncoder_NotifyEndOfStream(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] OH_VideoEncoder_NotifyEndOfStream return: %{public}d.", logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::Finish()
+{
+    std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
+    MEDIA_LOGI("[%{public}s] finish, flush encoder.", logTag_.c_str());
+    OH_AVErrCode ret = OH_VideoEncoder_Flush(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] OH_VideoEncoder_Flush return: %{public}d.", logTag_.c_str(), ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoder::Init(OH_AVFormat* format)
+{
+    MEDIA_LOGI("[%{public}s] init encoder.", logTag_.c_str());
+    std::string dumpInfo = OH_AVFormat_DumpInfo(format);
+    MEDIA_LOGI("[%{public}s] initializing encoder, format: %{public}s.", logTag_.c_str(), dumpInfo.c_str());
+    VEFError error = CreateEncoder(format);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] init AVCodec-encoder failed with error: %{public}d.", logTag_.c_str(), error);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    error = ConfigureEncoder(format);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] configure AVCodec-encoder failed with error: %{public}d.", logTag_.c_str(), error);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    MEDIA_LOGI("[%{public}s] init encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+OHNativeWindow* VideoEncoder::GetOHNativeWindow()
+{
+    return nativeWindow_;
+}
+} // namespace Media
+} // namespace OHOS

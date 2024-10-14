@@ -95,7 +95,7 @@ void VideoCompositeEngine::OnDecodeFrame(uint64_t pts)
     MEDIA_LOGD("[%{public}s] OnDecodeFrame[pts = %{public}" PRIu64 "].", logTag_.c_str(), pts);
 }
 
-void VideoCompositeEngine::OnDecodeResult(VideoDecodeResult result)
+void VideoCompositeEngine::OnDecodeResult(CodecResult result)
 {
     MEDIA_LOGI("[%{public}s] OnDecodeResult[result = %{public}u].", logTag_.c_str(), result);
 }
@@ -105,7 +105,7 @@ void VideoCompositeEngine::OnEncodeFrame(uint64_t pts)
     MEDIA_LOGD("[%{public}s] OnEncodeFrame[pts = %{public}" PRIu64 "].", logTag_.c_str(), pts);
 }
 
-void VideoCompositeEngine::OnEncodeResult(VideoEncodeResult result)
+void VideoCompositeEngine::OnEncodeResult(CodecResult result)
 {
     MEDIA_LOGI("[%{public}s] OnEncodeResult[result = %{public}u].", logTag_.c_str(), result);
 }

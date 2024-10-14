@@ -16,35 +16,34 @@
 #ifndef OH_VEF_VIDEO_ENCODER_ENGINE_H
 #define OH_VEF_VIDEO_ENCODER_ENGINE_H
 
+#include "codec/common/codec_common.h"
 #include <memory>
+#include <list>
 #include "video_editor.h"
 #include "native_avcodec_base.h"
 
 namespace OHOS {
 namespace Media {
 
-enum class VideoEncodeResult : uint32_t {
-    SUCCESS,
-    FAILED,
-    CANCELED
-};
-
 class VideoEncodeCallback {
 public:
     virtual void OnEncodeFrame(uint64_t pts) = 0;
-    virtual void OnEncodeResult(VideoEncodeResult result) = 0;
+    virtual void OnEncodeResult(CodecResult result) = 0;
 };
 
 class IVideoEncoderEngine {
 public:
-    static std::shared_ptr<IVideoEncoderEngine> Create(int fd, OH_AVFormat* videoFormat,
+    static std::shared_ptr<IVideoEncoderEngine> Create(int fd, OH_AVFormat* videoFormat, OH_AVFormat* audioFormat,
         std::weak_ptr<VideoEncodeCallback> cb);
 
+    virtual VEFError Init(OH_AVFormat* videoFormat, OH_AVFormat* audioFormat) = 0;
     virtual uint64_t GetId() const = 0;
     virtual VEFError StartEncode() = 0;
     virtual VEFError StopEncode() = 0;
     virtual void FinishEncode() = 0;
+    virtual void SendEOF() = 0;
     virtual OHNativeWindow* GetEncoderNativeWindow() = 0;
+    virtual VEFError PutPcmData(std::list<PcmData>& data) = 0;
 };
 
 } // namespace Media
