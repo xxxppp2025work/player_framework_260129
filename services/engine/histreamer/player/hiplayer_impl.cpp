@@ -661,6 +661,10 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
 {
     MEDIA_LOG_I("SetInterrupt");
     isInterruptNeeded_ = isInterruptNeeded;
+    if (isInterruptNeeded_) {
+        std::unique_lock<std::mutex> lock(mutexLock_);
+        bufferingEndCv_.notify_all();
+    }
     if (demuxer_ != nullptr) {
         demuxer_->SetInterruptState(isInterruptNeeded);
     }
