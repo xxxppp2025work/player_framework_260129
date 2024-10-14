@@ -15,9 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "gmock/gmock.h"
-#define private public
 #include "codec/video/decoder/video_decoder_engine_impl.h"
-#undef private
 
 using namespace testing;
 using namespace testing::ext;
