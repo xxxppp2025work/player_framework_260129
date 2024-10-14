@@ -25,8 +25,32 @@
 #include "event_queue.h"
 #include "avplayer_callback.h"
 
+#ifndef CROSS_PLATFORM
+#include "os_account_manager.h"
+#include "bundle_mgr_interface.h"
+#include "system_ability_definition.h"
+#include "iservice_registry.h"
+#include "ipc_skeleton.h"
+#endif
+
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
+    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
+    int32_t ROUND_VERSION_NUMBER = 100;
+    int32_t API_VERSION_12 = 12;
+    int32_t FAULT_API_VERSION = -1;
+    std::set<int32_t> API13_EXT_IO_ERRORS = {
+        OHOS::Media::MSERR_EXT_API12_IO_CANNOT_FIND_HOST,
+        OHOS::Media::MSERR_EXT_API12_IO_CONNECTION_TIMEOUT,
+        OHOS::Media::MSERR_EXT_API12_IO_NETWORK_ABNORMAL,
+        OHOS::Media::MSERR_EXT_API12_IO_NETWORK_UNAVAILABLE,
+        OHOS::Media::MSERR_EXT_API12_IO_NO_PERMISSION,
+        OHOS::Media::MSERR_EXT_API12_IO_REQUEST_DENID,
+        OHOS::Media::MSERR_EXT_API12_IO_RESOURE_NOT_FOUND,
+        OHOS::Media::MSERR_EXT_API12_IO_SSL_CLIENT_CERT_NEEDED,
+        OHOS::Media::MSERR_EXT_API12_IO_SSL_CONNECT_FAIL,
+        OHOS::Media::MSERR_EXT_API12_IO_SSL_SERVER_CERT_UNTRUSTED,
+        OHOS::Media::MSERR_EXT_API12_IO_UNSUPPORTTED_REQEST,
+    };
 }
 
 namespace OHOS {
@@ -231,6 +255,44 @@ public:
 
             napi_value result = nullptr;
             status = napi_call_function(doubleRef->env_, nullptr, jsCallback, 1, args, &result);
+            CHECK_AND_RETURN_LOG(status == napi_ok,
+                "%{public}s failed to napi_call_function", callbackName.c_str());
+        }
+    };
+
+    struct FloatArray : public Base {
+        std::vector<float>valueVec;
+        void UvWork() override
+        {
+            std::shared_ptr<AutoRef> floatArrayRef = callback.lock();
+            CHECK_AND_RETURN_LOG(floatArrayRef != nullptr,
+                "%{public}s AutoRef is nullptr", callbackName.c_str());
+
+            napi_handle_scope scope = nullptr;
+            napi_open_handle_scope(floatArrayRef->env_, &scope);
+            CHECK_AND_RETURN_LOG(scope != nullptr,
+                "%{public}s scope is nullptr", callbackName.c_str());
+            ON_SCOPE_EXIT(0) {
+                napi_close_handle_scope(floatArrayRef->env_, scope);
+            };
+
+            napi_value jsCallback = nullptr;
+            napi_status status = napi_get_reference_value(floatArrayRef->env_, floatArrayRef->cb_, &jsCallback);
+            CHECK_AND_RETURN_LOG(status == napi_ok && jsCallback != nullptr,
+                "%{public}s failed to napi_get_reference_value", callbackName.c_str());
+
+            napi_value array = nullptr;
+            (void)napi_create_array_with_length(floatArrayRef->env_, valueVec.size(), &array);
+
+            for (uint32_t i = 0; i < valueVec.size(); i++) {
+                napi_value number = nullptr;
+                (void)napi_create_double(floatArrayRef->env_, valueVec.at(i), &number);
+                (void)napi_set_element(floatArrayRef->env_, array, i, number);
+            }
+
+            napi_value result = nullptr;
+            napi_value args[1] = {array};
+            status = napi_call_function(floatArrayRef->env_, nullptr, jsCallback, 1, args, &result);
             CHECK_AND_RETURN_LOG(status == napi_ok,
                 "%{public}s failed to napi_call_function", callbackName.c_str());
         }
@@ -612,6 +674,8 @@ AVPlayerCallback::AVPlayerCallback(napi_env env, AVPlayerNotify *listener)
             [this](const int32_t extra, const Format &infoBody) { OnSubtitleInfoCb(extra, infoBody); } },
         { INFO_TYPE_AUDIO_DEVICE_CHANGE,
             [this](const int32_t extra, const Format &infoBody) { OnAudioDeviceChangeCb(extra, infoBody); } },
+        { INFO_TYPE_MAX_AMPLITUDE_COLLECT,
+             [this](const int32_t extra, const Format &infoBody) { OnMaxAmplitudeCollectedCb(extra, infoBody); } },
     };
 }
 
@@ -652,8 +716,18 @@ AVPlayerCallback::~AVPlayerCallback()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance destroy", FAKE_POINTER(this));
 }
 
+bool AVPlayerCallback::IsAPI13IOError(MediaServiceExtErrCodeAPI9 error)
+{
+    return API13_EXT_IO_ERRORS.find(error) != API13_EXT_IO_ERRORS.end();
+}
+
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
 {
+#ifndef CROSS_PLATFORM
+    appUid_ = getuid();
+    auto apiTargetVersion = GetApiversion(appUid_);
+    MEDIA_LOGI("AVPlayer get apiVersion: %{public}d", apiTargetVersion);
+#endif
     MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
     if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION ||
         errorCodeApi9 == MSERR_EXT_API9_NO_MEMORY ||
@@ -663,6 +737,11 @@ void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
         Format infoBody;
         AVPlayerCallback::OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_STATE_ERROR, infoBody);
     }
+#ifndef CROSS_PLATFORM
+    if (IsAPI13IOError(errorCodeApi9) && apiTargetVersion <= API_VERSION_12) {
+        errorCodeApi9 = MSERR_EXT_API9_IO;
+    }
+#endif
     AVPlayerCallback::OnErrorCb(errorCodeApi9, errorMsg);
 }
 
@@ -1084,6 +1163,68 @@ void AVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format &i
     NapiCallback::CompleteCallback(env_, cb);
 }
 
+void AVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Format &infoBody)
+{
+    (void)extra;
+    CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
+    if (refMap_.find(AVPlayerEvent::EVENT_AMPLITUDE_UPDATE) == refMap_.end()) {
+        MEDIA_LOGW("can not find max amplitude collected callback!");
+        return;
+    }
+
+    std::vector<float> MaxAmplitudeVec;
+    if (infoBody.ContainKey(std::string(PlayerKeys::AUDIO_MAX_AMPLITUDE))) {
+        uint8_t *addr = nullptr;
+        size_t size  = 0;
+        infoBody.GetBuffer(std::string(PlayerKeys::AUDIO_MAX_AMPLITUDE), &addr, size);
+        CHECK_AND_RETURN_LOG(addr != nullptr, "max amplitude addr is nullptr");
+
+        MEDIA_LOGD("max amplitude size = %{public}zu", size / sizeof(float));
+        while (size > 0) {
+            if (size < sizeof(float)) {
+                break;
+            }
+
+            float maxAmplitude = *(static_cast<float *>(static_cast<void *>(addr)));
+            MEDIA_LOGD("maxAmplitude = %{public}f", maxAmplitude);
+            addr += sizeof(float);
+            size -= sizeof(float);
+            MaxAmplitudeVec.push_back(static_cast<float>(maxAmplitude));
+        }
+    }
+
+    NapiCallback::FloatArray *cb = new(std::nothrow) NapiCallback::FloatArray();
+    CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new IntArray");
+
+    cb->callback = refMap_.at(AVPlayerEvent::EVENT_AMPLITUDE_UPDATE);
+    cb->callbackName = AVPlayerEvent::EVENT_AMPLITUDE_UPDATE;
+    cb->valueVec = MaxAmplitudeVec;
+    NapiCallback::CompleteCallback(env_, cb);
+}
+
+int32_t AVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
+    std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap)
+{
+    DrmInfoItem *drmInfos = reinterpret_cast<DrmInfoItem*>(const_cast<uint8_t *>(drmInfoAddr));
+    CHECK_AND_RETURN_RET_LOG(drmInfos != nullptr, MSERR_INVALID_VAL, "cast drmInfos nullptr");
+    for (int32_t i = 0; i < infoCount; i++) {
+        DrmInfoItem temp = drmInfos[i];
+        std::stringstream ssConverter;
+        std::string uuid;
+        for (uint32_t index = 0; index < DrmConstant::DRM_MAX_M3U8_DRM_UUID_LEN; index++) {
+            ssConverter << std::hex << static_cast<int32_t>(temp.uuid[index]);
+            uuid = ssConverter.str();
+        }
+        std::vector<uint8_t> pssh(temp.pssh, temp.pssh + temp.psshLen);
+        drmInfoMap.insert({ uuid, pssh });
+    }
+
+    if (listener_ != nullptr) {
+        listener_->NotifyDrmInfoUpdated(drmInfoMap);
+    }
+    return MSERR_OK;
+}
+
 void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
@@ -1110,23 +1251,8 @@ void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &inf
     CHECK_AND_RETURN_LOG(infoCount > 0, "get drminfo count is illegal");
 
     std::multimap<std::string, std::vector<uint8_t>> drmInfoMap;
-    DrmInfoItem *drmInfos = reinterpret_cast<DrmInfoItem*>(drmInfoAddr);
-    CHECK_AND_RETURN_LOG(drmInfos != nullptr, "cast drmInfos nullptr");
-    for (int32_t i = 0; i < infoCount; i++) {
-        DrmInfoItem temp = drmInfos[i];
-        std::stringstream ssConverter;
-        std::string uuid;
-        for (uint32_t index = 0; index < DrmConstant::DRM_MAX_M3U8_DRM_UUID_LEN; index++) {
-            ssConverter << std::hex << static_cast<int32_t>(temp.uuid[index]);
-            uuid = ssConverter.str();
-        }
-        std::vector<uint8_t> pssh(temp.pssh, temp.pssh + temp.psshLen);
-        drmInfoMap.insert({ uuid, pssh });
-    }
-
-    if (listener_ != nullptr) {
-        listener_->NotifyDrmInfoUpdated(drmInfoMap);
-    }
+    int32_t ret = SetDrmInfoData(drmInfoAddr, infoCount, drmInfoMap);
+    CHECK_AND_RETURN_LOG(ret == MSERR_OK, "SetDrmInfoData err");
     NapiCallback::ObjectArray *cb = new(std::nothrow) NapiCallback::ObjectArray();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new ObjectArray");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_DRM_INFO_UPDATE);
@@ -1274,5 +1400,37 @@ void AVPlayerCallback::Release()
     AVPlayerCallback::OnStateChangeCb(PlayerStates::PLAYER_RELEASED, infoBody);
     listener_ = nullptr;
 }
+
+#ifndef CROSS_PLATFORM
+int32_t AVPlayerCallback::GetApiversion(int32_t uid)
+{
+    MEDIA_LOGI("AVPlayerCallback::GetApiversion");
+    std::string bundleName = "";
+    int32_t userId = 0;
+    AppExecFwk::ApplicationInfo appInfo;
+
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    CHECK_AND_RETURN_RET_LOG(samgr != nullptr, FAULT_API_VERSION, "Get ability manager failed");
+
+    sptr<IRemoteObject> object = samgr->GetSystemAbility(BUNDLE_MGR_SERVICE_SYS_ABILITY_ID);
+    CHECK_AND_RETURN_RET_LOG(object != nullptr, FAULT_API_VERSION, "object is NULL.");
+
+    sptr<OHOS::AppExecFwk::IBundleMgr> bms = iface_cast<OHOS::AppExecFwk::IBundleMgr>(object);
+    CHECK_AND_RETURN_RET_LOG(bms != nullptr, FAULT_API_VERSION, "bundle manager service is NULL.");
+
+    auto result = bms->GetNameForUid(uid, bundleName);
+    MEDIA_LOGI("bundle name is %{public}s ", bundleName.c_str());
+    CHECK_AND_RETURN_RET_LOG(result == ERR_OK, FAULT_API_VERSION, "Error GetBundleNameForUid fail.");
+
+    OHOS::AccountSA::OsAccountManager::GetOsAccountLocalIdFromUid(uid, userId);
+    auto flags = static_cast<int32_t>(AppExecFwk::GetApplicationFlag::GET_APPLICATION_INFO_DEFAULT);
+    auto applicationResult = bms->GetApplicationInfo(bundleName, flags, userId, appInfo);
+    CHECK_AND_RETURN_RET_LOG(applicationResult == true, FAULT_API_VERSION, "Error GetApplicationInfo fail.");
+
+    auto apiVersion = appInfo.apiTargetVersion;
+    auto apiVersionResult = apiVersion % ROUND_VERSION_NUMBER;
+    return apiVersionResult;
+}
+#endif
 } // namespace Media
 } // namespace OHOS

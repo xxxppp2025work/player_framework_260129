@@ -49,24 +49,19 @@ std::shared_ptr<ITransCoderService> TransCoderServer::Create()
 }
 
 TransCoderServer::TransCoderServer()
-    : taskQue_("TransCoderServer")
+    : taskQue_("TranscoderServer")
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
     taskQue_.Start();
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    instanceId_ = HiviewDFX::HiTraceChain::GetId().GetChainId();
 }
 
 TransCoderServer::~TransCoderServer()
 {
+    std::lock_guard<std::mutex> lock(mutex_);
+    ReleaseInner();
+    taskQue_.Stop();
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        auto task = std::make_shared<TaskHandler<void>>([&, this] {
-            transCoderEngine_ = nullptr;
-        });
-        (void)taskQue_.EnqueueTask(task);
-        (void)task->GetResult();
-        taskQue_.Stop();
-    }
 }
 
 int32_t TransCoderServer::Init()
@@ -85,6 +80,7 @@ int32_t TransCoderServer::Init()
         transCoderEngine_ = engineFactory->CreateTransCoderEngine(appUid, appPid, tokenId, fullTokenId);
         CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_CREATE_REC_ENGINE_FAILED,
             "failed to create transCoder engine");
+        transCoderEngine_->SetInstanceId(instanceId_);
         return MSERR_OK;
     });
     int32_t ret = taskQue_.EnqueueTask(task);
@@ -132,6 +128,7 @@ int32_t TransCoderServer::SetVideoEncoder(VideoCodecFormat encoder)
     CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     config_.videoCodec = encoder;
     VideoEnc vidEnc(encoder);
+    MEDIA_LOGD("set video encoder encoder:%{public}d", encoder);
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
         return transCoderEngine_->Configure(vidEnc);
     });
@@ -301,10 +298,7 @@ int32_t TransCoderServer::Prepare()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("TransCoderServer::Prepare");
-    if (status_ == REC_PREPARED) {
-        MEDIA_LOGE("Can not repeat Prepare");
-        return MSERR_INVALID_OPERATION;
-    }
+    CHECK_AND_RETURN_RET_LOG(status_ != REC_PREPARED, MSERR_INVALID_OPERATION, "Can not repeat Prepare");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_CONFIGURED, MSERR_INVALID_OPERATION,
         "invalid status, current status is %{public}s", GetStatusDescription(status_).c_str());
     CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
@@ -325,10 +319,7 @@ int32_t TransCoderServer::Start()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("TransCoderServer::Start");
-    if (status_ == REC_TRANSCODERING) {
-        MEDIA_LOGE("Can not repeat Start");
-        return MSERR_INVALID_OPERATION;
-    }
+    CHECK_AND_RETURN_RET_LOG(status_ != REC_TRANSCODERING, MSERR_INVALID_OPERATION, "Can not repeat Start");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_PREPARED, MSERR_INVALID_OPERATION,
         "invalid status, current status is %{public}s", GetStatusDescription(status_).c_str());
     CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
@@ -349,10 +340,7 @@ int32_t TransCoderServer::Pause()
 {
     MediaTrace trace("TransCoderServer::Pause");
     std::lock_guard<std::mutex> lock(mutex_);
-    if (status_ == REC_PAUSED) {
-        MEDIA_LOGE("Can not repeat Pause");
-        return MSERR_INVALID_OPERATION;
-    }
+    CHECK_AND_RETURN_RET_LOG(status_ != REC_PAUSED, MSERR_INVALID_OPERATION, "Can not repeat Pause");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_TRANSCODERING, MSERR_INVALID_OPERATION,
         "invalid status, current status is %{public}s", GetStatusDescription(status_).c_str());
     CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
@@ -373,11 +361,8 @@ int32_t TransCoderServer::Resume()
 {
     MediaTrace trace("TransCoderServer::Resume");
     std::lock_guard<std::mutex> lock(mutex_);
-    if (status_ == REC_TRANSCODERING) {
-        MEDIA_LOGE("Can not repeat Resume");
-        return MSERR_INVALID_OPERATION;
-    }
-    CHECK_AND_RETURN_RET_LOG(status_ == REC_TRANSCODERING || status_ == REC_PAUSED, MSERR_INVALID_OPERATION,
+    CHECK_AND_RETURN_RET_LOG(status_ != REC_TRANSCODERING, MSERR_INVALID_OPERATION, "Can not repeat Resume");
+    CHECK_AND_RETURN_RET_LOG(status_ == REC_PAUSED, MSERR_INVALID_OPERATION,
         "invalid status, current status is %{public}s", GetStatusDescription(status_).c_str());
     CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
@@ -413,15 +398,24 @@ int32_t TransCoderServer::Cancel()
 
 int32_t TransCoderServer::Release()
 {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        auto task = std::make_shared<TaskHandler<void>>([&, this] {
-            transCoderEngine_ = nullptr;
-        });
-        (void)taskQue_.EnqueueTask(task);
-        (void)task->GetResult();
-    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    ReleaseInner();
     return MSERR_OK;
+}
+
+void TransCoderServer::ReleaseInner()
+{
+    MEDIA_LOGI("ReleaseInner enter");
+    if (transCoderEngine_ == nullptr) {
+        return;
+    }
+    auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
+        int32_t ret = transCoderEngine_->Cancel();
+        transCoderEngine_ = nullptr;
+        return ret;
+    });
+    (void)taskQue_.EnqueueTask(task);
+    (void)task->GetResult();
 }
 
 int32_t TransCoderServer::DumpInfo(int32_t fd)

@@ -420,28 +420,6 @@ HWTEST_F(PlayerUnitTest, Player_SetSource_009, TestSize.Level2)
 
 /**
  * @tc.name  : Test Player SetSource API
- * @tc.number: Player_SetSource_010
- * @tc.desc  : Test Player SetSource interface
- */
-HWTEST_F(PlayerUnitTest, Player_SetSource_010, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource("http://domain/H264_MP3.mp4");
-    ASSERT_NE(MSERR_OK, ret);
-}
-
-/**
- * @tc.name  : Test Player SetSource API
- * @tc.number: Player_SetSource_011
- * @tc.desc  : Test Player SetSource interface
- */
-HWTEST_F(PlayerUnitTest, Player_SetSource_011, TestSize.Level2)
-{
-    int32_t ret = player_->SetSource("https://domain/H264_MP3.mp4");
-    ASSERT_NE(MSERR_OK, ret);
-}
-
-/**
- * @tc.name  : Test Player SetSource API
  * @tc.number: Player_SetSource_012
  * @tc.desc  : Test Player SetSource interface
  */
@@ -2732,6 +2710,7 @@ HWTEST_F(PlayerUnitTest, Player_Media_Error, TestSize.Level0)
         MSExtErrorAPI9ToString(static_cast<MediaServiceExtErrCodeAPI9>(code), "test1", "test2");
         MSExtAVErrorToString(static_cast<MediaServiceExtErrCodeAPI9>(code));
     }
+    EXPECT_EQ(player_->nextSurfaceHeight_, 100);
 }
 
 /**
@@ -3446,6 +3425,164 @@ HWTEST_F(PlayerUnitTest, Player_SetPlayRange_002, TestSize.Level0)
 }
 
 /**
+ * @tc.name  : Test SetPlayRange [-2, -1]
+ * @tc.number: Player_SetPlayRange_003
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_003, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_NE(MSERR_OK, player_->SetPlayRange(-2, -1));
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [-1, -2]
+ * @tc.number: Player_SetPlayRange_004
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_004, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_NE(MSERR_OK, player_->SetPlayRange(-1, -2));
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [-1, 0]
+ * @tc.number: Player_SetPlayRange_005
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_005, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_NE(MSERR_OK, player_->SetPlayRange(-1, 0));
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [-1, -1]
+ * @tc.number: Player_SetPlayRange_006
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_006, TestSize.Level0)
+{
+    int32_t duration = 0;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_TRUE(player_->IsPlaying());
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_OK, player_->SetPlayRange(-1, 600));
+    EXPECT_EQ(MSERR_OK, player_->SetPlayRange(-1, -1));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [100, 2]
+ * @tc.number: Player_SetPlayRange_007
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_007, TestSize.Level0)
+{
+    int32_t duration = 0;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_TRUE(player_->IsPlaying());
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    ASSERT_NE(MSERR_OK, player_->SetPlayRange(100, 2));
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [duration + 1, duration + 2]
+ * @tc.number: Player_SetPlayRange_008
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_008, TestSize.Level0)
+{
+    int32_t duration = 0;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_TRUE(player_->IsPlaying());
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    int32_t start = duration + 1;
+    int32_t end = duration + 2;
+    ASSERT_NE(MSERR_OK, player_->SetPlayRange(start, end));
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [100, duration + 1]
+ * @tc.number: Player_SetPlayRange_009
+ * @tc.desc  : Test Player SetPlayRange interface
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_009, TestSize.Level0)
+{
+    int32_t duration = 0;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_TRUE(player_->IsPlaying());
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    int32_t end = duration + 1;
+    ASSERT_NE(MSERR_OK, player_->SetPlayRange(100, end));
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [10035, 10037]
+ * @tc.number: Player_SetPlayRange_010
+ * @tc.desc  : Test Player SetPlayRange interface, duration 10034
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_010, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->SetPlayRange(10035, 10037));
+    ASSERT_NE(MSERR_OK, player_->PrepareAsync());
+}
+
+/**
+ * @tc.name  : Test SetPlayRange [100, 10037]
+ * @tc.number: Player_SetPlayRange_011
+ * @tc.desc  : Test Player SetPlayRange interface, duration 10034
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlayRange_011, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->SetPlayRange(100, 10037));
+    ASSERT_NE(MSERR_OK, player_->PrepareAsync());
+}
+
+/**
  * @tc.name  : Test SeekContinuous in prepared
  * @tc.number: Player_SeekContinuous_001
  * @tc.desc  : Test Player SeekContinuous
@@ -3459,7 +3596,7 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_001, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     for (int i = 0; i < 10; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
 }
@@ -3480,7 +3617,7 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_002, TestSize.Level0)
     sleep(PLAYING_TIME_2_SEC);
     for (int i = 0; i < 30; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
@@ -3503,7 +3640,7 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_003, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->Pause());
     for (int i = 0; i < 30; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
@@ -3527,7 +3664,7 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_004, TestSize.Level0)
     sleep(PLAYING_TIME_10_SEC);
     for (int i = 0; i < 30; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
@@ -3549,7 +3686,7 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_005, TestSize.Level0)
     sleep(PLAYING_TIME_2_SEC);
     for (int i = 0; i < 30; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(9000 - i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
@@ -3571,14 +3708,214 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_006, TestSize.Level0)
     sleep(PLAYING_TIME_2_SEC);
     for (int i = 0; i < 30; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(9000 - i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     for (int i = 0; i < 30; i++) {
         EXPECT_EQ(MSERR_OK, player_->SeekContinuous(9000 - i * 100));
-        usleep(33000); // 33000 means 33ms
+        usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetPlaybackSpeed API
+ * @tc.number: Player_SetPlaybackSpeed_006
+ * @tc.desc  : Test Player SetPlaybackSpeed SPEED_FORWARD_3_00_X
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlaybackSpeed_006, TestSize.Level0)
+{
+    PlaybackRateMode mode;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_3_00_X));
+    EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
+    EXPECT_EQ(SPEED_FORWARD_3_00_X, mode);
+}
+
+/**
+ * @tc.name  : Test SetMaxAmplitudeCbStatus API
+ * @tc.number: Player_SetMaxAmplitudeCbStatus_001
+ * @tc.desc  : Test Player SetMaxAmplitudeCbStatus status on before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMaxAmplitudeCbStatus_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetMaxAmplitudeCbStatus(true));
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetMaxAmplitudeCbStatus API
+ * @tc.number: Player_SetMaxAmplitudeCbStatus_002
+ * @tc.desc  : Test Player SetMaxAmplitudeCbStatus status on after prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMaxAmplitudeCbStatus_002, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->SetMaxAmplitudeCbStatus(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetMaxAmplitudeCbStatus API
+ * @tc.number: Player_SetMaxAmplitudeCbStatus_003
+ * @tc.desc  : Test Player SetMaxAmplitudeCbStatus status off before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMaxAmplitudeCbStatus_003, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetMaxAmplitudeCbStatus(false));
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetMaxAmplitudeCbStatus API
+ * @tc.number: Player_SetMaxAmplitudeCbStatus_004
+ * @tc.desc  : Test Player SetMaxAmplitudeCbStatus status off after prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMaxAmplitudeCbStatus_004, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->SetMaxAmplitudeCbStatus(false));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetDeviceChangeCbStatus API
+ * @tc.number: Player_SetDeviceChangeCbStatus_001
+ * @tc.desc  : Test Player SetDeviceChangeCbStatus status on before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetDeviceChangeCbStatus_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetDeviceChangeCbStatus(true));
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetDeviceChangeCbStatus API
+ * @tc.number: Player_SetDeviceChangeCbStatus_002
+ * @tc.desc  : Test Player SetDeviceChangeCbStatus status on after prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetDeviceChangeCbStatus_002, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->SetDeviceChangeCbStatus(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetDeviceChangeCbStatus API
+ * @tc.number: Player_SetDeviceChangeCbStatus_003
+ * @tc.desc  : Test Player SetDeviceChangeCbStatus status off before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetDeviceChangeCbStatus_003, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetDeviceChangeCbStatus(false));
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetDeviceChangeCbStatus API
+ * @tc.number: Player_SetDeviceChangeCbStatus_004
+ * @tc.desc  : Test Player SetDeviceChangeCbStatus status off after prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetDeviceChangeCbStatus_004, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->SetDeviceChangeCbStatus(false));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetPlaybackStrategy
+ * @tc.number: Player_SetPlaybackStrategy_001
+ * @tc.desc  : Test Player SetPlaybackStrategy
+ */
+HWTEST_F(PlayerUnitTest, Player_SetPlaybackStrategy_001, TestSize.Level0)
+{
+    AVPlayStrategy playbackStrategy = {
+        .mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_AUD
+    };
+    ASSERT_NE(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+}
+
+/**
+ * @tc.name  : Test SetMediaMuted
+ * @tc.number: Player_SetMediaMuted_001
+ * @tc.desc  : Test Player SetMediaMuted
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMediaMuted_001, TestSize.Level0)
+{
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+    ASSERT_EQ(MSERR_OK, player_->PrepareAsync());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+    ASSERT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+    ASSERT_EQ(MSERR_OK, player_->Pause());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+    ASSERT_EQ(MSERR_OK, player_->Stop());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+}
+
+/**
+ * @tc.name  : Test SetMediaMuted
+ * @tc.number: Player_SetMediaMuted_002
+ * @tc.desc  : Test Player SetMediaMuted
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMediaMuted_002, TestSize.Level0)
+{
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->PrepareAsync());
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->Play());
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->Stop());
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
 }
 } // namespace Media
 } // namespace OHOS

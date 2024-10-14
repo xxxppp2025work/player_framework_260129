@@ -69,9 +69,9 @@ ScreenCaptureClient::~ScreenCaptureClient()
 
 int32_t ScreenCaptureClient::SetScreenCaptureCallback(const std::shared_ptr<ScreenCaptureCallBack> &callback)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_NO_MEMORY, "input param callback is nullptr.");
     CHECK_AND_RETURN_RET_LOG(listenerStub_ != nullptr, MSERR_NO_MEMORY, "listenerStub_ is nullptr.");
-
     callback_ = callback;
     MEDIA_LOGD("SetScreenCaptureCallback");
     listenerStub_->SetScreenCaptureCallback(callback);
@@ -170,6 +170,27 @@ int32_t ScreenCaptureClient::SetCanvasRotation(bool canvasRotation)
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
     return screenCaptureProxy_->SetCanvasRotation(canvasRotation);
+}
+
+int32_t ScreenCaptureClient::ResizeCanvas(int32_t width, int32_t height)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
+    return screenCaptureProxy_->ResizeCanvas(width, height);
+}
+
+int32_t ScreenCaptureClient::SkipPrivacyMode(std::vector<uint64_t> &windowIDsVec)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
+    return screenCaptureProxy_->SkipPrivacyMode(windowIDsVec);
+}
+
+int32_t ScreenCaptureClient::SetMaxVideoFrameRate(int32_t frameRate)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
+    return screenCaptureProxy_->SetMaxVideoFrameRate(frameRate);
 }
 
 int32_t ScreenCaptureClient::StartScreenCapture(bool isPrivacyAuthorityEnabled)

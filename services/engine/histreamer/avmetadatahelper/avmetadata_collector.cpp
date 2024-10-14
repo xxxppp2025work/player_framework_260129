@@ -109,6 +109,7 @@ Status AVMetaDataCollector::GetVideoTrackId(uint32_t &trackId)
         }
         if (trackMime.find("video/") == 0) {
             videoTrackId_ = index;
+            trackId = index;
             hasVideo_ = true;
             return Status::OK;
         }
@@ -194,8 +195,7 @@ std::unordered_map<int32_t, std::string> AVMetaDataCollector::GetMetadata(
         }
 
         Plugins::MediaType mediaType;
-        CHECK_AND_RETURN_RET_LOG(meta->GetData(Tag::MEDIA_TYPE, mediaType), metadata.tbl_,
-            "mediaType not found, index: %zu", index);
+        CHECK_AND_CONTINUE(meta->GetData(Tag::MEDIA_TYPE, mediaType));
         ConvertToAVMeta(meta, metadata);
     }
     FormatAVMeta(metadata, imageTrackCount, globalInfo);
@@ -238,9 +238,17 @@ std::shared_ptr<AVSharedMemory> AVMetaDataCollector::GetArtPicture()
         size_t size = coverAddr.size();
         auto artPicMem =
             AVSharedMemoryBase::CreateFromLocal(static_cast<int32_t>(size), AVSharedMemory::FLAGS_READ_ONLY, "artpic");
+        if (artPicMem == nullptr) {
+            MEDIA_LOGE("artPicMem is nullptr");
+            return nullptr;
+        }
         errno_t rc = memcpy_s(artPicMem->GetBase(), static_cast<size_t>(artPicMem->GetSize()), addr, size);
         if (rc != EOK) {
             MEDIA_LOGE("memcpy_s failed, trackCount no %{public}d", index);
+            return nullptr;
+        }
+        if (artPicMem == nullptr) {
+            MEDIA_LOGE("GetArtPictureMemory Failed");
             return nullptr;
         }
         collectedArtPicture_ = artPicMem;
@@ -250,20 +258,20 @@ std::shared_ptr<AVSharedMemory> AVMetaDataCollector::GetArtPicture()
     return nullptr;
 }
 
-int32_t AVMetaDataCollector::GetTimeByFrameIndex(uint32_t index, int64_t &timeUs)
+int32_t AVMetaDataCollector::GetTimeByFrameIndex(uint32_t index, uint64_t &timeUs)
 {
     uint32_t trackId = 0;
     CHECK_AND_RETURN_RET_LOG(GetVideoTrackId(trackId) == Status::OK, MSERR_UNSUPPORT_FILE, "No video track!");
-    CHECK_AND_RETURN_RET_LOG(mediaDemuxer_->GetPresentationTimeUsByFrameIndex(trackId, index, timeUs) == Status::OK,
+    CHECK_AND_RETURN_RET_LOG(mediaDemuxer_->GetRelativePresentationTimeUsByIndex(trackId, index, timeUs) == Status::OK,
         MSERR_UNSUPPORT_FILE, "Get time by frame failed");
     return MSERR_OK;
 }
 
-int32_t AVMetaDataCollector::GetFrameIndexByTime(int64_t timeUs, uint32_t &index)
+int32_t AVMetaDataCollector::GetFrameIndexByTime(uint64_t timeUs, uint32_t &index)
 {
     uint32_t trackId = 0;
     CHECK_AND_RETURN_RET_LOG(GetVideoTrackId(trackId) == Status::OK, MSERR_UNSUPPORT_FILE, "No video track!");
-    CHECK_AND_RETURN_RET_LOG(mediaDemuxer_->GetFrameIndexByPresentationTimeUs(trackId, timeUs, index) == Status::OK,
+    CHECK_AND_RETURN_RET_LOG(mediaDemuxer_->GetIndexByRelativePresentationTimeUs(trackId, timeUs, index) == Status::OK,
         MSERR_UNSUPPORT_FILE, "Get frame by time failed");
     return MSERR_OK;
 }

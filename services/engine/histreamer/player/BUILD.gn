@@ -36,7 +36,7 @@ config("media_engine_histreamer_player_config") {
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
   ]
-  defines = []
+  defines = [ "MEDIA_OHOS" ]
 
   if (target_cpu == "arm64" || is_emulator) {
     dragging_player_path = "\"/system/lib64\""
@@ -60,6 +60,7 @@ ohos_static_library("media_engine_histreamer_player") {
     debug = false
   }
   sources = [
+    "dfx_agent.cpp",
     "dragging_player_agent.cpp",
     "hiplayer_callback_looper.cpp",
     "hiplayer_impl.cpp",
@@ -87,6 +88,7 @@ ohos_static_library("media_engine_histreamer_player") {
     "graphic_surface:surface",
     "graphic_surface:sync_fence",
     "hilog:libhilog",
+    "hisysevent:libhisysevent",
     "hitrace:libhitracechain",
     "init:libbegetutil",
     "ipc:ipc_single",

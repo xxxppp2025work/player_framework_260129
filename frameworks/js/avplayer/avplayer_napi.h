@@ -64,6 +64,7 @@ const std::string EVENT_SET_DECRYPT_CONFIG_DONE = "setDecryptConfigDone";
 const std::string EVENT_AUDIO_DEVICE_CHANGE = "audioOutputDeviceChangeWithInfo";
 const std::string EVENT_SUBTITLE_UPDATE = "subtitleUpdate";
 const std::string EVENT_ERROR = "error";
+const std::string EVENT_AMPLITUDE_UPDATE = "amplitudeUpdate";
 }
 
 using TaskRet = std::pair<int32_t, std::string>;
@@ -114,6 +115,10 @@ private:
      * seek(timeMs: number, mode?:SeekMode): void
      */
     static napi_value JsSeek(napi_env env, napi_callback_info info);
+    /**
+     * setPlayRange(startTimeMs: number, endTimeMs: number, mode?: SeekMode): void
+     */
+    static napi_value JsSetPlaybackRange(napi_env env, napi_callback_info info);
     /**
      * setSpeed(speed: number): void
      */
@@ -234,6 +239,15 @@ private:
      * getMediaKeySystemInfos(): Array<MediaKeySystemInfo>;
      */
     static napi_value JsGetMediaKeySystemInfos(napi_env env, napi_callback_info info);
+
+    /**
+     * getPlaybackInfo(): playbackInfo;
+     */
+    static napi_value JsGetPlaybackInfo(napi_env env, napi_callback_info info);
+
+    static napi_value JsSetPlaybackStrategy(napi_env env, napi_callback_info info);
+
+    static napi_value JsSetMediaMuted(napi_env env, napi_callback_info info);
     /**
      * on(type: 'stateChange', callback: (state: AVPlayerState, reason: StateChangeReason) => void): void;
      * off(type: 'stateChange'): void;
@@ -295,8 +309,13 @@ private:
     std::shared_ptr<TaskHandler<TaskRet>> StopTask();
     std::shared_ptr<TaskHandler<TaskRet>> ResetTask();
     std::shared_ptr<TaskHandler<TaskRet>> ReleaseTask();
+    std::shared_ptr<TaskHandler<TaskRet>> SetPlaybackStrategyTask(AVPlayStrategy playStrategy);
+    std::shared_ptr<TaskHandler<TaskRet>> SetMediaMutedTask(MediaType type, bool isMuted);
+    std::shared_ptr<TaskHandler<TaskRet>> EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode);
+
     std::string GetCurrentState();
     bool IsControllable();
+    bool CanSetPlayRange();
     bool IsLiveSource() const;
     void EnqueueNetworkTask(const std::string url);
     void EnqueueFdTask(const int32_t fd);
@@ -312,9 +331,15 @@ private:
     void NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos) override;
     void StopTaskQue();
     void WaitTaskQueStop();
+    void MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
+    void MaxAmplitudeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
+    void DeviceChangeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
+    void DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
 
     std::condition_variable stopTaskQueCond_;
     bool taskQueStoped_ = false;
+    bool calMaxAmplitude_ = false;
+    bool deviceChangeCallbackflag_ = false;
 
     struct AVPlayerContext : public MediaAsyncContext {
         explicit AVPlayerContext(napi_env env) : MediaAsyncContext(env) {}
@@ -338,6 +363,7 @@ private:
     std::shared_ptr<AVPlayerCallback> playerCb_ = nullptr;
     std::shared_ptr<MediaDataSourceCallback> dataSrcCb_ = nullptr;
     std::atomic<bool> isReleased_ = false;
+    std::atomic<bool> isInterrupted_ = false;
     std::string url_ = "";
     struct AVFileDescriptor fileDescriptor_;
     struct AVDataSrcDescriptor dataSrcDescriptor_;
@@ -367,6 +393,7 @@ private:
     bool isLiveStream_ = false;
     std::shared_mutex drmMutex_{};
     std::multimap<std::string, std::vector<uint8_t>> localDrmInfos_;
+    Format playbackInfo_;
 };
 } // namespace Media
 } // namespace OHOS

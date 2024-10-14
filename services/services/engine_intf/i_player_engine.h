@@ -70,6 +70,13 @@ public:
         (void)end;
         return 0;
     }
+    virtual int32_t SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+    {
+        (void)start;
+        (void)end;
+        (void)mode;
+        return 0;
+    }
     virtual int32_t PrepareAsync() = 0;
     virtual int32_t Pause() = 0;
     virtual int32_t Stop() = 0;
@@ -77,7 +84,9 @@ public:
     virtual int32_t SetVolume(float leftVolume, float rightVolume) = 0;
     virtual int32_t Seek(int32_t mSeconds, PlayerSeekMode mode) = 0;
     virtual int32_t GetCurrentTime(int32_t &currentTime) = 0;
+    virtual int32_t GetLiveStreamCurrentTime(int32_t &currentTime) = 0;
     virtual int32_t GetVideoTrackInfo(std::vector<Format> &videoTrack) = 0;
+    virtual int32_t GetPlaybackInfo(Format &playbackInfo) = 0;
     virtual int32_t GetAudioTrackInfo(std::vector<Format> &audioTrack) = 0;
     virtual int32_t GetSubtitleTrackInfo(std::vector<Format> &subtitleTrack)
     {
@@ -91,6 +100,7 @@ public:
     virtual int32_t GetPlaybackSpeed(PlaybackRateMode &mode) = 0;
     virtual int32_t SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy) = 0;
     virtual int32_t SetVideoSurface(sptr<Surface> surface) = 0;
+    virtual float GetMaxAmplitude() = 0;
 
     virtual int32_t SetDecryptConfig(const sptr<OHOS::DrmStandard::IMediaKeySessionService> &keySessionProxy,
         bool svp)
@@ -105,6 +115,11 @@ public:
     virtual int32_t SelectBitRate(uint32_t bitRate)
     {
         (void)bitRate;
+        return 0;
+    }
+    virtual int32_t StopBufferring(bool flag)
+    {
+        (void)flag;
         return 0;
     }
     virtual int32_t SetVideoScaleType(Plugins::VideoScaleType videoScaleType)
@@ -201,7 +216,32 @@ public:
         (void)seekContinousBatchNo;
         return 0;
     }
+
+    virtual int64_t GetPlayRangeStartTime()
+    {
+        return 0;
+    }
+
     virtual int64_t GetPlayRangeEndTime()
+    {
+        return 0;
+    }
+
+    virtual int32_t GetPlayRangeSeekMode()
+    {
+        return 0;
+    }
+
+    virtual int32_t SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
+    {
+        return 0;
+    }
+
+    virtual int32_t SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+    {
+        return 0;
+    }
+    virtual int32_t SetMaxAmplitudeCbStatus(bool status)
     {
         return 0;
     }

@@ -31,6 +31,7 @@ const std::string INIT = "Init";
 const std::string REPORT_USER_CHOICE = "ReportAVScreenCaptureUserChoice";
 const std::string START_RECORDING = "StartRecording";
 const std::string STOP_RECORDING = "StopRecording";
+const std::string SKIP_PRIVACY_MODE = "SkipPrivacyMode";
 const std::string SET_MIC_ENABLE = "SetMicrophoneEnable";
 const std::string RELEASE = "Release";
 }
@@ -39,8 +40,8 @@ constexpr int32_t AVSCREENCAPTURE_DEFAULT_AUDIO_CHANNELS = 2;
 constexpr int32_t AVSCREENCAPTURE_DEFAULT_AUDIO_SAMPLE_RATE = 48000;
 constexpr int32_t AVSCREENCAPTURE_DEFAULT_VIDEO_FRAME_RATE = 60;
 constexpr int32_t AVSCREENCAPTURE_DEFAULT_VIDEO_BIT_RATE = 10000000;
-constexpr int32_t AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT = 0;
-constexpr int32_t AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH = 0;
+constexpr int32_t AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT = -1;
+constexpr int32_t AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH = -1;
 const std::string AVSCREENCAPTURE_DEFAULT_FILE_FORMAT = "mp4";
 
 namespace AVScreenCaptureEvent {
@@ -86,6 +87,10 @@ private:
      */
     static napi_value JsStopRecording(napi_env env, napi_callback_info info);
     /**
+     * skipPrivacyMode(windowIDs: Array<number>): Promise<void>
+     */
+    static napi_value JsSkipPrivacyMode(napi_env env, napi_callback_info info);
+    /**
      * setMicrophoneEnabled(enable: boolean): Promise<void>
      */
     static napi_value JsSetMicrophoneEnabled(napi_env env, napi_callback_info info);
@@ -112,12 +117,19 @@ private:
         const std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx);
     static std::shared_ptr<TaskHandler<RetInfo>> GetSetMicrophoneEnableTask(
         const std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, const bool enable);
+    static std::shared_ptr<TaskHandler<RetInfo>> GetSkipPrivacyModeTask(
+        const std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, const std::vector<uint64_t> windowIDsVec);
     static int32_t GetPropertyInt32(napi_env env, napi_value configObj, const std::string &type, int32_t &result);
     static int32_t CheckVideoCodecFormat(const int32_t &preset);
+    static int32_t CheckVideoFrameFormat(const int32_t &frameWidth, const int32_t &frameHeight,
+        int32_t &videoFrameWidth, int32_t &videoFrameHeight);
     static VideoCodecFormat GetVideoCodecFormat(const int32_t &preset);
     static int32_t GetAudioInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env, napi_value args);
     static int32_t GetVideoInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env, napi_value args);
     static void AsyncJsReportAVScreenCaptureUserChoice(napi_env env, void *data);
+    static int32_t CheckAudioSampleRate(const int32_t &audioSampleRate);
+    static int32_t CheckAudioChannelCount(const int32_t &audioChannelCount);
+    static napi_status GetWindowIDsVectorParams(std::vector<uint64_t> &windowIDsVec, napi_env env, napi_value* args);
 
     AVScreenCaptureNapi();
     ~AVScreenCaptureNapi();

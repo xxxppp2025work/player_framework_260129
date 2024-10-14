@@ -23,7 +23,12 @@
 #endif
 #include "meta/format.h"
 #include "media_data_source.h"
-#include "foundation/multimedia/drm_framework/services/drm_service/ipc/i_keysession_service.h"
+
+namespace OHOS {
+namespace DrmStandard {
+class IMediaKeySessionService;
+}
+}
 
 namespace OHOS {
 namespace Media {
@@ -40,6 +45,9 @@ struct AVPlayStrategy {
     uint32_t preferredHeight = 0;
     uint32_t preferredBufferDuration = 0;
     bool preferredHdr = false;
+    OHOS::Media::MediaType mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    std::string preferredAudioLanguage = "";
+    std::string preferredSubtitleLanguage = "";
 };
 
 struct DrmInfoItem {
@@ -74,6 +82,14 @@ public:
 
 class PlayerKeys {
 public:
+    static constexpr std::string_view PLAYER_MESSAGE_TYPE = "message_type";
+    static constexpr std::string_view PLAYER_IS_LIVE_STREAM = "is_live_stream";
+    static constexpr std::string_view PLAYER_SEEK_POSITION = "seek_done";
+    static constexpr std::string_view PLAYER_PLAYBACK_SPEED = "speed_done";
+    static constexpr std::string_view PLAYER_BITRATE_DONE = "bitrate_done";
+    static constexpr std::string_view PLAYER_CURRENT_POSITION = "current_position";
+    static constexpr std::string_view PLAYER_DURATION = "duration";
+    static constexpr std::string_view PLAYER_STATE_CHANGE = "player_state_change";
     static constexpr std::string_view PLAYER_STATE_CHANGED_REASON = "state_changed_reason";
     static constexpr std::string_view PLAYER_VOLUME_LEVEL = "volume_level";
     static constexpr std::string_view PLAYER_TRACK_INDEX = "track_index";
@@ -87,6 +103,8 @@ public:
     static constexpr std::string_view PLAYER_LANGUGAE = "language_code";
     static constexpr std::string_view PLAYER_SAMPLE_RATE = "sample_rate";
     static constexpr std::string_view PLAYER_CHANNELS = "channel_count";
+    static constexpr std::string_view PLAYER_BUFFERING_TYPE = "buffering_type";
+    static constexpr std::string_view PLAYER_BUFFERING_VALUE = "buffering_value";
     static constexpr std::string_view PLAYER_BUFFERING_START = "buffering_start";
     static constexpr std::string_view PLAYER_BUFFERING_END = "buffering_end";
     static constexpr std::string_view PLAYER_BUFFERING_PERCENT = "buffering_percent";
@@ -112,6 +130,16 @@ public:
     static constexpr std::string_view PLAYER_DRM_INFO_ADDR = "drm_info_addr";
     static constexpr std::string_view PLAYER_DRM_INFO_COUNT = "drm_info_count";
     static constexpr std::string_view PLAYER_AVAILABLE_BITRATES = "available_bitRates";
+    static constexpr std::string_view AUDIO_MAX_AMPLITUDE = "max_amplitude";
+};
+
+class PlaybackInfoKey {
+public:
+    static constexpr std::string_view SERVER_IP_ADDRESS = "server_ip_address";
+    static constexpr std::string_view AVG_DOWNLOAD_RATE = "average_download_rate";
+    static constexpr std::string_view DOWNLOAD_RATE = "download_rate";
+    static constexpr std::string_view IS_DOWNLOADING = "is_downloading";
+    static constexpr std::string_view BUFFER_DURATION = "buffer_duration";
 };
 
 enum PlayerErrorType : int32_t {
@@ -199,6 +227,8 @@ enum PlayerOnInfoType : int32_t {
     INFO_TYPE_AUDIO_DEVICE_CHANGE,
     /* return the subtitle info */
     INFO_TYPE_SUBTITLE_UPDATE_INFO,
+    /* return audio uv value */
+    INFO_TYPE_MAX_AMPLITUDE_COLLECT,
 };
 
 enum PlayerStates : int32_t {
@@ -239,6 +269,8 @@ enum PlaybackRateMode : int32_t {
     SPEED_FORWARD_0_50_X = 5,
     /* Video playback at 1.5x normal speed */
     SPEED_FORWARD_1_50_X = 6,
+    /* Video playback at 3.0x normal speed */
+    SPEED_FORWARD_3_00_X = 7,
     /* Video playback at 0.25x normal speed */
     SPEED_FORWARD_0_25_X = 8,
     /* Video playback at 0.125x normal speed */
@@ -459,6 +491,21 @@ public:
     virtual int32_t GetCurrentTime(int32_t &currentTime) = 0;
 
     /**
+     * @brief Obtains the playback position compatible with the livestream, accurate to millisecond.
+     *
+     * @param currentTime Indicates the playback position.
+     * @return Returns {@link MSERR_OK} if the current position is get; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t GetPlaybackPosition(int32_t &currentTime)
+    {
+        currentTime = -1;
+        return 0;
+    }
+
+    /**
      * @brief Obtains the video track info, contains mimeType, bitRate, width, height, frameRata.
      *
      * @param video track info vec.
@@ -468,6 +515,18 @@ public:
      * @version 1.0
      */
     virtual int32_t GetVideoTrackInfo(std::vector<Format> &videoTrack) = 0;
+
+    /**
+     * @brief Obtains the playbackInfo, contains server_ip_address, average_download_rate,
+     * download_rate, is_downloading, buffer_duration.
+     *
+     * @param playbackInfo.
+     * @return Returns {@link MSERR_OK} if the track info is get; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t GetPlaybackInfo(Format &playbackInfo) = 0;
 
     /**
      * @brief Obtains the audio track info, contains mimeType, bitRate, sampleRate, channels, language.
@@ -546,6 +605,25 @@ public:
      * @version 1.0
      */
     virtual int32_t SelectBitRate(uint32_t bitRate) = 0;
+
+    /**
+     * @brief set the playback strategy
+     * the playback strategy includes five fileds:
+     * preferredWidth: Preferred width, which is of the int type, for example, 1080.
+     * preferredHeight: Preferred height, which is of the int type, for example, 1920.
+     * preferredBufferDuration: Preferred buffer duration, in seconds. The value ranges from 1 to 20.
+     * preferredHdr: Whether HDR is preferred. The value true means that HDR is preferred, and false means the opposite.
+     * mutedMediaType: The mediaType to be muted before play, which is of the MediaType type,
+     * for example, MediaType::MEDIA_TYPE_AUD.
+     * @param playbackStrategy the playback strategy.
+     * @return Returns {@link MSERR_OK} if the playback strategy is set successfully; returns an error code defined
+    * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetPlaybackStrategy(AVPlayStrategy playbackStrategy) = 0;
+
+    virtual int32_t SetMediaMuted(OHOS::Media::MediaType type, bool isMuted) = 0;
 
 #ifdef SUPPORT_AUDIO_ONLY
 #else
@@ -713,6 +791,54 @@ public:
     {
         (void)start;
         (void)end;
+        return 0;
+    }
+
+    /**
+     * @brief set get max amplitude callback status.
+     *
+     * @return Returns {@link MSERR_OK} if the single display is set; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetMaxAmplitudeCbStatus(bool status)
+    {
+        (void)status;
+        return 0;
+    }
+
+    /**
+     * @brief Set playback start position and end position.
+     * Use the specified seek mode to jump to the playback start position,
+     * currently support SEEK_PREVIOUS_SYNC and SEEK_CLOSEST,
+     * other values are invalid, the default value is SEEK_PREVIOUS_SYNC.
+     * This function must be called after {@link SetSource}.
+     *
+     * @return Returns {@link MSERR_OK} if the single display is set; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_PREVIOUS_SYNC)
+    {
+        (void)start;
+        (void)end;
+        (void)mode;
+        return 0;
+    }
+    
+    /**
+     * @brief set get device change callback status.
+     *
+     * @return Returns {@link MSERR_OK} if the single display is set; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetDeviceChangeCbStatus(bool status)
+    {
+        (void)status;
         return 0;
     }
 };

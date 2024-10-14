@@ -148,13 +148,13 @@ std::shared_ptr<AVBuffer> AVMetadataHelperClient::FetchFrameYuv(int64_t timeUs, 
     return avMetadataHelperProxy_->FetchFrameYuv(timeUs, option, param);
 }
 
-int32_t AVMetadataHelperClient::GetTimeByFrameIndex(uint32_t index, int64_t &time)
+int32_t AVMetadataHelperClient::GetTimeByFrameIndex(uint32_t index, uint64_t &time)
 {
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, 0, "avmetadatahelper service does not exist.");
     return avMetadataHelperProxy_->GetTimeByFrameIndex(index, time);
 }
 
-int32_t AVMetadataHelperClient::GetFrameIndexByTime(int64_t time, uint32_t &index)
+int32_t AVMetadataHelperClient::GetFrameIndexByTime(uint64_t time, uint32_t &index)
 {
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, 0, "avmetadatahelper service does not exist.");
     return avMetadataHelperProxy_->GetFrameIndexByTime(time, index);
@@ -162,7 +162,6 @@ int32_t AVMetadataHelperClient::GetFrameIndexByTime(int64_t time, uint32_t &inde
 
 void AVMetadataHelperClient::Release()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(avMetadataHelperProxy_ != nullptr, "avmetadatahelper service does not exist.");
     avMetadataHelperProxy_->Release();
     callback_ = nullptr;
@@ -180,6 +179,12 @@ int32_t AVMetadataHelperClient::CreateListenerObject()
 
     MEDIA_LOGD("SetListenerObject");
     return avMetadataHelperProxy_->SetListenerObject(object);
+}
+
+void AVMetadataHelperClient::SetIsNapiInstance(bool isNapiInstance)
+{
+    CHECK_AND_RETURN_LOG(avMetadataHelperProxy_ != nullptr, "player service does not exist..");
+    return avMetadataHelperProxy_->SetIsNapiInstance(isNapiInstance);
 }
 } // namespace Media
 } // namespace OHOS

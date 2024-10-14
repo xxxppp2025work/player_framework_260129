@@ -22,6 +22,7 @@
 #include "task_queue.h"
 #include "watchdog.h"
 #include "uri_helper.h"
+#include "hitrace/tracechain.h"
 
 namespace OHOS {
 namespace Media {
@@ -65,7 +66,7 @@ public:
     // ITransCoderEngineObs override
     void OnError(TransCoderErrorType errorType, int32_t errorCode) override;
     void OnInfo(TransCoderOnInfoType type, int32_t extra) override;
-
+    void ReleaseInner();
     int32_t DumpInfo(int32_t fd);
 
 private:
@@ -79,24 +80,26 @@ private:
     std::mutex cbMutex_;
     TaskQueue taskQue_;
     struct ConfigInfo {
-        VideoCodecFormat videoCodec;
-        AudioCodecFormat audioCodec;
-        int32_t width;
-        int32_t height;
-        int32_t videoBitRate;
-        int32_t audioBitRate;
-        OutputFormatType format;
+        VideoCodecFormat videoCodec = VIDEO_CODEC_FORMAT_BUTT;
+        AudioCodecFormat audioCodec = AUDIO_CODEC_FORMAT_BUTT;
+        int32_t width = -1;
+        int32_t height = -1;
+        int32_t videoBitRate = -1;
+        int32_t audioBitRate = -1;
+        OutputFormatType format = FORMAT_BUTT;
         std::string srcUrl;
-        int32_t srcFd;
-        int64_t srcFdOffset;
-        int64_t srcFdSize;
-        int32_t dstUrl;
+        int32_t srcFd = -1;
+        int64_t srcFdOffset = -1;
+        int64_t srcFdSize = -1;
+        int32_t dstUrl = -1;
     } config_;
     std::string lastErrMsg_;
 
     std::shared_ptr<UriHelper> uriHelper_;
 
     std::atomic<bool> watchdogPause_ = false;
+
+    uint64_t instanceId_ = 0;
 };
 } // namespace Media
 } // namespace OHOS

@@ -125,6 +125,30 @@ int32_t ScreenCaptureImpl::SetCanvasRotation(bool canvasRotation)
     return screenCaptureService_->SetCanvasRotation(canvasRotation);
 }
 
+int32_t ScreenCaptureImpl::ResizeCanvas(int32_t width, int32_t height)
+{
+    MEDIA_LOGD("SetCanvasSize:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
+                             "screen capture service does not exist..");
+    return screenCaptureService_->ResizeCanvas(width, height);
+}
+
+int32_t ScreenCaptureImpl::SkipPrivacyMode(std::vector<uint64_t> &windowIDsVec)
+{
+    MEDIA_LOGD("SkipPrivacyMode:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
+                             "screen capture service does not exist..");
+    return screenCaptureService_->SkipPrivacyMode(windowIDsVec);
+}
+
+int32_t ScreenCaptureImpl::SetMaxVideoFrameRate(int32_t frameRate)
+{
+    MEDIA_LOGD("SetMaxVideoFrameRate:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
+                             "screen capture service does not exist..");
+    return screenCaptureService_->SetMaxVideoFrameRate(frameRate);
+}
+
 int32_t ScreenCaptureImpl::Init(AVScreenCaptureConfig config)
 {
     MEDIA_LOGD("InitScreenCapture:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
@@ -227,7 +251,7 @@ int32_t ScreenCaptureImpl::InitCaptureFile(AVScreenCaptureConfig config)
 
     bool isInnerAudioCapInfoIgnored = IsAudioCapInfoIgnored(config.audioInfo.innerCapInfo);
     CHECK_AND_RETURN_RET_LOG(!isInnerAudioCapInfoIgnored, MSERR_INVALID_VAL,
-        "init innerCapInfo failed, innerCapInfo ignored is now allowed");
+        "init innerCapInfo failed, innerCapInfo ignored is not allowed");
     bool isMicAudioCapInfoIgnored = IsAudioCapInfoIgnored(config.audioInfo.micCapInfo);
     if (!isMicAudioCapInfoIgnored) {
         if ((config.audioInfo.micCapInfo.audioChannels != config.audioInfo.innerCapInfo.audioChannels) ||

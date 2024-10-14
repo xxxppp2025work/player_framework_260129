@@ -15,7 +15,7 @@
 
 #include "player_service_proxy.h"
 #include "player_listener_stub.h"
-#ifdef SUPPORT_DRM
+#ifdef SUPPORT_AVPLAYER_DRM
 #include "key_session_service_proxy.h"
 #endif
 #include "media_log.h"
@@ -43,6 +43,7 @@ PlayerServiceProxy::PlayerServiceProxy(const sptr<IRemoteObject> &impl)
     playerFuncs_[PREPARE] = "Player::Prepare";
     playerFuncs_[SET_RENDER_FIRST_FRAME] = "Player::SetRenderFirstFrame";
     playerFuncs_[SET_PLAY_RANGE] = "Player::SetPlayRange";
+    playerFuncs_[SET_PLAY_RANGE_WITH_MODE] = "Player::SetPlayRangeWithMode";
     playerFuncs_[PREPAREASYNC] = "Player::PrepareAsync";
     playerFuncs_[PAUSE] = "Player::Pause";
     playerFuncs_[STOP] = "Player::Stop";
@@ -51,6 +52,7 @@ PlayerServiceProxy::PlayerServiceProxy(const sptr<IRemoteObject> &impl)
     playerFuncs_[SET_VOLUME] = "Player::SetVolume";
     playerFuncs_[SEEK] = "Player::Seek";
     playerFuncs_[GET_CURRENT_TIME] = "Player::GetCurrentTime";
+    playerFuncs_[GET_LIVES_CURRENT_TIME] = "Player::GetPlaybackPosition";
     playerFuncs_[GET_DURATION] = "Player::GetDuration";
     playerFuncs_[SET_PLAYERBACK_SPEED] = "Player::SetPlaybackSpeed";
     playerFuncs_[GET_PLAYERBACK_SPEED] = "Player::GetPlaybackSpeed";
@@ -64,6 +66,7 @@ PlayerServiceProxy::PlayerServiceProxy(const sptr<IRemoteObject> &impl)
     playerFuncs_[DESTROY] = "Player::DestroyStub";
     playerFuncs_[SET_CALLBACK] = "Player::SetPlayerCallback";
     playerFuncs_[GET_VIDEO_TRACK_INFO] = "Player::GetVideoTrackInfo";
+    playerFuncs_[GET_PLAYBACK_INFO] = "Player::GetPlaybackInfo";
     playerFuncs_[GET_AUDIO_TRACK_INFO] = "Player::GetAudioTrackInfo";
     playerFuncs_[GET_SUBTITLE_TRACK_INFO] = "Player::GetSubtitleTrackInfo";
     playerFuncs_[GET_VIDEO_WIDTH] = "Player::GetVideoWidth";
@@ -74,6 +77,8 @@ PlayerServiceProxy::PlayerServiceProxy(const sptr<IRemoteObject> &impl)
     playerFuncs_[GET_CURRENT_TRACK] = "Player::GetCurrentTrack";
     playerFuncs_[SET_DECRYPT_CONFIG] = "Player::SetDecryptConfig";
     playerFuncs_[SET_MEDIA_SOURCE] = "Player::SetMediaSource";
+    playerFuncs_[SET_MAX_AMPLITUDE_CB_STATUS] = "Player::SetMaxAmplitudeCbStatus";
+    playerFuncs_[SET_DEVICE_CHANGE_CB_STATUS] = "Player::SetDeviceChangeCbStatus";
 }
 
 PlayerServiceProxy::~PlayerServiceProxy()
@@ -96,7 +101,7 @@ int32_t PlayerServiceProxy::SendRequest(uint32_t code, MessageParcel &data, Mess
 
 int32_t PlayerServiceProxy::SetListenerObject(const sptr<IRemoteObject> &object)
 {
-    MediaTrace trace("binder::SetListenerObject");
+    MediaTrace trace("PlayerServiceProxy::SetListenerObject");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -114,7 +119,7 @@ int32_t PlayerServiceProxy::SetListenerObject(const sptr<IRemoteObject> &object)
 
 int32_t PlayerServiceProxy::SetSource(const std::string &url)
 {
-    MediaTrace trace("binder::SetSource");
+    MediaTrace trace("PlayerServiceProxy::SetSource");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -132,7 +137,7 @@ int32_t PlayerServiceProxy::SetSource(const std::string &url)
 
 int32_t PlayerServiceProxy::SetSource(const sptr<IRemoteObject> &object)
 {
-    MediaTrace trace("binder::SetSource");
+    MediaTrace trace("PlayerServiceProxy::SetSource");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -150,7 +155,7 @@ int32_t PlayerServiceProxy::SetSource(const sptr<IRemoteObject> &object)
 
 int32_t PlayerServiceProxy::SetSource(int32_t fd, int64_t offset, int64_t size)
 {
-    MediaTrace trace("binder::SetSource");
+    MediaTrace trace("PlayerServiceProxy::SetSource");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -169,7 +174,7 @@ int32_t PlayerServiceProxy::SetSource(int32_t fd, int64_t offset, int64_t size)
 
 int32_t PlayerServiceProxy::AddSubSource(const std::string &url)
 {
-    MediaTrace trace("binder::AddSubSource");
+    MediaTrace trace("PlayerServiceProxy::AddSubSource");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -187,7 +192,7 @@ int32_t PlayerServiceProxy::AddSubSource(const std::string &url)
 
 int32_t PlayerServiceProxy::AddSubSource(int32_t fd, int64_t offset, int64_t size)
 {
-    MediaTrace trace("binder::AddSubSource");
+    MediaTrace trace("PlayerServiceProxy::AddSubSource");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -206,7 +211,7 @@ int32_t PlayerServiceProxy::AddSubSource(int32_t fd, int64_t offset, int64_t siz
 
 int32_t PlayerServiceProxy::Play()
 {
-    MediaTrace trace("binder::Play");
+    MediaTrace trace("PlayerServiceProxy::Play");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -222,7 +227,7 @@ int32_t PlayerServiceProxy::Play()
 
 int32_t PlayerServiceProxy::Prepare()
 {
-    MediaTrace trace("binder::Prepare");
+    MediaTrace trace("PlayerServiceProxy::Prepare");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -272,9 +277,28 @@ int32_t PlayerServiceProxy::SetPlayRange(int64_t start, int64_t end)
     return reply.ReadInt32();
 }
 
+int32_t PlayerServiceProxy::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+{
+    MediaTrace trace("Proxy::SetPlayRangeWithMode");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    data.WriteInt64(start);
+    data.WriteInt64(end);
+    data.WriteInt32(mode);
+    int32_t error = SendRequest(SET_PLAY_RANGE_WITH_MODE, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetPlayRangeWithMode failed, error: %{public}d", error);
+    return reply.ReadInt32();
+}
+
 int32_t PlayerServiceProxy::PrepareAsync()
 {
-    MediaTrace trace("binder::PrepareAsync");
+    MediaTrace trace("PlayerServiceProxy::PrepareAsync");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -290,7 +314,7 @@ int32_t PlayerServiceProxy::PrepareAsync()
 
 int32_t PlayerServiceProxy::Pause()
 {
-    MediaTrace trace("binder::Pause");
+    MediaTrace trace("PlayerServiceProxy::Pause");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -306,7 +330,7 @@ int32_t PlayerServiceProxy::Pause()
 
 int32_t PlayerServiceProxy::Stop()
 {
-    MediaTrace trace("binder::Stop");
+    MediaTrace trace("PlayerServiceProxy::Stop");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -322,7 +346,7 @@ int32_t PlayerServiceProxy::Stop()
 
 int32_t PlayerServiceProxy::Reset()
 {
-    MediaTrace trace("binder::Reset");
+    MediaTrace trace("PlayerServiceProxy::Reset");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -338,7 +362,7 @@ int32_t PlayerServiceProxy::Reset()
 
 int32_t PlayerServiceProxy::Release()
 {
-    MediaTrace trace("binder::Release");
+    MediaTrace trace("PlayerServiceProxy::Release");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option(MessageOption::TF_ASYNC);
@@ -354,7 +378,7 @@ int32_t PlayerServiceProxy::Release()
 
 int32_t PlayerServiceProxy::ReleaseSync()
 {
-    MediaTrace trace("binder::ReleaseSync");
+    MediaTrace trace("PlayerServiceProxy::ReleaseSync");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -370,7 +394,7 @@ int32_t PlayerServiceProxy::ReleaseSync()
 
 int32_t PlayerServiceProxy::SetVolume(float leftVolume, float rightVolume)
 {
-    MediaTrace trace("binder::SetVolume");
+    MediaTrace trace("PlayerServiceProxy::SetVolume");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -388,7 +412,7 @@ int32_t PlayerServiceProxy::SetVolume(float leftVolume, float rightVolume)
 
 int32_t PlayerServiceProxy::Seek(int32_t mSeconds, PlayerSeekMode mode)
 {
-    MediaTrace trace("binder::Seek");
+    MediaTrace trace("PlayerServiceProxy::Seek");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -406,7 +430,7 @@ int32_t PlayerServiceProxy::Seek(int32_t mSeconds, PlayerSeekMode mode)
 
 int32_t PlayerServiceProxy::GetCurrentTime(int32_t &currentTime)
 {
-    MediaTrace trace("binder::GetCurrentTime");
+    MediaTrace trace("PlayerServiceProxy::GetCurrentTime");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -421,9 +445,26 @@ int32_t PlayerServiceProxy::GetCurrentTime(int32_t &currentTime)
     return reply.ReadInt32();
 }
 
+int32_t PlayerServiceProxy::GetPlaybackPosition(int32_t &currentTime)
+{
+    MediaTrace trace("PlayerServiceProxy::GetPlaybackPosition");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    int32_t error = SendRequest(GET_LIVES_CURRENT_TIME, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "GetPlaybackPosition failed, error: %{public}d", error);
+    currentTime = reply.ReadInt32();
+    return reply.ReadInt32();
+}
+
 int32_t PlayerServiceProxy::GetVideoTrackInfo(std::vector<Format> &videoTrack)
 {
-    MediaTrace trace("binder::GetVideoTrackInfo");
+    MediaTrace trace("PlayerServiceProxy::GetVideoTrackInfo");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -443,9 +484,27 @@ int32_t PlayerServiceProxy::GetVideoTrackInfo(std::vector<Format> &videoTrack)
     return reply.ReadInt32();
 }
 
+int32_t PlayerServiceProxy::GetPlaybackInfo(Format &playbackInfo)
+{
+    MediaTrace trace("PlayerServiceProxy::GetPlaybackInfo");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    int32_t error = SendRequest(GET_PLAYBACK_INFO, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "GetPlaybackInfo failed, error: %{public}d", error);
+    (void)MediaParcel::Unmarshalling(reply, playbackInfo);
+
+    return reply.ReadInt32();
+}
+
 int32_t PlayerServiceProxy::GetAudioTrackInfo(std::vector<Format> &audioTrack)
 {
-    MediaTrace trace("binder::GetAudioTrackInfo");
+    MediaTrace trace("PlayerServiceProxy::GetAudioTrackInfo");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -491,7 +550,7 @@ int32_t PlayerServiceProxy::GetSubtitleTrackInfo(std::vector<Format> &subtitleTr
 
 int32_t PlayerServiceProxy::GetVideoWidth()
 {
-    MediaTrace trace("binder::GetVideoWidth");
+    MediaTrace trace("PlayerServiceProxy::GetVideoWidth");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -507,7 +566,7 @@ int32_t PlayerServiceProxy::GetVideoWidth()
 
 int32_t PlayerServiceProxy::GetVideoHeight()
 {
-    MediaTrace trace("binder::GetVideoHeight");
+    MediaTrace trace("PlayerServiceProxy::GetVideoHeight");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -523,7 +582,7 @@ int32_t PlayerServiceProxy::GetVideoHeight()
 
 int32_t PlayerServiceProxy::GetDuration(int32_t &duration)
 {
-    MediaTrace trace("binder::GetDuration");
+    MediaTrace trace("PlayerServiceProxy::GetDuration");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -540,7 +599,7 @@ int32_t PlayerServiceProxy::GetDuration(int32_t &duration)
 
 int32_t PlayerServiceProxy::SetPlaybackSpeed(PlaybackRateMode mode)
 {
-    MediaTrace trace("binder::SetPlaybackSpeed");
+    MediaTrace trace("PlayerServiceProxy::SetPlaybackSpeed");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -600,6 +659,8 @@ int32_t PlayerServiceProxy::SetMediaSource(const std::shared_ptr<AVMediaSource> 
     (void)data.WriteUint32(strategy.preferredHeight);
     (void)data.WriteUint32(strategy.preferredBufferDuration);
     (void)data.WriteBool(strategy.preferredHdr);
+    (void)data.WriteString(strategy.preferredAudioLanguage);
+    (void)data.WriteString(strategy.preferredSubtitleLanguage);
     int32_t error = SendRequest(SET_MEDIA_SOURCE, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "SetMediaSource failed, error: %{public}d", error);
@@ -608,7 +669,7 @@ int32_t PlayerServiceProxy::SetMediaSource(const std::shared_ptr<AVMediaSource> 
 
 int32_t PlayerServiceProxy::GetPlaybackSpeed(PlaybackRateMode &mode)
 {
-    MediaTrace trace("binder::GetPlaybackSpeed");
+    MediaTrace trace("PlayerServiceProxy::GetPlaybackSpeed");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -626,7 +687,7 @@ int32_t PlayerServiceProxy::GetPlaybackSpeed(PlaybackRateMode &mode)
 
 int32_t PlayerServiceProxy::SelectBitRate(uint32_t bitRate)
 {
-    MediaTrace trace("binder::SelectBitRate");
+    MediaTrace trace("PlayerServiceProxy::SelectBitRate");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -644,7 +705,7 @@ int32_t PlayerServiceProxy::SelectBitRate(uint32_t bitRate)
 #ifdef SUPPORT_VIDEO
 int32_t PlayerServiceProxy::SetVideoSurface(sptr<Surface> surface)
 {
-    MediaTrace trace("binder::SetVideoSurface");
+    MediaTrace trace("PlayerServiceProxy::SetVideoSurface");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -674,9 +735,9 @@ int32_t PlayerServiceProxy::SetVideoSurface(sptr<Surface> surface)
 int32_t PlayerServiceProxy::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionService> &keySessionProxy,
     bool svp)
 {
-    MediaTrace trace("binder::SetDecryptConfig");
+    MediaTrace trace("PlayerServiceProxy::SetDecryptConfig");
     MEDIA_LOGI("PlayerServiceProxy SetDecryptConfig");
-#ifdef SUPPORT_DRM
+#ifdef SUPPORT_AVPLAYER_DRM
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -708,7 +769,7 @@ int32_t PlayerServiceProxy::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySe
 
 bool PlayerServiceProxy::IsPlaying()
 {
-    MediaTrace trace("binder::IsPlaying");
+    MediaTrace trace("PlayerServiceProxy::IsPlaying");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -725,7 +786,7 @@ bool PlayerServiceProxy::IsPlaying()
 
 bool PlayerServiceProxy::IsLooping()
 {
-    MediaTrace trace("binder::IsLooping");
+    MediaTrace trace("PlayerServiceProxy::IsLooping");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -742,7 +803,7 @@ bool PlayerServiceProxy::IsLooping()
 
 int32_t PlayerServiceProxy::SetLooping(bool loop)
 {
-    MediaTrace trace("binder::SetLooping");
+    MediaTrace trace("PlayerServiceProxy::SetLooping");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -760,7 +821,7 @@ int32_t PlayerServiceProxy::SetLooping(bool loop)
 
 int32_t PlayerServiceProxy::SetParameter(const Format &param)
 {
-    MediaTrace trace("binder::SetParameter");
+    MediaTrace trace("PlayerServiceProxy::SetParameter");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -779,7 +840,7 @@ int32_t PlayerServiceProxy::SetParameter(const Format &param)
 
 int32_t PlayerServiceProxy::DestroyStub()
 {
-    MediaTrace trace("binder::DestroyStub");
+    MediaTrace trace("PlayerServiceProxy::DestroyStub");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option(MessageOption::TF_ASYNC);
@@ -796,7 +857,7 @@ int32_t PlayerServiceProxy::DestroyStub()
 
 int32_t PlayerServiceProxy::SetPlayerCallback()
 {
-    MediaTrace trace("binder::SetPlayerCallback");
+    MediaTrace trace("PlayerServiceProxy::SetPlayerCallback");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -861,6 +922,79 @@ int32_t PlayerServiceProxy::GetCurrentTrack(int32_t trackType, int32_t &index)
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "GetCurrentTrack failed, error: %{public}d", error);
     index = reply.ReadInt32();
+    return reply.ReadInt32();
+}
+
+int32_t PlayerServiceProxy::SetDeviceChangeCbStatus(bool status)
+{
+    MediaTrace trace("PlayerServiceProxy::SetDeviceChangeCbStatus");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+ 
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+ 
+    data.WriteInt32(status);
+    int32_t error = SendRequest(SET_DEVICE_CHANGE_CB_STATUS, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetDeviceChangeCbStatus failed, error: %{public}d", error);
+    return reply.ReadInt32();
+}
+
+int32_t PlayerServiceProxy::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+{
+    MediaTrace trace("PlayerServiceProxy::SetPlaybackStrategy");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    (void)data.WriteUint32(playbackStrategy.preferredWidth);
+    (void)data.WriteUint32(playbackStrategy.preferredHeight);
+    (void)data.WriteUint32(playbackStrategy.preferredBufferDuration);
+    (void)data.WriteBool(playbackStrategy.preferredHdr);
+    (void)data.WriteInt32(static_cast<int32_t>(playbackStrategy.mutedMediaType));
+    int32_t error = SendRequest(SET_PLAYBACK_STRATEGY, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetPlaybackStrategy failed, error: %{public}d", error);
+    return reply.ReadInt32();
+}
+
+int32_t PlayerServiceProxy::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
+{
+    MediaTrace trace("PlayerServiceProxy::SetMediaMuted");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    data.WriteInt32(static_cast<int32_t>(mediaType));
+    data.WriteBool(isMuted);
+    int32_t error = SendRequest(SET_MEDIA_MUTED, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetMediaMuted failed, error: %{public}d", error);
+    return reply.ReadInt32();
+}
+
+int32_t PlayerServiceProxy::SetMaxAmplitudeCbStatus(bool status)
+{
+    MediaTrace trace("PlayerServiceProxy::SetMaxAmplitudeCbStatus");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+ 
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+ 
+    data.WriteInt32(status);
+    int32_t error = SendRequest(SET_MAX_AMPLITUDE_CB_STATUS, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetMaxAmplitudeCbStatus failed, error: %{public}d", error);
     return reply.ReadInt32();
 }
 } // namespace Media

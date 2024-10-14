@@ -18,7 +18,9 @@
 #include "common_napi.h"
 #include "media_dfx.h"
 #include "media_log.h"
-
+#ifndef CROSS_PLATFORM
+#include "display_manager.h"
+#endif
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTURE, "AVScreenCaptureNapi"};
 }
@@ -54,6 +56,7 @@ napi_value AVScreenCaptureNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("init", JsInit),
         DECLARE_NAPI_FUNCTION("startRecording", JsStartRecording),
         DECLARE_NAPI_FUNCTION("stopRecording", JsStopRecording),
+        DECLARE_NAPI_FUNCTION("skipPrivacyMode", JsSkipPrivacyMode),
         DECLARE_NAPI_FUNCTION("setMicEnabled", JsSetMicrophoneEnabled),
         DECLARE_NAPI_FUNCTION("release", JsRelease),
         DECLARE_NAPI_FUNCTION("on", JsSetEventCallback),
@@ -327,6 +330,69 @@ napi_value AVScreenCaptureNapi::JsStopRecording(napi_env env, napi_callback_info
     return ExecuteByPromise(env, info,  AVScreenCapturegOpt::STOP_RECORDING);
 }
 
+napi_status AVScreenCaptureNapi::GetWindowIDsVectorParams(std::vector<uint64_t> &windowIDsVec, napi_env env,
+    napi_value* args)
+{
+    uint32_t array_length;
+    napi_status status = napi_get_array_length(env, args[0], &array_length);
+    if (status != napi_ok) {
+        return status;
+    }
+    for (uint32_t i = 0; i < array_length; i++) {
+        napi_value temp;
+        napi_get_element(env, args[0], i, &temp);
+        int32_t tempValue;
+        napi_get_value_int32(env, temp, &tempValue);
+        if (tempValue >= 0) {
+            windowIDsVec.push_back(static_cast<uint64_t>(tempValue));
+        } else {
+            MEDIA_LOGI("JsSkipPrivacyMode skip %{public}d", tempValue);
+        }
+    }
+    return napi_ok;
+}
+
+napi_value AVScreenCaptureNapi::JsSkipPrivacyMode(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("AVScreenCapture::JsSkipPrivacyMode");
+    const std::string &opt = AVScreenCapturegOpt::SKIP_PRIVACY_MODE;
+    MEDIA_LOGI("Js %{public}s Start", opt.c_str());
+    size_t argCount = 1; // arg[0] vector
+    napi_value args[1] = { nullptr };
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>(env);
+    CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, result, "failed to get AsyncContext");
+    asyncCtx->napi = AVScreenCaptureNapi::GetJsInstanceAndArgs(env, info, argCount, args);
+    CHECK_AND_RETURN_RET_LOG(asyncCtx->napi != nullptr, result, "failed to GetJsInstanceAndArgs");
+    CHECK_AND_RETURN_RET_LOG(asyncCtx->napi->taskQue_ != nullptr, result, "taskQue is nullptr!");
+    std::vector<uint64_t> windowIDsVec;
+    napi_get_cb_info(env, info, &argCount, args, nullptr, nullptr);
+    napi_status status = GetWindowIDsVectorParams(windowIDsVec, env, args);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, (asyncCtx->AVScreenCaptureSignError(MSERR_EXT_API9_INVALID_PARAMETER,
+        "SkipPrivacyMode", "SkipPrivacyMode get value failed"), result), "failed to GetWindowIDsVectorParams");
+    asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
+    asyncCtx->task_ = AVScreenCaptureNapi::GetSkipPrivacyModeTask(asyncCtx, windowIDsVec);
+    (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
+    napi_value resource = nullptr;
+    napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
+        AVScreenCaptureAsyncContext* asyncCtx = reinterpret_cast<AVScreenCaptureAsyncContext *>(data);
+        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
+        if (asyncCtx->task_) {
+            auto result = asyncCtx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                asyncCtx->SignError(result.Value().first, result.Value().second);
+            }
+        }
+        MEDIA_LOGI("The js thread of init finishes execution and returns");
+    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
+    asyncCtx.release();
+    MEDIA_LOGI("Js %{public}s End", opt.c_str());
+    return result;
+}
+
 napi_value AVScreenCaptureNapi::JsSetMicrophoneEnabled(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVScreenCapture::JsSetMicrophoneEnabled");
@@ -478,6 +544,21 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureNapi::GetInitTask(
     });
 }
 
+std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureNapi::GetSkipPrivacyModeTask(
+    const std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, const std::vector<uint64_t> windowIDsVec)
+{
+    return std::make_shared<TaskHandler<RetInfo>>([napi = asyncCtx->napi, windowIDsVec]() {
+        const std::string &option = AVScreenCapturegOpt::SKIP_PRIVACY_MODE;
+        MEDIA_LOGI("%{public}s Start", option.c_str());
+        CHECK_AND_RETURN_RET(napi != nullptr && napi->screenCapture_ != nullptr,
+            GetReturnInfo(MSERR_INVALID_OPERATION, option, ""));
+        int32_t ret = napi->screenCapture_->SkipPrivacyMode(const_cast<std::vector<uint64_t> &>(windowIDsVec));
+        CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnInfo(MSERR_UNKNOWN, option, ""));
+        MEDIA_LOGI("%{public}s End", option.c_str());
+        return RetInfo(MSERR_EXT_API9_OK, "");
+    });
+}
+
 std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureNapi::GetSetMicrophoneEnableTask(
     const std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, const bool enable)
 {
@@ -489,8 +570,7 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureNapi::GetSetMicrophoneEnabl
             GetReturnInfo(MSERR_INVALID_OPERATION, option, ""));
 
         int32_t ret = napi->screenCapture_->SetMicrophoneEnabled(enable);
-        CHECK_AND_RETURN_RET(ret == MSERR_OK, ((void)napi->screenCapture_->Release(),
-            GetReturnInfo(ret, "SetMicrophoneEnable", "")));
+        CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnInfo(MSERR_UNKNOWN, option, ""));
 
         MEDIA_LOGI("%{public}s End", option.c_str());
         return RetInfo(MSERR_EXT_API9_OK, "");
@@ -572,11 +652,17 @@ int32_t AVScreenCaptureNapi::GetAudioInfo(std::unique_ptr<AVScreenCaptureAsyncCo
     int32_t ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "audioSampleRate", audioSampleRate);
     CHECK_AND_RETURN_RET(ret == MSERR_OK,
         (asyncCtx->AVScreenCaptureSignError(ret, "getAudioSampleRate", "audioSampleRate"), ret));
+    ret = AVScreenCaptureNapi::CheckAudioSampleRate(audioSampleRate);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK,
+        (asyncCtx->AVScreenCaptureSignError(ret, "getAudioSampleRate", "audioSampleRate"), ret));
     micConfig.audioSampleRate = audioSampleRate;
     innerConfig.audioSampleRate = audioSampleRate;
     MEDIA_LOGI("input audioSampleRate %{public}d", micConfig.audioSampleRate);
 
     ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "audioChannelCount", audioChannels);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK,
+        (asyncCtx->AVScreenCaptureSignError(ret, "getAudioChannelCount", "audioChannelCount"), ret));
+    ret = AVScreenCaptureNapi::CheckAudioChannelCount(audioChannels);
     CHECK_AND_RETURN_RET(ret == MSERR_OK,
         (asyncCtx->AVScreenCaptureSignError(ret, "getAudioChannelCount", "audioChannelCount"), ret));
     micConfig.audioChannels = audioChannels;
@@ -598,7 +684,7 @@ int32_t AVScreenCaptureNapi::GetVideoInfo(std::unique_ptr<AVScreenCaptureAsyncCo
     napi_env env, napi_value args)
 {
     int32_t videoBitrate = AVSCREENCAPTURE_DEFAULT_VIDEO_BIT_RATE;
-    int32_t preset = VideoCodecFormat::H264;
+    int32_t preset = AVScreenCaptureRecorderPreset::SCREEN_RECORD_PRESET_H264_AAC_MP4;
     int32_t frameWidth = AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH;
     int32_t frameHeight = AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT;
 
@@ -622,12 +708,16 @@ int32_t AVScreenCaptureNapi::GetVideoInfo(std::unique_ptr<AVScreenCaptureAsyncCo
     ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "frameWidth", frameWidth);
     CHECK_AND_RETURN_RET(ret == MSERR_OK,
         (asyncCtx->AVScreenCaptureSignError(ret, "getFrameWidth", "frameWidth"), ret));
-    videoConfig.videoFrameWidth = frameWidth;
     ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "frameHeight", frameHeight);
     CHECK_AND_RETURN_RET(ret == MSERR_OK,
         (asyncCtx->AVScreenCaptureSignError(ret, "getFrameHeight", "frameHeight"), ret));
-    videoConfig.videoFrameHeight = frameHeight;
     MEDIA_LOGI("input frameWidth %{public}d, frameHeight %{public}d",
+        frameWidth, frameHeight);
+    ret = AVScreenCaptureNapi::CheckVideoFrameFormat(frameWidth, frameHeight,
+        videoConfig.videoFrameWidth, videoConfig.videoFrameHeight);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK,
+        (asyncCtx->AVScreenCaptureSignError(ret, "getVideoFrame", "VideoFrame"), ret));
+    MEDIA_LOGI("input formatted frameWidth %{public}d, frameHeight %{public}d",
         videoConfig.videoFrameWidth, videoConfig.videoFrameHeight);
     videoConfig.videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA;
     return MSERR_OK;
@@ -640,10 +730,61 @@ int32_t AVScreenCaptureNapi::GetRecorderInfo(std::unique_ptr<AVScreenCaptureAsyn
     recorderConfig.fileFormat = AVSCREENCAPTURE_DEFAULT_FILE_FORMAT;
     int32_t fd = -1;
     (void)CommonNapi::GetPropertyInt32(env, args, "fd", fd);
+    CHECK_AND_RETURN_RET(fd > 0, // 0 to 2 for system std log
+        (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_VAL, "GetRecorderInfo", "url"), MSERR_INVALID_VAL));
     recorderConfig.url = "fd://" + std::to_string(fd);
     CHECK_AND_RETURN_RET(recorderConfig.url != "",
         (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_VAL, "GetRecorderInfo", "url"), MSERR_INVALID_VAL));
     MEDIA_LOGI("input url %{public}s", recorderConfig.url.c_str());
+    return MSERR_OK;
+}
+
+int32_t AVScreenCaptureNapi::CheckAudioSampleRate(const int32_t &audioSampleRate)
+{
+    if (audioSampleRate == 48000 || audioSampleRate == 16000) { // 16000 48000 AudioSampleRate options
+        return MSERR_OK;
+    }
+    return MSERR_INVALID_VAL;
+}
+
+int32_t AVScreenCaptureNapi::CheckAudioChannelCount(const int32_t &audioChannelCount)
+{
+    if (audioChannelCount == 1 || audioChannelCount == 2) { // 1 2 channelCount number options
+        return MSERR_OK;
+    }
+    return MSERR_INVALID_VAL;
+}
+
+int32_t AVScreenCaptureNapi::CheckVideoFrameFormat(const int32_t &frameWidth, const int32_t &frameHeight,
+    int32_t &videoFrameWidth, int32_t &videoFrameHeight)
+{
+#ifndef CROSS_PLATFORM
+    if (frameWidth == AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH || frameHeight == AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT ||
+        !(frameWidth == 0 && frameHeight == 0)) { // 0 one of width height is zero, use default display
+        sptr<Rosen::Display> display = Rosen::DisplayManager::GetInstance().GetDefaultDisplaySync();
+        if (display == nullptr) {
+            return MSERR_INVALID_VAL;
+        }
+        MEDIA_LOGI("check video frame get displayInfo width:%{public}d,height:%{public}d,density:%{public}d",
+            display->GetWidth(), display->GetHeight(), display->GetDpi());
+        if (frameWidth == AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH || frameWidth == 0) { // 0 use default display
+            videoFrameWidth = display->GetWidth();
+        } else {
+            videoFrameWidth = frameWidth;
+        }
+        if (frameHeight == AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT || frameHeight == 0) { // 0 use default display
+            videoFrameHeight = display->GetHeight();
+        } else {
+            videoFrameHeight = frameHeight;
+        }
+    } else {
+        videoFrameWidth = frameWidth;
+        videoFrameHeight = frameHeight;
+    }
+#else
+    videoFrameWidth = frameWidth;
+    videoFrameHeight = frameHeight;
+#endif
     return MSERR_OK;
 }
 

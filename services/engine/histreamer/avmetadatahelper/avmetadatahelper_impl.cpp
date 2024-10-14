@@ -82,6 +82,8 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri)
 {
     Reset();
     mediaDemuxer_ = std::make_shared<MediaDemuxer>();
+    mediaDemuxer_->SetEnableOnlineFdCache(false);
+    mediaDemuxer_->SetInterruptState(isInterruptNeeded_.load());
     mediaDemuxer_->SetPlayerId(groupId_);
     CHECK_AND_RETURN_RET_LOG(
         mediaDemuxer_ != nullptr, Status::ERROR_INVALID_DATA, "SetSourceInternel demuxer is nullptr");
@@ -95,6 +97,7 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::shared_ptr<IMediaDataS
 {
     Reset();
     mediaDemuxer_ = std::make_shared<MediaDemuxer>();
+    mediaDemuxer_->SetEnableOnlineFdCache(false);
     mediaDemuxer_->SetPlayerId(groupId_);
     CHECK_AND_RETURN_RET_LOG(
         mediaDemuxer_ != nullptr, Status::ERROR_INVALID_DATA, "SetSourceInternel demuxer is nullptr");
@@ -153,14 +156,14 @@ std::shared_ptr<AVBuffer> AVMetadataHelperImpl::FetchFrameYuv(
     return thumbnailGenerator_->FetchFrameYuv(timeUs, option, param);
 }
 
-int32_t AVMetadataHelperImpl::GetTimeByFrameIndex(uint32_t index, int64_t &time)
+int32_t AVMetadataHelperImpl::GetTimeByFrameIndex(uint32_t index, uint64_t &time)
 {
     auto res = InitMetadataCollector();
     CHECK_AND_RETURN_RET_LOG(res == Status::OK, MSERR_INVALID_STATE, "Create collector failed");
     return metadataCollector_->GetTimeByFrameIndex(index, time);
 }
 
-int32_t AVMetadataHelperImpl::GetFrameIndexByTime(int64_t time, uint32_t &index)
+int32_t AVMetadataHelperImpl::GetFrameIndexByTime(uint64_t time, uint32_t &index)
 {
     auto res = InitMetadataCollector();
     CHECK_AND_RETURN_RET_LOG(res == Status::OK, MSERR_INVALID_STATE, "Create collector failed");
@@ -216,6 +219,14 @@ Status AVMetadataHelperImpl::InitThumbnailGenerator()
     CHECK_AND_RETURN_RET_LOG(
         thumbnailGenerator_ != nullptr, Status::ERROR_INVALID_STATE, "Init thumbnail generator failed.");
     return Status::OK;
+}
+
+void AVMetadataHelperImpl::SetInterruptState(bool isInterruptNeeded)
+{
+    MEDIA_LOGI("Metadata set interrupt state %{public}d", isInterruptNeeded);
+    isInterruptNeeded_ = isInterruptNeeded;
+    CHECK_AND_RETURN(mediaDemuxer_ != nullptr);
+    mediaDemuxer_->SetInterruptState(isInterruptNeeded);
 }
 }  // namespace Media
 }  // namespace OHOS

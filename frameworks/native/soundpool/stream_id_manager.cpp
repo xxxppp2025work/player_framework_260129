@@ -86,6 +86,7 @@ int32_t StreamIDManager::InitThreadPool()
 
 int32_t StreamIDManager::Play(std::shared_ptr<SoundParser> soundParser, PlayParams playParameters)
 {
+    MediaTrace trace("StreamIDManager::Play");
     CHECK_AND_RETURN_RET_LOG(soundParser != nullptr, -1, "Invalid soundParser.");
     int32_t soundID = soundParser->GetSoundID();
     int32_t streamID = GetFreshStreamID(soundID, playParameters);
@@ -117,26 +118,28 @@ int32_t StreamIDManager::Play(std::shared_ptr<SoundParser> soundParser, PlayPara
             cacheBuffers_.emplace(streamID, cacheBuffer);
         }
     }
+    MEDIA_LOGI("StreamIDManager::SetPlay start soundID:%{public}d, streamID:%{public}d", soundID, streamID);
     SetPlay(soundID, streamID, playParameters);
     return streamID;
 }
 
 int32_t StreamIDManager::SetPlay(const int32_t soundID, const int32_t streamID, const PlayParams playParameters)
 {
+    MediaTrace trace("StreamIDManager::SetPlay");
     if (!isStreamPlayingThreadPoolStarted_.load()) {
         InitThreadPool();
     }
 
     CHECK_AND_RETURN_RET_LOG(streamPlayingThreadPool_ != nullptr, MSERR_INVALID_VAL,
         "Failed to obtain stream play threadpool.");
-    MEDIA_LOGI("StreamIDManager cur task num:%{public}zu, maxStreams_:%{public}d",
-        currentTaskNum_, maxStreams_);
     // CacheBuffer must prepare before play.
     std::shared_ptr<CacheBuffer> freshCacheBuffer = FindCacheBuffer(streamID);
     CHECK_AND_RETURN_RET_LOG(freshCacheBuffer != nullptr, -1, "Invalid fresh cache buffer");
     freshCacheBuffer->PreparePlay(streamID, audioRendererInfo_, playParameters);
     int32_t tempMaxStream = maxStreams_;
-    if (currentTaskNum_ < static_cast<size_t>(tempMaxStream)) {
+    MEDIA_LOGI("StreamIDManager cur task num:%{public}zu, maxStreams_:%{public}d",
+        playingStreamIDs_.size(), maxStreams_);
+    if (playingStreamIDs_.size() < static_cast<size_t>(tempMaxStream)) {
         AddPlayTask(streamID, playParameters);
     } else {
         int32_t playingStreamID = playingStreamIDs_.back();
@@ -148,7 +151,7 @@ int32_t StreamIDManager::SetPlay(const int32_t soundID, const int32_t streamID, 
         if (freshCacheBuffer->GetPriority() >= playingCacheBuffer->GetPriority()) {
             MEDIA_LOGI("StreamIDManager stop playing low priority sound:%{public}d", playingStreamID);
             playingCacheBuffer->Stop(playingStreamID);
-            MEDIA_LOGI("StreamIDManager to playing fresh sound:%{public}d.", streamID);
+            MEDIA_LOGI("StreamIDManager to playing fresh streamID:%{public}d.", streamID);
             AddPlayTask(streamID, playParameters);
         } else {
             std::lock_guard lock(streamIDManagerLock_);
@@ -195,7 +198,7 @@ void StreamIDManager::QueueAndSortPlayingStreamID(int32_t streamID)
                 playingStreamIDs_.insert(playingStreamIDs_.begin() + i, streamID);
                 break;
             }
-            if (i == playingStreamIDs_.size() - 1 &&
+            if (playingStreamIDs_.size() >= 1 && i == playingStreamIDs_.size() - 1 &&
                 freshCacheBuffer->GetPriority() < playingCacheBuffer->GetPriority()) {
                 playingStreamIDs_.push_back(streamID);
                 break;
@@ -231,7 +234,7 @@ void StreamIDManager::QueueAndSortWillPlayStreamID(StreamIDAndPlayParamsInfo fre
                 willPlayStreamInfos_.insert(willPlayStreamInfos_.begin() + i, freshStreamIDAndPlayParamsInfo);
                 break;
             }
-            if (i == willPlayStreamInfos_.size() - 1 &&
+            if (willPlayStreamInfos_.size() >= 1 && i == willPlayStreamInfos_.size() - 1 &&
                 freshCacheBuffer->GetPriority() < willPlayCacheBuffer->GetPriority()) {
                 willPlayStreamInfos_.push_back(freshStreamIDAndPlayParamsInfo);
                 break;
@@ -251,7 +254,6 @@ int32_t StreamIDManager::AddPlayTask(const int32_t streamID, const PlayParams pl
     CHECK_AND_RETURN_RET_LOG(streamPlayTask != nullptr, MSERR_INVALID_VAL, "Failed to obtain stream play Task");
     streamPlayingThreadPool_->AddTask(streamPlayTask);
     std::lock_guard lock(streamIDManagerLock_);
-    currentTaskNum_++;
     QueueAndSortPlayingStreamID(streamID);
     return MSERR_OK;
 }
@@ -268,7 +270,6 @@ int32_t StreamIDManager::DoPlay(const int32_t streamID)
     MEDIA_LOGI("StreamIDManager::DoPlay failed streamID:%{public}d", streamID);
     {
         std::lock_guard lock(streamIDManagerLock_);
-        currentTaskNum_--;
         for (int32_t i = 0; i < static_cast<int32_t>(playingStreamIDs_.size()); i++) {
             int32_t playingStreamID = playingStreamIDs_[i];
             std::shared_ptr<CacheBuffer> playingCacheBuffer = FindCacheBuffer(playingStreamID);
@@ -285,9 +286,10 @@ int32_t StreamIDManager::DoPlay(const int32_t streamID)
 std::shared_ptr<CacheBuffer> StreamIDManager::FindCacheBuffer(const int32_t streamID)
 {
     if (cacheBuffers_.empty()) {
-        MEDIA_LOGI("StreamIDManager cacheBuffers_ empty");
+        MEDIA_LOGI("StreamIDManager::FindCacheBuffer cacheBuffers_ empty");
         return nullptr;
     }
+    CHECK_AND_RETURN_RET_LOG(streamID >= 0, nullptr, "streamID invalid.");
     if (cacheBuffers_.find(streamID) != cacheBuffers_.end()) {
         return cacheBuffers_.at(streamID);
     }
@@ -339,11 +341,33 @@ int32_t StreamIDManager::ReorderStream(int32_t streamID, int32_t priority)
     return MSERR_OK;
 }
 
+int32_t StreamIDManager::ClearStreamIDInDeque(int32_t streamID)
+{
+    std::lock_guard lock(streamIDManagerLock_);
+    for (auto it = playingStreamIDs_.begin(); it != playingStreamIDs_.end();) {
+        if (*it == streamID) {
+            MEDIA_LOGI("StreamIDManager::ClearStreamIDInDeque playingDel streamID:%{public}d", streamID);
+            it = playingStreamIDs_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (auto it = willPlayStreamInfos_.begin(); it != willPlayStreamInfos_.end();) {
+        if (it->streamID == streamID) {
+            MEDIA_LOGI("StreamIDManager::ClearStreamIDInDeque willPlayDel streamID:%{public}d", streamID);
+            it = willPlayStreamInfos_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    return MSERR_OK;
+}
+
 int32_t StreamIDManager::GetFreshStreamID(const int32_t soundID, PlayParams playParameters)
 {
     int32_t streamID = 0;
     if (cacheBuffers_.empty()) {
-        MEDIA_LOGI("StreamIDManager cacheBuffers_ empty");
+        MEDIA_LOGI("StreamIDManager::GetFreshStreamID cacheBuffers_ empty");
         return streamID;
     }
     for (auto cacheBuffer : cacheBuffers_) {
@@ -364,7 +388,6 @@ void StreamIDManager::OnPlayFinished()
 {
     {
         std::lock_guard lock(streamIDManagerLock_);
-        currentTaskNum_--;
         for (int32_t i = 0; i < static_cast<int32_t>(playingStreamIDs_.size()); i++) {
             int32_t playingStreamID = playingStreamIDs_[i];
             std::shared_ptr<CacheBuffer> playingCacheBuffer = FindCacheBuffer(playingStreamID);

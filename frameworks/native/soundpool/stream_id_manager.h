@@ -23,6 +23,7 @@
 #include "sound_parser.h"
 #include "thread_pool.h"
 #include "cpp/mutex.h"
+#include "media_dfx.h"
 
 namespace OHOS {
 namespace Media {
@@ -43,6 +44,8 @@ public:
 
     int32_t ReorderStream(int32_t streamID, int32_t priority);
 
+    int32_t ClearStreamIDInDeque(int32_t streamID);
+
 private:
     class CacheBufferCallBack : public ISoundPoolCallback {
     public:
@@ -50,26 +53,26 @@ private:
             : streamIDManagerInner_(streamIDManager)
         {
             (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundPool",
-                "Construction StreamIDManager::SoundPoolCallBack");
+                "Construction StreamIDManager::CacheBufferCallBack");
         }
         virtual ~CacheBufferCallBack() = default;
         void OnLoadCompleted(int32_t soundID)
         {
             (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundPool",
-                "StreamIDManager::SoundPoolCallBack OnLoadCompleted");
+                "StreamIDManager::CacheBufferCallBack OnLoadCompleted");
         }
         void OnPlayFinished()
         {
             if (!streamIDManagerInner_.expired()) {
                 streamIDManagerInner_.lock()->OnPlayFinished();
                 (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundPool",
-                    "StreamIDManager::SoundPoolCallBack OnPlayFinished");
+                    "StreamIDManager::CacheBufferCallBack OnPlayFinished");
             }
         }
         void OnError(int32_t errorCode)
         {
             (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundPool",
-                "StreamIDManager::SoundPoolCallBack OnError");
+                "StreamIDManager::CacheBufferCallBack OnError");
         }
 
     private:
@@ -101,7 +104,6 @@ private:
     std::map<int32_t, std::shared_ptr<CacheBuffer>> cacheBuffers_;
     int32_t nextStreamID_ = 0;
     int32_t maxStreams_ = MIN_PLAY_STREAMS_NUMBER;
-    size_t currentTaskNum_ = 0;
 
     std::atomic<bool> isStreamPlayingThreadPoolStarted_ = false;
     std::unique_ptr<ThreadPool> streamPlayingThreadPool_;

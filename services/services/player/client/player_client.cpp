@@ -149,6 +149,13 @@ int32_t PlayerClient::SetPlayRange(int64_t start, int64_t end)
     return playerProxy_->SetPlayRange(start, end);
 }
 
+int32_t PlayerClient::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    return playerProxy_->SetPlayRangeWithMode(start, end, mode);
+}
+
 int32_t PlayerClient::Prepare()
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -238,11 +245,25 @@ int32_t PlayerClient::GetCurrentTime(int32_t &currentTime)
     return playerProxy_->GetCurrentTime(currentTime);
 }
 
+int32_t PlayerClient::GetPlaybackPosition(int32_t &currentTime)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    return playerProxy_->GetPlaybackPosition(currentTime);
+}
+
 int32_t PlayerClient::GetVideoTrackInfo(std::vector<Format> &videoTrack)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->GetVideoTrackInfo(videoTrack);
+}
+
+int32_t PlayerClient::GetPlaybackInfo(Format &playbackInfo)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    return playerProxy_->GetPlaybackInfo(playbackInfo);
 }
 
 int32_t PlayerClient::GetAudioTrackInfo(std::vector<Format> &audioTrack)
@@ -386,7 +407,7 @@ int32_t PlayerClient::GetCurrentTrack(int32_t trackType, int32_t &index)
 int32_t PlayerClient::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionService> &keySessionProxy, bool svp)
 {
     MEDIA_LOGI("PlayerClient SetDecryptConfig");
-#ifdef SUPPORT_DRM
+#ifdef SUPPORT_AVPLAYER_DRM
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(keySessionProxy != nullptr, MSERR_NO_MEMORY, "keySessionProxy is nullptr..");
@@ -396,6 +417,32 @@ int32_t PlayerClient::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionS
     (void)svp;
     return 0;
 #endif
+}
+
+int32_t PlayerClient::SetDeviceChangeCbStatus(bool status)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
+    return playerProxy_->SetDeviceChangeCbStatus(status);
+}
+
+int32_t PlayerClient::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+{
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_INVALID_VAL, "playerProxy_ not exist");
+    return playerProxy_->SetPlaybackStrategy(playbackStrategy);
+}
+
+int32_t PlayerClient::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
+{
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_INVALID_VAL, "playerProxy_ not exist");
+    return playerProxy_->SetMediaMuted(mediaType, isMuted);
+}
+
+int32_t PlayerClient::SetMaxAmplitudeCbStatus(bool status)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
+    return playerProxy_->SetMaxAmplitudeCbStatus(status);
 }
 } // namespace Media
 } // namespace OHOS

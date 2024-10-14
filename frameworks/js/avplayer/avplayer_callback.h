@@ -74,12 +74,18 @@ private:
     void OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody);
     void OnSetDecryptConfigDoneCb(const int32_t extra, const Format &infoBody);
     void OnSubtitleInfoCb(const int32_t extra, const Format &infoBody);
+    void OnMaxAmplitudeCollectedCb(const int32_t extra, const Format &infoBody);
 
     void OnEosCb(const int32_t extra, const Format &infoBody);
     void NotifyIsLiveStream(const int32_t extra, const Format &infoBody);
     void OnTrackChangedCb(const int32_t extra, const Format &infoBody);
     void OnTrackInfoUpdate(const int32_t extra, const Format &infoBody);
     bool IsValidState(PlayerStates state, std::string &stateStr);
+    int32_t SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
+        std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap);
+    bool IsAPI13IOError(MediaServiceExtErrCodeAPI9 error);
+    int32_t GetApiversion(int32_t uid);
+    int32_t appUid_ = 0;
 
     std::mutex mutex_;
     napi_env env_ = nullptr;

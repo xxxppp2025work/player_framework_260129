@@ -558,10 +558,23 @@ int32_t PlayerMock::GetCurrentTime(int32_t &currentTime)
     return player_->GetCurrentTime(currentTime);
 }
 
+int32_t PlayerMock::GetPlaybackPosition(int32_t &currentTime)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    std::unique_lock<std::mutex> lock(mutex_);
+    return player_->GetPlaybackPosition(currentTime);
+}
+
 int32_t PlayerMock::GetVideoTrackInfo(std::vector<Format> &videoTrack)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
     return player_->GetVideoTrackInfo(videoTrack);
+}
+
+int32_t PlayerMock::GetPlaybackInfo(Format &playbackInfo)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->GetPlaybackInfo(playbackInfo);
 }
 
 int32_t PlayerMock::GetAudioTrackInfo(std::vector<Format> &audioTrack)
@@ -754,6 +767,32 @@ int32_t PlayerMock::SeekContinuous(int32_t mseconds)
     UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
     std::unique_lock<std::mutex> lock(mutex_);
     return player_->Seek(mseconds, PlayerSeekMode::SEEK_CONTINOUS);
+}
+
+int32_t PlayerMock::SetMaxAmplitudeCbStatus(bool status)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->SetMaxAmplitudeCbStatus(status);
+}
+
+int32_t PlayerMock::SetPlaybackStrategy(AVPlayStrategy strategy)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    std::unique_lock<std::mutex> lock(mutex_);
+    return player_->SetPlaybackStrategy(strategy);
+}
+
+int32_t PlayerMock::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    std::unique_lock<std::mutex> lock(mutex_);
+    return player_->SetMediaMuted(mediaType, isMuted);
+}
+
+int32_t PlayerMock::SetDeviceChangeCbStatus(bool status)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->SetDeviceChangeCbStatus(status);
 }
 } // namespace Media
 } // namespace OHOS

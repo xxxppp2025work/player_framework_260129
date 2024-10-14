@@ -15,16 +15,19 @@
 
 #include <cmath>
 #include <media_errors.h>
+#include <sstream>
+#include <unordered_map>
 #include "common/log.h"
 #include "media_utils.h"
 #include "iservice_registry.h"
 #include "bundle_mgr_interface.h"
 #include "system_ability_definition.h"
 #include <unordered_set>
+#include "media_log.h"
 #include "parameter.h"
 
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiStreamer" };
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "MediaUtils" };
 }
 
 namespace OHOS {
@@ -43,7 +46,7 @@ const std::pair<Status, int> g_statusPair[] = {
     {Status::ERROR_NO_MEMORY, MSERR_EXT_NO_MEMORY},
     {Status::ERROR_INVALID_STATE, MSERR_INVALID_STATE},
 };
-const std::array<std::pair<PlaybackRateMode, float>, 9> PLAY_RATE_REFS = {
+const std::array<std::pair<PlaybackRateMode, float>, 10> PLAY_RATE_REFS = {
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_0_75_X, 0.75),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_1_00_X, 1.0),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_1_25_X, 1.25),
@@ -51,9 +54,13 @@ const std::array<std::pair<PlaybackRateMode, float>, 9> PLAY_RATE_REFS = {
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_2_00_X, 2.00),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_0_50_X, 0.50),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_1_50_X, 1.50),
+    std::make_pair(PlaybackRateMode::SPEED_FORWARD_3_00_X, 3.00),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_0_25_X, 0.25),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_0_125_X, 0.125),
 };
+
+static int g_readSysParaIdx = 0;
+static std::unordered_map<std::string, std::string> g_readSysParaMap;
 }  // namespace
 
 std::string __attribute__((visibility("default"))) GetClientBundleName(int32_t uid, bool shouldLog)
@@ -229,25 +236,6 @@ PlaybackRateMode __attribute__((visibility("default"))) TransformFloat2PlayRate(
     return ite->first;
 }
 
-double __attribute__((visibility("default"))) TransformPlayRateToSpeed(const PlaybackRateMode& mode)
-{
-    switch (mode) {
-        case SPEED_FORWARD_0_75_X:
-            return SPEED_0_75_X;
-        case SPEED_FORWARD_1_00_X:
-            return SPEED_1_00_X;
-        case SPEED_FORWARD_1_25_X:
-            return SPEED_1_25_X;
-        case SPEED_FORWARD_1_75_X:
-            return SPEED_1_75_X;
-        case SPEED_FORWARD_2_00_X:
-            return SPEED_2_00_X;
-        default:
-            MEDIA_LOG_I("unknown mode: " PUBLIC_LOG_D32, mode);
-    }
-    return SPEED_1_00_X;
-}
-
 bool __attribute__((visibility("default"))) IsEnableOptimizeDecode()
 {
     char useOptimizeDecode[10] = {0}; // 10: system param usage
@@ -258,6 +246,38 @@ bool __attribute__((visibility("default"))) IsEnableOptimizeDecode()
 bool __attribute__((visibility("default"))) IsAppEnableRenderFirstFrame(int32_t uid)
 {
     return uid != 1003; // 1003 is bootanimation uid
+}
+
+bool __attribute__((visibility("default"))) GetPackageName(const char *key, std::string &value)
+{
+    CHECK_AND_RETURN_RET_LOG(key != nullptr, false, "key is nullptr");
+    char paraValue[100] = {0};   // 100 for system parameter
+    auto res = GetParameter(key, "-1", paraValue, sizeof(paraValue));
+
+    CHECK_AND_RETURN_RET_LOG(res > 0, false, "GetSysPara fail, key:%{public}s res:%{public}d", key, res);
+    std::stringstream valueStr;
+    valueStr << paraValue;
+    valueStr >> value;
+    MEDIA_LOG_I("Config parameter %{public}s : %{public}s", key, value.c_str());
+    return true;
+}
+
+std::unordered_map<std::string, std::string> __attribute__((visibility("default"))) GetScreenCaptureSystemParam()
+{
+    if (g_readSysParaIdx == 0) {
+        GetPackageName("const.multimedia.screencapture.dialogconnectionbundlename",
+            g_readSysParaMap["const.multimedia.screencapture.dialogconnectionbundlename"]);
+        GetPackageName("const.multimedia.screencapture.dialogconnectionabilityname",
+            g_readSysParaMap["const.multimedia.screencapture.dialogconnectionabilityname"]);
+        GetPackageName("const.multimedia.screencapture.screenrecorderbundlename",
+            g_readSysParaMap["const.multimedia.screencapture.screenrecorderbundlename"]);
+        GetPackageName("const.multimedia.screencapture.screenrecorderabilityname",
+            g_readSysParaMap["const.multimedia.screencapture.screenrecorderabilityname"]);
+        GetPackageName("const.multimedia.screencapture.hiviewcarebundlename",
+            g_readSysParaMap["const.multimedia.screencapture.hiviewcarebundlename"]);
+        g_readSysParaIdx++;
+    }
+    return g_readSysParaMap;
 }
 }  // namespace Media
 }  // namespace OHOS
