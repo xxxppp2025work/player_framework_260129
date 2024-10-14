@@ -31,6 +31,7 @@ group("media_unit_test") {
       "unittest/screen_capture_test:screen_capture_capi_unit_test",
       "unittest/screen_capture_test:screen_capture_native_unit_test",
       "unittest/soundpool_test:soundpool_unit_test",
+      "unittest/hitranscode:hitranscode_unit_test",
     ]
   }
 }
