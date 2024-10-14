@@ -100,8 +100,8 @@ ohos_unittest("hitranscode_unit_test") {
 
   deps = [
     "$MEDIA_PLAYER_ROOT_DIR/services/dfx:media_service_log_dfx",
-    "$MEDIA_PLAYER_ROOT_DIR/services/utils:media_service_utils",
     "$MEDIA_PLAYER_ROOT_DIR/services/engine/histreamer/transcoder:media_engine_histreamer_transcoder",
+    "$MEDIA_PLAYER_ROOT_DIR/services/utils:media_service_utils",
   ]
 
   deps = []
