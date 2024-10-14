@@ -52,7 +52,10 @@ VideoEncoder::~VideoEncoder()
 
 void VideoEncoder::CodecOnError(OH_AVCodec* codec, int32_t errorCode, void* userData)
 {
-    INVALID_POINT2_CHECK_WITHOUT_RETURNCODE(codec, userData)
+    if (codec == nullptr || userData == nullptr) {
+        MEDIA_LOGE("CodecOnError invalid parameter, codec or userData or attr is nullptr.");
+        return;
+    }
     auto encoder = static_cast<VideoEncoder*>(userData);
     MEDIA_LOGE("[%{public}s] CodecOnError occurred error: %{public}d.", encoder->logTag_.c_str(), errorCode);
 }
@@ -60,7 +63,10 @@ void VideoEncoder::CodecOnError(OH_AVCodec* codec, int32_t errorCode, void* user
 void VideoEncoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
     OH_AVCodecBufferAttr* attr, void* userData)
 {
-    INVALID_POINT4_CHECK_WITHOUT_RETURNCODE(codec, data, attr, userData)
+    if (codec == nullptr || data == nullptr || attr == nullptr || userData == nullptr) {
+        MEDIA_LOGE("CodecOnNewOutputData invalid parameter.");
+        return;
+    }
     auto encoder = static_cast<VideoEncoder*>(userData);
     MEDIA_LOGD("[%{public}s] CodecOnNewOutputData index: %{public}d.", encoder->logTag_.c_str(), index);
     encoder->WriteFrame(data, attr);
@@ -72,7 +78,10 @@ void VideoEncoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AV
 
 void VideoEncoder::CodecOnStreamChanged(OH_AVCodec* codec, OH_AVFormat* format, void* userData)
 {
-    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(userData)
+    if (userData == nullptr) {
+        MEDIA_LOGE("CodecOnStreamChanged invalid parameter.");
+        return;
+    }
     auto encoder = static_cast<VideoEncoder*>(userData);
     MEDIA_LOGI("[%{public}s] CodecOnStreamChanged.", encoder->logTag_.c_str());
 }

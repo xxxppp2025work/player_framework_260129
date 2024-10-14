@@ -45,28 +45,39 @@ AudioEncoder::~AudioEncoder()
 
 void AudioEncoder::CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode)
 {
-    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(codec);
+    if (codec == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, codec is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGE("[%{public}s] CodecOnError occurred error: %{public}d.", logTag_.c_str(), errorCode);
 }
 
 void AudioEncoder::CodecOnNewOutputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
     OH_AVCodecBufferAttr* attr)
 {
-    INVALID_POINT3_CHECK_WITHOUT_RETURNCODE(codec, data, attr);
+    if (codec == nullptr || data == nullptr || attr == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, codec or data or attr is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGD("[%{public}s] CodecOnNewOutputData index: %{public}d.", logTag_.c_str(), index);
     encodeCallback_(codec, index, data, attr);
 }
 
 void AudioEncoder::CodecOnStreamChangedInner(OH_AVFormat* format)
 {
-    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(format);
+    if (format == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, format is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGI("[%{public}s] CodecOnStreamChanged", logTag_.c_str());
 }
 
 void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data)
 {
-    INVALID_POINT2_CHECK_WITHOUT_RETURNCODE(codec, data);
-
+    if (codec == nullptr || data == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, codec or data is nullptr.", logTag_.c_str());
+        return;
+    }
     OH_AVCodecBufferAttr attr;
     VEFError error = pcmReadFunc_(codec, data, &attr);
     if (error != VEFError::ERR_OK) {

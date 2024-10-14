@@ -17,7 +17,6 @@
 #include "audio_decoder.h"
 #include "media_log.h"
 #include "codec/util/codec_util.h"
-#include "util/security_check.h"
 
 namespace OHOS {
 namespace Media {
@@ -141,20 +140,29 @@ VEFError AudioDecoder::ConfigureDecoder(OH_AVFormat* format)
 
 void AudioDecoder::CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode)
 {
-    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(codec);
-    MEDIA_LOGE("[%{public}s] CodecOnError: %{public}d(%{public}s).", logTag_.c_str(), errorCode,
+    if (codec == nullptr) {
+        MEDIA_LOGE("[%{public}s] CodecOnError invalid parameter, codec is nullptr.", logTag_.c_str());
+        return;
+    }
+    MEDIA_LOGI("[%{public}s] CodecOnError: %{public}d(%{public}s).", logTag_.c_str(), errorCode,
         CodecUtil::GetCodecErrorStr((OH_AVErrCode)errorCode));
 }
 
 void AudioDecoder::CodecOnStreamChangedInner(OH_AVFormat *format)
 {
-    INVALID_POINT_CHECK_WITHOUT_RETURNCODE(format);
+    if (format == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, format is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGE("[%{public}s] CodecOnStreamChanged %{public}s.", logTag_.c_str(), OH_AVFormat_DumpInfo(format));
 }
 
 void AudioDecoder::CodecOnNeedInputDataInner(OH_AVCodec *codec, uint32_t index, OH_AVMemory* data)
 {
-    INVALID_POINT2_CHECK_WITHOUT_RETURNCODE(codec, data);
+    if (codec == nullptr || data == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, codec or data is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGD("[%{public}s] CodecOnNeedInputDataInner index %{public}u, addr: %{public}s.", logTag_.c_str(), index,
         OH_AVMemory_GetAddr(data));
 
@@ -176,7 +184,10 @@ void AudioDecoder::CodecOnNeedInputDataInner(OH_AVCodec *codec, uint32_t index, 
 void AudioDecoder::CodecOnNewOutputDataInner(OH_AVCodec *codec, uint32_t index, OH_AVMemory* data,
     OH_AVCodecBufferAttr* attr)
 {
-    INVALID_POINT3_CHECK_WITHOUT_RETURNCODE(codec, data, attr);
+    if (codec == nullptr || data == nullptr || attr == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, codec or data or attr is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGD("[%{public}s] CodecOnNewOutputDataInner index %{public}u, addr: %{public}s.", logTag_.c_str(), index,
         OH_AVMemory_GetAddr(data));
     

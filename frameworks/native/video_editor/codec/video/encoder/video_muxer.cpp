@@ -131,7 +131,10 @@ VEFError VideoMuxer::WriteVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* att
 
 VEFError VideoMuxer::WriteAudioData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
-    INVALID_POINT2_CHECK_WITH_RETURNCODE(data, attr, VEFError::ERR_INTERNAL_ERROR);
+    if (data == nullptr || attr == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, data or attr is nullptr.", logTag_.c_str());
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
     MEDIA_LOGD("[%{public}s] OH_AVMuxer_WriteSample audio flags=%{public}u, pts=%{public}ld, size:%{public}d.",
         logTag_.c_str(), attr->flags, attr->pts, attr->size);
     auto ret = OH_AVMuxer_WriteSample(muxer_, audioTrackId_, data, *attr);

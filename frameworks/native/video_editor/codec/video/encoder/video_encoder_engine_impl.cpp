@@ -223,7 +223,10 @@ void VideoEncoderEngineImpl::OnEncodeResult(CodecResult result)
 
 void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
-    INVALID_POINT2_CHECK_WITHOUT_RETURNCODE(data, attr);
+    if (data == nullptr || attr == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, data or attr is nullptr.", logTag_.c_str());
+        return;
+    }
     MEDIA_LOGI("[%{public}s] OnVideoNewOutputDataCallBack packet pts: %{public}ld flag: %{public}u", logTag_.c_str(),
         attr->pts, attr->flags);
     muxer_->WriteVideoData(data, attr);
@@ -296,7 +299,10 @@ VEFError VideoEncoderEngineImpl::ReadAudioPacket(OH_AVMemory* packet, OH_AVCodec
 VEFError VideoEncoderEngineImpl::OnAudioEncodeOutput(OH_AVCodec *codec, uint32_t index, OH_AVMemory* data,
     OH_AVCodecBufferAttr* attr)
 {
-    INVALID_POINT3_CHECK_WITH_RETURNCODE(codec, data, attr, VEFError::ERR_INVALID_PARAM);
+    if (codec == nullptr || data == nullptr || attr == nullptr) {
+        MEDIA_LOGE("[%{public}s] invalid parameter, codec or data or attr is nullptr.", logTag_.c_str());
+        return VEFError::ERR_INVALID_PARAM;
+    }
     muxer_->WriteAudioData(data, attr);
     OH_AudioEncoder_FreeOutputData(codec, index);
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
