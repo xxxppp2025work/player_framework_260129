@@ -46,6 +46,13 @@ const std::pair<Status, int> g_statusPair[] = {
     {Status::ERROR_NO_MEMORY, MSERR_EXT_NO_MEMORY},
     {Status::ERROR_INVALID_STATE, MSERR_INVALID_STATE},
 };
+const std::pair<Status, int> fd_statusPair[] = {
+    {Status::ERROR_FILE_NOT_FOUND, MSERR_FILE_NOT_FOUND},
+    {Status::ERROR_FILE_BAD_HANDLE, MSERR_FILE_BAD_HANDLE},
+    {Status::ERROR_FILE_PERMISSIN_DENIED, MSERR_FILE_PERMISSIN_DENIED},
+    {Status::ERROR_FILE_INVALID_DATA, MSERR_FILE_INVALID_DATA},
+    {Status::ERROR_FILE_ILLEGAL_OPERTAION, MSERR_FILE_ILLEGAL_OPERTAION},
+};
 const std::array<std::pair<PlaybackRateMode, float>, 10> PLAY_RATE_REFS = {
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_0_75_X, 0.75),
     std::make_pair(PlaybackRateMode::SPEED_FORWARD_1_00_X, 1.0),
@@ -137,6 +144,16 @@ std::string __attribute__((visibility("default"))) GetBundleResourceLabel(std::s
 int __attribute__((visibility("default"))) TransStatus(Status status)
 {
     for (const auto& errPair : g_statusPair) {
+        if (errPair.first == status) {
+            return errPair.second;
+        }
+    }
+    return MSERR_UNKNOWN;
+}
+
+int __attribute__((visibility("default"))) TransFdStatus(Status status)
+{
+    for (const auto& errPair : fd_statusPair) {
         if (errPair.first == status) {
             return errPair.second;
         }
