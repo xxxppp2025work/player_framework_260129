@@ -2227,7 +2227,8 @@ void HiPlayerImpl::NotifyBufferingStart(int32_t param)
     callbackLooper_.StopReportMediaProgress();
     callbackLooper_.ManualReportMediaProgressOnce();
     (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_BUFFERING_START), 1);
-    (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST), static_cast<int32_t>(isSeekClosest_.load()));
+    (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST), 
+        static_cast<int32_t>(isSeekClosest_.load()));
     callbackLooper_.OnInfo(INFO_TYPE_BUFFERING_UPDATE, param, format);
 }
 
@@ -2237,7 +2238,8 @@ void HiPlayerImpl::NotifyBufferingEnd(int32_t param)
     Format format;
     isLastNotifyBufferingStart_.store(false);
     (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_BUFFERING_END), 1);
-    (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST), static_cast<int32_t>(isSeekClosest_.load()));
+    (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST), 
+        static_cast<int32_t>(isSeekClosest_.load()));
     callbackLooper_.OnInfo(INFO_TYPE_BUFFERING_UPDATE, param, format);
 }
 
