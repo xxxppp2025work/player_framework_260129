@@ -41,6 +41,16 @@ CacheBuffer::~CacheBuffer()
     Release();
 }
 
+bool CacheBuffer::IsAudioRendererValid(const AudioStandard::AudioRendererInfo audioRendererInfo)
+{
+    AudioStandard::AudioStreamType streamType = AudioStandard::AudioSystemManager::GetStreamType(audioRendererInfo.contentType,
+        audioRendererInfo.streamUsage);
+    if (streamType == (AudioStandard::AudioStreamType::STREAM_MUSIC || AudioStandard::AudioStreamType::STREAM_MOVIE ||
+        AudioStandard::AudioStreamType::STREAM_SPEECH)) {
+            return true;
+        }
+    return false;
+}
 std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(const int32_t streamID,
     const AudioStandard::AudioRendererInfo audioRendererInfo, const PlayParams playParams)
 {
@@ -64,6 +74,9 @@ std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(c
     trackFormat_.GetIntValue(MediaAVCodec::MediaDescriptionKey::MD_KEY_CHANNEL_COUNT, channelCount);
     rendererOptions.streamInfo.channels = static_cast<AudioStandard::AudioChannel>(channelCount);
     // contentType streamUsage rendererFlags come from user.
+    if (IsAudioRendererValid(audioRendererInfo)) {
+            rendererOptions.strategy.concurrencyMode = AudioConcurrencyMode::MIX_WITH_OTHERS;
+        }
     rendererOptions.rendererInfo.contentType = audioRendererInfo.contentType;
     rendererOptions.rendererInfo.streamUsage = audioRendererInfo.streamUsage;
     rendererOptions.privacyType = AudioStandard::PRIVACY_TYPE_PUBLIC;
