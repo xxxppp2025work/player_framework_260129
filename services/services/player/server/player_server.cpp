@@ -1635,14 +1635,16 @@ void PlayerServer::InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Forma
 void PlayerServer::OnBufferingUpdate(PlayerOnInfoType type, int32_t extra, const Format &infoBody)
 {
     Format newInfo = infoBody;
+    int isSeekClosest = -1;
     int info = -1;
+    bool getValueSuccess = infoBody.GetIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST), isSeekClosest);
     infoBody.GetIntValue(std::string(PlayerKeys::PLAYER_BUFFERING_START), info);
-    if (info == 1) {
+    if (info == 1 && getValueSuccess && isSeekClosest == 0) {
         OnNotifyBufferingStart();
         return;
     }
     infoBody.GetIntValue(std::string(PlayerKeys::PLAYER_BUFFERING_END), info);
-    if (info == 1) {
+    if (info == 1 && getValueSuccess && isSeekClosest == 0) {
         OnNotifyBufferingEnd();
         return;
     }

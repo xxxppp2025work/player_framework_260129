@@ -110,6 +110,7 @@ public:
     static constexpr std::string_view PLAYER_BUFFERING_PERCENT = "buffering_percent";
     static constexpr std::string_view PLAYER_CACHED_DURATION = "cached_duration";
     static constexpr std::string_view PLAYER_IS_SELECT = "track_is_select";
+    static constexpr std::string_view PLAYER_IS_SEEK_CLOSEST = "is_seek_closest";
     static constexpr std::string_view PLAYER_ERROR_TYPE = "error_type";
     static constexpr std::string_view PLAYER_ERROR_MSG = "error_msg";
     static constexpr std::string_view CONTENT_TYPE = "content_type";

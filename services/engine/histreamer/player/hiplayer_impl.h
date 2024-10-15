@@ -19,6 +19,8 @@
 #include <memory>
 #include <unordered_map>
 #include <queue>
+#include <mutex>
+#include <condition_variable>
 
 #include "audio_decoder_filter.h"
 #include "audio_sink_filter.h"
@@ -267,6 +269,7 @@ private:
     std::atomic<bool> renderFirstFrame_ {false};
     std::atomic<bool> singleLoop_ {false};
     std::atomic<bool> isSeek_ {false};
+    std::atomic<bool> isSeekClosest_ {false};
     std::atomic<PlaybackRateMode> playbackRateMode_ {PlaybackRateMode::SPEED_FORWARD_1_00_X};
 
     std::shared_ptr<EventReceiver> playerEventReceiver_;
@@ -363,6 +366,11 @@ private:
     bool maxAmplitudeCbStatus_ {false};
     OHOS::Media::Mutex handleCompleteMutex_{};
     int64_t playStartTime_ = 0;
+    std::atomic<bool> reportBufferingStatus_ {true};
+    std::mutex mutexLock_;
+    std::condition_variable bufferingEndCv_;
+    std::atomic<bool> isLastNotifyBufferingStart_ {false};
+    bool needNotifyBufferingEnd_ {false};
 };
 } // namespace Media
 } // namespace OHOS
