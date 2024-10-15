@@ -2463,6 +2463,7 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
         if (isLastNotifyBufferingStart_.load()) {
             needNotifyBufferingEnd_ = true;
         }
+        reportBufferingStatus_ = true;
     }
     MEDIA_LOG_I("NotifySeekDone resume");
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
