@@ -17,6 +17,15 @@
 
 #include <sys/stat.h>
 #include <unistd.h>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+#include <fstream>
+#include <sstream>
+#include <chrono>
 
 #include "v1_0/cm_color_space.h"
 #include "v1_0/hdr_static_metadata.h"
@@ -39,6 +48,7 @@ static constexpr char PERFORMANCE_STATS[] = "PERFORMANCE";
 static std::atomic<uint32_t> concurrentWorkCount_ = 0;
 static constexpr uint8_t HIGH_CONCRENT_WORK_NUM = 4;
 static constexpr int32_t PLANE_Y = 0;
+static const std::string FILE_DIR_IN_THE_SANDBOX = "/data/storage/el2/base/files/";
 static constexpr int32_t PLANE_U = 1;
 static constexpr uint8_t NUM_2 = 2;
 constexpr int32_t NUM_180 = 180;
@@ -105,6 +115,32 @@ static void FreeSurfaceBuffer(void *addr, void *context, uint32_t size)
     void* nativeBuffer = context;
     RefBase *ref = reinterpret_cast<RefBase *>(nativeBuffer);
     ref->DecStrongRef(ref);
+}
+
+std::string GetLocalTime()
+{
+    // time string : "year-month-day hour_minute_second.millisecond", ':' is not supported in windows file name
+    auto now = std::chrono::system_clock::now();
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
+    std::time_t t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm = *std::localtime(&t);
+ 
+    std::stringstream ss;
+    int millSecondWidth = 3;
+    ss << std::put_time(&tm, "%Y-%m-%d %H_%M_%S.") << std::setfill('0') << std::setw(millSecondWidth) << ms.count();
+    return ss.str();
+}
+ 
+int32_t SaveDataToFile(const std::string &fileName, const char *data, const size_t &totalSize)
+{
+    std::ofstream outFile(FILE_DIR_IN_THE_SANDBOX + fileName, std::ofstream::out);
+    if (!outFile.is_open()) {
+        MEDIA_LOGI("winddraw::SaveDataToFile write error, path=%{public}s", fileName.c_str());
+        return 0;
+    }
+ 
+    outFile.write(data, totalSize);
+    return MSERR_OK;
 }
 
 static PixelMapMemHolder *CreatePixelMapData(const std::shared_ptr<AVSharedMemory> &mem, const OutputFrame &frame)
@@ -537,6 +573,10 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
     auto mem = avMetadataHelperService_->FetchFrameAtTime(timeUs, option, config);
     auto pixelMap = CreatePixelMap(mem, PixelFormat::NV12, rotation_);
 
+    auto fileName = GetLocalTime();
+    auto fileName1 = fileName + "1.dat";
+    SaveDataToFile(fileName1, reinterpret_cast<const char *>(pixelMap->GetPixels()), pixelMap->GetByteCount());
+
     concurrentWorkCount_--;
 
     CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "pixelMap does not exist.");
@@ -548,9 +588,16 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
     if (pixelMap == nullptr) {
         return nullptr;
     }
+
+    auto fileName2 = fileName + "2.dat";
+    SaveDataToFile(fileName2, reinterpret_cast<const char *>(pixelMap->GetPixels()), pixelMap->GetByteCount());
+
     if (rotation_ > 0) {
         pixelMap->rotate(rotation_);
     }
+    auto fileName3 = fileName + "3.dat";
+    SaveDataToFile(fileName3, reinterpret_cast<const char *>(pixelMap->GetPixels()), pixelMap->GetByteCount());
+
     int32_t srcWidth = pixelMap->GetWidth();
     int32_t srcHeight = pixelMap->GetHeight();
     bool needScale = (param.dstWidth > 0 && param.dstHeight > 0) &&
@@ -559,6 +606,8 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
     if (needScale) {
         pixelMap->scale((1.0f * param.dstWidth) / srcWidth, (1.0f * param.dstHeight) / srcHeight);
     }
+    auto fileName4 = fileName + "4.dat";
+    SaveDataToFile(fileName4, reinterpret_cast<const char *>(pixelMap->GetPixels()), pixelMap->GetByteCount());
     return pixelMap;
 }
 
