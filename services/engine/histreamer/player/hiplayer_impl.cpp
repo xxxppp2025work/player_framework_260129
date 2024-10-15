@@ -661,7 +661,7 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
 {
     MEDIA_LOG_I("SetInterrupt");
     isInterruptNeeded_ = isInterruptNeeded;
-    if (isInterruptNeeded_) {
+    if (isInterruptNeeded_.load()) {
         std::unique_lock<std::mutex> lock(mutexLock_);
         bufferingEndCv_.notify_all();
     }
@@ -2468,6 +2468,7 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
         if (isLastNotifyBufferingStart_.load()) {
             needNotifyBufferingEnd_ = true;
         }
+        reportBufferingStatus_ = true;
     }
     MEDIA_LOG_I("NotifySeekDone resume");
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
