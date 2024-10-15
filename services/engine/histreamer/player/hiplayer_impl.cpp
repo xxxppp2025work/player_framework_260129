@@ -1007,29 +1007,7 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     int64_t seekPos = std::max(static_cast<int64_t>(0), std::min(mSeconds, static_cast<int64_t>(durationMs_.load())));
     auto rtv = seekPos >= 0 ? Status::OK : Status::ERROR_INVALID_PARAMETER;
     if (rtv == Status::OK) {
-        switch (pipelineStates_) {
-            case PlayerStates::PLAYER_STARTED: {
-                rtv = doStartedSeek(seekPos, mode);
-                break;
-            }
-            case PlayerStates::PLAYER_PAUSED: {
-                rtv = doPausedSeek(seekPos, mode);
-                break;
-            }
-            case PlayerStates::PLAYER_PLAYBACK_COMPLETE: {
-                rtv = doCompletedSeek(seekPos, mode);
-                break;
-            }
-            case PlayerStates::PLAYER_PREPARED: {
-                rtv = doPreparedSeek(seekPos, mode);
-                break;
-            }
-            default:
-                MEDIA_LOG_I_SHORT("Seek in error pipelineStates: " PUBLIC_LOG_D32,
-                    static_cast<int32_t>(pipelineStates_));
-                rtv = Status::ERROR_WRONG_STATE;
-                break;
-        }
+        rtv = HandleSeek(seekPos, mode);
     }
     NotifySeek(rtv, notifySeekDone, seekPos);
     if (audioSink_ != nullptr) {
@@ -1044,6 +1022,28 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     needNotifyBufferingEnd_ = false;
     UpdateMaxSeekLatency(mode, seekStartTime);
     return rtv;
+}
+
+Status HiPlayerImpl::HandleSeek(int64_t seekPos, PlayerSeekMode mode)
+{
+    switch (pipelineStates_) {
+        case PlayerStates::PLAYER_STARTED: {
+            return doStartedSeek(seekPos, mode);
+        }
+        case PlayerStates::PLAYER_PAUSED: {
+            return doPausedSeek(seekPos, mode);
+        }
+        case PlayerStates::PLAYER_PLAYBACK_COMPLETE: {
+            return doCompletedSeek(seekPos, mode);
+        }
+        case PlayerStates::PLAYER_PREPARED: {
+            return doPreparedSeek(seekPos, mode);
+        }
+        default:
+            MEDIA_LOG_I_SHORT("Seek in error pipelineStates: " PUBLIC_LOG_D32,
+                static_cast<int32_t>(pipelineStates_));
+            return Status::ERROR_WRONG_STATE;
+    }
 }
 
 bool HiPlayerImpl::IsSeekInSitu(int64_t mSeconds)
