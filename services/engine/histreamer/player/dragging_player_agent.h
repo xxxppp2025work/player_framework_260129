@@ -57,6 +57,9 @@ private:
     shared_ptr<DemuxerFilter> demuxer_ {nullptr};
     shared_ptr<DecoderSurfaceFilter> decoder_ {nullptr};
     bool isReleased_ {false};
+    atomic<int64_t> seekCnt_ {0};
+    mutex draggingMutex_ {};
+    std::string threadName_ {};
 };
  
 } // namespace Media

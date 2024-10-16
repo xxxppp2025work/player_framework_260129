@@ -88,7 +88,7 @@ DraggingPlayerAgent::~DraggingPlayerAgent()
     if (!isReleased_) {
         Release();
     }
-    PipeLineThreadPool::GetInstance().DestroyThread(threadName_)
+    PipeLineThreadPool::GetInstance().DestroyThread(threadName_);
     if (draggingPlayer_ != nullptr) {
         destroyFunc_(draggingPlayer_);
         draggingPlayer_ = nullptr;
@@ -148,7 +148,7 @@ void DraggingPlayerAgent::StopDragging(int64_t seekCnt)
     std::unique_lock<std::mutex> lock(draggingMutex_);
     FALSE_RETURN(!isReleased_);
     FALSE_RETURN(draggingPlayer_ != nullptr);
-    if (seekCnt_.load()  != seekCnt) {
+    if (seekCnt_.load() != seekCnt) {
         return;
     }
     draggingPlayer_->StopDragging();

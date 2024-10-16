@@ -31,6 +31,7 @@
 #include "media_utils.h"
 #include "meta_utils.h"
 #include "meta/media_types.h"
+#include "param_wrapper.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiPlayer" };
@@ -61,7 +62,7 @@ public:
 
     void OnEvent(const Event &event)
     {
-        MEDIA_LOG_D_SHORT("PlayerEventReceiver OnEvent.");
+        MEDIA_LOG_D("PlayerEventReceiver OnEvent.");
         task_->SubmitJobOnce([this, event] { hiPlayerImpl_->OnEvent(event); });
     }
 
@@ -92,7 +93,7 @@ HiPlayerImpl::HiPlayerImpl(int32_t appUid, int32_t appPid, uint32_t appTokenId, 
     : appUid_(appUid), appPid_(appPid), appTokenId_(appTokenId), appFullTokenId_(appFullTokenId)
 {
     MEDIA_LOG_D("hiPlayerImpl ctor appUid " PUBLIC_LOG_D32 " appPid " PUBLIC_LOG_D32
-            "appTOkenId %{private}" PRIu32 " appFullTokenId %{private}" PRIu64,
+        " appTokenId %{private}" PRIu32 " appFullTokenId %{private}" PRIu64,
         appUid_, appPid_, appTokenId_, appFullTokenId_);
     playerId_ = std::string("HiPlayer_") + std::to_string(OHOS::Media::Pipeline::Pipeline::GetNextPipelineId());
     pipeline_ = std::make_shared<OHOS::Media::Pipeline::Pipeline>();
@@ -149,7 +150,6 @@ Status HiPlayerImpl::Init()
     for (std::pair<std::string, bool>& item: completeState_) {
         item.second = false;
     }
-    SetDefaultAudioRenderInfo();
     GetDumpFlag();
     return Status::OK;
 }
@@ -203,12 +203,12 @@ int32_t HiPlayerImpl::GetRealPath(const std::string &url, std::string &realUrlPa
         tempUrlPath = url;
     }
     if (tempUrlPath.find("..") != std::string::npos) {
-        MEDIA_LOG_E("invalid url, The Url (%{private}s) path may be invalid.", tempUrlPath.c_str());
+        MEDIA_LOG_E("invalid url. The Url (%{private}s) path may be invalid.", tempUrlPath.c_str());
         return MSERR_FILE_ACCESS_FAILED;
     }
     bool ret = PathToRealPath(tempUrlPath, realUrlPath);
     if (!ret) {
-        MEDIA_LOG_E("invalid url, The Url (%{private}s) path may be invalid.", url.c_str());
+        MEDIA_LOG_E("invalid url. The Url (%{private}s) path may be invalid.", url.c_str());
         return MSERR_OPEN_FILE_FAILED;
     }
     if (access(realUrlPath.c_str(), R_OK) != 0) {
@@ -375,8 +375,8 @@ int32_t HiPlayerImpl::SetSource(const std::shared_ptr<IMediaDataSource>& dataSrc
 int32_t HiPlayerImpl::AddSubSource(const std::string &url)
 {
     MediaTrace trace("HiPlayerImpl::AddSubSource uri");
-    subUrl_ = url;
     MEDIA_LOG_I("AddSubSource entered source uri: %{private}s", url.c_str());
+    subUrl_ = url;
     if (IsFileUrl(url)) {
         std::string realUriPath;
         int32_t result = GetRealPath(url, realUriPath);
@@ -530,7 +530,7 @@ int32_t HiPlayerImpl::PrepareAsync()
     }
     FALSE_RETURN_V(!BreakIfInterruptted(), TransStatus(Status::OK));
     NotifyBufferingUpdate(PlayerKeys::PLAYER_BUFFERING_START, 0);
-    MEDIA_LOG_I("PrepareAsync un, current pipeline state " PUBLIC_LOG_S,
+    MEDIA_LOG_I("PrepareAsync in, current pipeline state: " PUBLIC_LOG_S,
         StringnessPlayerState(pipelineStates_).c_str());
     OnStateChanged(PlayerStateId::PREPARING);
     ret = pipeline_->Prepare();
@@ -841,18 +841,8 @@ int32_t HiPlayerImpl::Stop()
     if (audioSink_ != nullptr) {
         audioSink_->Flush();
     }
-    if (videoDecoder_) {
-            videoDecoder_->Flush();
-            videoDecoder_->Flush();
-        }
-    #endif
-    if (audioSink_ != nullptr) {
-        audioSink_->Flush();
+    if (videoDecoder_ != nullptr) {
         videoDecoder_->Flush();
-        }
-    #endif
-    if (audioSink_ != nullptr) {
-        audioSink_->Flush();
     }
     if (subtitleSink_ != nullptr) {
         subtitleSink_->Flush();
@@ -983,7 +973,7 @@ int32_t HiPlayerImpl::SeekToCurrentTime(int32_t mSeconds, PlayerSeekMode mode)
 Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeekDone)
 {
     MediaTrace trace("HiPlayerImpl::Seek");
-    MEDIA_LOG_I("Seek entered, mSeconds : " PUBLIC_LOG_D64 ", seekMode : " PUBLIC_LOG_D32,
+    MEDIA_LOG_I("Seek entered. mSeconds : " PUBLIC_LOG_D64 ", seekMode : " PUBLIC_LOG_D32,
                 mSeconds, static_cast<int32_t>(mode));
     if (IsSeekInSitu(mSeconds)) {
         MEDIA_LOG_I("Return and already at curPosMs: " PUBLIC_LOG_D64, mSeconds);
@@ -1018,8 +1008,7 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
                 break;
             }
             default:
-                MEDIA_LOG_I("Seek in error pipelineStates: " PUBLIC_LOG_D32,
-                    static_cast<int32_t>(pipelineStates_));
+                MEDIA_LOG_I("Seek in error pipelineStates: " PUBLIC_LOG_D32, static_cast<int32_t>(pipelineStates_));
                 rtv = Status::ERROR_WRONG_STATE;
                 break;
         }
@@ -1134,7 +1123,7 @@ Status HiPlayerImpl::doCompletedSeek(int64_t seekPos, PlayerSeekMode mode)
 
 Status HiPlayerImpl::InnerDoSeek(int64_t seekTimeUs, int64_t seekPos, PlayerSeekMode mode)
 {
-    if (mode == PlayerSeekMode::SEEK_CLOSEST) {  // reset mode
+    if (mode == PlayerSeekMode::SEEK_CLOSEST) {   // reset mode
         mode = PlayerSeekMode::SEEK_NEXT_SYNC;
         if (audioSink_) {
             audioSink_->SetSeekTime(seekTimeUs);
@@ -1188,14 +1177,14 @@ bool HiPlayerImpl::NeedSeekClosest()
 
 Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
 {
-    MEDIA_LOG_D_SHORT("HiPlayerImpl::doSeek");
+    MEDIA_LOG_D("doSeek");
     int64_t seekTimeUs = 0;
     FALSE_RETURN_V_MSG_E(Plugins::Us2HstTime(seekPos, seekTimeUs),
         Status::ERROR_INVALID_PARAMETER, "Invalid seekPos: %{public}" PRId64, seekPos);
-    if (mode == PlayerSeekMode::SEEK_CLOSEST) {
+    if (mode == PlayerSeekMode::SEEK_CLOSEST && NeedSeekClosest()) {
         MEDIA_LOG_I("doSeek SEEK_CLOSEST");
         if (videoDecoder_ != nullptr) {
-            videoDecoder_->SetSeekTime(seekTimeUs);
+            videoDecoder_->SetSeekTime(seekTimeUs + mediaStartPts_);
         }
         seekAgent_ = std::make_shared<SeekAgent>(demuxer_, mediaStartPts_);
         SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
@@ -1207,7 +1196,7 @@ Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
             MEDIA_LOG_E("Seek closest failed");
         } else {
             syncManager_->Seek(seekTimeUs, true);
-            if (thimeout && videoDecoder_ != nullptr) {
+            if (timeout && videoDecoder_ != nullptr) {
                 videoDecoder_->ResetSeekInfo();
             }
         }
@@ -2088,7 +2077,7 @@ void HiPlayerImpl::HandleInitialPlayingStateChange(const EventType& eventType)
     }
     for (std::pair<EventType, bool>& item : initialAVStates_) {
         if (item.first == eventType) {
-            MEDIA_LOG_I("HandleInitialPlayingStateChange event type received =" PUBLIC_LOG_D32,
+            MEDIA_LOG_I("HandleInitialPlayingStateChange event type received = " PUBLIC_LOG_D32,
                 static_cast<int32_t>(eventType));
             item.second = true;
         }
@@ -2096,8 +2085,8 @@ void HiPlayerImpl::HandleInitialPlayingStateChange(const EventType& eventType)
 
     for (auto item : initialAVStates_) {
         if (item.second == false) {
-            MEDIA_LOG_I("HandleInitialPlayingStateChange another event type received " PUBLIC_LOG_D32,
-                static_cast<int32_t>(eventType));
+            MEDIA_LOG_I("HandleInitialPlayingStateChange another event type not received " PUBLIC_LOG_D32,
+                static_cast<int32_t>(item.first));
             return;
         }
     }
@@ -2129,7 +2118,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     ResetIfSourceExisted();
     demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
         FilterType::FILTERTYPE_DEMUXER);
-    FLASE_RETURN_V(demuxer_ != nullptr, Status::ERROR_NULL_POINTER);
+    FALSE_RETURN_V(demuxer_ != nullptr, Status::ERROR_NULL_POINTER);
     demuxer_->SetInterruptState(isInterruptNeeded_);
     pipeline_->AddHeadFilters({demuxer_});
     demuxer_->Init(playerEventReceiver_, playerFilterCallback_);
@@ -2628,7 +2617,7 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
         curState_ = state;
     }
     MEDIA_LOG_D("OnStateChanged " PUBLIC_LOG_D32 " > " PUBLIC_LOG_D32, pipelineStates_.load(),
-            TransStateId2PlayerState(state));
+        TransStateId2PlayerState(state));
     UpdateStateNoLock(TransStateId2PlayerState(state));
     {
         AutoLock lock(stateMutex_);
@@ -2662,7 +2651,7 @@ Status HiPlayerImpl::OnCallback(std::shared_ptr<Filter> filter, const FilterCall
 
 void HiPlayerImpl::OnDumpInfo(int32_t fd)
 {
-    MEDIA_LOG_D_SHORT("HiPlayerImpl::OnDumpInfo called.");
+    MEDIA_LOG_D("HiPlayerImpl::OnDumpInfo called.");
     if (audioDecoder_ != nullptr) {
         audioDecoder_->OnDumpInfo(fd);
     }
@@ -2871,7 +2860,7 @@ Status HiPlayerImpl::StartSeekContinous()
     }
     bool isVideoEOS = false;
     for (std::pair<std::string, bool>& item: completeState_) {
-        if (item.first == "VIdeoSink" && item.second) {
+        if (item.first == "VideoSink" && item.second) {
             isVideoEOS = true;
             break;
         }
@@ -2879,7 +2868,7 @@ Status HiPlayerImpl::StartSeekContinous()
     if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE || isVideoEOS) {
         videoDecoder_->Flush();
     }
-    // Drive thie head node to start the video channel.
+    // Drive the head node to start the video channel.
     demuxer_->ResumeDragging();
     SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
     return res;
