@@ -400,8 +400,8 @@ Status HiTransCoderImpl::SetTrackMime(const std::vector<std::shared_ptr<Meta>> &
         if (!trackInfos[index]->GetData(Tag::MIME_TYPE, trackMime)) {
             continue;
         }
-        std::string videoMine;
-        std::string audioMine;
+        std::string videoMime;
+        std::string audioMime;
         if (trackMime.find("video/") == 0 && !videoEncFormat_->GetData(Tag::MIME_TYPE, videoMime)) {
             videoEncFormat_->Set<Tag::MIME_TYPE>(trackMime);
         } else if (trackMime.find("audio/" == 0) && !audioEncFormat_->GetData(Tag::MIME_TYPE, audioMime)) {
