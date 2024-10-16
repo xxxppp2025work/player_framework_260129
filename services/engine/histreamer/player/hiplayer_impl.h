@@ -322,7 +322,7 @@ private:
     std::string bundleName_ {};
 
     bool isInCompleted_ {false};
-
+    
     std::map<std::string, std::string> header_;
     uint32_t preferedWidth_ = 0;
     uint32_t preferedHeight_ = 0;
