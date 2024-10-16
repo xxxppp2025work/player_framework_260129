@@ -42,7 +42,6 @@ private:
     AudioDecoder* audioDecoder_;
     CodecOnInData pcmReadFunc;
     CodecOnOutData encodeCallback;
-
 };
 
 // test AudioDecoder Init method
