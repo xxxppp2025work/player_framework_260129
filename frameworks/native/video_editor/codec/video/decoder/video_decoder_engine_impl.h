@@ -47,7 +47,7 @@ public:
     void OnDecodeFrame(uint64_t pts) override;
     void OnDecodeResult(CodecResult result) override;
 
-    VEFError Init();
+    VEFError Init() override;
 
 private:
     VEFError InitDeMuxer();
@@ -61,7 +61,7 @@ private:
     uint64_t id_ = 0;
     int fd_ = -1;
     std::string logTag_;
-    std::weak_ptr<VideoDecodeCallback> cb_;
+    VideoDecodeCallback* cb_ { nullptr };
     std::shared_ptr<VideoDeMuxer> deMuxer_{ nullptr };
     std::shared_ptr<VideoDecoder> decoder_{ nullptr };
     std::string codecMime_;

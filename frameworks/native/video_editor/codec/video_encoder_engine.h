@@ -34,7 +34,7 @@ public:
 class IVideoEncoderEngine {
 public:
     static std::shared_ptr<IVideoEncoderEngine> Create(int fd, OH_AVFormat* videoFormat, OH_AVFormat* audioFormat,
-        std::weak_ptr<VideoEncodeCallback> cb);
+        VideoEncodeCallback* cb);
 
     virtual VEFError Init(OH_AVFormat* videoFormat, OH_AVFormat* audioFormat) = 0;
     virtual uint64_t GetId() const = 0;

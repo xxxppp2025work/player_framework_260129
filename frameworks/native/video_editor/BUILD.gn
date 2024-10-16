@@ -71,6 +71,7 @@ ohos_shared_library("video_editor") {
     "./render/graphics/render_engine/graphics_render_engine_impl.cpp",
     "./video_editor_impl.cpp",
     "./video_editor_manager.cpp",
+    "./util/task/task_manager.cpp",
   ]
 
   include_dirs = [

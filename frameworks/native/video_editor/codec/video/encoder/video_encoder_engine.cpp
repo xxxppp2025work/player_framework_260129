@@ -26,15 +26,20 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 
 static std::atomic<uint64_t> g_encoderId { 1 };
 std::shared_ptr<IVideoEncoderEngine> IVideoEncoderEngine::Create(int fd,
-    OH_AVFormat* videoFormat, OH_AVFormat* audioFormat, std::weak_ptr<VideoEncodeCallback> cb)
+    OH_AVFormat* videoFormat, OH_AVFormat* audioFormat, VideoEncodeCallback* cb)
 {
-    if (cb.expired()) {
+    if (cb == nullptr) {
         MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter cb is nullptr.", fd);
         return nullptr;
     }
 
     if (videoFormat == nullptr) {
         MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter videoFormat is nullptr.", fd);
+        return nullptr;
+    }
+
+    if (audioFormat == nullptr) {
+        MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter audioFormat is nullptr.", fd);
         return nullptr;
     }
 

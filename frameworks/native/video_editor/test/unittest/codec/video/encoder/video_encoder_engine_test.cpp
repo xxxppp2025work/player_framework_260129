@@ -58,8 +58,7 @@ HWTEST_F(VideoEncoderEngineTest, create_when_cb_is_nullptr, TestSize.Level0)
     int fd = 1;
     auto videoFormat = OH_AVFormat_Create();
     auto audioFormat = OH_AVFormat_Create();
-    auto cb = std::make_shared<VideoEncodeCallbackTester>();
-    cb.reset();
+    VideoEncodeCallbackTester* cb = new VideoEncodeCallbackTester();
     auto engine = IVideoEncoderEngine::Create(fd, videoFormat, audioFormat, cb);
     EXPECT_EQ(engine, nullptr);
     OH_AVFormat_Destroy(videoFormat);
@@ -70,7 +69,7 @@ HWTEST_F(VideoEncoderEngineTest, create_when_cb_is_nullptr, TestSize.Level0)
 HWTEST_F(VideoEncoderEngineTest, create_when_video_format_is_nullptr, TestSize.Level0)
 {
     int fd = 1;
-    auto cb = std::make_shared<VideoEncodeCallbackTester>();
+    VideoEncodeCallbackTester* cb = new VideoEncodeCallbackTester();
     std::shared_ptr<IVideoEncoderEngine> engine = IVideoEncoderEngine::Create(fd, nullptr, nullptr, cb);
     EXPECT_EQ(engine, nullptr);
 }

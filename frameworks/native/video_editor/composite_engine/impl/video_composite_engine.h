@@ -16,6 +16,9 @@
 #ifndef OH_VEF_VIDEO_COMPOSITE_ENGINE_H
 #define OH_VEF_VIDEO_COMPOSITE_ENGINE_H
 
+#include "util/task/task_manager.h"
+#include "codec/common/codec_common.h"
+#include "data_center/asset/video_asset.h"
 #include "composite_engine/composite_engine.h"
 #include "codec/video_decoder_engine.h"
 #include "codec/video_encoder_engine.h"
@@ -48,6 +51,7 @@ private:
     VEFError StartComposite();
     VEFError CheckCompositeOptions(const std::shared_ptr<CompositionOptions>& options);
     VEFError OrchestratePipelines();
+    VEFError RenderAudio(std::list<PcmData>& pcmData);
 
 private:
     uint64_t id_{ 0 };
@@ -55,8 +59,19 @@ private:
     int targetFileFd_ = -1;
     std::shared_ptr<CompositionCallback> callback_{ nullptr };
     std::shared_ptr<IDataCenter> dataCenter_{ nullptr };
+    std::shared_ptr<TaskManager> taskMgr_{ nullptr };
     std::shared_ptr<IVideoDecoderEngine> decoderEngine_{ nullptr };
     std::shared_ptr<IVideoEncoderEngine> encoderEngine_{ nullptr };
+    std::shared_ptr<IGraphicsRenderEngine> graphicsRenderEngine_{ nullptr };
+    std::shared_ptr<GraphicsRenderInfo> renderInfo_{ nullptr };
+    std::mutex renderingCntLock_;
+    std::condition_variable renderingCntCv_;
+    uint64_t renderingCnt_ = 0;
+
+    CodecState audioEncoderState { CodecState::RUNNING };
+    CodecState videoEncoderState { CodecState::RUNNING };
+
+    std::shared_ptr<TaskManager> audioRenderer_{ nullptr };
 };
 
 } // namespace Media

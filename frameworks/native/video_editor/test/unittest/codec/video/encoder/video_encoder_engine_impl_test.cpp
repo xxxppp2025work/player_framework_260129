@@ -53,17 +53,17 @@ public:
 // Test VideoEncoderEngineImpl constructor
 HWTEST_F(VideoEncoderEngineImplTest, construct, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoEncodeCallbackTester>();
+    VideoEncodeCallbackTester* cb = new VideoEncodeCallbackTester();
     auto engine = std::make_shared<VideoEncoderEngineImpl>(888, 20, cb);
     EXPECT_EQ(engine->GetId(), 888);
     EXPECT_EQ(engine->fd_, 20);
-    EXPECT_EQ(engine->cb_.lock(), cb);
+    EXPECT_EQ(engine->cb_, cb);
 }
 
 // Test VideoEncoderEngineImpl Init method
 HWTEST_F(VideoEncoderEngineImplTest, init_ok, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoEncodeCallbackTester>();
+    VideoEncodeCallbackTester* cb = new VideoEncodeCallbackTester();
     auto engine = std::make_shared<VideoEncoderEngineImpl>(888, 20, cb);
     EXPECT_EQ(engine->Init(nullptr, nullptr), VEFError::ERR_INTERNAL_ERROR);
 }
@@ -71,7 +71,7 @@ HWTEST_F(VideoEncoderEngineImplTest, init_ok, TestSize.Level0)
 // Test VideoEncoderEngineImpl InitAudioEncoder method
 HWTEST_F(VideoEncoderEngineImplTest, InitAudioEncoder_ok, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoEncodeCallbackTester>();
+    VideoEncodeCallbackTester* cb = new VideoEncodeCallbackTester();
     auto engine = std::make_shared<VideoEncoderEngineImpl>(888, 20, cb);
     EXPECT_EQ(engine->InitAudioEncoder(nullptr), VEFError::ERR_OK);
 }

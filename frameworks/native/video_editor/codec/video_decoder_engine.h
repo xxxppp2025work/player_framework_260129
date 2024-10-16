@@ -33,9 +33,10 @@ public:
 
 class IVideoDecoderEngine {
 public:
-    static std::shared_ptr<IVideoDecoderEngine> Create(int fd, std::weak_ptr<VideoDecodeCallback> cb);
+    static std::shared_ptr<IVideoDecoderEngine> Create(int fd, VideoDecodeCallback* cb);
 
     virtual uint64_t GetId() const = 0;
+    virtual VEFError Init() = 0;
     virtual VEFError StartDecode() = 0;
     virtual VEFError StopDecode() = 0;
     virtual VEFError SetNativeWindow(OHNativeWindow* surfaceWindow) = 0;

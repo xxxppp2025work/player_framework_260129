@@ -30,7 +30,7 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorEncode"};
 }
 
-VideoEncoderEngineImpl::VideoEncoderEngineImpl(uint64_t id, int fd, std::weak_ptr<VideoEncodeCallback> cb)
+VideoEncoderEngineImpl::VideoEncoderEngineImpl(uint64_t id, int fd, VideoEncodeCallback* cb)
     : id_(id), fd_(fd), cb_(cb)
 {
     logTag_ = "video-encoder-engine-" + std::to_string(id_);
@@ -212,12 +212,11 @@ void VideoEncoderEngineImpl::OnEncodeResult(CodecResult result)
         done = finishedTime >= 2; // 2: 音视频两路流
     }
     if (done) {
-        auto cbPtr = cb_.lock();
-        if (cbPtr == nullptr) {
+        if (cb_ == nullptr) {
             MEDIA_LOGE("[%{public}s] OnEncodeResult, but cb is expired.", logTag_.c_str());
             return;
         }
-        cbPtr->OnEncodeResult(result);
+        cb_->OnEncodeResult(result);
     }
 }
 
@@ -230,12 +229,11 @@ void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_
     MEDIA_LOGI("[%{public}s] OnVideoNewOutputDataCallBack packet pts: %{public}ld flag: %{public}u", logTag_.c_str(),
         attr->pts, attr->flags);
     muxer_->WriteVideoData(data, attr);
-    auto cbPtr = cb_.lock();
-    if (cbPtr == nullptr) {
+    if (cb_ == nullptr) {
         MEDIA_LOGE("[%{public}s] OnVideoNewOutputDataCallBack, but cb is expired.", logTag_.c_str());
         return;
     }
-    cbPtr->OnEncodeFrame(attr->pts);
+    cb_->OnEncodeFrame(attr->pts);
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
         MEDIA_LOGI("[%{public}s] encode video output eof.", logTag_.c_str());
         OnEncodeResult(CodecResult::SUCCESS);
@@ -246,12 +244,11 @@ void VideoEncoderEngineImpl::FinishEncode()
 {
     MEDIA_LOGI("[%{public}s] finish encode.", logTag_.c_str());
     audioEncoder_->Finish();
-    auto cbPtr = cb_.lock();
-    if (cbPtr == nullptr) {
+    if (cb_ == nullptr) {
         MEDIA_LOGE("[%{public}s] finish encode, but cb is expired.", logTag_.c_str());
         return;
     }
-    cbPtr->OnEncodeResult(CodecResult::SUCCESS);
+    cb_->OnEncodeResult(CodecResult::SUCCESS);
 }
 
 void VideoEncoderEngineImpl::SendEOF()

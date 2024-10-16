@@ -26,7 +26,7 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorDecode"};
 }
 
-VideoDecoderEngineImpl::VideoDecoderEngineImpl(uint64_t id, int fd, std::weak_ptr<VideoDecodeCallback> cb)
+VideoDecoderEngineImpl::VideoDecoderEngineImpl(uint64_t id, int fd, VideoDecodeCallback* cb)
     : id_(id), fd_(fd), cb_(cb)
 {
     logTag_ = "video-decoder-engine-" + std::to_string(id);
@@ -294,13 +294,12 @@ VEFError VideoDecoderEngineImpl::OnAudioDecodeOutput(OH_AVCodec *codec, uint32_t
 
 void VideoDecoderEngineImpl::OnDecodeFrame(uint64_t pts)
 {
-    auto cbPtr = cb_.lock();
-    if (cbPtr == nullptr) {
+    if (cb_ == nullptr) {
         MEDIA_LOGE("[%{public}s] OnDecodeFrame[pts= %{public}" PRIu64 "], but callback is expired.",
             logTag_.c_str(), pts);
         return;
     }
-    cbPtr->OnDecodeFrame(pts);
+    cb_->OnDecodeFrame(pts);
 }
 
 void VideoDecoderEngineImpl::OnDecodeResult(CodecResult result)
@@ -312,12 +311,11 @@ void VideoDecoderEngineImpl::OnDecodeResult(CodecResult result)
         done = finishedTime >= 2; // 2：音视频两路流
     }
     if (done) {
-        auto cbPtr = cb_.lock();
-        if (cbPtr == nullptr) {
+        if (cb_ == nullptr) {
             MEDIA_LOGE("[%{public}s] finish decode, but cb is expired.", logTag_.c_str());
             return;
         }
-        cbPtr->OnDecodeResult(result);
+        cb_->OnDecodeResult(result);
     }
 }
 

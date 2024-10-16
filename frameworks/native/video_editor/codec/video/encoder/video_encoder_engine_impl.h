@@ -37,7 +37,7 @@ enum class DecodeEngineState {
 
 class VideoEncoderEngineImpl : public IVideoEncoderEngine {
 public:
-    VideoEncoderEngineImpl(uint64_t id, int fd, std::weak_ptr<VideoEncodeCallback> cb);
+    VideoEncoderEngineImpl(uint64_t id, int fd, VideoEncodeCallback* cb);
     virtual ~VideoEncoderEngineImpl();
 
     uint64_t GetId() const override;
@@ -61,7 +61,7 @@ private:
     uint64_t id_{ 0 };
     int fd_{ -1 };
     std::string logTag_;
-    std::weak_ptr<VideoEncodeCallback> cb_;
+    VideoEncodeCallback* cb_;
     std::shared_ptr<VideoEncoder> encoder_{ nullptr };
     std::shared_ptr<AudioEncoder> audioEncoder_{ nullptr };
     std::shared_ptr<VideoMuxer> muxer_{ nullptr };
