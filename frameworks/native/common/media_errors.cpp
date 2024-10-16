@@ -290,8 +290,8 @@ const std::map<MediaServiceExtErrCodeAPI9, std::string> MSEXTERRCODE_API9_INFOS 
     {MSERR_EXT_API12_IO_NETWORK_ABNORMAL, "IO Network Abnormal: "},
     {MSERR_EXT_API12_IO_NETWORK_UNAVAILABLE, "IO Network Unavailable: "},
     {MSERR_EXT_API12_IO_NO_PERMISSION, "IO No Permission: "},
-    {MSERR_EXT_API12_IO_REQUEST_DENID, "IO Request Denied: "},
-    {MSERR_EXT_API12_IO_RESOURE_NOT_FOUND, "IO Resource Not Found: "},
+    {MSERR_EXT_API12_IO_REQUEST_DENIED, "IO Request Denied: "},
+    {MSERR_EXT_API12_IO_RESOURCE_NOT_FOUND, "IO Resource Not Found: "},
     {MSERR_EXT_API12_IO_SSL_CLIENT_CERT_NEEDED, "IO SSL Client Cert Needed: "},
     {MSERR_EXT_API12_IO_SSL_CONNECT_FAIL, "IO SSL Connect Fail: "},
     {MSERR_EXT_API12_IO_SSL_SERVER_CERT_UNTRUSTED, "IO SSL Server Cert Untrusted: "},
@@ -490,6 +490,15 @@ MediaServiceExtErrCode MSErrorToExtError(MediaServiceErrCode code)
 }
 
 MediaServiceExtErrCodeAPI9 MSErrorToExtErrorAPI9(MediaServiceErrCode code)
+{
+    if (MSERRCODE_INFOS.count(code) != 0 && MSERRCODE_TO_EXTERRORCODEAPI9.count(code) != 0) {
+        return MSERRCODE_TO_EXTERRORCODEAPI9.at(code);
+    }
+    // If error not in map, need add error and should not return default MSERR_EXT_API9_IO.
+    return MSERR_EXT_API9_IO;
+}
+
+MediaServiceExtErrCodeAPI9 MSErrorToExtErrorAPI14(MediaServiceErrCode code)
 {
     if (MSERRCODE_INFOS.count(code) != 0 && MSERRCODE_TO_EXTERRORCODEAPI9.count(code) != 0) {
         return MSERRCODE_TO_EXTERRORCODEAPI9.at(code);

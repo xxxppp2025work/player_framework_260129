@@ -44,12 +44,12 @@ namespace {
         OHOS::Media::MSERR_EXT_API12_IO_NETWORK_ABNORMAL,
         OHOS::Media::MSERR_EXT_API12_IO_NETWORK_UNAVAILABLE,
         OHOS::Media::MSERR_EXT_API12_IO_NO_PERMISSION,
-        OHOS::Media::MSERR_EXT_API12_IO_REQUEST_DENID,
-        OHOS::Media::MSERR_EXT_API12_IO_RESOURE_NOT_FOUND,
+        OHOS::Media::MSERR_EXT_API12_IO_REQUEST_DENIED,
+        OHOS::Media::MSERR_EXT_API12_IO_RESOURCE_NOT_FOUND,
         OHOS::Media::MSERR_EXT_API12_IO_SSL_CLIENT_CERT_NEEDED,
         OHOS::Media::MSERR_EXT_API12_IO_SSL_CONNECT_FAIL,
         OHOS::Media::MSERR_EXT_API12_IO_SSL_SERVER_CERT_UNTRUSTED,
-        OHOS::Media::MSERR_EXT_API12_IO_UNSUPPORTTED_REQEST,
+        OHOS::Media::MSERR_EXT_API12_IO_UNSUPPORTTED_REQUEST,
         OHOS::Media::MSERR_EXT_API12_IO_DATA_ABNORMAL,
         OHOS::Media::MSERR_EXT_API12_IO_FILE_ACCESS_DENIED,
         OHOS::Media::MSERR_EXT_API12_IO_FILE_BAD_HANDLE,
@@ -749,13 +749,14 @@ void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
     appUid_ = getuid();
     auto apiTargetVersion = GetApiversion(appUid_);
     MEDIA_LOGI("AVPlayer get apiVersion: %{public}d", apiTargetVersion);
-    if (apiTargetVersion <= API_VERSION_14) {
-        MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
+    MediaServiceExtErrCodeAPI9 errorCodeApi9;
+    if (apiTargetVersion < API_VERSION_14) {
+        errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
+        if (IsAPI14IOError(errorCodeApi9)) {
+            errorCodeApi9 = MSERR_EXT_API9_IO;
+        }
     } else {
-        MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI14(static_cast<MediaServiceErrCode>(errorCode));
-    }
-    if (IsAPI14IOError(errorCodeApi9) && apiTargetVersion <= API_VERSION_14) {
-        errorCodeApi9 = MSERR_EXT_API9_IO;
+        errorCodeApi9 = MSErrorToExtErrorAPI14(static_cast<MediaServiceErrCode>(errorCode));
     }
 #endif
     if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION ||
