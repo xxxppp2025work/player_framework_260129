@@ -23,11 +23,14 @@ using namespace testing::ext;
 class TaskManagerTest : public testing::Test {
 protected:
     TaskManager* taskManager;
-    void SetUp() override {
+    void SetUp() override
+    {
         taskManager = new TaskManager("testTaskManager", TaskManagerTimeOpt::SEQUENTIAL);
     }
-    void TearDown() override {
+    void TearDown() override
+    {
         delete taskManager;
+        taskManager = nullptr;
     }
 };
 

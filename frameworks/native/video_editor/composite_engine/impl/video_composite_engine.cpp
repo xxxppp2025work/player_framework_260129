@@ -129,7 +129,13 @@ VEFError VideoCompositeEngine::OrchestratePipelines()
         MEDIA_LOGE("[%{public}s] create encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    ret = encoderEngine_->Init(videoFormat, decoderEngine_->GetAudioFormat());
+    ret = SetNativeWindow(videoFormat);
+    return ret;
+}
+
+VEFError VideoCompositeEngine::SetNativeWindow(OH_AVFormat* videoFormat)
+{
+    VEFError ret = encoderEngine_->Init(videoFormat, decoderEngine_->GetAudioFormat());
     if (ret != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] init encoder engine failed with error: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;

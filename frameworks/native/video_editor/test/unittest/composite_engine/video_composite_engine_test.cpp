@@ -53,7 +53,8 @@ public:
 
 class VideoCompositeEngineTest : public testing::Test {
 public:
-    void SetUp() override {
+    void SetUp() override
+    {
         dataCenter = std::make_shared<MockIDataCenter>();
         decoderEngine = std::make_shared<MockVideoDecoderEngine>();
         encoderEngine = std::make_shared<MockVideoEncoderEngine>();
@@ -61,7 +62,8 @@ public:
         videoCompositeEngine = std::make_shared<VideoCompositeEngine>();
     }
 
-    void TearDown() override {
+    void TearDown() override
+    {
         videoCompositeEngine.reset();
         graphicsRenderEngine.reset();
         encoderEngine.reset();
