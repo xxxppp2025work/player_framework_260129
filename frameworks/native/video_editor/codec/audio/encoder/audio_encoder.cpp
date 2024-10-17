@@ -85,7 +85,7 @@ void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, 
     }
     auto errCode = OH_AudioEncoder_PushInputData(encoder_, index, attr);
     if (errCode != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] push inputData index %{public}u pts %{public}ld size %{public}d flags %{public}u ret"
+        MEDIA_LOGE("[%{public}s] push inputData index %{public}u pts %{public}lld size %{public}d flags %{public}u ret"
             " %{public}s", logTag_.c_str(), index, attr.pts, attr.size, attr.flags,
             CodecUtil::GetCodecErrorStr(errCode));
         return;

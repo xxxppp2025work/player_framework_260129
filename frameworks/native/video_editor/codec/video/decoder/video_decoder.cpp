@@ -187,7 +187,7 @@ void VideoDecoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, 
     }
     auto errCode = OH_VideoDecoder_PushInputData(decoder_, index, attr);
     if (errCode != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] push inputData index %{public}u pts %{public}ld size %{public}d flags %{public}u ret"
+        MEDIA_LOGE("[%{public}s] push inputData index %{public}u pts %{public}lld size %{public}d flags %{public}u ret"
             " %{public}s", logTag_.c_str(), index, attr.pts, attr.size, attr.flags,
             CodecUtil::GetCodecErrorStr(errCode));
         return;
@@ -204,12 +204,12 @@ void VideoDecoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AV
     }
     auto ret = OH_VideoDecoder_RenderOutputData(codec, index);
     if (ret != AV_ERR_OK) {
-        MEDIA_LOGW("[%{public}s] RenderToSurface failed, index %{public}u pts=%{public}ld ret: %{public}d %{public}s!",
+        MEDIA_LOGW("[%{public}s] RenderToSurface failed, index %{public}u pts=%{public}lld ret: %{public}d %{public}s!",
             logTag_.c_str(), index, attr->pts, ret, CodecUtil::GetCodecErrorStr(ret));
         return;
     }
     decodeCallback_->OnDecodeFrame(attr->pts);
-    MEDIA_LOGD("[%{public}s] OnNewOutputData index %{public}u, pts %{public}ld, flags %{public}u",
+    MEDIA_LOGD("[%{public}s] OnNewOutputData index %{public}u, pts %{public}lld, flags %{public}u",
         logTag_.c_str(), index, attr->pts, attr->flags);
 }
 

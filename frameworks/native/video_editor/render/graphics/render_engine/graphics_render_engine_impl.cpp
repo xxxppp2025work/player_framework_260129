@@ -87,7 +87,7 @@ VEFError GraphicsRenderEngineImpl::Init(OHNativeWindow* window, OH_AVFormat* vid
         MEDIA_LOGE("init export engine failed with error: %d.", ret);
         return ret;
     }
-    auto func = [this]() {};
+    auto func = []() {};
     renderThread_ = new (std::nothrow) RenderThread<>(RENDER_QUEUE_SIZE, func);
     if (renderThread_ == nullptr) {
         MEDIA_LOGE("create render thread failed.");

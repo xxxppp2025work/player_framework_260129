@@ -90,7 +90,7 @@ void VideoEncoder::CodecOnNeedInputData(OH_AVCodec* codec, uint32_t index, OH_AV
 VEFError VideoEncoder::WriteFrame(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
     if (running_ == false) {
-        MEDIA_LOGI("[%{public}s] encoder has been stopped, drop it pts=%{public}ld.", logTag_.c_str(), attr->pts);
+        MEDIA_LOGI("[%{public}s] encoder has been stopped, drop it pts=%{public}lld.", logTag_.c_str(), attr->pts);
         return VEFError::ERR_OK;
     }
     if (onNewOutputDataCallBack_) {

@@ -83,7 +83,16 @@ ohos_shared_library("video_editor") {
 
   external_deps = [
     "av_codec:av_codec_client",
-    "av_codec:capi_packages",
+    "av_codec:native_media_acodec",
+    "av_codec:native_media_adec",
+    "av_codec:native_media_aenc",
+    "av_codec:native_media_avcencinfo",
+    "av_codec:native_media_avdemuxer",
+    "av_codec:native_media_avmuxer",
+    "av_codec:native_media_avsource",
+    "av_codec:native_media_codecbase",
+    "av_codec:native_media_vdec",
+    "av_codec:native_media_venc",
     "ffrt:libffrt",
     "graphic_2d:EGL",
     "graphic_2d:GLESv3",

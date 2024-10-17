@@ -114,7 +114,7 @@ VEFError VideoMuxer::AddAudioTrack(OH_AVFormat* format)
 
 VEFError VideoMuxer::WriteVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
-    MEDIA_LOGI("[%{public}s] OH_AVMuxer_WriteSample video flags=%{public}u, pts=%{public}ld, size:%{public}d.",
+    MEDIA_LOGI("[%{public}s] OH_AVMuxer_WriteSample video flags=%{public}u, pts=%{public}lld, size:%{public}d.",
         logTag_.c_str(), attr->flags, attr->pts, attr->size);
     auto ret = OH_AVMuxer_WriteSample(muxer_, videoTrackId_, data, *attr);
     if (attr->flags == AVCODEC_BUFFER_FLAGS_EOS) {
@@ -122,7 +122,7 @@ VEFError VideoMuxer::WriteVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* att
         return VEFError::ERR_OK;
     }
     if (ret != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] OH_AVMuxer_WriteSample video failed, pts=%{public}ld.", logTag_.c_str(), attr->pts);
+        MEDIA_LOGE("[%{public}s] OH_AVMuxer_WriteSample video failed, pts=%{public}lld.", logTag_.c_str(), attr->pts);
         return VEFError::ERR_INTERNAL_ERROR;
     }
     return VEFError::ERR_OK;
@@ -134,11 +134,11 @@ VEFError VideoMuxer::WriteAudioData(OH_AVMemory* data, OH_AVCodecBufferAttr* att
         MEDIA_LOGE("[%{public}s] invalid parameter, data or attr is nullptr.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    MEDIA_LOGD("[%{public}s] OH_AVMuxer_WriteSample audio flags=%{public}u, pts=%{public}ld, size:%{public}d.",
+    MEDIA_LOGD("[%{public}s] OH_AVMuxer_WriteSample audio flags=%{public}u, pts=%{public}lld, size:%{public}d.",
         logTag_.c_str(), attr->flags, attr->pts, attr->size);
     auto ret = OH_AVMuxer_WriteSample(muxer_, audioTrackId_, data, *attr);
     if (ret != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] OH_AVMuxer_WriteSample audio failed, pts=%{public}ld.", logTag_.c_str(), attr->pts);
+        MEDIA_LOGE("[%{public}s] OH_AVMuxer_WriteSample audio failed, pts=%{public}lld.", logTag_.c_str(), attr->pts);
         return VEFError::ERR_INTERNAL_ERROR;
     }
     return VEFError::ERR_OK;

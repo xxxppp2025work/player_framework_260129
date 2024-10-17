@@ -225,7 +225,7 @@ void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_
         MEDIA_LOGE("[%{public}s] invalid parameter, data or attr is nullptr.", logTag_.c_str());
         return;
     }
-    MEDIA_LOGI("[%{public}s] OnVideoNewOutputDataCallBack packet pts: %{public}ld flag: %{public}u", logTag_.c_str(),
+    MEDIA_LOGI("[%{public}s] OnVideoNewOutputDataCallBack packet pts: %{public}lld flag: %{public}u", logTag_.c_str(),
         attr->pts, attr->flags);
     muxer_->WriteVideoData(data, attr);
     if (cb_ == nullptr) {
