@@ -52,7 +52,7 @@ VEFError VideoDecoderEngineImpl::Init()
         return error;
     }
     error = InitDecoder();
-    f (error != VEFError::ERR_OK) {
+    if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] init decoder failed with error: %{public}d.", logTag_.c_str(), error);
         return error;
     }
@@ -193,7 +193,7 @@ VEFError VideoDecoderEngineImpl::ReadPacket(OH_AVMemory* packet, OH_AVCodecBuffe
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
         MEDIA_LOGI("[%{public}s] decode video input eof, flags=%{public}d", logTag_.c_str(), attr->flags);
     }
-    MEDIA_LOGD("[%{public}s] video packets read pts %{public}ld", logTag_.c_str(), attr->pts);
+    MEDIA_LOGD("[%{public}s] video packets read pts %{public}lld", logTag_.c_str(), attr->pts);
     return VEFError::ERR_OK;
 }
 
@@ -219,7 +219,7 @@ VEFError VideoDecoderEngineImpl::ReadAudioPacket(OH_AVMemory* packet, OH_AVCodec
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
         MEDIA_LOGI("[%{public}s] decode audio input eof, flags=%{public}d", logTag_.c_str(), attr->flags);
     }
-    MEDIA_LOGD("[%{public}s] audio packets read pts %{public}ld", logTag_.c_str(), attr->pts);
+    MEDIA_LOGD("[%{public}s] audio packets read pts %{public}lld", logTag_.c_str(), attr->pts);
     return VEFError::ERR_OK;
 }
 
@@ -236,7 +236,7 @@ VEFError VideoDecoderEngineImpl::TakePcmData(int64_t pts, std::list<PcmData>& da
         return false;
     });
     if (!cvRet) {
-        MEDIA_LOGE("[%{public}s] take pcm data failed, pts=%{public}ld.", logTag_.c_str(), pts);
+        MEDIA_LOGE("[%{public}s] take pcm data failed, pts=%{public}lld.", logTag_.c_str(), pts);
         return VEFError::ERR_INTERNAL_ERROR;
     }
 
