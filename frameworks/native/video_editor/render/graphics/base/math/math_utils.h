@@ -17,11 +17,11 @@
 #define OH_VEF_GRAPHICS_RENDER_MATH_UTIL_H
 
 #include <vector>
-#include "glm/geometric.hpp"
-#include "glm/trigonometric.hpp"
-#include "glm/gtc/matrix_transform.hpp"
-#include "glm/gtx/matrix_transform_2d.hpp"
-#include "glm/gtc/type_ptr.hpp"
+#include "third_party/externals/oboe/samples/RhythmGame/third_party/glm/geometric.hpp"
+#include "third_party/externals/oboe/samples/RhythmGame/third_party/glm/trigonometric.hpp"
+#include "third_party/externals/oboe/samples/RhythmGame/third_party/glm/gtc/matrix_transform.hpp"
+#include "third_party/externals/oboe/samples/RhythmGame/third_party/glm/gtx/matrix_transform_2d.hpp"
+#include "third_party/externals/oboe/samples/RhythmGame/third_party/glm/gtc/type_ptr.hpp"
 #include "render_matrix.h"
 #include "render_vector.h"
 
