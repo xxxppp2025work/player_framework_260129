@@ -26,6 +26,7 @@
 #include "osal/task/pipeline_threadpool.h"
 #include "osal/task/task.h"
 #include "osal/utils/dump_buffer.h"
+#include "osal/utils/util.h"
 #include "plugin/plugin_time.h"
 #include "media_dfx.h"
 #include "media_utils.h"
@@ -39,6 +40,8 @@ const float MAX_MEDIA_VOLUME = 1.0f; // standard interface volume is between 0 t
 const int32_t AUDIO_SINK_MAX_LATENCY = 400; // audio sink write latency ms
 const int32_t FRAME_RATE_UNIT_MULTIPLE = 100; // the unit of frame rate is frames per 100s
 const int32_t PLAYING_SEEK_WAIT_TIME = 200; // wait up to 200 ms for new frame after seek in playing.
+const int32_t NOTIFY_BUFFERING_START_PARAM = 1;
+const int32_t NOTIFY_BUFFERING_END_PARAM = 2;
 const int64_t PLAY_RANGE_DEFAULT_VALUE = -1; // play range default value.
 const int64_t SAMPLE_AMPLITUDE_INTERVAL = 100;
 const int64_t REPORT_PROGRESS_INTERVAL = 100; // progress interval is 100ms
@@ -658,6 +661,10 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
 {
     MEDIA_LOG_I("SetInterrupt");
     isInterruptNeeded_ = isInterruptNeeded;
+    if (isInterruptNeeded_.load()) {
+        std::unique_lock<std::mutex> lock(mutexLock_);
+        bufferingEndCv_.notify_all();
+    }
     if (demuxer_ != nullptr) {
         demuxer_->SetInterruptState(isInterruptNeeded);
     }
@@ -998,41 +1005,48 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     }
     FALSE_RETURN_V_MSG_E(durationMs_.load() > 0, Status::ERROR_INVALID_PARAMETER,
         "Seek, invalid operation, source is unseekable or invalid");
+    needNotifyBufferingEnd_ = isLastNotifyBufferingStart_.load();
     isSeek_ = true;
     int64_t seekPos = std::max(static_cast<int64_t>(0), std::min(mSeconds, static_cast<int64_t>(durationMs_.load())));
     auto rtv = seekPos >= 0 ? Status::OK : Status::ERROR_INVALID_PARAMETER;
     if (rtv == Status::OK) {
-        switch (pipelineStates_) {
-            case PlayerStates::PLAYER_STARTED: {
-                rtv = doStartedSeek(seekPos, mode);
-                break;
-            }
-            case PlayerStates::PLAYER_PAUSED: {
-                rtv = doPausedSeek(seekPos, mode);
-                break;
-            }
-            case PlayerStates::PLAYER_PLAYBACK_COMPLETE: {
-                rtv = doCompletedSeek(seekPos, mode);
-                break;
-            }
-            case PlayerStates::PLAYER_PREPARED: {
-                rtv = doPreparedSeek(seekPos, mode);
-                break;
-            }
-            default:
-                MEDIA_LOG_I_SHORT("Seek in error pipelineStates: " PUBLIC_LOG_D32,
-                    static_cast<int32_t>(pipelineStates_));
-                rtv = Status::ERROR_WRONG_STATE;
-                break;
-        }
+        rtv = HandleSeek(seekPos, mode);
     }
     NotifySeek(rtv, notifySeekDone, seekPos);
     if (audioSink_ != nullptr) {
         audioSink_->SetIsTransitent(false);
     }
     isSeek_ = false;
+    if (isSeekClosest_.load() && needNotifyBufferingEnd_) {
+        isSeekClosest_.store(false);
+        NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
+    }
+    isSeekClosest_.store(false);
+    needNotifyBufferingEnd_ = false;
     UpdateMaxSeekLatency(mode, seekStartTime);
     return rtv;
+}
+
+Status HiPlayerImpl::HandleSeek(int64_t seekPos, PlayerSeekMode mode)
+{
+    switch (pipelineStates_) {
+        case PlayerStates::PLAYER_STARTED: {
+            return doStartedSeek(seekPos, mode);
+        }
+        case PlayerStates::PLAYER_PAUSED: {
+            return doPausedSeek(seekPos, mode);
+        }
+        case PlayerStates::PLAYER_PLAYBACK_COMPLETE: {
+            return doCompletedSeek(seekPos, mode);
+        }
+        case PlayerStates::PLAYER_PREPARED: {
+            return doPreparedSeek(seekPos, mode);
+        }
+        default:
+            MEDIA_LOG_I_SHORT("Seek in error pipelineStates: " PUBLIC_LOG_D32,
+                static_cast<int32_t>(pipelineStates_));
+            return Status::ERROR_WRONG_STATE;
+    }
 }
 
 bool HiPlayerImpl::IsSeekInSitu(int64_t mSeconds)
@@ -1167,29 +1181,7 @@ Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
     FALSE_RETURN_V_MSG_E(Plugins::Us2HstTime(seekPos, seekTimeUs),
         Status::ERROR_INVALID_PARAMETER, "Invalid seekPos: %{public}" PRId64, seekPos);
     if (mode == PlayerSeekMode::SEEK_CLOSEST && NeedSeekClosest()) {
-        MEDIA_LOG_I_SHORT("doSeek SEEK_CLOSEST");
-        if (videoDecoder_ != nullptr) {
-            videoDecoder_->SetSeekTime(seekTimeUs + mediaStartPts_);
-        }
-        seekAgent_ = std::make_shared<SeekAgent>(demuxer_, mediaStartPts_);
-        SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
-        bool timeout = false;
-        auto res = seekAgent_->Seek(seekPos, timeout);
-        SetFrameRateForSeekPerformance(FRAME_RATE_DEFAULT);
-        MEDIA_LOG_I_SHORT("seekAgent_ Seek end");
-        if (res != Status::OK) {
-            MEDIA_LOG_E_SHORT("Seek closest failed");
-        } else {
-            syncManager_->Seek(seekTimeUs, true);
-            if (timeout && videoDecoder_ != nullptr) {
-                videoDecoder_->ResetSeekInfo();
-            }
-        }
-        if (subtitleSink_ != nullptr) {
-            subtitleSink_->NotifySeek();
-        }
-        seekAgent_.reset();
-        return res;
+        return HandleSeekClosest(seekPos, seekTimeUs);
     }
     if (mode == PlayerSeekMode::SEEK_CLOSEST) {   // reset mode
         mode = PlayerSeekMode::SEEK_NEXT_SYNC;
@@ -1215,6 +1207,34 @@ Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
         }
     }
     return rtv;
+}
+
+Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
+{
+    isSeekClosest_.store(true);
+    MEDIA_LOG_I_SHORT("doSeek SEEK_CLOSEST");
+    if (videoDecoder_ != nullptr) {
+        videoDecoder_->SetSeekTime(seekTimeUs + mediaStartPts_);
+    }
+    seekAgent_ = std::make_shared<SeekAgent>(demuxer_, mediaStartPts_);
+    SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
+    bool timeout = false;
+    auto res = seekAgent_->Seek(seekPos, timeout);
+    SetFrameRateForSeekPerformance(FRAME_RATE_DEFAULT);
+    MEDIA_LOG_I_SHORT("seekAgent_ Seek end");
+    if (res != Status::OK) {
+        MEDIA_LOG_E_SHORT("Seek closest failed");
+    } else {
+        syncManager_->Seek(seekTimeUs, true);
+        if (timeout && videoDecoder_ != nullptr) {
+            videoDecoder_->ResetSeekInfo();
+        }
+    }
+    if (subtitleSink_ != nullptr) {
+        subtitleSink_->NotifySeek();
+    }
+    seekAgent_.reset();
+    return res;
 }
 
 int32_t HiPlayerImpl::SetVolume(float leftVolume, float rightVolume)
@@ -2012,12 +2032,19 @@ void HiPlayerImpl::OnEventSub(const Event &event)
         }
         case EventType::BUFFERING_END : {
             MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
-            NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+            if (reportBufferingStatus_ == true) {
+                NotifyBufferingEnd(AnyCast<int32_t>(event.param));
+            } else {
+                std::unique_lock<std::mutex> lock(mutexLock_);
+                bufferingEndCv_.notify_all();
+            }
             break;
         }
         case EventType::BUFFERING_START : {
             MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
-            NotifyBufferingStart(AnyCast<int32_t>(event.param));
+            if (reportBufferingStatus_ == true) {
+                NotifyBufferingStart(AnyCast<int32_t>(event.param));
+            }
             break;
         }
         case EventType::EVENT_SOURCE_BITRATE_START: {
@@ -2204,9 +2231,12 @@ void HiPlayerImpl::HandleErrorEvent(int32_t errorCode)
 void HiPlayerImpl::NotifyBufferingStart(int32_t param)
 {
     Format format;
+    isLastNotifyBufferingStart_.store(true);
     callbackLooper_.StopReportMediaProgress();
     callbackLooper_.ManualReportMediaProgressOnce();
     (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_BUFFERING_START), 1);
+    (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST),
+        static_cast<int32_t>(isSeekClosest_.load()));
     callbackLooper_.OnInfo(INFO_TYPE_BUFFERING_UPDATE, param, format);
 }
 
@@ -2214,7 +2244,10 @@ void HiPlayerImpl::NotifyBufferingEnd(int32_t param)
 {
     MEDIA_LOG_I_SHORT("NotifyBufferingEnd");
     Format format;
+    isLastNotifyBufferingStart_.store(false);
     (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_BUFFERING_END), 1);
+    (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_IS_SEEK_CLOSEST),
+        static_cast<int32_t>(isSeekClosest_.load()));
     callbackLooper_.OnInfo(INFO_TYPE_BUFFERING_UPDATE, param, format);
 }
 
@@ -2426,6 +2459,20 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
                 return !syncManager_->InSeeking();
             });
     }
+
+    if (isSeekClosest_.load() && demuxer_->IsBuffering()) {
+        reportBufferingStatus_ = false;
+        if (!isLastNotifyBufferingStart_.load()) {
+            NotifyBufferingStart(NOTIFY_BUFFERING_START_PARAM);
+        }
+        std::unique_lock<std::mutex> lock(mutexLock_);
+        bufferingEndCv_.wait(lock, [this] { return isInterruptNeeded_.load() || !demuxer_->IsBuffering(); });
+        if (isLastNotifyBufferingStart_.load()) {
+            needNotifyBufferingEnd_ = true;
+        }
+        reportBufferingStatus_ = true;
+    }
+    MEDIA_LOG_I("NotifySeekDone resume");
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
