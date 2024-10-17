@@ -15,7 +15,6 @@
 
 #include "media_log.h"
 #include "codec/video/encoder/video_encoder.h"
-#include "util/security_check.h"
 #include <native_avcapability.h>
 #include <native_avcodec_videoencoder.h>
 #include <native_averrors.h>

@@ -20,7 +20,6 @@
 #include <native_averrors.h>
 #include <native_avformat.h>
 #include "codec/video/decoder/video_demuxer.h"
-#include "util/security_check.h"
 
 namespace OHOS {
 namespace Media {

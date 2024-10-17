@@ -17,7 +17,6 @@
 #include "media_log.h"
 #include "codec/util/codec_util.h"
 #include "audio_encoder.h"
-#include "util/security_check.h"
 
 namespace OHOS {
 namespace Media {

@@ -20,7 +20,6 @@
 #include <native_avcodec_videodecoder.h>
 #include "render/graphics/graphics_render_engine.h"
 #include "securec.h"
-#include "util/security_check.h"
 
 namespace OHOS {
 namespace Media {
