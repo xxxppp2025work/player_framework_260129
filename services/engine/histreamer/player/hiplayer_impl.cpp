@@ -2275,6 +2275,7 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
         pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
     }
     if (!singleLoop_.load()) {
+        callbackLooper_.ReportRemainedMaxAmplitude();
         OnStateChanged(PlayerStateId::EOS);
     }
     if (startTime_ != -1) {
