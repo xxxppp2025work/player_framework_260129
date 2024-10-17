@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-#include "media_log.h"
 #include "util/task/task_manager.h"
 #include <atomic>
 #include "ffrt.h"
@@ -39,9 +38,6 @@ void TaskManager::Init()
 
 void TaskManager::Submit(const std::function<void()>& func, std::string funcName)
 {
-    if (!funcName.empty()) {
-        MEDIA_LOGI("ffrt task %{public}s submit.", funcName.c_str());
-    }
     m_taskCnt++;
     if (m_timeOpt == TaskManagerTimeOpt::SEQUENTIAL && m_taskQueue) {
         m_taskQueue->submit([this, func, funcName]() { this->RunTask(func, funcName); });
@@ -57,9 +53,6 @@ uint32_t TaskManager::GetTaskCount()
 
 TaskHandle TaskManager::SubmitH(const std::function<void()>& func, std::string funcName)
 {
-    if (!funcName.empty()) {
-        MEDIA_LOGI("ffrt task %{public}s submit.", funcName.c_str());
-    }
     m_taskCnt++;
     if (m_timeOpt == TaskManagerTimeOpt::SEQUENTIAL && m_taskQueue) {
         return m_taskQueue->submit_h([this, func, funcName]() { this->RunTask(func, funcName); });
@@ -83,14 +76,6 @@ void TaskManager::Wait(std::vector<TaskHandle>& taskHandles)
 
 void TaskManager::RunTask(const std::function<void()>& func, const std::string& funcName)
 {
-    if (!funcName.empty()) {
-        MEDIA_LOGI("ffrt task %{public}s begin to run.", funcName.c_str());
-    }
-    func();
-    if (!funcName.empty()) {
-        MEDIA_LOGI("ffrt task %{public}s run end.", funcName.c_str());
-    }
-
     {
         std::unique_lock lk(m_taskCntLock);
         m_taskCnt--;
@@ -101,7 +86,6 @@ void TaskManager::RunTask(const std::function<void()>& func, const std::string& 
 
 void TaskManager::Wait()
 {
-    MEDIA_LOGI("%{public}s: wait begin.", m_name.c_str());
     if (m_timeOpt == TaskManagerTimeOpt::SEQUENTIAL && m_taskQueue) {
         auto handle = m_taskQueue->submit_h([&] { });
         m_taskQueue->wait(handle);
@@ -111,8 +95,6 @@ void TaskManager::Wait()
             m_taskCv.wait(lk, [&] { return m_taskCnt == 0; });
         }
     }
-
-    MEDIA_LOGI("%{public}s: wait end.", m_name.c_str());
 }
 } // namespace Media
 } // namespace OHOS
