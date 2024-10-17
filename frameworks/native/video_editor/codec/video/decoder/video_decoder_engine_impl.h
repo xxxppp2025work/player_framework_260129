@@ -32,7 +32,7 @@ namespace Media {
 
 class VideoDecoderEngineImpl : public IVideoDecoderEngine, public VideoDecodeCallback {
 public:
-    VideoDecoderEngineImpl(uint64_t id, int fd, std::weak_ptr<VideoDecodeCallback> cb);
+    VideoDecoderEngineImpl(uint64_t id, int fd, VideoDecodeCallback* cb);
     virtual ~VideoDecoderEngineImpl();
 
 public:
