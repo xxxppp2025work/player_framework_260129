@@ -36,20 +36,42 @@
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
     int32_t ROUND_VERSION_NUMBER = 100;
-    int32_t API_VERSION_12 = 12;
+    int32_t API_VERSION_14 = 14;
     int32_t FAULT_API_VERSION = -1;
-    std::set<int32_t> API13_EXT_IO_ERRORS = {
+    std::set<int32_t> API14_EXT_IO_ERRORS = {
         OHOS::Media::MSERR_EXT_API12_IO_CANNOT_FIND_HOST,
         OHOS::Media::MSERR_EXT_API12_IO_CONNECTION_TIMEOUT,
         OHOS::Media::MSERR_EXT_API12_IO_NETWORK_ABNORMAL,
         OHOS::Media::MSERR_EXT_API12_IO_NETWORK_UNAVAILABLE,
         OHOS::Media::MSERR_EXT_API12_IO_NO_PERMISSION,
-        OHOS::Media::MSERR_EXT_API12_IO_REQUEST_DENID,
-        OHOS::Media::MSERR_EXT_API12_IO_RESOURE_NOT_FOUND,
+        OHOS::Media::MSERR_EXT_API12_IO_REQUEST_DENIED,
+        OHOS::Media::MSERR_EXT_API12_IO_RESOURCE_NOT_FOUND,
         OHOS::Media::MSERR_EXT_API12_IO_SSL_CLIENT_CERT_NEEDED,
         OHOS::Media::MSERR_EXT_API12_IO_SSL_CONNECT_FAIL,
         OHOS::Media::MSERR_EXT_API12_IO_SSL_SERVER_CERT_UNTRUSTED,
-        OHOS::Media::MSERR_EXT_API12_IO_UNSUPPORTTED_REQEST,
+        OHOS::Media::MSERR_EXT_API12_IO_UNSUPPORTTED_REQUEST,
+        OHOS::Media::MSERR_EXT_API12_IO_DATA_ABNORMAL,
+        OHOS::Media::MSERR_EXT_API12_IO_FILE_ACCESS_DENIED,
+        OHOS::Media::MSERR_EXT_API12_IO_FILE_BAD_HANDLE,
+        OHOS::Media::MSERR_EXT_API12_IO_FILE_NOT_FOUND,
+        OHOS::Media::MSERR_EXT_API12_IO_FILE_PERMISSION_DENIED,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEC_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEC_INIT_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEC_UNAVAILABLE,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEVICE_ERROR,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEVICE_INVALID_STATE,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEVICE_TIMEOUT,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_DEVICE_UNAVAILABLE,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_ENC_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_ENC_INIT_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_AUDIO_ENC_UNAVAILABLE,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_DEC_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_DEC_INIT_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_DEC_UNAVAILABLE,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_DEVICE_ERROR,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_ENC_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_ENC_INIT_FAILED,
+        OHOS::Media::MSERR_EXT_API12_IO_VIDEO_ENC_UNAVAILABLE,
     };
 }
 
@@ -729,9 +751,9 @@ AVPlayerCallback::~AVPlayerCallback()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance destroy", FAKE_POINTER(this));
 }
 
-bool AVPlayerCallback::IsAPI13IOError(MediaServiceExtErrCodeAPI9 error)
+bool AVPlayerCallback::IsAPI14IOError(MediaServiceExtErrCodeAPI9 error)
 {
-    return API13_EXT_IO_ERRORS.find(error) != API13_EXT_IO_ERRORS.end();
+    return API14_EXT_IO_ERRORS.find(error) != API14_EXT_IO_ERRORS.end();
 }
 
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -740,8 +762,16 @@ void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
     appUid_ = getuid();
     auto apiTargetVersion = GetApiversion(appUid_);
     MEDIA_LOGI("AVPlayer get apiVersion: %{public}d", apiTargetVersion);
+    MediaServiceExtErrCodeAPI9 errorCodeApi9;
+    if (apiTargetVersion < API_VERSION_14) {
+        errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
+        if (IsAPI14IOError(errorCodeApi9)) {
+            errorCodeApi9 = MSERR_EXT_API9_IO;
+        }
+    } else {
+        errorCodeApi9 = MSErrorToExtErrorAPI14(static_cast<MediaServiceErrCode>(errorCode));
+    }
 #endif
-    MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
     if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION ||
         errorCodeApi9 == MSERR_EXT_API9_NO_MEMORY ||
         errorCodeApi9 == MSERR_EXT_API9_TIMEOUT ||
@@ -750,11 +780,6 @@ void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
         Format infoBody;
         AVPlayerCallback::OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_STATE_ERROR, infoBody);
     }
-#ifndef CROSS_PLATFORM
-    if (IsAPI13IOError(errorCodeApi9) && apiTargetVersion <= API_VERSION_12) {
-        errorCodeApi9 = MSERR_EXT_API9_IO;
-    }
-#endif
     AVPlayerCallback::OnErrorCb(errorCodeApi9, errorMsg);
 }
 
