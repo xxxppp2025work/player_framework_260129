@@ -69,7 +69,7 @@ VEFError VideoMuxer::Stop()
 VEFError VideoMuxer::Init(OH_AVOutputFormat format)
 {
     MEDIA_LOGI("[%{public}s] init video muxer.", logTag_.c_str());
-    mexer_ = OH_AVMuxer_Create(fd_, format);
+    muxer_ = OH_AVMuxer_Create(fd_, format);
     if (muxer_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create muxer by OH_AVMuxer_Create failed, fd = %{public}d, format = %{public}d.",
             logTag_.c_str(), fd_, format);
