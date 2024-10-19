@@ -94,13 +94,13 @@ public:
     }
 };
 
-template <typename RETURNTYPE, typename...ARGSTYPE>
+template <typename RETURNTYPE, typename... ARGSTYPE>
 void SetTag(const RenderTaskPtr<RETURNTYPE, ARGSTYPE...>& a, uint64_t tag)
 {
     return (*(a.get())).SetTag(tag);
 }
 
-template <typename RETURNTYPE, typename...ARGSTYPE>
+template <typename RETURNTYPE, typename... ARGSTYPE>
 void SetFunc(const RenderTaskPtr<RETURNTYPE, ARGSTYPE...>& a, std::function<RETURNTYPE(ARGSTYPE...)> run)
 {
     return (*(a.get())).SetRunFunc(run);

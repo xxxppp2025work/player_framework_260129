@@ -43,7 +43,7 @@ bool RenderSurface::Create(OHNativeWindow* window)
     display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     std::vector<EGLint> attributeList = attribute_.ToEglAttribList();
     EGLBoolean ret = eglChooseConfig(display_, attributeList.data(), &config_, 1, &retNum);
-    if(retNum != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init ON Fail 0! Code: %d", error);
         return false;
@@ -54,7 +54,7 @@ bool RenderSurface::Create(OHNativeWindow* window)
     EGLNativeWindowType mEglWindow = reinterpret_cast<EGLNativeWindowType>(window);
 
     surface_ = eglCreateWindowSurface(display_, config_, mEglWindow, surfaceAttribs);
-    if(surface_ == EGL_NO_SURFACE) {
+    if (surface_ == EGL_NO_SURFACE) {
         EGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init ON Fail 1! Code: %d", error);
         return false;
@@ -69,7 +69,7 @@ bool RenderSurface::Init()
     display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     std::vector<EGLint> attributeList = attribute_.ToEglAttribList();
     EGLBoolean ret = eglChooseConfig(display_, attributeList.data(), &config_, 1, &retNum);
-    if(ret != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 0! Code: %d", error);
         return false;
@@ -78,7 +78,7 @@ bool RenderSurface::Init()
         EGL_NONE
     };
     surface_ = eglCreatePbufferSurface(display_, config_, surfaceAttribs);
-    if(surface_ == EGL_NO_SURFACE) {
+    if (surface_ == EGL_NO_SURFACE) {
         EGLint error = eglGetError();
         MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 1! Code: %d", error);
         return false;
@@ -89,9 +89,9 @@ bool RenderSurface::Init()
 
 bool RenderSurface::Release()
 {
-    if(IsReady()) {
+    if (IsReady()) {
         EGLBoolean ret = eglDestroySurface(display_, surface_);
-        if(ret != EGL_TRUE) {
+        if (ret != EGL_TRUE) {
             EGLint error = eglGetError();
             MEDIA_LOGE("[Render] RenderSurface Release Fail 0! Code: %d", error);
             return false;

@@ -39,11 +39,6 @@ public:
 
     static void CopyTexture(GLuint srcTexId, GLuint dstTexId, GLint width, GLint height);
 
-    static GLuint CreateTexWithStorage(RenderContext* context, GLenum target, int levels, GLenum internalFormat, 
-       uint32_t width, uint32_t height);
-
-    static GLuint CreateTexNoStorage(RenderContext* context, GLenum target);
-
     static GLuint CreateTexNoStorage(GLenum target);
 
     static size_t GetInternalFormatPixelByteSize(GLenum internalFormat);
@@ -55,8 +50,6 @@ public:
     static Mat4x4 GetOesSamplingMatrix(Vec2 bufferWH, Vec2 displayWH, int32_t angle, bool flip);
 
     static void CheckError(const char* file, int32_t line);
-
-    static void GLFinish(RenderContext* context);
 };
 }
 }

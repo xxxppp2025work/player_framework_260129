@@ -22,6 +22,7 @@
 #ifdef IMAGE_EFFECT_SUPPORT
 #include "image_effect.h"
 #endif
+#include "data_center/effect/effect.h"
 
 namespace OHOS {
 namespace Media {
