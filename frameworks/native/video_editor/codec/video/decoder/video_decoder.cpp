@@ -25,16 +25,18 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorDecode"};
 }
 
-VideoDecoder::VideoDecoder(uint64_t id, const CodecOnInData& cb, VideoDecodeCallback* decodeCallback)
-    : id_(id), packetReadFunc_(cb), decodeCallback_(decodeCallback)
+VideoDecoder::VideoDecoder(uint64_t id, const CodecOnInData& cb,
+    const CodecOnDecodeFrame& onDecodeFrameCallback, const CodecOnDecodeResult& onDecodeResultCallback)
+    : id_(id), packetReadFunc_(cb), onDecodeFrameCallback_(onDecodeFrameCallback)
+    , onDecodeResultCallback_(onDecodeResultCallback)
 {
     logTag_ = "video-decoder-" + std::to_string(id);
-    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
 }
 
 VideoDecoder::~VideoDecoder()
 {
-    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct.", logTag_.c_str());
 }
 
 VEFError VideoDecoder::Init(OH_AVFormat* videoFormat)
@@ -199,7 +201,7 @@ void VideoDecoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AV
 {
     bool eosFlag = (attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS;
     if (eosFlag) {
-        decodeCallback_->OnDecodeResult(CodecResult::SUCCESS);
+        onDecodeResultCallback_(CodecResult::SUCCESS);
         return;
     }
     auto ret = OH_VideoDecoder_RenderOutputData(codec, index);
@@ -208,7 +210,7 @@ void VideoDecoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AV
             logTag_.c_str(), index, attr->pts, ret, CodecUtil::GetCodecErrorStr(ret));
         return;
     }
-    decodeCallback_->OnDecodeFrame(attr->pts);
+    onDecodeFrameCallback_(attr->pts);
     MEDIA_LOGD("[%{public}s] OnNewOutputData index %{public}u, pts %{public}lld, flags %{public}u",
         logTag_.c_str(), index, attr->pts, attr->flags);
 }

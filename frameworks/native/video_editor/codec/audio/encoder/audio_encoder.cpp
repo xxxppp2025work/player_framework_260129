@@ -24,22 +24,23 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "AEnc"};
 }
 
-AudioEncoder::AudioEncoder(uint64_t id, const CodecOnInData& pcmReadFunc, const CodecOnOutData& encodeCallback)
-    : CodecEncoder(id, "audio-encoder"), pcmReadFunc_(pcmReadFunc), encodeCallback_(encodeCallback)
+AudioEncoder::AudioEncoder(uint64_t id, const CodecOnOutData& encodecCallback)
+    : CodecEncoder(id, "audio-encoder"), encodeCallback_(encodeCallback)
 {
-    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
+    pcmInputBufferQueue_ = std::make_shared<PcmBufferQueue>(8);
 }
 
 AudioEncoder::~AudioEncoder()
 {
-    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct.", logTag_.c_str());
     encoderMutex_.lock();
     if (encoder_) {
         OH_AudioEncoder_Destroy(encoder_);
         encoder_ = nullptr;
     }
     encoderMutex_.unlock();
-    MEDIA_LOGI("[%{public}s] destruct finish.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct finish.", logTag_.c_str());
 }
 
 void AudioEncoder::CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode)
@@ -74,22 +75,48 @@ void AudioEncoder::CodecOnStreamChangedInner(OH_AVFormat* format)
 void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data)
 {
     if (codec == nullptr || data == nullptr) {
-        MEDIA_LOGE("[%{public}s] invalid parameter, codec or data is nullptr.", logTag_.c_str());
+        MEDIA_LOGE("[%{public}s] CodecOnNeedInputDataInner, invalid parameter.", logTag_.c_str());
         return;
     }
-    OH_AVCodecBufferAttr attr;
-    VEFError error = pcmReadFunc_(codec, data, &attr);
-    if (error != VEFError::ERR_OK) {
+    
+    auto pcmData = pcmInputBufferQueue_->Dequeue();
+    if (pcmData == nullptr) {
+        MEDIA_LOGE("[%{public}s] CodecOnNeedInputDataInner, invalid parameter.", logTag_.c_str());
+        return;
+    }
+
+    OH_AVCodecBufferAttr attr {.pts = pcmData->pts, .size = pcmData->dataSize, .offset = 0, .flags = pcmData->flags};
+    if (pcmData == nullptr) {
+        MEDIA_LOGE("[%{public}s] audio encode input eof.", logTag_.c_str());
+    } else {
+        if (attr.size <= 0) {
+            // callback error;
+        } else if (attr.size > OH_AVMemory_GetSize(data)) {
+            // callback error;
+        } else {
+            if (EOK != memcpy_s(OH_AVMemory_GetSize(data), OH_AVMemory_GetSize(data), pcmData->data.get(), attr.seze)) {
+                MEDIA_LOGE("[%{public}s] memcpy failed, len=%{public}d.", logTag_.c_str(), attr.size);
+                // callback error;
+            }
+        }
+    }
+
+    VEFError error = PushPcmData(index, attr);
+    if (error != VEFError:ERR_OK) {
         MEDIA_LOGE("[%{public}s] read pcm data failed with error: %{public}d.", logTag_.c_str(), error);
-        return;
     }
+}
+
+VEFError AudioEncoder::PushPcmData(uint32_t index, OH_AVCodecBufferAttr& attr)
+{
     auto errCode = OH_AudioEncoder_PushInputData(encoder_, index, attr);
     if (errCode != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] push inputData index %{public}u pts %{public}lld size %{public}d flags %{public}u ret"
+        MEDIA_LOGE("[%{public}s] push pcm index %{public}u pts %{public}lld size %{public}d flags %{public}u ret"
             " %{public}s", logTag_.c_str(), index, attr.pts, attr.size, attr.flags,
             CodecUtil::GetCodecErrorStr(errCode));
-        return;
+        return VEFError::ERR_INTERNAL_ERROR;
     }
+    return VEFError::ERR_OK;
 }
 
 VEFError AudioEncoder::CreateEncoder()
@@ -156,14 +183,9 @@ VEFError AudioEncoder::Stop()
     std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
     MEDIA_LOGI("[%{public}s] stop encoder.", logTag_.c_str());
 
-    OH_AVErrCode ret = OH_AudioEncoder_Flush(encoder_);
-    if (ret != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] flush encoder failed, OH_AudioEncoder_Flush return: %{public}d.", logTag_.c_str(),
-            ret);
-        return VEFError::ERR_INTERNAL_ERROR;
-    }
+    pcmInputBufferQueue_->CancelDequeue();
 
-    ret = OH_AudioEncoder_Stop(encoder_);
+    OH_AVErrCode ret = OH_AudioEncoder_Stop(encoder_);
     if (ret != AV_ERR_OK) {
         MEDIA_LOGE("[%{public}s] stop encoder failed, OH_AudioEncoder_Stop return: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
@@ -176,6 +198,12 @@ VEFError AudioEncoder::Finish()
 {
     std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
     MEDIA_LOGI("[%{public}s] flush encoder.", logTag_.c_str());
+    OH_AVErrCode ret = OH_AudioEncoder_Flush(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] flush encoder failed, OH_AudioEncoder_Flush return: %{public}d.", logTag_.c_str(),
+            ret);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
     MEDIA_LOGI("[%{public}s] flush encoder finish.", logTag_.c_str());
     return VEFError::ERR_OK;
 }
@@ -206,6 +234,11 @@ VEFError AudioEncoder::Init(OH_AVFormat* format)
     }
     MEDIA_LOGI("[%{public}s] init encoder success.", logTag_.c_str());
     return VEFError::ERR_OK;
+}
+
+std::shared_ptr<PcmBufferQueue> AudioEncoder::GetPcmInputBufferQueue() const
+{
+    return pcmInputBufferQueue_;
 }
 } // namespace Media
 } // namespace OHOS

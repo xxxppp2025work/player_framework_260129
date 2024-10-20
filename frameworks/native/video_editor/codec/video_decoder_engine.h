@@ -21,6 +21,7 @@
 #include "video_editor.h"
 #include "native_avcodec_base.h"
 #include "common/codec_decoder.h"
+#include "codec/audio/pcm_buffer_queue.h"
 
 namespace OHOS {
 namespace Media {
@@ -39,9 +40,12 @@ public:
     virtual VEFError Init() = 0;
     virtual VEFError StartDecode() = 0;
     virtual VEFError StopDecode() = 0;
-    virtual VEFError SetNativeWindow(OHNativeWindow* surfaceWindow) = 0;
+    virtual VEFError SetVideoOutputWindow(OHNativeWindow* surfaceWindow) = 0;
+    virtual void SetAudioOutputBufferQueue(std::shared_ptr<PcmBufferQueue>& queue) = 0;
     virtual OH_AVFormat* GetVideoFormat() = 0;
     virtual OH_AVFormat* GetAudioFormat() = 0;
+    virtual int32_t GetRotation() const = 0;
+    virtual int64_t GetVideoDuration() const = 0;
     virtual VEFError TakePcmData(int64_t pts, std::list<PcmData>& data) = 0;
 };
 

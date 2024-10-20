@@ -31,6 +31,7 @@ public:
     VEFError Init();
     OH_AVFormat* GetVideoFormat() const;
     OH_AVFormat* GetAudioFormat() const;
+    OH_AVFormat* GetSourceFormat() const;
     VEFError ReadVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
     VEFError ReadAudioData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
 

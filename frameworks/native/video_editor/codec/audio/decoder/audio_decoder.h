@@ -18,19 +18,22 @@
 
 #include "codec/common/codec_decoder.h"
 #include <cstdint>
+#include "codec/audio/pcm_buffer_queue.h"
 
 namespace OHOS {
 namespace Media {
 
 class AudioDecoder : public CodecDecoder {
 public:
-    AudioDecoder(uint64_t id, const CodecOnInData& packetReadFunc, const CodecOnOutData& decodeCallback);
+    AudioDecoder(uint64_t id, const CodecOnInData& packetReadFunc,
+        const CodecOnDecodeFrame& onDecodeFrameCallback, const CodecOnDecodeResult& onDecodeResultCallback);
     ~AudioDecoder();
 
 public:
     VEFError Init(OH_AVFormat* format) override;
     VEFError Start() override;
     VEFError Stop() override;
+    void SetPcmOutputBufferQueue(std::shared_ptr<PcmBufferQueue>& queue);
 
 private:
     VEFError CreateDecoder();
@@ -41,8 +44,10 @@ private:
     void CodecOnNewOutputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
         OH_AVCodecBufferAttr* attr) override;
 
-    CodecOnInData packetReadFunc_;
-    CodecOnOutData decodeCallback_;
+    CodecOnInData packetReadFunc_{ nullptr };
+    CodecOnDecodeFrame onDecodeFrameCallback_{ nullptr };
+    CodecOnDecodeResult onDecodeResultCallback_{ nullptr };
+    std::shared_ptr<PcmBufferQueue> pcmInputBufferQueue_;
 };
 } // namespace Media
 } // namespace OHOS

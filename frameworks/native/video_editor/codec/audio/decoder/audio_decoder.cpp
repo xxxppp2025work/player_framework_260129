@@ -24,15 +24,17 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "ADec"};
 }
 
-AudioDecoder::AudioDecoder(uint64_t id, const CodecOnInData& packetReadFunc, const CodecOnOutData& decodeCallback)
-    : CodecDecoder(id, "audio-decoder"), packetReadFunc_(packetReadFunc), decodeCallback_(decodeCallback)
+AudioDecoder::AudioDecoder(uint64_t id, const CodecOnInData& packetReadFunc,
+    const CodecOnDecodeFrame& onDecodeFrameCallback, const CodecOnDecodeResult& onDecodeResultCallback)
+    : CodecDecoder(id, "audio-decoder"), packetReadFunc_(packetReadFunc), onDecodeFrameCallback_(onDecodeFrameCallback)
+    , onDecodeResultCallback_(onDecodeResultCallback)
 {
-    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
 }
 
 AudioDecoder::~AudioDecoder()
 {
-    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct.", logTag_.c_str());
     if (decoder_) {
         OH_AudioDecoder_Destroy(decoder_);
     }
@@ -45,7 +47,7 @@ VEFError AudioDecoder::Init(OH_AVFormat* format)
         MEDIA_LOGE("[%{public}s] init failed, parameter format is nullptr.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    if (!packetReadFunc_ || !decodeCallback_) {
+    if (!packetReadFunc_ || !onDecodeFrameCallback_ || !onDecodeResultCallback_) {
         MEDIA_LOGE("[%{public}s] init failed, invalid callback.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
@@ -75,6 +77,11 @@ VEFError AudioDecoder::Init(OH_AVFormat* format)
     return VEFError::ERR_OK;
 }
 
+void AudioDecoder::SetPcmOutputBufferQueue(std::shared_ptr<PcmBufferQueue>& queue)
+{
+    pcmInputBufferQueue_ = queue;
+}
+
 VEFError AudioDecoder::Start()
 {
     MEDIA_LOGI("[%{public}s] start.", logTag_.c_str());
@@ -98,6 +105,7 @@ VEFError AudioDecoder::Start()
 VEFError AudioDecoder::Stop()
 {
     MEDIA_LOGI("[%{public}s] stop.", logTag_.c_str());
+    pcmInputBufferQueue_->CancelEnqueue();
     auto ret = OH_AudioDecoder_Stop(decoder_);
     if (ret != AV_ERR_OK) {
         MEDIA_LOGE("[%{public}s] stop failed, OH_AudioDecoder_Stop return %{public}d(%{public}s).", logTag_.c_str(),
@@ -146,6 +154,7 @@ void AudioDecoder::CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode)
     }
     MEDIA_LOGI("[%{public}s] CodecOnError: %{public}d(%{public}s).", logTag_.c_str(), errorCode,
         CodecUtil::GetCodecErrorStr((OH_AVErrCode)errorCode));
+    onDecodeResultCallback_(CodecResult::FAILED);
 }
 
 void AudioDecoder::CodecOnStreamChangedInner(OH_AVFormat *format)
@@ -191,7 +200,41 @@ void AudioDecoder::CodecOnNewOutputDataInner(OH_AVCodec *codec, uint32_t index, 
     MEDIA_LOGD("[%{public}s] CodecOnNewOutputDataInner index %{public}u, addr: %{public}s.", logTag_.c_str(), index,
         OH_AVMemory_GetAddr(data));
     
-    decodeCallback_(codec, index, data, attr);
+    std::shared_pt<PcmData> pcmData = std::make_shared<PcmData>();
+    pcmData->flags = attr->flags;
+    pcmData->pts = attr->pts;
+    if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
+        pcmData->dataSize = 0;
+        pcmData->data = nullptr;
+    } else {
+        pcmData->dataSize = attr->size;
+        pcmData->data = std::shared_ptr<uint8_t>(new (std::nothrow) uint8_t[pcmData->dataSize],
+            std::default_delete<uint8_t[]>());
+        if (pcmData->data == nullptr) {
+            MEDIA_LOGE("[%{public}s] malloc memory for pcmData failed.", logTag_.c_str());
+            OH_AudioDecoder_FreeOutputData(codec, index);
+            onDecodeResultCallback_(CodecResult::FAILED);
+            return;
+        }
+        uint8_t* rawData = OH_AVMemory_GetAddr(data) + attr->offset;
+        int32_t error = memcpy_s(pcmData->data.get(), pcmData->dataSize, rawData + attr->offset, attr->size);
+        if (error != EOK) {
+            MEDIA_LOGE("[%{public}s] copy data failed, err = %{public}d.", logTag_.c_str(), error);
+            OH_AudioDecoder_FreeOutputData(codec,index);
+            onDecodeResultCallback_(CodecResult::FAILED);
+            return;
+        }
+    }
+
+    OH_AudioDecoder_FreeOutputData(codec, index);
+    pcmInputBufferQueue_->Enqueue(pcmData);
+
+    if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
+        MEDIA_LOGI("[%{public}s] audio decode output EOS.", logTag_.c_str());
+        onDecodeResultCallback_(CodecResult::SUCCESS);
+    } else {
+        onDecodeFrameCallback_(attr->pts);
+    }
 }
 } // namespace Media
 } // namespace OHOS

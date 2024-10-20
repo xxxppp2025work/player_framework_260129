@@ -20,7 +20,7 @@
 #include <memory>
 #include <list>
 #include "video_editor.h"
-#include "native_avcodec_base.h"
+#include "codec/audio/pcm_buffer_queue.h"
 
 namespace OHOS {
 namespace Media {
@@ -31,18 +31,30 @@ public:
     virtual void OnEncodeResult(CodecResult result) = 0;
 };
 
+struct VideoMuxerParam {
+    int targetFileFd { -1 };
+    OH_AVOutputFormat avOutputFormat = AV_OUTPUT_FORMAT_MPEG_4;
+    int32_t rotation = 0;
+}
+
+struct VideoEncodeParam {
+    VideoMuxerParam muxerParam;
+    OH_AVFormat* videoTrunkFormat = nullptr;
+    OH_AVFormat* audioTrunkFormat = nullptr;
+}
+
 class IVideoEncoderEngine {
 public:
-    static std::shared_ptr<IVideoEncoderEngine> Create(int fd, OH_AVFormat* videoFormat, OH_AVFormat* audioFormat,
-        VideoEncodeCallback* cb);
+    static std::shared_ptr<IVideoEncoderEngine> Create(const VideoEncodeParam& encodeParam, VideoEncodeCallback* cb);
 
-    virtual VEFError Init(OH_AVFormat* videoFormat, OH_AVFormat* audioFormat) = 0;
+    virtual VEFError Init(const VideoEncodeParam& encodeParam) = 0;
     virtual uint64_t GetId() const = 0;
     virtual VEFError StartEncode() = 0;
     virtual VEFError StopEncode() = 0;
     virtual void FinishEncode() = 0;
     virtual void SendEOF() = 0;
-    virtual OHNativeWindow* GetEncoderNativeWindow() = 0;
+    virtual OHNativeWindow* GetVideoInputWindow() = 0;
+    virtual std::shared_ptr<PcmBufferQueue> GetAudioInputBufferQueue() const = 0;
     virtual VEFError PutPcmData(std::list<PcmData>& data) = 0;
 };
 

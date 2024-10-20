@@ -16,6 +16,7 @@
 #ifndef OH_VEF_CODEC_COMMON_H
 #define OH_VEF_CODEC_COMMON_H
 
+#include <memory>
 #include <functional>
 #include <native_avcodec_base.h>
 #include "video_editor.h"
@@ -23,17 +24,21 @@
 namespace OHOS {
 namespace Media {
 
+enum class CodecType : uint32_t { VIDEO = 0, AUDIO };
 enum class CodecResult : uint32_t { SUCCESS = 0, FAILED, CANCELED };
 enum class CodecState : uint32_t { INIT = 0, RUNNING, FINISH_SUCCESS, FINISH_FAILED, CANCEL };
 
 using CodecOnInData = std::function<VEFError(OH_AVCodec* codec, OH_AVMemory* data, OH_AVCodecBufferAttr* attr)>;
 using CodecOnOutData = std::function<VEFError(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
     OH_AVCodecBufferAttr* attr)>;
+using CodecOnDecodeFrame = std::function<void(uint64_t pts)>;
+using CodecOnDecodeResult = std::function<void(CodecResult result)>;
 
 struct PcmData {
-    std::vector<uint8_t> data;
-    int64_t pts;
-    uint32_t flags;
+    std::shared_ptr<uint8_t> data = nullptr;
+    int32_t dataSize = 0;
+    int64_t pts = 0;
+    uint32_t flags = 0;
 };
 } // namespace Media
 } // namespace OHOS

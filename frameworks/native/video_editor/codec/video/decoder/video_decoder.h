@@ -31,7 +31,8 @@ namespace Media {
 
 class VideoDecoder {
 public:
-    VideoDecoder(uint64_t id, const CodecOnInData& packetReadFunc, VideoDecodeCallback* decodeCallback);
+    VideoDecoder(uint64_t id, const CodecOnInData& packetReadFunc,
+        const CodecOnDecodeFrame& onDecodeFrameCallback, const CodecOnDecodeResult& onDecodeResultCallback);
     ~VideoDecoder();
 
 public:
@@ -42,7 +43,7 @@ public:
 
 private:
     VEFError CreateDecoder();
-    VEFError ConfigureDecoder(OH_AVFormat* format);
+    VEFError ConfigureDecoder(OH_AVFormat* videoFormat);
     void CodecOnStreamChangedInner(OH_AVFormat* format);
     void CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data);
     void CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
@@ -55,7 +56,8 @@ private:
     OH_AVCodec* decoder_{ nullptr };
     std::string codecMime_;
     CodecOnInData packetReadFunc_{ nullptr };
-    VideoDecodeCallback* decodeCallback_{ nullptr };
+    CodecOnDecodeFrame onDecodeFrameCallback_{ nullptr };
+    CodecOnDecodeResult onDecodeResultCallback_{ nullptr };
     CodecState state_{ CodecState::INIT };
     ffrt::task_handle taskHandle_{ nullptr };
 };

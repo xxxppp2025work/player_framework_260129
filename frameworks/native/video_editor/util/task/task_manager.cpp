@@ -76,6 +76,7 @@ void TaskManager::Wait(std::vector<TaskHandle>& taskHandles)
 
 void TaskManager::RunTask(const std::function<void()>& func, const std::string& funcName)
 {
+    func();
     {
         std::unique_lock lk(m_taskCntLock);
         m_taskCnt--;

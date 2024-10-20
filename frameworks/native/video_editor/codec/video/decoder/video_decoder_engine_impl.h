@@ -37,15 +37,18 @@ public:
 
 public:
     uint64_t GetId() const override;
-    VEFError SetNativeWindow(OHNativeWindow* surfaceWindow) override;
+    VEFError SetVideoOutputWindow(OHNativeWindow* surfaceWindow) override;
+    void SetAudioOutputBufferQueue(std::shared_ptr<PcmBufferQueue>& queue) override;
     VEFError StartDecode() override;
     VEFError StopDecode() override;
     OH_AVFormat* GetVideoFormat() override;
     OH_AVFormat* GetAudioFormat() override;
+    int32_t GetRotation() const override;
+    int64_t GetVideoDuration() const override;
 
     VEFError TakePcmData(int64_t pts, std::list<PcmData>& data) override;
-    void OnDecodeFrame(uint64_t pts) override;
-    void OnDecodeResult(CodecResult result) override;
+    int32_t GetRotation() const override;
+    int64_t GetVideoDuration() const override;
 
     VEFError Init() override;
 
@@ -53,9 +56,13 @@ private:
     VEFError InitDeMuxer();
     VEFError InitDecoder();
     VEFError InitAudioDecoder();
-    VEFError ReadPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr);
+    VEFError ReadVideoPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr);
     VEFError ReadAudioPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr);
-    VEFError OnAudioDecodeOutput(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
+    void OnAudioDecodeFrame(uint64_t pts);
+    void OnAudioDecodeResult(CodecResult result);
+    void OnVideoDecoderFrame(uint64_t pts);
+    void OnVideoDecodeResult(CodecResult result);
+    void NotifyDecodeResult();
 
 private:
     uint64_t id_ = 0;
@@ -63,7 +70,7 @@ private:
     std::string logTag_;
     VideoDecodeCallback* cb_ { nullptr };
     std::shared_ptr<VideoDeMuxer> deMuxer_{ nullptr };
-    std::shared_ptr<VideoDecoder> decoder_{ nullptr };
+    std::shared_ptr<VideoDecoder> videoDecoder_{ nullptr };
     std::string codecMime_;
 
     std::mutex streamFinishMutex_;
@@ -77,6 +84,9 @@ private:
     std::list<PcmData> pcmDataList_;
     int64_t pcmDataByteSize_ { 0 };
     int64_t pcmDataMaxByteSize_ { 1920000 }; // 1920000: 48k, 16bit, 2ch, 10s
+
+    CodecState audioDecoderState_{ CodecState::INIT };
+    CodecState videoDecoderState_{ CodecState::INIT };
 };
 
 } // namespace Media

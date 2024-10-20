@@ -18,6 +18,7 @@
 
 #include "codec/audio/encoder/audio_encoder.h"
 #include "codec/video_encoder_engine.h"
+#include "native_avsource.h"
 #include "video_encoder.h"
 #include "video_muxer.h"
 #include "video_editor.h"
@@ -37,7 +38,7 @@ enum class DecodeEngineState {
 
 class VideoEncoderEngineImpl : public IVideoEncoderEngine {
 public:
-    VideoEncoderEngineImpl(uint64_t id, int fd, VideoEncodeCallback* cb);
+    VideoEncoderEngineImpl(uint64_t id, VideoEncodeCallback* cb);
     virtual ~VideoEncoderEngineImpl();
 
     uint64_t GetId() const override;
@@ -45,12 +46,15 @@ public:
     VEFError StopEncode() override;
     void FinishEncode() override;
     void SendEOF() override;
-    OHNativeWindow* GetEncoderNativeWindow() override;
+    OHNativeWindow* GetVideoInputWindow() override;
     VEFError PutPcmData(std::list<PcmData>& data) override;
-    VEFError Init(OH_AVFormat* videoFormat, OH_AVFormat* audioFormat) override;
+    VEFError Init(const VideoEncodeParam& encodeParam) override;
+    std::shared_ptr<PcmBufferQueue> GetAudioInputBufferQueue() const override;
 
 private:
-    VEFError InitAudioEncoder(OH_AVFormat* videoFormat);
+    VEFError InitVideoMuxer(const VideoMuxerParam& muxerParam);
+    VEFError InitAudioStreamEncoder(OH_AVFormat* audioFormat);
+    VEFError InitVideoStreamEncoder(OH_AVFormat* videoFormat);
     void UnInit();
     void OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
     void OnEncodeResult(CodecResult result);
@@ -59,22 +63,23 @@ private:
 
 private:
     uint64_t id_{ 0 };
-    int fd_{ -1 };
     std::string logTag_;
     VideoEncodeCallback* cb_;
     std::shared_ptr<VideoEncoder> encoder_{ nullptr };
     std::shared_ptr<AudioEncoder> audioEncoder_{ nullptr };
     std::shared_ptr<VideoMuxer> muxer_{ nullptr };
     std::mutex streamFinishMutex_;
-    int32_t finishedTime { 0 };
 
     // audio renderer
     std::mutex pcmDataMutex_;
     std::condition_variable pcmDataProducerCV_;
     std::condition_variable pcmDataConsumerCV_;
     std::list<PcmData> pcmDataList_;
-    int64_t pcmDataByteSize_ { 0 };
-    int64_t pcmDataMaxByteSize_ { 1920000 }; // 1920000: 48k, 16bit, 2ch, 10s
+    size_t pcmDataByteSize_ { 0 };
+    size_t pcmDataMaxByteSize_ { 1920000 }; // 1920000: 48k, 16bit, 2ch, 10s
+
+    CodecState audioEncoderState_ { CodecState::INIT };
+    CodecState videoEncoderState_ { CodecState::INIT };
 };
 
 } // namespace Media

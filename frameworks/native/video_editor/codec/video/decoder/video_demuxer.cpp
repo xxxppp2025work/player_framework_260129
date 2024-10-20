@@ -156,6 +156,11 @@ OH_AVFormat* VideoDeMuxer::GetAudioFormat() const
     return audioFormat_;
 }
 
+OH_AVFormat* VideoDeMuxer::GetSourceFormat() const
+{
+    return sourceFormat_;
+}
+
 VEFError VideoDeMuxer::ReadVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
     auto ret = OH_AVDemuxer_ReadSample(deMuxer_, videoTrackId_, data, attr);

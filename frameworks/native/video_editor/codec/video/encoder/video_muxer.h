@@ -20,15 +20,16 @@
 #include <native_avmuxer.h>
 #include "video_editor.h"
 #include "ffrt.h"
+#include "codec/video_encoder_engine.h"
 
 namespace OHOS {
 namespace Media {
 class VideoMuxer {
 public:
-    VideoMuxer(uint64_t id, int fd);
+    VideoMuxer(uint64_t id);
     ~VideoMuxer();
 
-    VEFError Init(OH_AVOutputFormat format);
+    VEFError Init(const VideoMuxerParam& muxerParam);
     VEFError AddVideoTrack(OH_AVFormat* format);
     VEFError AddAudioTrack(OH_AVFormat* format);
     VEFError Start();
@@ -38,7 +39,6 @@ public:
 
 private:
     uint64_t id_ = 0;
-    int fd_ = -1;
     std::string logTag_ = "";
     int32_t videoTrackId_ = -1;
     int32_t audioTrackId_ = -1;

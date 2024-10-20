@@ -29,12 +29,13 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 VideoCompositeEngine::VideoCompositeEngine(uint64_t id) : id_(id)
 {
     logTag_ = "eng-id:" + std::to_string(id);
-    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
 }
 
 VideoCompositeEngine::~VideoCompositeEngine()
 {
-    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct.", logTag_.c_str());
+    taskMgr_->Wait();
 }
 
 uint64_t VideoCompositeEngine::GetId() const
@@ -75,6 +76,7 @@ VEFError VideoCompositeEngine::StartComposite(const std::shared_ptr<CompositionO
 
 VEFError VideoCompositeEngine::StopComposite()
 {
+    MEDIA_LOGI("[%{public}s] stop composite.", logTag_.c_str());
     decoderEngine_->StopDecode();
     graphicsRenderEngine_->StopRender();
     encoderEngine_->StopEncode();
@@ -113,18 +115,13 @@ VEFError VideoCompositeEngine::OrchestratePipelines()
         MEDIA_LOGE("[%{public}s] create video decoder failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    VEFError ret = decoderEngine_->Init();
-    if (ret != VEFError::ERR_OK) {
-        MEDIA_LOGE("[%{public}s] init decoder for video [%{public}d] failed with error: [%{public}d].",
-            logTag_.c_str(), fd, ret);
+    VideoEncodeParam encodeParam;
+    ret = BuildEncoderParameter(encodeParam);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] build encoder parameter failed, error: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    OH_AVFormat* videoFormat = decoderEngine_->GetVideoFormat();
-    if (videoFormat == nullptr) {
-        MEDIA_LOGE("[%{public}s] get video format from decode engine failed.", logTag_.c_str());
-        return VEFError::ERR_INTERNAL_ERROR;
-    }
-    encoderEngine_ = IVideoEncoderEngine::Create(targetFileFd_, videoFormat, decoderEngine_->GetAudioFormat(), this);
+    encoderEngine_ = IVideoEncoderEngine::Create(encodeParam, this);
     if (encoderEngine_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
@@ -135,36 +132,26 @@ VEFError VideoCompositeEngine::OrchestratePipelines()
 
 VEFError VideoCompositeEngine::SetNativeWindow(OH_AVFormat* videoFormat)
 {
-    VEFError ret = encoderEngine_->Init(videoFormat, decoderEngine_->GetAudioFormat());
-    if (ret != VEFError::ERR_OK) {
-        MEDIA_LOGE("[%{public}s] init encoder engine failed with error: %{public}d.", logTag_.c_str(), ret);
-        return VEFError::ERR_INTERNAL_ERROR;
-    }
-    OHNativeWindow* nativeWindowEncoder = encoderEngine_->GetEncoderNativeWindow();
+    OHNativeWindow* nativeWindowEncoder = encoderEngine_->GetVideoInputWindow();
     if (nativeWindowEncoder == nullptr) {
         MEDIA_LOGE("[%{public}s] get native window from encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    graphicsRenderEngine_ = IGraphicsRenderEngine::CreateGraphicsRender();
+    int32_t ratation = decoderEngine_->GetRotation();
+    graphicsRenderEngine_ = IGraphicsRenderEngine::Create(nativeWindowEncoder, rotation);
     if (graphicsRenderEngine_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create graphics render engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    ret = graphicsRenderEngine_->Init(nativeWindowEncoder, videoFormat);
-    if (ret != VEFError::ERR_OK) {
-        MEDIA_LOGE("[%{public}s] init graphics render engine for video failed with error: %{public}d.",
-            logTag_.c_str(), ret);
-        return ret;
-    }
-    MEDIA_LOGI("[%{public}s] init graphics render engine success.", logTag_.c_str());
-
-    OHNativeWindow* nativeWindowRender = graphicsRenderEngine_->GetRenderNativeWindow();
-    if (nativeWindowRender == nullptr) {
-        MEDIA_LOGE("[%{public}s] get native window from render engine failed.", logTag_.c_str());
+    OHNativeWindow* inputWindowOfRender = graphicsRenderEngine_->GetInputWindow();
+    if (inputWindowOfRender == nullptr) {
+        MEDIA_LOGE("[%{public}s] get input window.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    decoderEngine_->SetNativeWindow(nativeWindowRender);
-    MEDIA_LOGI("[%{public}s] init video composite engine success.", logTag_.c_str());
+    auto inputPcmBufferQueue = encoderEngine_->GetAudioInputBufferQueue();
+    decoderEngine_->SetVideoOutputWindow(inputWindowOfRender);
+    decoderEngine_->SetAudioOutputBufferQueue(inputPcmBufferQueue);
+    MEDIA_LOGI("[%{public}s] Orchestrate pipelines success.", logTag_.c_str());
     return VEFError::ERR_OK;
 }
 
@@ -189,6 +176,23 @@ VEFError VideoCompositeEngine::StartComposite()
         return error;
     }
     MEDIA_LOGI("[%{public}s] start composite success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoCompositeEngine::BuildEncoderParameter(VideoEncodeParam& param)
+{
+    OH_AVFormat* videoFormat = decoderEngine_->GetVideoFormat();
+    if (videoFormat == nullptr) {
+        MEDIA_LOGE("[%{public}s] get video format from decode engine failed.", logTag_.c_str());
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+    param.videoTrunkFormat = videoFormat;
+    param.audioTrunkFormat = decoderEngine_->GetAudioFormat();
+
+    param.muxerParam.targetFileFd = targetFileFd_;
+    param.muxerParam.avOutputFormat = AV_OUTPUT_FORMAT_MPEG_4;
+    param.muxerParam.rotation = decoderEngine_->GetRotation();
+
     return VEFError::ERR_OK;
 }
 
@@ -268,6 +272,17 @@ void VideoCompositeEngine::OnDecodeResult(CodecResult result)
 void VideoCompositeEngine::OnEncodeFrame(uint64_t pts)
 {
     MEDIA_LOGD("[%{public}s] OnEncodeFrame[pts = %{public}" PRIu64 "].", logTag_.c_str(), pts);
+    int64_t duration = decoderEngine_->GetVideoDuration();
+    auto callback = callback_;
+    ffrt::submit([callback, pts, duration]() {
+        if (duration < 0 || pts < 0) {
+            callback->onProgress(0);
+        } else if(pts > duration) {
+            callback->onProgress(100);
+        } else {
+            callback->onProgress((int)(pts * 100 / duration));
+        }
+    });
 }
 
 void VideoCompositeEngine::OnEncodeResult(CodecResult result)
@@ -275,10 +290,14 @@ void VideoCompositeEngine::OnEncodeResult(CodecResult result)
     MEDIA_LOGI("[%{public}s] OnEncodeResult[result = %{public}u].", logTag_.c_str(), result);
     VEFResult res = result == CodecResult::SUCCESS ? VEFResult::SUCCESS : VEFResult::FAILED;
     VEFError errCode = result == CodecResult::SUCCESS ? VEFError::ERR_OK : VEFError::ERR_INTERNAL_ERROR;
-    callback_->onResult(res, errCode);
-    std::lock_guard<std::mutex> lk(renderingCntLock_);
-    videoEncoderState = CodecState::FINISH_SUCCESS;
-    renderingCntCv_.notify_all();
+    taskMgr_->Submit([this]() {
+        graphicsRenderEngine_->StopRender();
+        encoderEngine_->StopEncode();
+    });
+    auto callback = callback_;
+    ffrt::submit([callback, res, errCode]() {
+        callback->onResult(res, errCode);
+    });
 }
 
 void VideoCompositeEngine::OnRenderFinish(uint64_t pts, GraphicsRenderResult result)

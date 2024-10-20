@@ -30,12 +30,12 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 VideoEncoder::VideoEncoder(uint64_t id, const OnNewOutputDataCallBack& cb) : onNewOutputDataCallBack_(cb)
 {
     logTag_ = "video-encoder-" + std::to_string(id);
-    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
 }
 
 VideoEncoder::~VideoEncoder()
 {
-    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct.", logTag_.c_str());
     encoderMutex_.lock();
     if (encoder_) {
         OH_VideoEncoder_Destroy(encoder_);
@@ -46,7 +46,7 @@ VideoEncoder::~VideoEncoder()
         OH_NativeWindow_DestroyNativeWindow(nativeWindow_);
         nativeWindow_ = nullptr;
     }
-    MEDIA_LOGI("[%{public}s] destruct finish.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct finish.", logTag_.c_str());
 }
 
 void VideoEncoder::CodecOnError(OH_AVCodec* codec, int32_t errorCode, void* userData)
@@ -77,7 +77,7 @@ void VideoEncoder::CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AV
 
 void VideoEncoder::CodecOnStreamChanged(OH_AVCodec* codec, OH_AVFormat* format, void* userData)
 {
-    if (userData == nullptr) {
+    if (codec == nullptr || format == nullptr || userData == nullptr) {
         MEDIA_LOGE("CodecOnStreamChanged invalid parameter.");
         return;
     }
@@ -226,6 +226,12 @@ VEFError VideoEncoder::Finish()
         MEDIA_LOGE("[%{public}s] OH_VideoEncoder_Flush return: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
     }
+    MEDIA_LOGD("[%{public}s] notify eos encoder finish.", logTag_.c_str());
+    ret = OH_VideoEncoder_Flush(encoder_);
+    if (ret != AV_ERR_OK) {
+        MEDIA_LOGI("[%{public}s] OH_VideoEncoder_Flush return: %{public}d.", logTag_.c_str(), ret);
+    }
+    MEDIA_LOGD("[%{public}s] flush encoder finish.", logTag_.c_str());
     return VEFError::ERR_OK;
 }
 

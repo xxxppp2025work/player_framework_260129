@@ -29,16 +29,16 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorEncode"};
 }
 
-VideoEncoderEngineImpl::VideoEncoderEngineImpl(uint64_t id, int fd, VideoEncodeCallback* cb)
-    : id_(id), fd_(fd), cb_(cb)
+VideoEncoderEngineImpl::VideoEncoderEngineImpl(uint64_t id, VideoEncodeCallback* cb)
+    : id_(id), cb_(cb)
 {
     logTag_ = "video-encoder-engine-" + std::to_string(id_);
-    MEDIA_LOGI("[%{public}s] construct, file fd: %{public}d.", logTag_.c_str(), fd_);
+    MEDIA_LOGD("[%{public}s] construct, file fd: %{public}d.", logTag_.c_str(), fd_);
 }
 
 VideoEncoderEngineImpl::~VideoEncoderEngineImpl()
 {
-    MEDIA_LOGI("[%{public}s] destruct, file fd: %{public}d.", logTag_.c_str(), fd_);
+    MEDIA_LOGD("[%{public}s] destruct, file fd: %{public}d.", logTag_.c_str(), fd_);
 }
 
 uint64_t VideoEncoderEngineImpl::GetId() const
@@ -46,7 +46,20 @@ uint64_t VideoEncoderEngineImpl::GetId() const
     return id_;
 }
 
-VEFError VideoEncoderEngineImpl::InitAudioEncoder(OH_AVFormat* audioFormat)
+VEFError VideoEncoderEngineImpl::InitVideoMuxer(const VideoMuxerParam& muxerParam)
+{
+    auto muxer = std::make_shared<VideoMuxer>(id_);
+    VEFError error = muxer->Init(muxerParam);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] int video muxer failed, error: %{public}d.", logTag_.c_str(), error);
+        UnInit();
+        return error;
+    }
+    muxer_ = muxer;
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoderEngineImpl::InitAudioStreamEncoder(OH_AVFormat* audioFormat)
 {
     if (audioFormat == nullptr) {
         MEDIA_LOGW("[%{public}s] audio encoder disable.", logTag_.c_str());
@@ -54,16 +67,12 @@ VEFError VideoEncoderEngineImpl::InitAudioEncoder(OH_AVFormat* audioFormat)
         return VEFError::ERR_OK;
     }
 
-    std::function packetReader = [&](OH_AVCodec *codec, OH_AVMemory* data, OH_AVCodecBufferAttr* attr) -> VEFError {
-        return ReadAudioPacket(data, attr);
-    };
-
     std::function onDataOutput = [&](OH_AVCodec* codec, uint32_t index, OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
         -> VEFError {
         return OnAudioEncodeOutput(codec, index, data, attr);
     };
 
-    audioEncoder_ = std::make_shared<AudioEncoder>(id_, packetReader, onDataOutput);
+    audioEncoder_ = std::make_shared<AudioEncoder>(id_, onDataOutput);
     auto error = muxer_->AddAudioTrack(audioFormat);
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] add audio track to muxer failed with error: %{public}d.", logTag_.c_str(), error);
@@ -92,7 +101,7 @@ VEFError VideoEncoderEngineImpl::InitAudioEncoder(OH_AVFormat* audioFormat)
     return VEFError::ERR_OK;
 }
 
-VEFError VideoEncoderEngineImpl::Init(OH_AVFormat* videoFormat, OH_AVFormat* audioFormat)
+VEFError VideoEncoderEngineImpl::InitVideoStreamEncoder(OH_AVFormat* videoFormat)
 {
     MEDIA_LOGI("[%{public}s] init.", logTag_.c_str());
     if (videoFormat == nullptr) {
@@ -116,13 +125,7 @@ VEFError VideoEncoderEngineImpl::Init(OH_AVFormat* videoFormat, OH_AVFormat* aud
         return error;
     }
     MEDIA_LOGI("[%{public}s] init video encoder object success.", logTag_.c_str());
-    muxer_ = std::make_shared<VideoMuxer>(id_, fd_);
-    error = muxer_->Init(AV_OUTPUT_FORMAT_MPEG_4);
-    if (error != VEFError::ERR_OK) {
-        MEDIA_LOGE("[%{public}s] init video muxer object failed with error: %{public}d.", logTag_.c_str(), error);
-        UnInit();
-        return error;
-    }
+
     error = muxer_->AddVideoTrack(videoFormat);
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] add video track to muxer failed with error: %{public}d.", logTag_.c_str(), error);
@@ -130,8 +133,26 @@ VEFError VideoEncoderEngineImpl::Init(OH_AVFormat* videoFormat, OH_AVFormat* aud
         return error;
     }
 
-    MEDIA_LOGI("[%{public}s] init video success.", logTag_.c_str());
-    return InitAudioEncoder(audioFormat);
+    MEDIA_LOGI("[%{public}s] init video stream encoder success.", logTag_.c_str());
+    return VEFError::ERR_OK;
+}
+
+VEFError VideoEncoderEngineImpl::Init(const VideoEncodeParam& encodeParam)
+{
+    MEDIA_LOGI("[%{public}s] init.", logTag_.c_str());
+    VEFError error = InitVideoMuxer(encodeParam.muxerParam);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] int video file muxer failed, error: %{public}d.", logTag_.c_str(), error);
+        return error;
+    }
+
+    error = InitVideoStreamEncoder(encodeParam.videoTrunkFormat);
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] int video stream encoder failed, error: %{public}d.", logTag_.c_str(), error);
+        return error;
+    }
+
+    return InitAudioStreamEncoder(encodeParam.audioTrunkFormat);
 }
 
 void VideoEncoderEngineImpl::UnInit()
@@ -152,9 +173,14 @@ void VideoEncoderEngineImpl::UnInit()
     MEDIA_LOGI("[%{public}s] uninit finish.", logTag_.c_str());
 }
 
-OHNativeWindow* VideoEncoderEngineImpl::GetEncoderNativeWindow()
+OHNativeWindow* VideoEncoderEngineImpl::GetVideoInputWindow()
 {
     return encoder_->GetOHNativeWindow();
+}
+
+std::shared_ptr<PcmBufferQueue> VideoEncoderEngineImpl::GetAudioInputBufferQueue() const
+{
+    return audioEncoder_ == nullptr ? nullptr : audioEncoder_->GetPcmInputBufferQuere();
 }
 
 VEFError VideoEncoderEngineImpl::StartEncode()
@@ -170,10 +196,17 @@ VEFError VideoEncoderEngineImpl::StartEncode()
         MEDIA_LOGE("[%{public}s] start encoder failed with error: %{public}d.", logTag_.c_str(), error);
         return error;
     }
-    error = audioEncoder_->Start();
-    if (error != VEFError::ERR_OK) {
-        MEDIA_LOGE("[%{public}s] start audio encoder failed with error: %{public}d.", logTag_.c_str(), error);
-        return error;
+    videoEncoderState_ = CodecState::RUNNING;
+    if (audioEncoder_ == nullptr) {
+        MEDIA_LOGE("[%{public}s] start encoder engine success audioEncoder_ is nullptr.", logTag_.c_str());
+        return VEFError::ERR_OK;
+    } else {
+        VEFError error = audioEncoder_->Start();
+        if (error != VEFError::ERR_OK) {
+            MEDIA_LOGE("[%{public}s] start audio encoder failed with error: %{public}d.", logTag_.c_str(), error);
+            return error;
+        }
+        audioEncoderState_ = CodecState::RUNNING;
     }
     MEDIA_LOGI("[%{public}s] start encode engine success.", logTag_.c_str());
     return VEFError::ERR_OK;
@@ -182,17 +215,21 @@ VEFError VideoEncoderEngineImpl::StartEncode()
 VEFError VideoEncoderEngineImpl::StopEncode()
 {
     MEDIA_LOGI("[%{public}s] stop encode.", logTag_.c_str());
-    VEFError error = audioEncoder_->Stop();
-    if (error != VEFError::ERR_OK) {
-        MEDIA_LOGE("[%{public}s] stop audio encoder failed with error: %{public}d.", logTag_.c_str(), error);
-        return error;
+    if (audioEncoder_ != nullptr) {
+        VEFError error = audioEncoder_->Stop();
+        if (error != VEFError::ERR_OK) {
+            MEDIA_LOGE("[%{public}s] stop audio encoder failed with error: %{public}d.", logTag_.c_str(), error);
+            return error;
+        }
+        audioEncoderState_ = CodecState::CANCEL;
     }
 
-    error = encoder_->Stop();
+    VEFError error = encoder_->Stop();
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] stop encoder failed with error: %{public}d.", logTag_.c_str(), error);
         return error;
     }
+    videoEncoderState_ = CodecState::CANCEL;
     error = muxer_->Stop();
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] stop muxer failed with error: %{public}d.", logTag_.c_str(), error);
@@ -204,17 +241,7 @@ VEFError VideoEncoderEngineImpl::StopEncode()
 
 void VideoEncoderEngineImpl::OnEncodeResult(CodecResult result)
 {
-    bool done = false;
-    {
-        std::unique_lock<std::mutex> lk(streamFinishMutex_);
-        finishedTime++;
-        done = finishedTime >= 2; // 2: 音视频两路流
-    }
-    if (done) {
-        if (cb_ == nullptr) {
-            MEDIA_LOGE("[%{public}s] OnEncodeResult, but cb is expired.", logTag_.c_str());
-            return;
-        }
+    if (videoEncoderState_ == CodecState::FINISH_SUCCESS && audioEncoderState_ == CodecState::FINISH_SUCCESS) {
         cb_->OnEncodeResult(result);
     }
 }
@@ -225,7 +252,7 @@ void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_
         MEDIA_LOGE("[%{public}s] invalid parameter, data or attr is nullptr.", logTag_.c_str());
         return;
     }
-    MEDIA_LOGI("[%{public}s] OnVideoNewOutputDataCallBack packet pts: %{public}lld flag: %{public}u", logTag_.c_str(),
+    MEDIA_LOGD("[%{public}s] OnVideoNewOutputDataCallBack packet pts: %{public}lld flag: %{public}u", logTag_.c_str(),
         attr->pts, attr->flags);
     muxer_->WriteVideoData(data, attr);
     if (cb_ == nullptr) {
@@ -235,6 +262,7 @@ void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_
     cb_->OnEncodeFrame(attr->pts);
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
         MEDIA_LOGI("[%{public}s] encode video output eof.", logTag_.c_str());
+        videoEncoderState_ = CodecState::FINISH_SUCCESS;
         OnEncodeResult(CodecResult::SUCCESS);
     }
 }
@@ -242,12 +270,19 @@ void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_
 void VideoEncoderEngineImpl::FinishEncode()
 {
     MEDIA_LOGI("[%{public}s] finish encode.", logTag_.c_str());
-    audioEncoder_->Finish();
-    if (cb_ == nullptr) {
-        MEDIA_LOGE("[%{public}s] finish encode, but cb is expired.", logTag_.c_str());
+    if (audioEncoder_ != nullptr) {
+        VEFError error = audioEncoder_->Finish();
+        if (error != VEFError::ERR_OK) {
+            MEDIA_LOGE("[%{public}s] finish audio encoder failed with error: %{public}d.", logTag_.c_str(), error);
+        }
+    }
+    VEFError error = encoder->Finish();
+    if (error != VEFError::ERR_OK) {
+        MEDIA_LOGE("[%{public}s] finish video encoder failed with error: %{public}d.", logTag_.c_str(), error);
         return;
     }
-    cb_->OnEncodeResult(CodecResult::SUCCESS);
+    videoEncoderState_ = CodecState::FINISH_SUCCESS;
+    OnEncodeResult(CodecResult::SUCCESS);
 }
 
 void VideoEncoderEngineImpl::SendEOF()
@@ -297,12 +332,13 @@ VEFError VideoEncoderEngineImpl::OnAudioEncodeOutput(OH_AVCodec *codec, uint32_t
 {
     if (codec == nullptr || data == nullptr || attr == nullptr) {
         MEDIA_LOGE("[%{public}s] invalid parameter, codec or data or attr is nullptr.", logTag_.c_str());
-        return VEFError::ERR_INVALID_PARAM;
+        return VEFError::ERR_INTERNAL_ERROR;
     }
     muxer_->WriteAudioData(data, attr);
     OH_AudioEncoder_FreeOutputData(codec, index);
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
         MEDIA_LOGI("[%{public}s] audio encode output eof.", logTag_.c_str());
+        audioEncoderState_ = CodecState::FINISH_SUCCESS;
         OnEncodeResult(CodecResult::SUCCESS);
     }
     return VEFError::ERR_OK;
@@ -317,6 +353,9 @@ VEFError VideoEncoderEngineImpl::PutPcmData(std::list<PcmData>& data)
     if (!cvRet) {
         MEDIA_LOGE("[%{public}s] put audio pcm data failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
+    }
+    for (const auto& item : data) {
+        pcmDataByteSize_ += item.data.size();
     }
     pcmDataList_.splice(pcmDataList_.end(), data);
     pcmDataConsumerCV_.notify_all();

@@ -22,6 +22,7 @@
 #include <native_avmuxer.h>
 #include "codec/common/codec_common.h"
 #include "codec/common/codec_encoder.h"
+#include "codec/audio/pcm_buffer_queue.h"
 #include "video_editor.h"
 
 namespace OHOS {
@@ -29,7 +30,7 @@ namespace Media {
 
 class AudioEncoder : public CodecEncoder {
 public:
-    AudioEncoder(uint64_t id, const CodecOnInData& pcmReadFunc, const CodecOnOutData& encodeCallback);
+    AudioEncoder(uint64_t id, const CodecOnOutData& encodecCallback);
     ~AudioEncoder();
 
     VEFError Init(OH_AVFormat* format) override;
@@ -37,9 +38,12 @@ public:
     VEFError Stop() override;
     VEFError Finish() override;
 
+    std::shared_ptr<PcmBufferQueue> GetPcmInputBufferQueue() const;
+
 private:
     VEFError CreateEncoder();
     VEFError ConfigureEncoder(OH_AVFormat* format);
+    VEFError PushPcmData(uint32_t index, OH_AVCodecBufferAttr& attr);
 
     void CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode) override;
     void CodecOnStreamChangedInner(OH_AVFormat* format) override;
@@ -47,9 +51,10 @@ private:
     void CodecOnNewOutputDataInner(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data,
         OH_AVCodecBufferAttr* attr) override;
 
-    CodecOnInData pcmReadFunc_;
     CodecOnOutData encodeCallback_;
     std::recursive_mutex encoderMutex_;
+    std::atomic_bool avSynchronizer_{ false };
+    std::shared_ptr<PcmBufferQueue> pcmInputBufferQueue_;
 };
 } // namespace Media
 } // namespace OHOS

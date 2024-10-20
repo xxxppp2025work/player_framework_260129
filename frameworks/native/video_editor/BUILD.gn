@@ -30,6 +30,7 @@ ohos_shared_library("video_editor") {
   sources = [
     "./codec/audio/decoder/audio_decoder.cpp",
     "./codec/audio/encoder/audio_encoder.cpp",
+    "./codec/audio/pcm_buffer_queue.cpp",
     "./codec/common/codec_decoder.cpp",
     "./codec/common/codec_encoder.cpp",
     "./codec/util/codec_util.cpp",

@@ -26,20 +26,20 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorMuxer"};
 }
 
-VideoMuxer::VideoMuxer(uint64_t id, int fd) : id_(id), fd_(fd)
+VideoMuxer::VideoMuxer(uint64_t id) : id_(id)
 {
     logTag_ = "video-muxer-" + std::to_string(id);
-    MEDIA_LOGI("[%{public}s] construct, fd = %{public}d.", logTag_.c_str(), fd);
+    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
 }
 
 VideoMuxer::~VideoMuxer()
 {
-    MEDIA_LOGI("[%{public}s] video muxer destruct begin.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] video muxer destruct begin.", logTag_.c_str());
     if (muxer_) {
         OH_AVMuxer_Destroy(muxer_);
         muxer_ = nullptr;
     }
-    MEDIA_LOGI("[%{public}s] video muxer destruct finish.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] video muxer destruct finish.", logTag_.c_str());
 }
 
 VEFError VideoMuxer::Start()
@@ -66,13 +66,21 @@ VEFError VideoMuxer::Stop()
     return VEFError::ERR_OK;
 }
 
-VEFError VideoMuxer::Init(OH_AVOutputFormat format)
+VEFError VideoMuxer::Init(const VideoMuxerParam& muxerParam)
 {
-    MEDIA_LOGI("[%{public}s] init video muxer.", logTag_.c_str());
-    muxer_ = OH_AVMuxer_Create(fd_, format);
+    MEDIA_LOGD("[%{public}s] init video muxer, format = %{public}d, rotation = %{public}d.", logTag_.c_str(),
+        muxerParam.avOutputFormat, muxerParam.rotation);
+    muxer_ = OH_AVMuxer_Create(muxerParam.targetFileFd, muxerParam.avOutputFormat);
     if (muxer_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create muxer by OH_AVMuxer_Create failed, fd = %{public}d, format = %{public}d.",
-            logTag_.c_str(), fd_, format);
+            logTag_.c_str(), muxerParam.targetFileFd, muxerParam.avOutputFormat);
+        return VEFError::ERR_INTERNAL_ERROR;
+    }
+
+    OH_AVErrCode error = OH_AVMuxer_SetRotation(muxer_, muxerParam.rotation);
+    if (error != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] set rotation to %{public}d failed, err = %{public}d.",
+            logTag_.c_str(), muxerParam.rotation, error);
         return VEFError::ERR_INTERNAL_ERROR;
     }
 
@@ -114,7 +122,7 @@ VEFError VideoMuxer::AddAudioTrack(OH_AVFormat* format)
 
 VEFError VideoMuxer::WriteVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
-    MEDIA_LOGI("[%{public}s] OH_AVMuxer_WriteSample video flags=%{public}u, pts=%{public}lld, size:%{public}d.",
+    MEDIA_LOGD("[%{public}s] OH_AVMuxer_WriteSample video flags=%{public}u, pts=%{public}lld, size:%{public}d.",
         logTag_.c_str(), attr->flags, attr->pts, attr->size);
     auto ret = OH_AVMuxer_WriteSample(muxer_, videoTrackId_, data, *attr);
     if (attr->flags == AVCODEC_BUFFER_FLAGS_EOS) {

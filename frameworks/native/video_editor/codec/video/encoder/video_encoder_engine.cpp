@@ -25,26 +25,22 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 }
 
 static std::atomic<uint64_t> g_encoderId { 1 };
-std::shared_ptr<IVideoEncoderEngine> IVideoEncoderEngine::Create(int fd,
-    OH_AVFormat* videoFormat, OH_AVFormat* audioFormat, VideoEncodeCallback* cb)
+std::shared_ptr<IVideoEncoderEngine> IVideoEncoderEngine::Create(const VideoEncodeParam& encodeParam,
+    VideoEncodeCallback* cb)
 {
     if (cb == nullptr) {
         MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter cb is nullptr.", fd);
         return nullptr;
     }
 
-    if (videoFormat == nullptr) {
-        MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter videoFormat is nullptr.", fd);
+    // videoTrunkFormat cannot be empty, the video file must contain video tracks, but the audio track is optional
+    if (encodeParam.videoTrunkFormat == nullptr) {
+        MEDIA_LOGE("create encoder engine failed, videoTrunkFormat is nullptr.");
         return nullptr;
     }
 
-    if (audioFormat == nullptr) {
-        MEDIA_LOGE("create video encoder for video [%{public}d] failed, the parameter audioFormat is nullptr.", fd);
-        return nullptr;
-    }
-
-    auto engine = std::make_shared<VideoEncoderEngineImpl>(g_encoderId.fetch_add(1), fd, cb);
-    auto error = engine->Init(videoFormat, audioFormat);
+    auto engine = std::make_shared<VideoEncoderEngineImpl>(g_encoderId.fetch_add(1), cb);
+    auto error = engine->Init(encodeParam);
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("init video encoder[id = %{public}" PRIu64 "] failed, error: %{public}d.", engine->GetId(), error);
         return nullptr;

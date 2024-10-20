@@ -51,6 +51,7 @@ private:
     VEFError StartComposite();
     VEFError CheckCompositeOptions(const std::shared_ptr<CompositionOptions>& options);
     VEFError OrchestratePipelines();
+    VEFError BuildEncoderParameter(VideoEncodeParam& param);
     VEFError SetNativeWindow(OH_AVFormat* videoFormat);
     VEFError RenderAudio(std::list<PcmData>& pcmData);
 
