@@ -234,12 +234,14 @@ void VideoCompositeEngine::OnEncodeFrame(uint64_t pts)
     int64_t duration = decoderEngine_->GetVideoDuration();
     auto callback = callback_;
     ffrt::submit([callback, pts, duration]() {
-        if (duration <= 0 || pts < 0) {
+        if (duration <= 0) {
             callback->onProgress(0);
-        } else if(pts > duration) {
-            callback->onProgress(100);
+        } else if (pts < 0) {
+            callback->on(0);
+        } else if (pts > duration) {
+            callback->onProgress(100); // 100表示完整进度
         } else {
-            callback->onProgress((int)(pts * 100 / duration));
+            callback->onProgress(static_cast<int>((pts * 10) / duration)); // 100表示完整进度
         }
     });
 }

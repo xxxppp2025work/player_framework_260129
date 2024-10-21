@@ -49,3 +49,5 @@ private:
 };
 } // namespace Media
 } // namespace OHOS
+
+#endif

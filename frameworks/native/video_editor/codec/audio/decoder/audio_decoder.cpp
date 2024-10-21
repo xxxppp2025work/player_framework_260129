@@ -26,8 +26,8 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 
 AudioDecoder::AudioDecoder(uint64_t id, const CodecOnInData& packetReadFunc,
     const CodecOnDecodeFrame& onDecodeFrameCallback, const CodecOnDecodeResult& onDecodeResultCallback)
-    : CodecDecoder(id, "audio-decoder"), packetReadFunc_(packetReadFunc), onDecodeFrameCallback_(onDecodeFrameCallback)
-    , onDecodeResultCallback_(onDecodeResultCallback)
+    : CodecDecoder(id, "audio-decoder"), packetReadFunc_(packetReadFunc), onDecodeFrameCallback_(onDecodeFrameCallback),
+    onDecodeResultCallback_(onDecodeResultCallback)
 {
     MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
 }
@@ -208,8 +208,7 @@ void AudioDecoder::CodecOnNewOutputDataInner(OH_AVCodec *codec, uint32_t index, 
         pcmData->data = nullptr;
     } else {
         pcmData->dataSize = attr->size;
-        pcmData->data = std::shared_ptr<uint8_t>(new (std::nothrow) uint8_t[pcmData->dataSize],
-            std::default_delete<uint8_t[]>());
+        pcmData->data = std::make_shared<uint8_t>(pcmData->dataSize, 0);
         if (pcmData->data == nullptr) {
             MEDIA_LOGE("[%{public}s] malloc memory for pcmData failed.", logTag_.c_str());
             OH_AudioDecoder_FreeOutputData(codec, index);
@@ -220,7 +219,7 @@ void AudioDecoder::CodecOnNewOutputDataInner(OH_AVCodec *codec, uint32_t index, 
         int32_t error = memcpy_s(pcmData->data.get(), pcmData->dataSize, rawData + attr->offset, attr->size);
         if (error != EOK) {
             MEDIA_LOGE("[%{public}s] copy data failed, err = %{public}d.", logTag_.c_str(), error);
-            OH_AudioDecoder_FreeOutputData(codec,index);
+            OH_AudioDecoder_FreeOutputData(codec, index);
             onDecodeResultCallback_(CodecResult::FAILED);
             return;
         }

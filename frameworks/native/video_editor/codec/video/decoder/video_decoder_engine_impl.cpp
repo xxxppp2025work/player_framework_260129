@@ -287,7 +287,7 @@ VEFError VideoDecoderEngineImpl::ReadAudioPacket(OH_AVMemory* packet, OH_AVCodec
 
 VEFError VideoDecoderEngineImpl::TakePcmData(uint64_t pts)
 {
-
+    return VEFError::ERR_OK;
 }
 
 void VideoDecoderEngineImpl::OnAudioDecodeResult(CodecResult result)
