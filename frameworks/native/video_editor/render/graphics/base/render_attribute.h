@@ -32,7 +32,7 @@ private:
     EGLint greenBits_ = 8;
     EGLint blueBits_ = 8;
     EGLint alphaBits_ = 8;
-    EGLint depthBits_ = 0;
+    EGLint depthBits_ = 8;
 };
 }
 }

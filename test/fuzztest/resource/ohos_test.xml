@@ -70,6 +70,12 @@
             <option name="shell" value="restorecon /data/test/media"/>
         </preparer>
     </target>
+    <target name="AVmetadataStubLocalFuzzTest">
+        <preparer>
+            <option name="push" value="avmetadata/H264_AAC.mp4 -> /data/test/media" src="res"/>
+            <option name="shell" value="restorecon /data/test/media"/>
+        </preparer>
+    </target>
 	<target name="ACodecConfigureFuzzTest">
         <preparer>
             <option name="push" value="avcodec/AAC_48000_32_1.aac -> /data/test/media" src="res"/>
@@ -278,14 +284,14 @@
     </target>
     <target name="ScreenCaptureServiceStubFuzzTest">
         <preparer>
-            <option name="push" value="recorder/out_320_240_10s.h264 -> /data/test/media" src="res"/>
-            <option name="push" value="recorder/recorder_SetVideoSource.mp4 -> /data/test/media" src="res"/>
+            <option name="push" value="screencapture/out_320_240_10s.h264 -> /data/test/media" src="res"/>
+            <option name="shell" value="touch /data/test/media/screen_capture_SetVideoSource.mp4"/>
             <option name="shell" value="restorecon /data/test/media"/>
         </preparer>
     </target>
     <target name="ScreenCaptureDataTypeFuzzTest">
         <preparer>
-            <option name="push" value="recorder/out_320_240_10s.h264 -> /data/test/media" src="res"/>
+            <option name="push" value="screencapture/out_320_240_10s.h264 -> /data/test/media" src="res"/>
             <option name="shell" value="touch /data/test/media/screen_capture_fuzz_datatype_file_01.mp4"/>
             <option name="shell" value="restorecon /data/test/media"/>
         </preparer>
@@ -392,6 +398,13 @@
         <preparer>
             <option name="push" value="screencapture/out_320_240_10s.h264 -> /data/test/media" src="res"/>
             <option name="shell" value="touch /data/test/media/screen_capture_fuzz_ndk_fileformat_file_01.mp4"/>
+            <option name="shell" value="restorecon /data/test/media"/>
+        </preparer>
+    </target>
+    <target name="ScreenCaptureServerStartCaseFuzzTest">
+        <preparer>
+            <option name="push" value="screencapture/out_320_240_10s.h264 -> /data/test/media" src="res"/>
+            <option name="shell" value="touch /data/test/media/screen_capture_fuzz_server_start_file_01.mp4"/>
             <option name="shell" value="restorecon /data/test/media"/>
         </preparer>
     </target>

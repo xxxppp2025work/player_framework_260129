@@ -27,7 +27,7 @@ constexpr const char* DEFAULT_VERTEX_SHADER_CODE = "attribute vec4 aPosition;\n"
     "varying vec2 textureCoordinate;\n"
     "void main()\n"
     "{\n"
-    "    gl_Position = aPosition;\n"
+    "    gl_position = aPosition;\n"
     "    textureCoordinate = aTextureCoord.xy;\n"
     "}\n";
 

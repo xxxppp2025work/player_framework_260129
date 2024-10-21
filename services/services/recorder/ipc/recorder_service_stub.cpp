@@ -202,7 +202,7 @@ int RecorderServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, Mes
         permissionResult = Security::AccessToken::PERMISSION_GRANTED;
     }
     CHECK_AND_RETURN_RET_LOG(permissionResult == Security::AccessToken::PERMISSION_GRANTED,
-        MSERR_EXT_API9_PERMISSION_DENIED, "user do not have the correct permission");
+        MSERR_EXT_API9_NO_PERMISSION, "user do not have the correct permission");
 
     auto itFunc = recFuncs_.find(code);
     if (itFunc != recFuncs_.end()) {
@@ -214,7 +214,7 @@ int RecorderServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, Mes
             if (ret != MSERR_OK) {
                 MEDIA_LOGE("calling memberFunc is failed.");
             }
-            if (AUDIO_REQUEST.count(code) != 0 && reply.ReadInt32() != MSERR_OK) {
+            if (AUDIO_REQUEST.count(code) != 0 && ret != MSERR_OK) {
                 MEDIA_LOGE("audio memberFunc failed, reset permission check.");
             }
             return MSERR_OK;
@@ -604,9 +604,10 @@ int32_t RecorderServiceStub::SetMetaSource(MessageParcel &data, MessageParcel &r
 int32_t RecorderServiceStub::SetMetaMimeType(MessageParcel &data, MessageParcel &reply)
 {
     int32_t sourceId = data.ReadInt32();
-    CHECK_AND_RETURN_RET_LOG(data.ReadCString() != nullptr, MSERR_INVALID_OPERATION,
-        "data.ReadCString() is nullptr");
-    std::string_view mimetype(data.ReadCString());
+    const char *mimetypeStr = data.ReadCString();
+    CHECK_AND_RETURN_RET_LOG(mimetypeStr != nullptr, MSERR_INVALID_OPERATION,
+        "data.ReadCString() is nullptr,");
+    std::string_view mimetype(mimetypeStr);
     reply.WriteInt32(SetMetaMimeType(sourceId, mimetype));
     return MSERR_OK;
 }
@@ -614,9 +615,10 @@ int32_t RecorderServiceStub::SetMetaMimeType(MessageParcel &data, MessageParcel 
 int32_t RecorderServiceStub::SetMetaTimedKey(MessageParcel &data, MessageParcel &reply)
 {
     int32_t sourceId = data.ReadInt32();
-    CHECK_AND_RETURN_RET_LOG(data.ReadCString() != nullptr, MSERR_INVALID_OPERATION,
+    const char *mimetypeStr = data.ReadCString();
+    CHECK_AND_RETURN_RET_LOG(mimetypeStr != nullptr, MSERR_INVALID_OPERATION,
         "data.ReadCString() is nullptr");
-    std::string_view timedKey(data.ReadCString());
+    std::string_view timedKey(mimetypeStr);
     reply.WriteInt32(SetMetaTimedKey(sourceId, timedKey));
     return MSERR_OK;
 }
@@ -624,9 +626,10 @@ int32_t RecorderServiceStub::SetMetaTimedKey(MessageParcel &data, MessageParcel 
 int32_t RecorderServiceStub::SetMetaSourceTrackMime(MessageParcel &data, MessageParcel &reply)
 {
     int32_t sourceId = data.ReadInt32();
-    CHECK_AND_RETURN_RET_LOG(data.ReadCString() != nullptr, MSERR_INVALID_OPERATION,
+    const char *mimetypeStr = data.ReadCString();
+    CHECK_AND_RETURN_RET_LOG(mimetypeStr != nullptr, MSERR_INVALID_OPERATION,
         "data.ReadCString() is nullptr");
-    std::string_view srcTrackMime(data.ReadCString());
+    std::string_view srcTrackMime(mimetypeStr);
     reply.WriteInt32(SetMetaSourceTrackMime(sourceId, srcTrackMime));
     return MSERR_OK;
 }

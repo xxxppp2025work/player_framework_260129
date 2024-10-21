@@ -31,6 +31,7 @@
 #include "cache_buffer.h"
 #include "isoundpool.h"
 #include "media_description.h"
+#include "media_dfx.h"
 #include "media_errors.h"
 #include "media_log.h"
 #include "securec.h"
@@ -98,7 +99,6 @@ private:
     std::condition_variable bufferCond_;
     std::shared_ptr<ISoundPoolCallback> callback_ = nullptr;
     std::mutex amutex_;
-    std::atomic<bool> isRunning_ = true;
 };
 
 class SoundParser : public std::enable_shared_from_this<SoundParser> {

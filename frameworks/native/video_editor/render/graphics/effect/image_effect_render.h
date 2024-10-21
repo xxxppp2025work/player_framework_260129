@@ -22,7 +22,7 @@
 
 namespace OHOS {
 namespace Media {
-class ImageEffectRender : public RenderObject{
+class ImageEffectRender : public RenderObject {
 public:
     ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect);
     ~ImageEffectRender();
@@ -37,10 +37,13 @@ private:
     void ReleaseNativeBuffer();
 
 private:
-    std::shared_ptr<OH_ImageEffect> imageEffect_ { nullptr };
-    GLuint tempTexForEffect_ {GL_NONE};
-    OH_NativeBuffer *nativeBuffer_ = { nullptr };
-    OHNativeWindowBuffer *nativeWindowBuffer_ { nullptr };
+    std::shared_ptr<OH_ImageEffect> imageEffect_ {nullptr};
+    GLuint inputTexForEffect_ {GL_NONE};
+    GLuint outputTexForEffect_ {GL_NONE};
+    OH_NativeBuffer *nativeBufferInput_ = { nullptr };
+    OHNativeWindowBuffer *nativeWindowBufferInput_ = {nullptr};
+    OH_NativeBuffer *nativeBufferOutput_ = { nullptr };
+    OHNativeWindowBuffer *nativeWindowBufferOutput_ = { nullptr };
 };
 }
 }

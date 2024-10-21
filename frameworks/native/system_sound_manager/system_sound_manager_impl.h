@@ -80,6 +80,9 @@ public:
         RingtoneType ringtoneType) override;
     std::shared_ptr<ToneAttrs> GetDefaultSystemToneAttrs(const std::shared_ptr<AbilityRuntime::Context> &context,
         SystemToneType systemToneType) override;
+
+    void GetDefaultSystemToneAttrsExt(DataShare::DataSharePredicates &queryPredicates,
+        SystemToneType systemToneType);
     std::vector<std::shared_ptr<ToneAttrs>> GetSystemToneAttrList(
         const std::shared_ptr<AbilityRuntime::Context> &context, SystemToneType systemToneType) override;
     std::shared_ptr<ToneAttrs> GetDefaultAlarmToneAttrs(
@@ -117,6 +120,7 @@ private:
     void InitDefaultUriMap();
     void InitDefaultRingtoneUriMap(const std::string &ringtoneJsonPath);
     void InitDefaultSystemToneUriMap(const std::string &systemToneJsonPath);
+    void InitDefaultToneHapticsMap();
     std::string GetFullPath(const std::string &originalUri);
     std::string GetJsonValue(const std::string &jsonPath);
 
@@ -135,10 +139,17 @@ private:
     std::string GetShotToneUriByType(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
         const std::string &type);
     std::string GetNotificationToneUriByType(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper);
+    std::string GetPresetShotToneUriByType(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        const std::string &type);
+    std::string GetPresetNotificationToneUri(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper);
     int32_t UpdateShotToneUri(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper, const int32_t &toneId,
         SystemToneType systemToneType, const int32_t &num);
     int32_t UpdateNotificatioToneUri(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
         const int32_t &toneId);
+    int32_t SetNoSystemToneUri(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        SystemToneType systemToneType);
+    int32_t RemoveSourceTypeForSystemTone(std::shared_ptr<DataShare::DataShareHelper> dataShareHelper,
+        SystemToneType systemToneType, SourceType sourceType);
 
     bool ConvertToRingtoneType(ToneHapticsType toneHapticsType, RingtoneType &ringtoneType);
     bool ConvertToSystemToneType(ToneHapticsType toneHapticsType, SystemToneType &systemToneType);
@@ -150,6 +161,7 @@ private:
         std::shared_ptr<DataShare::DataShareHelper> dataShareHelper, ToneHapticsType toneHapticsType);
     std::string GetToneSyncedHapticsUri(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &toneUri);
+    std::string GetDefaultNonSyncedHapticsUri(ToneHapticsType toneHapticsType);
     std::string GetFirstNonSyncedHapticsUri(const std::shared_ptr<AbilityRuntime::Context> &context);
     int32_t GetDefaultToneHapticsSettings(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &currentToneUri, ToneHapticsType toneHapticsType, ToneHapticsSettings &settings);
@@ -169,10 +181,14 @@ private:
     std::string systemSoundPath_ = "";
     std::mutex uriMutex_;
     std::mutex playerMutex_;
+#ifdef SUPPORT_VIBRATOR
+    std::mutex toneHapticsMutex_;
+#endif
     std::string mimeType_ = "";
     std::string displayName_ = "";
     std::unordered_map<RingtoneType, std::string> defaultRingtoneUriMap_;
     std::unordered_map<SystemToneType, std::string> defaultSystemToneUriMap_;
+    std::unordered_map<ToneHapticsType, std::string> defaultToneHapticsUriMap_;
     std::shared_ptr<ToneAttrs> ringtoneAttrs_;
     std::shared_ptr<ToneAttrs> systemtoneAttrs_;
     std::shared_ptr<ToneAttrs> alarmtoneAttrs_;

@@ -27,11 +27,11 @@ public:
     virtual ~RenderQueueItf() = default;
     virtual size_t GetSize() = 0;
     virtual bool Push(const T& data) = 0;
-    virtual bool Pop(T& data) = 0;
-    virtual bool PopWithCallBack(T& data, std::function<void(T&)>&) = 0;
-    virtual T Find(const T& data) = 0;
-    virtual bool Front(T& data) = 0;
-    virtual bool Back(T& data) = 0;
+    virtual bool Pop(T& result) = 0;
+    virtual bool PopWithCallBack(T& result, std::function<void(T&)>&) = 0;
+    virtual T Find(const T& result) = 0;
+    virtual bool Front(T& result) = 0;
+    virtual bool Back(T& result) = 0;
     virtual void RemoveAll() = 0;
     virtual void Remove(const std::function<bool(T&)>& checkFunc) = 0;
 };

@@ -46,7 +46,7 @@ ShaderPass::~ShaderPass()
 {
     MEDIA_LOGD("~ShaderPass begin");
 
-    if (fbo_ != 0) {
+    if(fbo_ != 0) {
         GLUtils::DeleteFboOnly(fbo_);
     }
     MEDIA_LOGD("~ShaderPass end");
@@ -54,12 +54,12 @@ ShaderPass::~ShaderPass()
 
 RenderTexturePtr ShaderPass::Render()
 {
-    if (shader_ == nullptr) {
+    if(shader_ == nullptr) {
         shader_ = std::make_shared<ShaderPassProgram>(context_, vertexShaderCode_, fragmentShaderCode_);
     }
     auto tex = std::make_shared<RenderTexture>(context_, renderEffectData_->outputWidth_,
         renderEffectData_->outputHeight_, GL_RGBA8);
-    if (!tex->Init()) {
+    if(!tex->Init()) {
         MEDIA_LOGE("init RenderTexture object failed.");
         return nullptr;
     }

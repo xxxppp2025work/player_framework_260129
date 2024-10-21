@@ -34,7 +34,7 @@ RenderEffectDataPtr ShaderPassOnScreen::GetRenderEffectData()
 
 RenderTexturePtr ShaderPassOnScreen::Render()
 {
-    if (shader_ == nullptr) {
+    if(shader_ == nullptr) {
         shader_ = std::make_shared<ShaderPassProgram>(context_, vertexShaderCode_, fragmentShaderCode_);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -42,7 +42,7 @@ RenderTexturePtr ShaderPassOnScreen::Render()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     glViewport(0, 0, renderEffectData_->outputWidth_, renderEffectData_->outputHeight_);
     shader_->Bind();
-    if (renderMesh_ != nullptr) {
+    if(renderMesh_ != nullptr) {
         renderMesh_->Bind(shader_->GetShader());
     }
     PreDraw();

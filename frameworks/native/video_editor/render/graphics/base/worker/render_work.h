@@ -29,7 +29,7 @@
 namespace OHOS {
 namespace Media {
 template <typename QUEUE = RenderFifoQueue<RenderTaskPtr<void>>>
-class RenderThread : public RenderWorkerItf<typename QUEUE::DataType> {
+class RenderThread : public RenderWorkItf<typename QUEUE::DataType> {
 public:
     typedef typename QUEUE::DataType LocalTaskType;
     static_assert(std::is_base_of<RenderQueueItf<LocalTaskType>, QUEUE>::value,
@@ -61,7 +61,7 @@ protected:
 };
 
 template <typename QUEUE>
-RenderThread<QUEUE>::RenderThread(size_t queueSize, std::function<void()> idleTsk) : idleTask(idleTsk) , qSize(queueSize)
+RenderThread<QUEUE>::RenderThread(size_t queueSize, std::function<void()> idleTask) : idleTask(idleTask), qSize(queueSize)
 {
     m_localMsgQueue = new (std::nothrow) QUEUE();
 }
@@ -81,10 +81,10 @@ void RenderThread<QUEUE>::AddTask(const LocalTaskType& task, bool overwrite, std
     cvFull.wait(lk, [this, &task]() {
         return (GetTag(task) == PREVIEW_TASK_TAG) || (m_localMsgQueue->GetSize() < this->qSize) || (!m_isWorking);
     });
-    if (m_isWorking) {
-        if (overwrite) {
+    if(m_isWorking) {
+        if(overwrite) {
             LocalTaskType t = m_localMsgQueue->Find(task);
-            if (t != nullptr) {
+            if(t != nullptr) {
                 SetFunc(t, callback);
                 SetTag(t, COMMON_TASK_TAG);
             }
@@ -97,7 +97,7 @@ void RenderThread<QUEUE>::AddTask(const LocalTaskType& task, bool overwrite, std
 
 template <typename QUEUE> void RenderThread<QUEUE>::Start()
 {
-    if (m_isStopped) {
+    if(m_isStopped) {
         {
             std::unique_lock<std::mutex> lk(cvMutex);
             m_isWorking = true;
@@ -120,7 +120,7 @@ template <typename QUEUE> void RenderThread<QUEUE>::Stop()
         m_isWorking = false;
     }
     cvEmpty.notify_all();
-    while (!m_isStopped) {
+    while(!m_isStopped) {
         std::this_thread::sleep_for(std::chrono::microseconds(SLEEP_TIMEOUT));
     }
 }
@@ -142,7 +142,7 @@ template <typename QUEUE> void RenderThread<QUEUE>::Run()
             bool ret = m_localMsgQueue->Pop(task);
             lk.unlock();
             cvFull.notify_one();
-            if (ret) {
+            if(ret) {
                 task->Run();
             }
         } else {

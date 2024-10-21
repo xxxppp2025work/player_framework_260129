@@ -40,7 +40,7 @@ public:
 
     bool Pop(T& result) override
     {
-        if (_list.size() == 0) {
+        if(_list.size() == 0) {
             return false;
         }
         result = _list.front();
@@ -50,7 +50,7 @@ public:
 
     bool PopWithCallBack(T& result, std::function<void(T&)>& callback) override
     {
-        if (_list.size() == 0) {
+        if(_list.size() == 0) {
             return false;
         }
         result = _list.front();
@@ -62,7 +62,7 @@ public:
     T Find(const T& result) override
     {
         for (typename list_t::iterator it = _list.begin(); it != _list.end(); ++it) {
-            if (GetTag(*it) == GetTag(result)) {
+            if(GetTag(*it) == GetTag(result)) {
                 return *it;
             }
         }
@@ -71,7 +71,7 @@ public:
 
     bool Front(T& result) override
     {
-        if (_list.size() == 0) {
+        if(_list.size() == 0) {
             return false;
         }
         result = _list.front();
@@ -80,7 +80,7 @@ public:
 
     bool Back(T& result) override
     {
-        if (_list.size() == 0) {
+        if(_list.size() == 0) {
             return false;
         }
         result = _list.back();

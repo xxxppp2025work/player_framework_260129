@@ -36,20 +36,20 @@
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_ONLY_PRERELEASE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
     int32_t ROUND_VERSION_NUMBER = 100;
-    int32_t API_VERSION_12 = 12;
+    int32_t API_VERSION_14 = 14;
     int32_t FAULT_API_VERSION = -1;
-    std::set<int32_t> API13_EXT_IO_ERRORS = {
-        OHOS::Media::MSERR_EXT_API12_IO_CANNOT_FIND_HOST,
-        OHOS::Media::MSERR_EXT_API12_IO_CONNECTION_TIMEOUT,
-        OHOS::Media::MSERR_EXT_API12_IO_NETWORK_ABNORMAL,
-        OHOS::Media::MSERR_EXT_API12_IO_NETWORK_UNAVAILABLE,
-        OHOS::Media::MSERR_EXT_API12_IO_NO_PERMISSION,
-        OHOS::Media::MSERR_EXT_API12_IO_REQUEST_DENID,
-        OHOS::Media::MSERR_EXT_API12_IO_RESOURE_NOT_FOUND,
-        OHOS::Media::MSERR_EXT_API12_IO_SSL_CLIENT_CERT_NEEDED,
-        OHOS::Media::MSERR_EXT_API12_IO_SSL_CONNECT_FAIL,
-        OHOS::Media::MSERR_EXT_API12_IO_SSL_SERVER_CERT_UNTRUSTED,
-        OHOS::Media::MSERR_EXT_API12_IO_UNSUPPORTTED_REQEST,
+    std::set<int32_t> API14_EXT_IO_ERRORS = {
+        OHOS::Media::MSERR_EXT_API14_IO_CANNOT_FIND_HOST,
+        OHOS::Media::MSERR_EXT_API14_IO_CONNECTION_TIMEOUT,
+        OHOS::Media::MSERR_EXT_API14_IO_NETWORK_ABNORMAL,
+        OHOS::Media::MSERR_EXT_API14_IO_NETWORK_UNAVAILABLE,
+        OHOS::Media::MSERR_EXT_API14_IO_NO_PERMISSION,
+        OHOS::Media::MSERR_EXT_API14_IO_REQUEST_DENID,
+        OHOS::Media::MSERR_EXT_API14_IO_RESOURE_NOT_FOUND,
+        OHOS::Media::MSERR_EXT_API14_IO_SSL_CLIENT_CERT_NEEDED,
+        OHOS::Media::MSERR_EXT_API14_IO_SSL_CONNECT_FAIL,
+        OHOS::Media::MSERR_EXT_API14_IO_SSL_SERVER_CERT_UNTRUSTED,
+        OHOS::Media::MSERR_EXT_API14_IO_UNSUPPORTTED_REQEST,
     };
 }
 
@@ -456,31 +456,44 @@ public:
         ON_SCOPE_EXIT(0) {
             delete jsCb;
         };
-
-        uv_loop_s *loop = nullptr;
-        napi_get_uv_event_loop(env, &loop);
-        CHECK_AND_RETURN_LOG(loop != nullptr, "Fail to napi_get_uv_event_loop");
-
-        uv_work_t *work = new(std::nothrow) uv_work_t;
-        CHECK_AND_RETURN_LOG(work != nullptr, "Fail to new uv_work_t");
-
-        work->data = reinterpret_cast<void *>(jsCb);
-        // async callback, jsWork and jsWork->data should be heap object.
-        int ret = uv_queue_work_with_qos(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *work, int status) {
-            CHECK_AND_RETURN_LOG(work != nullptr, "Work thread is nullptr");
-            (void)status;
-            NapiCallback::Base *cb = reinterpret_cast<NapiCallback::Base *>(work->data);
-            if (cb != nullptr) {
-                MEDIA_LOGD("JsCallBack %{public}s, uv_queue_work_with_qos start", cb->callbackName.c_str());
-                cb->UvWork();
-                delete cb;
+        
+        if (jsCb != nullptr && jsCb->callbackName == AVPlayerEvent::EVENT_BUFFERING_UPDATE) {
+            napi_status ret = napi_send_event(env, [jsCb] () {
+                CHECK_AND_RETURN_LOG(jsCb != nullptr, "Work thread is nullptr");
+                MEDIA_LOGD("JsCallBack %{public}s start", jsCb->callbackName.c_str());
+                jsCb->UvWork();
+                delete jsCb;
+            }, napi_eprio_immediate);
+            if (ret != napi_ok) {
+                MEDIA_LOGE("Failed to execute libuv work queue");
+                delete jsCb;
             }
-            delete work;
-        }, uv_qos_user_initiated);
-        if (ret != 0) {
-            MEDIA_LOGE("Failed to execute libuv work queue");
-            delete jsCb;
-            delete work;
+        } else {
+            uv_loop_s *loop = nullptr;
+            napi_get_uv_event_loop(env, &loop);
+            CHECK_AND_RETURN_LOG(loop != nullptr, "Fail to napi_get_uv_event_loop");
+
+            uv_work_t *work = new(std::nothrow) uv_work_t;
+            CHECK_AND_RETURN_LOG(work != nullptr, "Fail to new uv_work_t");
+
+            work->data = reinterpret_cast<void *>(jsCb);
+            // async callback, jsWork and jsWork->data should be heap object.
+            int ret = uv_queue_work_with_qos(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *work, int status) {
+                CHECK_AND_RETURN_LOG(work != nullptr, "Work thread is nullptr");
+                (void)status;
+                NapiCallback::Base *cb = reinterpret_cast<NapiCallback::Base *>(work->data);
+                if (cb != nullptr) {
+                    MEDIA_LOGD("JsCallBack %{public}s, uv_queue_work_with_qos start", cb->callbackName.c_str());
+                    cb->UvWork();
+                    delete cb;
+                }
+                delete work;
+            }, uv_qos_user_initiated);
+            if (ret != 0) {
+                MEDIA_LOGE("Failed to execute libuv work queue");
+                delete jsCb;
+                delete work;
+            }
         }
         CANCEL_SCOPE_EXIT_GUARD(0);
     }
@@ -716,9 +729,9 @@ AVPlayerCallback::~AVPlayerCallback()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance destroy", FAKE_POINTER(this));
 }
 
-bool AVPlayerCallback::IsAPI13IOError(MediaServiceExtErrCodeAPI9 error)
+bool AVPlayerCallback::IsAPI14IOError(MediaServiceExtErrCodeAPI9 error)
 {
-    return API13_EXT_IO_ERRORS.find(error) != API13_EXT_IO_ERRORS.end();
+    return API14_EXT_IO_ERRORS.find(error) != API14_EXT_IO_ERRORS.end();
 }
 
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -738,7 +751,7 @@ void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
         AVPlayerCallback::OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_STATE_ERROR, infoBody);
     }
 #ifndef CROSS_PLATFORM
-    if (IsAPI13IOError(errorCodeApi9) && apiTargetVersion <= API_VERSION_12) {
+    if (IsAPI14IOError(errorCodeApi9) && apiTargetVersion < API_VERSION_14) {
         errorCodeApi9 = MSERR_EXT_API9_IO;
     }
 #endif
@@ -1202,6 +1215,29 @@ void AVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Form
     NapiCallback::CompleteCallback(env_, cb);
 }
 
+int32_t AVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
+    std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap)
+{
+    DrmInfoItem *drmInfos = reinterpret_cast<DrmInfoItem*>(const_cast<uint8_t *>(drmInfoAddr));
+    CHECK_AND_RETURN_RET_LOG(drmInfos != nullptr, MSERR_INVALID_VAL, "cast drmInfos nullptr");
+    for (int32_t i = 0; i < infoCount; i++) {
+        DrmInfoItem temp = drmInfos[i];
+        std::stringstream ssConverter;
+        std::string uuid;
+        for (uint32_t index = 0; index < DrmConstant::DRM_MAX_M3U8_DRM_UUID_LEN; index++) {
+            ssConverter << std::hex << static_cast<int32_t>(temp.uuid[index]);
+            uuid = ssConverter.str();
+        }
+        std::vector<uint8_t> pssh(temp.pssh, temp.pssh + temp.psshLen);
+        drmInfoMap.insert({ uuid, pssh });
+    }
+
+    if (listener_ != nullptr) {
+        listener_->NotifyDrmInfoUpdated(drmInfoMap);
+    }
+    return MSERR_OK;
+}
+
 void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
@@ -1228,23 +1264,8 @@ void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &inf
     CHECK_AND_RETURN_LOG(infoCount > 0, "get drminfo count is illegal");
 
     std::multimap<std::string, std::vector<uint8_t>> drmInfoMap;
-    DrmInfoItem *drmInfos = reinterpret_cast<DrmInfoItem*>(drmInfoAddr);
-    CHECK_AND_RETURN_LOG(drmInfos != nullptr, "cast drmInfos nullptr");
-    for (int32_t i = 0; i < infoCount; i++) {
-        DrmInfoItem temp = drmInfos[i];
-        std::stringstream ssConverter;
-        std::string uuid;
-        for (uint32_t index = 0; index < DrmConstant::DRM_MAX_M3U8_DRM_UUID_LEN; index++) {
-            ssConverter << std::hex << static_cast<int32_t>(temp.uuid[index]);
-            uuid = ssConverter.str();
-        }
-        std::vector<uint8_t> pssh(temp.pssh, temp.pssh + temp.psshLen);
-        drmInfoMap.insert({ uuid, pssh });
-    }
-
-    if (listener_ != nullptr) {
-        listener_->NotifyDrmInfoUpdated(drmInfoMap);
-    }
+    int32_t ret = SetDrmInfoData(drmInfoAddr, infoCount, drmInfoMap);
+    CHECK_AND_RETURN_LOG(ret == MSERR_OK, "SetDrmInfoData err");
     NapiCallback::ObjectArray *cb = new(std::nothrow) NapiCallback::ObjectArray();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new ObjectArray");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_DRM_INFO_UPDATE);

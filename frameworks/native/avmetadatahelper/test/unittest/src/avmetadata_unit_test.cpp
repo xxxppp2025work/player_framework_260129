@@ -633,171 +633,43 @@ HWTEST_F(AVMetadataUnitTest, GetTimeByFrameIndex_API_0100, Level2)
 }
 
 /**
-    * @tc.number    : FetchFrameYuv_0100
-    * @tc.name      : SetSource invalid.mp4
-    * @tc.desc      : SetSource API
+    * @tc.number    : FetchFrameYuv_API_0100
+    * @tc.name      : FetchFrameYuv SDR.mp4
+    * @tc.desc      : FetchFrameYuv API
 */
-HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_0100, Level2)
+HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_API_0100, Level2)
 {
     std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
-        std::string("H264_AAC.mp4");
+        std::string("SDR.mp4");
     std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    uint64_t time = 0;
-    PixelMapParams param = {
-        .dstWidth = 0,
-        .dstHeight = 240
-    };
-    auto pixelMap = helper->FetchFrameYuv(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 360);
-    ASSERT_EQ(pixelMap->GetHeight(), 240);
-    pixelMap = helper->FetchFrameAtTime(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 360);
-    ASSERT_EQ(pixelMap->GetHeight(), 240);
+    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, 0, 0, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
+    int64_t time = 0;
+    PixelMapParams param;
+    auto pixelMap = helper->FetchFrameYuv(time, 0, param);
+    ASSERT_EQ(pixelMap->GetWidth(), 1920);
+    ASSERT_EQ(pixelMap->GetHeight(), 1080);
 }
 
 /**
-    * @tc.number    : FetchFrameYuv_0200
-    * @tc.name      : SetSource invalid.mp4
-    * @tc.desc      : SetSource API
+    * @tc.number    : FetchFrameYuv_API_0200
+    * @tc.name      : FetchFrameYuv HDR.mp4
+    * @tc.desc      : FetchFrameYuv API
 */
-HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_0200, Level2)
+HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_API_0200, Level2)
 {
     std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
-        std::string("H264_AAC.mp4");
+        std::string("HDR.mp4");
     std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    uint64_t time = 0;
-    PixelMapParams param = {
-        .dstWidth = 240,
-        .dstHeight = 0
-    };
-    auto pixelMap = helper->FetchFrameYuv(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 240);
-    ASSERT_EQ(pixelMap->GetHeight(), 160);
-    pixelMap = helper->FetchFrameAtTime(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 240);
-    ASSERT_EQ(pixelMap->GetHeight(), 160);
-}
-
-/**
-    * @tc.number    : FetchFrameYuv_0300
-    * @tc.name      : SetSource invalid.mp4
-    * @tc.desc      : SetSource API
-*/
-HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_0300, Level2)
-{
-    std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
-        std::string("H264_AAC.mp4");
-    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
-    ASSERT_NE(nullptr, helper);
-    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    uint64_t time = 0;
-    PixelMapParams param = {
-        .dstWidth = 300,
-        .dstHeight = 300
-    };
-    auto pixelMap = helper->FetchFrameYuv(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 300);
-    ASSERT_EQ(pixelMap->GetHeight(), 300);
-    pixelMap = helper->FetchFrameAtTime(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 300);
-    ASSERT_EQ(pixelMap->GetHeight(), 300);
-}
-
-/**
-    * @tc.number    : FetchFrameYuv_0400
-    * @tc.name      : SetSource invalid.mp4
-    * @tc.desc      : SetSource API
-*/
-HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_0400, Level2)
-{
-    std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
-        std::string("H264_AAC.mp4");
-    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
-    ASSERT_NE(nullptr, helper);
-    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    uint64_t time = 0;
-    PixelMapParams param = {
-        .dstWidth = 300,
-        .dstHeight = -1
-    };
-    auto pixelMap = helper->FetchFrameYuv(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 300);
-    ASSERT_EQ(pixelMap->GetHeight(), 480);
-    pixelMap = helper->FetchFrameAtTime(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 300);
-    ASSERT_EQ(pixelMap->GetHeight(), 480);
-}
-
-/**
-    * @tc.number    : FetchFrameYuv_0500
-    * @tc.name      : SetSource invalid.mp4
-    * @tc.desc      : SetSource API
-*/
-HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_0500, Level2)
-{
-    std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
-        std::string("H264_AAC.mp4");
-    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
-    ASSERT_NE(nullptr, helper);
-    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    uint64_t time = 0;
-    PixelMapParams param = {
-        .dstWidth = -1,
-        .dstHeight = 300
-    };
-    auto pixelMap = helper->FetchFrameYuv(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 720);
-    ASSERT_EQ(pixelMap->GetHeight(), 300);
-    pixelMap = helper->FetchFrameAtTime(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 720);
-    ASSERT_EQ(pixelMap->GetHeight(), 300);
-}
-
-/**
-    * @tc.number    : FetchFrameYuv_0600
-    * @tc.name      : SetSource invalid.mp4
-    * @tc.desc      : SetSource API
-*/
-HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_0600, Level2)
-{
-    std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
-        std::string("H264_AAC.mp4");
-    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
-    ASSERT_NE(nullptr, helper);
-    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
-    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    uint64_t time = 0;
-    PixelMapParams param = {
-        .dstWidth = 9999,
-        .dstHeight = 9999
-    };
-    auto pixelMap = helper->FetchFrameYuv(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 720);
-    ASSERT_EQ(pixelMap->GetHeight(), 480);
-    pixelMap = helper->FetchFrameAtTime(0, time, param);
-    ASSERT_NE(nullptr, pixelMap);
-    ASSERT_EQ(pixelMap->GetWidth(), 720);
-    ASSERT_EQ(pixelMap->GetHeight(), 480);
+    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, 0, 0, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
+    int64_t time = 0;
+    PixelMapParams param;
+    auto pixelMap = helper->FetchFrameYuv(time, 0, param);
+    ASSERT_EQ(pixelMap->GetWidth(), 1080);
+    ASSERT_EQ(pixelMap->GetHeight(), 2336);
 }
 } // namespace Media
 } // namespace OHOS

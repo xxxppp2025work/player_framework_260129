@@ -57,7 +57,7 @@ GLuint GLUtils::CreateFramebuffer(GLuint textureId)
 {
     GLuint fboId;
     glGenFramebuffers(1, &fboId);
-    if (textureId != 0) {
+    if(textureId != 0) {
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureId, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, GL_NONE);
@@ -67,7 +67,7 @@ GLuint GLUtils::CreateFramebuffer(GLuint textureId)
 
 void GLUtils::DeleteTexture(GLuint texture)
 {
-    if (texture == 0) {
+    if(texture == 0) {
         return;
     }
     glDeleteTextures(1, &texture);
@@ -92,6 +92,26 @@ void GLUtils::CopyTexture(GLuint srcTexId, GLuint dstTexId, GLint width, GLint h
     glDeleteFramebuffers(1, &tempFbo);
 }
 
+GLuint GLUtils::CreateTexWithStorage(RenderContext* context, GLenum target, int levels, GLenum internalFormat, 
+    uint32_t width, uint32_t height)
+{
+    GLuint tex;
+    glGenTextures(1, &tex);
+    glBindTexture(target, tex);
+    glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexStorage2D(target, levels, internalFormat, width, height);
+    glBindTexture(target, 0);
+    return tex;
+}
+
+GLuint GLUtils::CreateTexNoStorage(RenderContext* context, GLenum target)
+{
+    return CreateTexNoStorage(target);
+}
+
 GLuint GLUtils::CreateTexNoStorage(GLenum target)
 {
     GLuint tex;
@@ -108,7 +128,7 @@ GLuint GLUtils::CreateTexNoStorage(GLenum target)
 size_t GLUtils::GetInternalFormatPixelByteSize(GLenum internalFormat)
 {
     int ret = 0;
-    switch (internalFormat) {
+    switch(internalFormat) {
         case GL_RGBA8:
         case GL_R32F:
             ret = 4;
@@ -135,14 +155,14 @@ GLuint GLUtils::LoadShader(const std::string& src, uint32_t shaderType)
 {
     const char* tempSrc = src.c_str();
     GLuint shader = glCreateShader(shaderType);
-    if (shader == 0) {
+    if(shader == 0) {
         MEDIA_LOGE("Could Not Create Shader!");
     }
     glShaderSource(shader, 1, &tempSrc, nullptr);
     glCompileShader(shader);
     GLint status = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &status);
-    if (status == GL_FALSE) {
+    if(status == GL_FALSE) {
         GLchar message[512] = {0};
         glGetShaderInfoLog(shader, MESSAGE_MAX_SIZE, nullptr, &message[0]);
         MEDIA_LOGE("Load Shader Error: %s", message);
@@ -156,11 +176,11 @@ GLuint GLUtils::CreateProgram(const std::string& vss, const std::string& fss)
 {
     GLuint vs = LoadShader(vss, GL_VERTEX_SHADER);
     GLuint fs = LoadShader(fss, GL_FRAGMENT_SHADER);
-    if (vs == 0 || fs == 0) {
+    if(vs == 0 || fs == 0) {
         return 0;
     }
     GLuint program = glCreateProgram();
-    if (program == 0) {
+    if(program == 0) {
         MEDIA_LOGE("Could Not Create Program!");
     }
     glAttachShader(program, vs);
@@ -168,7 +188,7 @@ GLuint GLUtils::CreateProgram(const std::string& vss, const std::string& fss)
     glLinkProgram(program);
     GLint linkStatus = GL_FALSE;
     glGetProgramiv(program, GL_LINK_STATUS, &linkStatus);
-    if (linkStatus == GL_FALSE) {
+    if(linkStatus == GL_FALSE) {
         GLchar message[512] = {0};
         glGetShaderInfoLog(program, MESSAGE_MAX_SIZE, nullptr, &message[0]);
         MEDIA_LOGE("Create Program Error: %s", message);
@@ -203,10 +223,16 @@ Mat4x4 GLUtils::GetOesSamplingMatrix(Vec2 bufferWH, Vec2 displayWH, int32_t angl
 void GLUtils::CheckError(const char* file, int32_t line)
 {
     GLenum status = glGetError();
-    if (status != GL_NO_ERROR) {
+    if(status != GL_NO_ERROR) {
         MEDIA_LOGE("[Render] GL Error: 0x%x [%s:%d]\n", status, file, line);
     }
 }
 
+void GLUtils::GLFinish(RenderContext* context)
+{
+#if (R_ENABLE_BENCHMARK && R_BENCHMARK_WAIT_FINISH)
+    glFinish();
+#endif
+}
 }
 }

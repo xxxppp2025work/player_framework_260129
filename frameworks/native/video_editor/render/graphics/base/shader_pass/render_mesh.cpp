@@ -26,18 +26,18 @@ RenderMesh::RenderMesh(RenderContext* context, const std::vector<std::vector<flo
 
 RenderMesh::~RenderMesh()
 {
-    if (vboIds_ != nullptr) {
+    if(vboIds_ != nullptr) {
         glDeleteBuffers(2, vboIds_);
         delete[] vboIds_;
     }
-    if (vaoId_) {
+    if(vaoId_) {
         glDeleteVertexArrays(1, &vaoId_);
     }
 }
 
 void RenderMesh::Bind(std::shared_ptr<RenderGeneralProgram> shader)
 {
-    if (vaoId_ == 0) {
+    if(vaoId_ == 0) {
         glGenVertexArrays(1, &vaoId_);
         glBindVertexArray(vaoId_);
         glGenBuffers(2, vboIds_);

@@ -18,24 +18,10 @@
 
 namespace OHOS {
 namespace Media {
-namespace {
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "Render"};
-}
 static std::atomic_uint64_t g_engineId{ 1 };
-std::shared_ptr<IGraphicsRenderEngine> IGraphicsRenderEngine::Create(OHNativeWindow* outputWindow, int32_t rotation)
+std::shared_ptr<IGraphicsRenderEngine> IGraphicsRenderEngine::CreateGraphicsRender()
 {
-    if (outputWindow == nullptr) {
-        MEDIA_LOGE("create graphics render engine failed, output Window is null.")；
-        return nullptr;
-    }
-    auto engine = std::make_shared<GraphicsRenderEngineImpl>(g_engineId.fetch_add(1));
-    VEFError error = engine->Init(outputWindow, rotation);
-    if (error != VEFError::ERR_OK) {
-        MEDIA_LOGE("init graphics render engine failed, error: %{public}d", error);
-        return nullptr;
-    }
-    MEDIA_LOGI("init graphic render engine success");
-    return engine;
+    return std::make_shared<GraphicsRenderEngineImpl>(g_engineId.fetch_add(1));
 }
 }
 }

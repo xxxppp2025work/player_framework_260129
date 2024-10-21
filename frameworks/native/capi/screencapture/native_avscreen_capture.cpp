@@ -173,16 +173,17 @@ private:
     static OH_AVSCREEN_CAPTURE_ErrCode AcquireVideoBuffer(const std::shared_ptr<ScreenCapture> &screenCapture,
         OHOS::sptr<OH_AVBuffer> &ohAvBuffer, int64_t &timestamp)
     {
-        int32_t fence;
+        int32_t fence = -1;
         OHOS::Rect damage;
         OHOS::sptr<OHOS::SurfaceBuffer> surfaceBuffer =
             screenCapture->AcquireVideoBuffer(fence, timestamp, damage);
         CHECK_AND_RETURN_RET_LOG(surfaceBuffer != nullptr, AV_SCREEN_CAPTURE_ERR_NO_MEMORY,
             "AcquireVideoBuffer failed surfaceBuffer no memory!");
         std::shared_ptr<AVBuffer> avBuffer = AVBuffer::CreateAVBuffer(surfaceBuffer);
-        CHECK_AND_RETURN_RET_LOG(avBuffer != nullptr, AV_SCREEN_CAPTURE_ERR_NO_MEMORY,
+        CHECK_AND_RETURN_RET_LOG(avBuffer != nullptr && avBuffer->memory_ != nullptr, AV_SCREEN_CAPTURE_ERR_NO_MEMORY,
             "AcquireVideoBuffer failed avBuffer no memory!");
-
+        MEDIA_LOGD("AcquireVideoBuffer Size %{public}d", static_cast<int32_t>(surfaceBuffer->GetSize()));
+        avBuffer->memory_->SetSize(static_cast<int32_t>(surfaceBuffer->GetSize()));
         ohAvBuffer = new(std::nothrow) OH_AVBuffer(avBuffer);
         CHECK_AND_RETURN_RET_LOG(ohAvBuffer != nullptr, AV_SCREEN_CAPTURE_ERR_NO_MEMORY,
             "AcquireVideoBuffer failed ohAvBuffer no memory!");
@@ -264,6 +265,7 @@ public:
 
         if (dataCallback_ != nullptr) {
             if (!isReady) {
+                MEDIA_LOGD("OnAudioBufferAvailable not ready");
                 return;
             }
             if (type == AudioCaptureSourceType::SOURCE_DEFAULT || type == AudioCaptureSourceType::MIC) {
@@ -275,12 +277,15 @@ public:
             } else {
                 MEDIA_LOGD("OnAudioBufferAvailable() is called, invalid audio source type:%{public}d", type);
             }
+            MEDIA_LOGD("OnAudioBufferAvailable finished");
             return;
         }
         if (callback_.onAudioBufferAvailable != nullptr) {
             callback_.onAudioBufferAvailable(capture_, isReady, static_cast<OH_AudioCaptureSourceType>(type));
+            MEDIA_LOGD("OnAudioBufferAvailable finished");
             return;
         }
+        MEDIA_LOGD("OnAudioBufferAvailable finished");
     }
 
     void OnVideoBufferAvailable(bool isReady) override
@@ -291,15 +296,18 @@ public:
 
         if (dataCallback_ != nullptr) {
             if (!isReady) {
+                MEDIA_LOGD("OnVideoBufferAvailable not ready");
                 return;
             }
             dataCallback_->OnBufferAvailable(capture_,
                 OH_AVScreenCaptureBufferType::OH_SCREEN_CAPTURE_BUFFERTYPE_VIDEO);
+            MEDIA_LOGD("OnVideoBufferAvailable finished");
             return;
         }
         if (capture_ != nullptr && callback_.onVideoBufferAvailable != nullptr) {
             callback_.onVideoBufferAvailable(capture_, isReady);
         }
+        MEDIA_LOGD("OnVideoBufferAvailable finished");
     }
 
     void StopCallback()
@@ -421,6 +429,29 @@ struct OH_AVScreenCapture *OH_AVScreenCapture_Create(void)
     return object;
 }
 
+void SetVideoCapInfo(OH_AVScreenCaptureConfig config, AVScreenCaptureConfig& config_)
+{
+    config_.videoInfo.videoCapInfo.displayId = config.videoInfo.videoCapInfo.displayId;
+    int32_t *taskIds = config.videoInfo.videoCapInfo.missionIDs;
+    int32_t size = config.videoInfo.videoCapInfo.missionIDsLen;
+    size = size >= MAX_WINDOWS_LEN ? MAX_WINDOWS_LEN : size;
+    config_.videoInfo.videoCapInfo.taskIDs = {};
+    while (size > 0) {
+        if (taskIds == nullptr) {
+            break;
+        }
+        if (*(taskIds) >= 0) {
+            config_.videoInfo.videoCapInfo.taskIDs.push_back(*(taskIds));
+        }
+        taskIds++;
+        size--;
+    }
+    config_.videoInfo.videoCapInfo.videoFrameWidth = config.videoInfo.videoCapInfo.videoFrameWidth;
+    config_.videoInfo.videoCapInfo.videoFrameHeight = config.videoInfo.videoCapInfo.videoFrameHeight;
+    config_.videoInfo.videoCapInfo.videoSource =
+        static_cast<VideoSourceType>(config.videoInfo.videoCapInfo.videoSource);
+}
+
 AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config)
 {
     AVScreenCaptureConfig config_;
@@ -439,22 +470,7 @@ AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config
     config_.audioInfo.audioEncInfo.audioBitrate = config.audioInfo.audioEncInfo.audioBitrate;
     config_.audioInfo.audioEncInfo.audioCodecformat =
         static_cast<AudioCodecFormat>(config.audioInfo.audioEncInfo.audioCodecformat);
-    config_.videoInfo.videoCapInfo.displayId = config.videoInfo.videoCapInfo.displayId;
-    int32_t *taskIds = config.videoInfo.videoCapInfo.missionIDs;
-    int32_t size = config.videoInfo.videoCapInfo.missionIDsLen;
-    size = size >= MAX_WINDOWS_LEN ? MAX_WINDOWS_LEN : size;
-    while (size > 0) {
-        if (taskIds == nullptr) {
-            break;
-        }
-        config_.videoInfo.videoCapInfo.taskIDs.push_back(*(taskIds));
-        taskIds++;
-        size--;
-    }
-    config_.videoInfo.videoCapInfo.videoFrameWidth = config.videoInfo.videoCapInfo.videoFrameWidth;
-    config_.videoInfo.videoCapInfo.videoFrameHeight = config.videoInfo.videoCapInfo.videoFrameHeight;
-    config_.videoInfo.videoCapInfo.videoSource =
-        static_cast<VideoSourceType>(config.videoInfo.videoCapInfo.videoSource);
+    SetVideoCapInfo(config, config_);
     config_.videoInfo.videoEncInfo = {
         .videoCodec = static_cast<VideoCodecFormat>(config.videoInfo.videoEncInfo.videoCodec ==
             OH_VideoCodecFormat::OH_VIDEO_DEFAULT ?
@@ -910,5 +926,23 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SkipPrivacyMode(struct OH_AVScree
     int32_t ret = screenCaptureObj->screenCapture_->SkipPrivacyMode(vec);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_SCREEN_CAPTURE_ERR_OPERATE_NOT_PERMIT,
                              "SkipPrivacyMode failed!");
+    return AV_SCREEN_CAPTURE_ERR_OK;
+}
+
+OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetMaxVideoFrameRate(struct OH_AVScreenCapture *capture,
+    int32_t frameRate)
+{
+    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
+
+    struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
+                             AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
+
+    CHECK_AND_RETURN_RET_LOG(frameRate > 0, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input frameRate invalid!");
+    
+    int32_t ret = screenCaptureObj->screenCapture_->SetMaxVideoFrameRate(frameRate);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_SCREEN_CAPTURE_ERR_OPERATE_NOT_PERMIT,
+                             "SetMaxVideoFrameRate failed!");
+
     return AV_SCREEN_CAPTURE_ERR_OK;
 }

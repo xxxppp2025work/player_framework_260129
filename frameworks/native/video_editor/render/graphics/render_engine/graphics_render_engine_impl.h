@@ -35,13 +35,13 @@ class GraphicsRenderEngineImpl : public IGraphicsRenderEngine {
 public:
     explicit GraphicsRenderEngineImpl(uint64_t id);
     virtual ~GraphicsRenderEngineImpl();
-    VEFError Init(OHNativeWindow* outputWindow, int32_t rotation) override;
+    VEFError Init(OHNativeWindow* window, OH_AVFormat* videoFormat) override;
     VEFError StartRender() override;
     VEFError StopRender() override;
     VEFError UnInit() override;
     VEFError Render(uint64_t index, const std::shared_ptr<GraphicsRenderInfo>& effectInfo,
         const RenderResultCallback& cb) override;
-    OHNativeWindow* GetInputWindow() override;
+    OHNativeWindow* GetRenderNativeWindow() override;
 
 private:
     void Destroy();

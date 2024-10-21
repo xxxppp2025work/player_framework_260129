@@ -30,7 +30,6 @@
 #include "av_common.h"
 #include "parameter.h"
 #include "parameters.h"
-#include "concurrent_task_client.h"
 #include "qos.h"
 #include "player_server_event_receiver.h"
 #include "common/media_source.h"
@@ -221,8 +220,6 @@ int32_t PlayerServer::InitPlayEngine(const std::string &url)
             GetStatusDescription(lastOpStatus_).c_str());
         return MSERR_INVALID_OPERATION;
     }
-
-    // only remove OHOS::ConcurrentTask::ConcurrentTaskClient::GetInstance().RequestAuth on master branch
 
     int32_t ret = taskMgr_.Init();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "task mgr init failed");
@@ -531,7 +528,7 @@ int32_t PlayerServer::HandlePlay()
 int32_t PlayerServer::BackGroundChangeState(PlayerStates state, bool isBackGroundCb)
 {
     backgroundState_ = state;
-    MEDIA_LOGD("PlayerServer::BackGroundChangeState is called");
+    MEDIA_LOGI("PlayerServer::BackGroundChangeState is called");
     isBackgroundCb_ = isBackGroundCb;
     if (state == PLAYER_PAUSED) {
         isBackgroundChanged_ = true;
@@ -692,12 +689,12 @@ int32_t PlayerServer::HandleReset()
 {
     MEDIA_LOGD("PlayerServer HandleReset in");
     (void)playerEngine_->Reset();
-    std::thread([playerEngine = std::move(playerEngine_)]() mutable -> void {
+    std::thread([playerEngine = std::move(playerEngine_), uriHelper = std::move(uriHelper_)]() mutable -> void {
+        std::unique_ptr<UriHelper> helper = std::move(uriHelper);
         std::unique_ptr<IPlayerEngine> engine = std::move(playerEngine);
     }).detach();
     dataSrc_ = nullptr;
     config_.looping = false;
-    uriHelper_ = nullptr;
     mediaSource_ = nullptr;
     {
         decltype(subUriHelpers_) temp;
@@ -861,6 +858,35 @@ int32_t PlayerServer::GetCurrentTime(int32_t &currentTime)
 
     if (playerEngine_ != nullptr) {
         int32_t ret = playerEngine_->GetCurrentTime(currentTime);
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetCurrentTime Failed!");
+    }
+    return MSERR_OK;
+}
+
+int32_t PlayerServer::GetPlaybackPosition(int32_t &currentTime)
+{
+    // delete lock, cannot be called concurrently with Reset or Release
+    currentTime = -1;
+    if (lastOpStatus_ == PLAYER_IDLE || lastOpStatus_ == PLAYER_STATE_ERROR) {
+        MEDIA_LOGE("Can not GetCurrentTime, currentState is %{public}s",
+            GetStatusDescription(lastOpStatus_).c_str());
+        return MSERR_INVALID_OPERATION;
+    }
+    if (!isLiveStream_ || dataSrc_ != nullptr) {
+        return GetCurrentTime(currentTime);
+    }
+
+    MEDIA_LOGD("PlayerServer GetPlaybackPosition in, currentState is %{public}s",
+        GetStatusDescription(lastOpStatus_).c_str());
+    if (lastOpStatus_ != PLAYER_PREPARED && lastOpStatus_ != PLAYER_STARTED && lastOpStatus_ != PLAYER_PAUSED &&
+        lastOpStatus_ != PLAYER_PLAYBACK_COMPLETE) {
+        currentTime = 0;
+        MEDIA_LOGD("get position at state: %{public}s, return 0", GetStatusDescription(lastOpStatus_).c_str());
+        return MSERR_OK;
+    }
+
+    if (playerEngine_ != nullptr) {
+        int32_t ret = playerEngine_->GetLiveStreamCurrentTime(currentTime);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetCurrentTime Failed!");
     }
     return MSERR_OK;

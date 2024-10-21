@@ -54,7 +54,7 @@ public:
 
     virtual bool Init() override
     {
-        if (!IsReady()) {
+        if(!IsReady()) {
             textureId_ = GLUtils::CreateTexture2D(width_, height_, 1, internalFormat_, GL_LINEAR, GL_LINEAR,
                 GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
             SetReady(true);
@@ -86,7 +86,7 @@ RenderTexturePtr CreateRenderTexture(RenderContext* ctx, GLsizei w, GLsizei h, G
 
 class TextureSizeMeasurer {
 public:
-    size_t operator () (const RenderTexturePtr& tex)
+    size_t operator() (const RenderTexturePtr& tex)
     {
         size_t width = static_cast<size_t>(tex->Width());
         size_t height = static_cast<size_t>(tex->Height());

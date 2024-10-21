@@ -28,7 +28,7 @@ public:
     const static uint32_t INVALID_PROGRAM_NAME = 0;
 
 public:
-    RenderProgram(RenderContext* m_context);
+    RenderProgram(RenderContext* context);
     ~RenderProgram() = default;
     void Bind();
     static void Unbind();
