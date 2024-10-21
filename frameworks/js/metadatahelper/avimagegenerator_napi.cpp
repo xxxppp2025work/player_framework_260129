@@ -25,8 +25,10 @@
 #include "xpower_event_js.h"
 #endif
 #include "av_common.h"
+#if !defined(CROSS_PLATFORM)
 #include "ipc_skeleton.h"
 #include "tokenid_kit.h"
+#endif
 
 using namespace OHOS::AudioStandard;
 
@@ -157,13 +159,9 @@ napi_value AVImageGeneratorNapi::JsCreateAVImageGenerator(napi_env env, napi_cal
     return result;
 }
 
-int32_t AVImageGeneratorNapi::GetFetchFrameArgs(
-    std::unique_ptr<AVImageGeneratorAsyncContext> &asyncCtx, napi_env env, napi_value param[])
+int32_t AVImageGeneratorNapi::GetFetchFrameArgs(std::unique_ptr<AVImageGeneratorAsyncContext> &asyncCtx, napi_env env,
+    napi_value timeUs, napi_value option, napi_value params)
 {
-    napi_value timeUs = param[ARG_ZERO];
-    napi_value option = param[ARG_ONE];
-    napi_value params = param[ARG_TWO];
-
     napi_status ret = napi_get_value_int64(env, timeUs, &asyncCtx->napi->timeUs_);
     if (ret != napi_ok) {
         asyncCtx->SignError(MSERR_INVALID_VAL, "failed to get timeUs");
@@ -174,13 +172,21 @@ int32_t AVImageGeneratorNapi::GetFetchFrameArgs(
         asyncCtx->SignError(MSERR_INVALID_VAL, "failed to get option");
         return MSERR_INVALID_VAL;
     }
-    int32_t width = 0;
-    CommonNapi::GetPropertyInt32(env, params, "width", width);
-    int32_t height = 0;
-    CommonNapi::GetPropertyInt32(env, params, "height", height);
+
+    int32_t width = -1;
+    if (!CommonNapi::GetPropertyInt32(env, params, "width", width)) {
+        MEDIA_LOGW("failed to get width");
+    }
+
+    int32_t height = -1;
+    if (!CommonNapi::GetPropertyInt32(env, params, "height", height)) {
+        MEDIA_LOGW("failed to get height");
+    }
+
+    PixelFormat colorFormat = PixelFormat::RGBA_8888;
     int32_t formatVal = 3;
     CommonNapi::GetPropertyInt32(env, params, "colorFormat", formatVal);
-    PixelFormat colorFormat = static_cast<PixelFormat>(formatVal);
+    colorFormat = static_cast<PixelFormat>(formatVal);
     if (colorFormat != PixelFormat::RGB_565 && colorFormat != PixelFormat::RGB_888 &&
         colorFormat != PixelFormat::RGBA_8888) {
         asyncCtx->SignError(MSERR_INVALID_VAL, "formatVal is invalid");
@@ -214,7 +220,8 @@ napi_value AVImageGeneratorNapi::JsFetchFrameAtTime(napi_env env, napi_callback_
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
     napi_valuetype valueType = napi_undefined;
     bool notParamValid = argCount < argCallback || napi_typeof(env, args[argPixelParam], &valueType) != napi_ok ||
-                        valueType != napi_object || asyncCtx->napi->GetFetchFrameArgs(asyncCtx, env, args) != MSERR_OK;
+        valueType != napi_object ||
+        asyncCtx->napi->GetFetchFrameArgs(asyncCtx, env, args[ARG_ZERO], args[ARG_ONE], args[ARG_TWO]) != MSERR_OK;
     if (notParamValid) {
         asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "JsFetchFrameAtTime");
     }

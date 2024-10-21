@@ -664,6 +664,9 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
     if (seekAgent_ != nullptr) {
         seekAgent_->SetInterruptState(isInterruptNeeded);
     }
+    if (videoDecoder_ != nullptr) {
+        videoDecoder_->SetInterruptState(isInterruptNeeded);
+    }
 }
 
 int32_t HiPlayerImpl::SelectBitRate(uint32_t bitRate)
@@ -1216,7 +1219,7 @@ Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
 
 int32_t HiPlayerImpl::SetVolume(float leftVolume, float rightVolume)
 {
-    MEDIA_LOG_D_SHORT("SetVolume in");
+    MEDIA_LOG_D("SetVolume in");
     FALSE_RETURN_V_MSG_E(!(leftVolume < 0 || leftVolume > MAX_MEDIA_VOLUME
         || rightVolume < 0 || rightVolume > MAX_MEDIA_VOLUME),
         (int32_t)Status::ERROR_INVALID_PARAMETER, "volume not valid, should be in range [0,100]");
@@ -1340,6 +1343,14 @@ int32_t HiPlayerImpl::GetCurrentTime(int32_t& currentPositionMs)
     if (durationMs_.load() > 0 && currentPositionMs > durationMs_.load()) {
         currentPositionMs = durationMs_.load();
     }
+    return TransStatus(Status::OK);
+}
+
+int32_t HiPlayerImpl::GetLiveStreamCurrentTime(int32_t& currentPositionMs)
+{
+    FALSE_RETURN_V(syncManager_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
+    currentPositionMs = Plugins::HstTime2Us32(syncManager_->GetMediaTimeNow());
+    MEDIA_LOG_D("GetLiveStreamCurrentTime currentPositionMs: " PUBLIC_LOG_D32, currentPositionMs);
     return TransStatus(Status::OK);
 }
 
@@ -1700,6 +1711,7 @@ int32_t HiPlayerImpl::DeselectTrack(int32_t trackId)
 int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
 {
     MEDIA_LOG_D("GetVideoTrackInfo in");
+    FALSE_RETURN_V(demuxer_ != nullptr, MSERR_INVALID_STATE);
     std::string mime;
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     for (size_t trackIndex = 0; trackIndex < metaInfo.size(); trackIndex++) {
@@ -1722,11 +1734,9 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
             trackInfo->GetData(Tag::VIDEO_FRAME_RATE, frameRate);
             playStatisticalInfo_.videoFrameRate = static_cast<float>(frameRate);
             videoTrackInfo.PutDoubleValue("frame_rate", frameRate * FRAME_RATE_UNIT_MULTIPLE);
-            int32_t height;
-            trackInfo->GetData(Tag::VIDEO_HEIGHT, height);
+            int32_t height = GetSarVideoHeight(trackInfo);
             videoTrackInfo.PutIntValue("height", height);
-            int32_t width;
-            trackInfo->GetData(Tag::VIDEO_WIDTH, width);
+            int32_t width = GetSarVideoWidth(trackInfo);
             playStatisticalInfo_.videoResolution = std::to_string(width) + "x" + std::to_string(height);
             videoTrackInfo.PutIntValue("width", width);
             Plugins::VideoRotation rotation;
@@ -1746,6 +1756,30 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
         }
     }
     return TransStatus(Status::OK);
+}
+
+int32_t HiPlayerImpl::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
+{
+    int32_t width;
+    trackInfo->GetData(Tag::VIDEO_WIDTH, width);
+    double videoSar;
+    bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
+    if (ret && videoSar < 1) {
+        width = static_cast<int32_t>(width * videoSar);
+    }
+    return width;
+}
+
+int32_t HiPlayerImpl::GetSarVideoHeight(std::shared_ptr<Meta> trackInfo)
+{
+    int32_t height;
+    trackInfo->GetData(Tag::VIDEO_HEIGHT, height);
+    double videoSar;
+    bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
+    if (ret && videoSar > 1) {
+        height = static_cast<int32_t>(height / videoSar);
+    }
+    return height;
 }
 
 int32_t HiPlayerImpl::GetPlaybackInfo(Format& playbackInfo)
@@ -1915,7 +1949,7 @@ int32_t HiPlayerImpl::SetAudioInterruptMode(const int32_t interruptMode)
 
 void HiPlayerImpl::OnEvent(const Event &event)
 {
-    MEDIA_LOG_I_SHORT("OnEvent %{public}d", event.type);
+    MEDIA_LOG_D("OnEvent %{public}d", event.type);
     switch (event.type) {
         case EventType::EVENT_IS_LIVE_STREAM: {
             HandleIsLiveStreamEvent(AnyCast<bool>(event.param));
@@ -2186,7 +2220,7 @@ void HiPlayerImpl::NotifyBufferingEnd(int32_t param)
 
 void HiPlayerImpl::NotifyCachedDuration(int32_t param)
 {
-    MEDIA_LOG_I("NotifyCachedDuration");
+    MEDIA_LOG_D("NotifyCachedDuration");
     Format format;
     (void)format.PutIntValue(std::string(PlayerKeys::PLAYER_CACHED_DURATION), param);
     callbackLooper_.OnInfo(INFO_TYPE_BUFFERING_UPDATE, param, format);
@@ -2225,7 +2259,6 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
     if ((GetPlayRangeEndTime() == PLAY_RANGE_DEFAULT_VALUE) &&
         (durationMs_.load() > curPosMs && abs(durationMs_.load() - curPosMs) < AUDIO_SINK_MAX_LATENCY)) {
         MEDIA_LOG_I_SHORT("OnComplete durationMs - curPosMs: " PUBLIC_LOG_D32, durationMs_.load() - curPosMs);
-        OHOS::Media::SleepInJob(durationMs_.load() - curPosMs);
     }
     if (!singleLoop_.load()) {
         callbackLooper_.StopReportMediaProgress();
@@ -2241,6 +2274,7 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
         endTimeWithMode_ = PLAY_RANGE_DEFAULT_VALUE;
         pipeline_->SetPlayRange(startTimeWithMode_, endTimeWithMode_);
     }
+    callbackLooper_.ReportRemainedMaxAmplitude();
     if (!singleLoop_.load()) {
         OnStateChanged(PlayerStateId::EOS);
     }
@@ -2846,6 +2880,7 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
         draggingPlayerAgent_->Release();
         draggingPlayerAgent_ = nullptr;
     }
+    demuxer_->PauseDragging();
     if (align) {
         Seek(lastSeekContinousPos_, PlayerSeekMode::SEEK_CLOSEST, false);
     }

@@ -80,10 +80,10 @@ private:
     int32_t height_ = 0;
     double frameRate_ { 0.0 };
     Plugins::SeekMode seekMode_ {};
+    int64_t duration_ = 0;
 
     std::shared_ptr<AVBuffer> GenerateAlignmentAvBuffer();
     std::shared_ptr<AVBuffer> GenerateAvBufferFromFCodec();
-    int32_t CopySurfaceBufferPixels(const sptr<SurfaceBuffer> &surfaceBuffer, std::shared_ptr<AVBuffer> &avBuffer);
     void CopySurfaceBufferInfo(sptr<SurfaceBuffer> &source, sptr<SurfaceBuffer> &dst);
     bool GetSbStaticMetadata(const sptr<SurfaceBuffer> &buffer, std::vector<uint8_t> &staticMetadata);
     bool GetSbDynamicMetadata(const sptr<SurfaceBuffer> &buffer, std::vector<uint8_t> &dynamicMetadata);
@@ -91,6 +91,7 @@ private:
     bool SetSbDynamicMetadata(sptr<SurfaceBuffer> &buffer, const std::vector<uint8_t> &dynamicMetadata);
 
     void PauseFetchFrame();
+    void GetDuration();
 };
 }  // namespace Media
 }  // namespace OHOS

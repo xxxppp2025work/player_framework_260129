@@ -32,18 +32,31 @@ CacheBuffer::CacheBuffer(const Format &trackFormat,
     cacheDataFrameIndex_(0), havePlayedCount_(0)
 
 {
-    MEDIA_LOGI("Construction CacheBuffer");
+    MEDIA_LOGI("Construction CacheBuffer soundID:%{public}d, streamID:%{public}d", soundID, streamID);
 }
 
 CacheBuffer::~CacheBuffer()
 {
-    MEDIA_LOGI("Destruction CacheBuffer dec");
+    MEDIA_LOGI("Destruction CacheBuffer soundID:%{public}d, streamID:%{public}d", soundID_, streamID_);
     Release();
+}
+
+bool CacheBuffer::IsAudioRendererCanMix(const AudioStandard::AudioRendererInfo &audioRendererInfo)
+{
+    AudioStandard::AudioStreamType streamType = AudioStandard::AudioSystemManager::GetStreamType(
+        audioRendererInfo.contentType, audioRendererInfo.streamUsage);
+    if (streamType == AudioStandard::AudioStreamType::STREAM_MUSIC ||
+        streamType == AudioStandard::AudioStreamType::STREAM_MOVIE ||
+        streamType == AudioStandard::AudioStreamType::STREAM_SPEECH) {
+            return true;
+        }
+    return false;
 }
 
 std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(const int32_t streamID,
     const AudioStandard::AudioRendererInfo audioRendererInfo, const PlayParams playParams)
 {
+    MediaTrace trace("CacheBuffer::CreateAudioRenderer");
     CHECK_AND_RETURN_RET_LOG(streamID == streamID_, nullptr,
         "Invalid streamID, failed to create normal audioRenderer.");
     int32_t sampleRate;
@@ -63,6 +76,9 @@ std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(c
     trackFormat_.GetIntValue(MediaAVCodec::MediaDescriptionKey::MD_KEY_CHANNEL_COUNT, channelCount);
     rendererOptions.streamInfo.channels = static_cast<AudioStandard::AudioChannel>(channelCount);
     // contentType streamUsage rendererFlags come from user.
+    if (IsAudioRendererCanMix(audioRendererInfo)) {
+        rendererOptions.strategy.concurrencyMode = AudioStandard::AudioConcurrencyMode::MIX_WITH_OTHERS;
+    }
     rendererOptions.rendererInfo.contentType = audioRendererInfo.contentType;
     rendererOptions.rendererInfo.streamUsage = audioRendererInfo.streamUsage;
     rendererOptions.privacyType = AudioStandard::PRIVACY_TYPE_PUBLIC;
@@ -92,14 +108,10 @@ std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(c
         audioRenderer->SetBufferDuration(bufferDuration);
         MEDIA_LOGI("Using buffer size:%{public}zu, duration %{public}zu", targetSize, bufferDuration);
     }
-    ret = audioRenderer->SetRendererWriteCallback(shared_from_this());
-    if (ret != MSERR_OK) {
-        MEDIA_LOGE("audio renderer write callback fail, ret %{public}d.", ret);
-    }
-    ret = audioRenderer->SetRendererFirstFrameWritingCallback(shared_from_this());
-    if (ret != MSERR_OK) {
-        MEDIA_LOGE("audio renderer first frame write callback fail, ret %{public}d.", ret);
-    }
+    int32_t retCallback = audioRenderer->SetRendererWriteCallback(shared_from_this());
+    int32_t retFirstCallback = audioRenderer->SetRendererFirstFrameWritingCallback(shared_from_this());
+    MEDIA_LOGI("CacheBuffer::CreateAudioRenderer retCallback:%{public}d, retFirstCallback:%{public}d",
+        retCallback, retFirstCallback);
     return audioRenderer;
 }
 
@@ -108,10 +120,12 @@ int32_t CacheBuffer::PreparePlay(const int32_t streamID, const AudioStandard::Au
 {
     // create audioRenderer
     if (audioRenderer_ == nullptr) {
+        MEDIA_LOGI("CacheBuffer::PreparePlay CreateAudioRenderer start streamID:%{public}d", streamID);
         audioRenderer_ = CreateAudioRenderer(streamID, audioRendererInfo, playParams);
+        MEDIA_LOGI("CacheBuffer::PreparePlay CreateAudioRenderer end streamID:%{public}d", streamID);
         ReCombineCacheData();
     } else {
-        MEDIA_LOGI("audio render inited.");
+        MEDIA_LOGI("CacheBuffer::PreparePlay audioRenderer inited, streamID:%{public}d", streamID);
     }
     // deal play params
     DealPlayParamsBeforePlay(streamID, playParams);
@@ -120,6 +134,7 @@ int32_t CacheBuffer::PreparePlay(const int32_t streamID, const AudioStandard::Au
 
 int32_t CacheBuffer::DoPlay(const int32_t streamID)
 {
+    MediaTrace trace("CacheBuffer::DoPlay");
     CHECK_AND_RETURN_RET_LOG(streamID == streamID_, MSERR_INVALID_VAL, "Invalid streamID, failed to DoPlay.");
     std::lock_guard lock(cacheBufferLock_);
     CHECK_AND_RETURN_RET_LOG(fullCacheData_ != nullptr, MSERR_INVALID_VAL, "fullCacheData_ is nullptr.");
@@ -130,25 +145,25 @@ int32_t CacheBuffer::DoPlay(const int32_t streamID)
     if (!audioRenderer_->Start()) {
         OHOS::AudioStandard::RendererState state = audioRenderer_->GetStatus();
         if (state == OHOS::AudioStandard::RendererState::RENDERER_RUNNING) {
-            MEDIA_LOGI("CacheBuffer::DoPlay audioRenderer has started");
+            MEDIA_LOGI("CacheBuffer::DoPlay audioRenderer has started, streamID:%{public}d", streamID);
             isRunning_.store(true);
             if (callback_ != nullptr) {
-                MEDIA_LOGI("CacheBuffer::DoPlay callback_ OnPlayFinished.");
+                MEDIA_LOGI("CacheBuffer::DoPlay callback_ OnPlayFinished, streamID:%{public}d", streamID);
                 callback_->OnPlayFinished();
             }
             return MSERR_OK;
         } else {
-            MEDIA_LOGE("CacheBuffer::DoPlay audioRenderer start failed");
+            MEDIA_LOGE("CacheBuffer::DoPlay audioRenderer start failed, streamID:%{public}d", streamID);
             isRunning_.store(false);
             if (callback_ != nullptr) {
-                MEDIA_LOGI("CacheBuffer::DoPlay failed, call callback");
+                MEDIA_LOGI("CacheBuffer::DoPlay failed, call callback, streamID:%{public}d", streamID);
                 callback_->OnError(MSERR_INVALID_VAL);
             }
             if (cacheBufferCallback_ != nullptr) cacheBufferCallback_->OnError(MSERR_INVALID_VAL);
             return MSERR_INVALID_VAL;
         }
     }
-    MEDIA_LOGI("CacheBuffer::DoPlay success");
+    MEDIA_LOGI("CacheBuffer::DoPlay success, streamID:%{public}d", streamID);
     return MSERR_OK;
 }
 
@@ -161,15 +176,23 @@ int32_t CacheBuffer::ReCombineCacheData()
     uint8_t *fullBuffer = new(std::nothrow) uint8_t[cacheDataTotalSize_];
     CHECK_AND_RETURN_RET_LOG(fullBuffer != nullptr, MSERR_INVALID_VAL, "Invalid fullBuffer");
     int32_t copyIndex = 0;
-    int32_t remainBufferSize = cacheDataTotalSize_;
+    int32_t remainBufferSize = static_cast<int32_t>(cacheDataTotalSize_);
     MEDIA_LOGI("ReCombine start copyIndex:%{public}d, remainSize:%{public}d", copyIndex, remainBufferSize);
     for (std::shared_ptr<AudioBufferEntry> bufferEntry : cacheData_) {
         if (bufferEntry != nullptr && bufferEntry->size > 0 && bufferEntry->buffer != nullptr) {
-            CHECK_AND_RETURN_RET_LOG(remainBufferSize >= bufferEntry->size, MSERR_INVALID_VAL,
-                "ReCombine remainBufferSize not enough");
+            if (remainBufferSize < bufferEntry->size) {
+                delete[] fullBuffer;
+                MEDIA_LOGE("ReCombine not enough remainBufferSize:%{public}d, bufferEntry->size:%{public}d",
+                    remainBufferSize, bufferEntry->size);
+                return MSERR_INVALID_VAL;
+            }
             int32_t ret = memcpy_s(fullBuffer + copyIndex, remainBufferSize,
                 bufferEntry->buffer, bufferEntry->size);
-            CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_VAL, "ReCombine memcpy failed.");
+            if (ret != MSERR_OK) {
+                delete[] fullBuffer;
+                MEDIA_LOGE("ReCombine memcpy failed");
+                return MSERR_INVALID_VAL;
+            }
             copyIndex += bufferEntry->size;
             remainBufferSize -= bufferEntry->size;
         } else {
@@ -231,30 +254,31 @@ void CacheBuffer::OnWriteData(size_t length)
         MEDIA_LOGE("audioRenderer is stop.");
         return;
     }
-    if (cacheDataFrameIndex_ >= fullCacheData_->size) {
-        if (havePlayedCount_ == loop_) {
+    if (cacheDataFrameIndex_ >= static_cast<size_t>(fullCacheData_->size)) {
+        cacheBufferLock_.lock();
+        if (loop_ >= 0 && havePlayedCount_ >= loop_) {
             MEDIA_LOGI("CacheBuffer stream write finish, cacheDataFrameIndex_:%{public}zu,"
                 " havePlayedCount_:%{public}d, loop:%{public}d, streamID_:%{public}d, length: %{public}zu",
                 cacheDataFrameIndex_, havePlayedCount_, loop_, streamID_, length);
+            cacheBufferLock_.unlock();
             Stop(streamID_);
             return;
         }
-        {
-            std::lock_guard lock(cacheBufferLock_);
-            cacheDataFrameIndex_ = 0;
-            havePlayedCount_++;
-        }
+        cacheDataFrameIndex_ = 0;
+        havePlayedCount_++;
+        cacheBufferLock_.unlock();
     }
     DealWriteData(length);
 }
 
 void CacheBuffer::DealWriteData(size_t length)
 {
+    std::lock_guard lock(cacheBufferLock_);
+    CHECK_AND_RETURN_LOG(audioRenderer_ != nullptr, "DealWriteData audioRenderer_ is nullptr");
     AudioStandard::BufferDesc bufDesc;
     audioRenderer_->GetBufferDesc(bufDesc);
-    std::lock_guard lock(cacheBufferLock_);
     if (bufDesc.buffer != nullptr && fullCacheData_ != nullptr && fullCacheData_->buffer != nullptr) {
-        if (fullCacheData_->size - cacheDataFrameIndex_ >= length) {
+        if (static_cast<size_t>(fullCacheData_->size) - cacheDataFrameIndex_ >= length) {
             int32_t ret = memcpy_s(bufDesc.buffer, length,
                 fullCacheData_->buffer + cacheDataFrameIndex_, length);
             CHECK_AND_RETURN_LOG(ret == MSERR_OK, "memcpy failed total length.");
@@ -262,42 +286,46 @@ void CacheBuffer::DealWriteData(size_t length)
             bufDesc.dataLength = length;
             cacheDataFrameIndex_ += length;
         } else {
-            size_t copyLength = fullCacheData_->size - cacheDataFrameIndex_;
+            size_t copyLength = static_cast<size_t>(fullCacheData_->size) - cacheDataFrameIndex_;
             int32_t ret = memset_s(bufDesc.buffer, length, 0, length);
             CHECK_AND_RETURN_LOG(ret == MSERR_OK, "memset failed.");
             ret = memcpy_s(bufDesc.buffer, length, fullCacheData_->buffer + cacheDataFrameIndex_,
                 copyLength);
             CHECK_AND_RETURN_LOG(ret == MSERR_OK, "memcpy failed not enough length.");
             bufDesc.bufLength = length;
-            bufDesc.dataLength = copyLength;
+            bufDesc.dataLength = length;
             cacheDataFrameIndex_ += copyLength;
         }
         audioRenderer_->Enqueue(bufDesc);
     } else {
         MEDIA_LOGE("OnWriteData, cacheDataFrameIndex_: %{public}zu, length: %{public}zu,"
-            " bufDesc.buffer:%{public}d, fullCacheData_:%{public}d, fullCacheData_->buffer:%{public}d",
+            " bufDesc.buffer:%{public}d, fullCacheData_:%{public}d, fullCacheData_->buffer:%{public}d,"
+            " streamID_:%{public}d",
             cacheDataFrameIndex_, length, bufDesc.buffer != nullptr, fullCacheData_ != nullptr,
-            fullCacheData_->buffer != nullptr);
+            fullCacheData_->buffer != nullptr, streamID_);
     }
 }
 
 void CacheBuffer::OnFirstFrameWriting(uint64_t latency)
 {
-    size_t bufferSize;
-    audioRenderer_->GetBufferSize(bufferSize);
-    MEDIA_LOGI("CacheBuffer::OnFirstFrameWriting bufferSize:%{public}zu", bufferSize);
+    {
+        std::lock_guard lock(cacheBufferLock_);
+        CHECK_AND_RETURN_LOG(audioRenderer_ != nullptr, "OnFirstFrameWriting audioRenderer_ is nullptr");
+        size_t bufferSize;
+        audioRenderer_->GetBufferSize(bufferSize);
+        MEDIA_LOGI("CacheBuffer::OnFirstFrameWriting bufferSize:%{public}zu, streamID_:%{public}d",
+            bufferSize, streamID_);
+    }
     CHECK_AND_RETURN_LOG(frameWriteCallback_ != nullptr, "frameWriteCallback is null.");
     frameWriteCallback_->OnFirstAudioFrameWritingCallback(latency);
 }
 
 int32_t CacheBuffer::Stop(const int32_t streamID)
 {
-    while (!cacheBufferLock_.try_lock()) {
-        if (!isRunning_.load()) {
-            return MSERR_OK;
-        }
-    }
+    MediaTrace trace("CacheBuffer::Stop");
+    std::lock_guard lock(cacheBufferLock_);
     if (streamID == streamID_) {
+        MEDIA_LOGI("CacheBuffer::Stop streamID:%{public}d", streamID_);
         if (audioRenderer_ != nullptr && isRunning_.load()) {
             isRunning_.store(false);
             if (audioRenderer_->IsFastRenderer()) {
@@ -319,10 +347,8 @@ int32_t CacheBuffer::Stop(const int32_t streamID)
                 cacheBufferCallback_->OnPlayFinished();
             }
         }
-        cacheBufferLock_.unlock();
         return MSERR_OK;
     }
-    cacheBufferLock_.unlock();
     return MSERR_INVALID_VAL;
 }
 
@@ -385,19 +411,33 @@ int32_t CacheBuffer::SetParallelPlayFlag(const int32_t streamID, const bool para
 
 int32_t CacheBuffer::Release()
 {
-    std::lock_guard lock(cacheBufferLock_);
-    MEDIA_LOGI("CacheBuffer release, streamID:%{public}d", streamID_);
-    isRunning_.store(false);
-    if (audioRenderer_ != nullptr) {
-        audioRenderer_->Stop();
-        audioRenderer_->Release();
+    MediaTrace trace("CacheBuffer::Release");
+    // Define a temporary variable.Let audioRenderer_ to audioRenderer can protect audioRenderer_ concurrently
+    // modified.So will not cause null pointers.
+    std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer;
+    {
+        std::lock_guard lock(cacheBufferLock_);
+        audioRenderer = std::move(audioRenderer_);
         audioRenderer_ = nullptr;
+        isRunning_.store(false);
     }
+
+    MEDIA_LOGI("CacheBuffer::Release start, streamID:%{public}d", streamID_);
+    // Use audioRenderer to release and don't lock, so it will not cause dead lock. if here locked, audioRenderer
+    // will wait callback thread stop, and the callback thread can't get the lock, it will cause dead lock
+    if (audioRenderer != nullptr) {
+        audioRenderer->Stop();
+        audioRenderer->Release();
+        audioRenderer = nullptr;
+    }
+
+    std::lock_guard lock(cacheBufferLock_);
     if (!cacheData_.empty()) cacheData_.clear();
     if (fullCacheData_ != nullptr) fullCacheData_.reset();
     if (callback_ != nullptr) callback_.reset();
     if (cacheBufferCallback_ != nullptr) cacheBufferCallback_.reset();
     if (frameWriteCallback_ != nullptr) frameWriteCallback_.reset();
+    MEDIA_LOGI("CacheBuffer::Release end, streamID:%{public}d", streamID_);
     return MSERR_OK;
 }
 

@@ -118,6 +118,7 @@ public:
     int32_t SetParameter(const Format& params) override;
     int32_t SetObs(const std::weak_ptr<IPlayerEngineObs>& obs) override;
     int32_t GetCurrentTime(int32_t& currentPositionMs) override;
+    int32_t GetLiveStreamCurrentTime(int32_t& durationMs) override;
     int32_t GetDuration(int32_t& durationMs) override;
     int32_t SetPlaybackSpeed(PlaybackRateMode mode) override;
     int32_t SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy) override;
@@ -252,6 +253,8 @@ private:
     int32_t InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode);
     bool NeedSeekClosest();
     void HandleEosFlagState(const Event& event);
+    int32_t GetSarVideoWidth(std::shared_ptr<Meta> trackInfo);
+    int32_t GetSarVideoHeight(std::shared_ptr<Meta> trackInfo);
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;

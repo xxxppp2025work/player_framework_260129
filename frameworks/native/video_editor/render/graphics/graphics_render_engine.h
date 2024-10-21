@@ -18,7 +18,6 @@
 
 #include "render/graphics/graphics_render_info.h"
 #include "external_window.h"
-#include "native_avcodec_base.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,28 +35,22 @@ using RenderResultCallback = std::function<void(GraphicsRenderResult result)>;
 
 class IGraphicsRenderEngine {
 public:
-    static std::shared_ptr<IGraphicsRenderEngine> Create(OHNativeWindow* outputWindow, int32_t rotation);
+    static std::shared_ptr<IGraphicsRenderEngine> CreateGraphicsRender();
 
     // Init the graphics render engine, parameter window is the output surface of the rendering engine in surface mode.
     // You can set it to xcomponent for screen preview, or as the input surface of the encoder to output data to the
     // encoder after rendering, or as the input surface of components such as vpe for more complex operations.
-    virtual VEFError Init(OHNativeWindow* outputWindow, int32_t rotation) = 0;
+    virtual VEFError Init(OHNativeWindow* window) = 0;
 
     // Uninitialize the rendering engine
     // Before destructing the rendering engine, the caller needs to call this API to release some resources.
     virtual VEFError UnInit() = 0;
 
-    // Start the graphics render engine
-    virtual VEFError StartRender() = 0;
-
-    // Stop the graphics render engine
-    virtual VEFError StopRender() = 0;
-
     // Obtain the input surface of the rendering engine.
     // You can set the obtained surface to the decoder. In this way, the data decoded by the decoder is directly sent
     // to the rendering engine through the surface. You can also set the obtained surface to the VPE to process some
     // complex operations, such as color space conversion.
-    virtual OHNativeWindow* GetInputWindow() = 0;
+    virtual OHNativeWindow* GetRenderNativeWindow() = 0;
 
     // Render frame data. Index indicates the PTS of the frame. This index is written to the output surface.
     // During encoding, the encoder encodes this index as the PTS of the frame.
