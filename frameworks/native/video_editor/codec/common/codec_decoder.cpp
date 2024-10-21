@@ -40,7 +40,6 @@ OH_AVCodecAsyncCallback CodecDecoder::GetAVCodecAsyncCallback()
         if (decoder == nullptr) {
             MEDIA_LOGE("decoder CodecOnError, context is nullptr, error: %{public}d(%{public}s).", error,
                 CodecUtil::GetCodecErrorStr(error));
-            return;
         }
         decoder->CodecOnErrorInner(codec, errorCode);
     };
@@ -48,7 +47,6 @@ OH_AVCodecAsyncCallback CodecDecoder::GetAVCodecAsyncCallback()
         CodecDecoder* decoder = static_cast<CodecDecoder*>(context);
         if (decoder == nullptr) {
             MEDIA_LOGE("decoder CodecOnStreamChanged, context is nullptr.");
-            return;
         }
         decoder->CodecOnStreamChangedInner(format);
     };
@@ -56,7 +54,6 @@ OH_AVCodecAsyncCallback CodecDecoder::GetAVCodecAsyncCallback()
         CodecDecoder* decoder = static_cast<CodecDecoder*>(context);
         if (decoder == nullptr) {
             MEDIA_LOGE("decoder CodecOnNeedInputData, context is nullptr.");
-            return;
         }
         decoder->CodecOnNeedInputDataInner(codec, index, data);
     };
@@ -65,7 +62,6 @@ OH_AVCodecAsyncCallback CodecDecoder::GetAVCodecAsyncCallback()
         CodecDecoder* decoder = static_cast<CodecDecoder*>(context);
         if (decoder == nullptr) {
             MEDIA_LOGE("decoder CodecOnNewOutputData, context is nullptr.");
-            return;
         }
         decoder->CodecOnNewOutputDataInner(codec, index, data, attr);
     };

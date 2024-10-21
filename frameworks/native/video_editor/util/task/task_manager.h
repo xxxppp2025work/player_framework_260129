@@ -35,7 +35,6 @@ public:
 
 public:
     void Submit(const std::function<void()>& func, std::string funcName = "");
-    TaskHandle SubmitH(const std::function<void()>& func, std::string funcName = "");
 
     void Wait(std::vector<TaskHandle>& taskHandles);
     void Wait();

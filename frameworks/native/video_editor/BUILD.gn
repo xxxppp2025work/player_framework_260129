@@ -16,6 +16,7 @@ import("//foundation/multimedia/player_framework/config.gni")
 import("./../../../multimedia_player_framework_aafwk.gni")
 
 ohos_shared_library("video_editor") {
+  version_script = "video_editor.version_script"
   stack_protector_ret = true
   sanitize = {
     integer_overflow = true
@@ -78,6 +79,7 @@ ohos_shared_library("video_editor") {
     "./",
     "${multimedia_player_framework_path}/interfaces/inner_api/native/video_editor/include",
     "${multimedia_player_framework_path}/services/utils/include",
+    "//third_party/skia/third_party/externals/oboe/samples/RhythmGame/third_party",
   ]
 
   deps = []
@@ -102,6 +104,7 @@ ohos_shared_library("video_editor") {
     "hilog:libhilog",
     "media_foundation:native_media_core",
     "skia:skia_canvaskit",
+    "av_codec:capi_packages",
   ]
 
   defines = []
@@ -114,8 +117,21 @@ ohos_shared_library("video_editor") {
   }
 
   cflags = [
+    "-fno-exceptions",
     "-Wall",
     "-Werror",
+    "-fno-common".
+    "-fstack-protector-strong",
+    "-wshadow",
+    "-FPIC",
+    "-FS",
+    "D_FORTHIFY_SOURCE=2",
+    "fvisibility=hidden",
+    "-fdata-section",
+    "-ffunction-sections",
+    "-fno-asynchronous-unwind-tables",
+    "-fno-unwind-tables",
+    "-O2",
   ]
 
   public_configs = []

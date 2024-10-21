@@ -45,7 +45,6 @@ public:
     VEFError StartEncode() override;
     VEFError StopEncode() override;
     void FinishEncode() override;
-    void SendEOF() override;
     OHNativeWindow* GetVideoInputWindow() override;
     VEFError PutPcmData(std::list<PcmData>& data) override;
     VEFError Init(const VideoEncodeParam& encodeParam) override;
@@ -58,7 +57,6 @@ private:
     void UnInit();
     void OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
     void OnEncodeResult(CodecResult result);
-    VEFError ReadAudioPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr);
     VEFError OnAudioEncodeOutput(OH_AVCodec *codec, uint32_t index, OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
 
 private:

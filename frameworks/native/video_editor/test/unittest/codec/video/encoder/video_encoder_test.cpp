@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "codec/video/decoder/video_encoder.h"
+#include "codec/video/encoder/video_encoder.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -34,14 +34,14 @@ protected:
 };
 
 // test VideoEncoder Start method
-HWTEST_F(VideoEncoderTest, VideoEncoder_Start, TestSize.Level10)
+HWTEST_F(VideoEncoderTest, VideoEncoder_Start, TestSize.Level0)
 {
     VideoEncoder videoEncoder(1, nullptr);
     EXPECT_EQ(videoEncoder.Start(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test VideoEncoder Stop method
-HWTEST_F(VideoEncoderTest, VideoEncoder_Stop, TestSize.Level10)
+HWTEST_F(VideoEncoderTest, VideoEncoder_Stop, TestSize.Level0)
 {
     VideoEncoder videoEncoder(1, nullptr);
     EXPECT_EQ(videoEncoder.Start(), VEFError::ERR_INTERNAL_ERROR);
@@ -49,7 +49,7 @@ HWTEST_F(VideoEncoderTest, VideoEncoder_Stop, TestSize.Level10)
 }
 
 // test VideoEncoder Finish method
-HWTEST_F(VideoEncoderTest, VideoEncoder_Finish, TestSize.Level10)
+HWTEST_F(VideoEncoderTest, VideoEncoder_Finish, TestSize.Level0)
 {
     VideoEncoder videoEncoder(1, nullptr);
     EXPECT_EQ(videoEncoder.Start(), VEFError::ERR_INTERNAL_ERROR);
@@ -57,7 +57,7 @@ HWTEST_F(VideoEncoderTest, VideoEncoder_Finish, TestSize.Level10)
 }
 
 // test VideoEncoder SendEOF method
-HWTEST_F(VideoEncoderTest, VideoEncoder_SendEOF, TestSize.Level10)
+HWTEST_F(VideoEncoderTest, VideoEncoder_SendEOF, TestSize.Level0)
 {
     VideoEncoder videoEncoder(1, nullptr);
     EXPECT_EQ(videoEncoder.Start(), VEFError::ERR_INTERNAL_ERROR);
@@ -65,7 +65,7 @@ HWTEST_F(VideoEncoderTest, VideoEncoder_SendEOF, TestSize.Level10)
 }
 
 // test VideoEncoder ConfigureEncoder method
-HWTEST_F(VideoEncoderTest, VideoEncoder_ConfigureEncoder, TestSize.Level10)
+HWTEST_F(VideoEncoderTest, VideoEncoder_ConfigureEncoder, TestSize.Level0)
 {
     OH_AVFormat* format = OH_AVFormat_Create();
     VideoEncoder videoEncoder(1, nullptr);
@@ -75,7 +75,7 @@ HWTEST_F(VideoEncoderTest, VideoEncoder_ConfigureEncoder, TestSize.Level10)
 }
 
 // test VideoEncoder CreateEncoder method
-HWTEST_F(VideoEncoderTest, VideoEncoder_CreateEncoder, TestSize.Level10)
+HWTEST_F(VideoEncoderTest, VideoEncoder_CreateEncoder, TestSize.Level0)
 {
     OH_AVFormat* format = OH_AVFormat_Create();
     VideoEncoder videoEncoder(1, nullptr);

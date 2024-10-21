@@ -36,7 +36,6 @@ public:
     VEFError Start();
     VEFError Stop();
     VEFError Finish();
-    VEFError SendEOF();
     OHNativeWindow* GetOHNativeWindow();
 
     static void CodecOnStreamChanged(OH_AVCodec* codec, OH_AVFormat* format, void* userData);

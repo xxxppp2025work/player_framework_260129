@@ -45,10 +45,6 @@ AudioEncoder::~AudioEncoder()
 
 void AudioEncoder::CodecOnErrorInner(OH_AVCodec* codec, int32_t errorCode)
 {
-    if (codec == nullptr) {
-        MEDIA_LOGE("[%{public}s] invalid parameter, codec is nullptr.", logTag_.c_str());
-        return;
-    }
     MEDIA_LOGE("[%{public}s] CodecOnError occurred error: %{public}d.", logTag_.c_str(), errorCode);
 }
 
@@ -86,7 +82,7 @@ void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, 
     }
 
     OH_AVCodecBufferAttr attr {.pts = pcmData->pts, .size = pcmData->dataSize, .offset = 0, .flags = pcmData->flags};
-    if (pcmData == nullptr) {
+    if (attr.flags &AVCODEC_BUFFER_FLAGS_EOS == AVCODEC_BUFFER_FLAGS_EOS) {
         MEDIA_LOGE("[%{public}s] audio encode input eof.", logTag_.c_str());
     } else {
         if (attr.size <= 0) {
@@ -94,7 +90,7 @@ void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, 
         } else if (attr.size > OH_AVMemory_GetSize(data)) {
             // callback error;
         } else {
-            if (EOK != memcpy_s(OH_AVMemory_GetSize(data), OH_AVMemory_GetSize(data), pcmData->data.get(), attr.seze)) {
+            if (EOK != memcpy_s(OH_AVMemory_GetaAddr(data), OH_AVMemory_GetSize(data), pcmData->data.get(), attr.seze)) {
                 MEDIA_LOGE("[%{public}s] memcpy failed, len=%{public}d.", logTag_.c_str(), attr.size);
                 // callback error;
             }
@@ -102,7 +98,7 @@ void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, 
     }
 
     VEFError error = PushPcmData(index, attr);
-    if (error != VEFError:ERR_OK) {
+    if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] read pcm data failed with error: %{public}d.", logTag_.c_str(), error);
     }
 }

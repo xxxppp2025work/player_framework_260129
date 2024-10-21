@@ -68,6 +68,7 @@ ohos_unittest("video_editor_unit_test") {
     "av_codec:native_media_codecbase",
     "av_codec:native_media_vdec",
     "av_codec:native_media_venc",
+    "ffrt::libffrt"
     "hilog:libhilog",
     "media_foundation:native_media_core",
   ]

@@ -30,7 +30,7 @@
 namespace OHOS {
 namespace Media {
 
-class VideoDecoderEngineImpl : public IVideoDecoderEngine, public VideoDecodeCallback {
+class VideoDecoderEngineImpl : public IVideoDecoderEngine {
 public:
     VideoDecoderEngineImpl(uint64_t id, int fd, VideoDecodeCallback* cb);
     virtual ~VideoDecoderEngineImpl();
@@ -43,10 +43,6 @@ public:
     VEFError StopDecode() override;
     OH_AVFormat* GetVideoFormat() override;
     OH_AVFormat* GetAudioFormat() override;
-    int32_t GetRotation() const override;
-    int64_t GetVideoDuration() const override;
-
-    VEFError TakePcmData(int64_t pts, std::list<PcmData>& data) override;
     int32_t GetRotation() const override;
     int64_t GetVideoDuration() const override;
 
@@ -70,21 +66,8 @@ private:
     std::string logTag_;
     VideoDecodeCallback* cb_ { nullptr };
     std::shared_ptr<VideoDeMuxer> deMuxer_{ nullptr };
-    std::shared_ptr<VideoDecoder> videoDecoder_{ nullptr };
-    std::string codecMime_;
-
-    std::mutex streamFinishMutex_;
-    int32_t finishedTime { 0 };
-
-    // audio
-    std::shared_ptr<AudioDecoder> audioDecoder_{ nullptr };
-    std::mutex pcmDataMutex_;
-    std::condition_variable pcmDataProducerCV_;
-    std::condition_variable pcmDataConsumerCV_;
-    std::list<PcmData> pcmDataList_;
-    int64_t pcmDataByteSize_ { 0 };
-    int64_t pcmDataMaxByteSize_ { 1920000 }; // 1920000: 48k, 16bit, 2ch, 10s
-
+    std::shared_ptr<VideoDecoder> videoDecoder_ { nullptr };
+    std::shared_ptr<AudioDecoder> audioDecoder_ { nullptr };
     CodecState audioDecoderState_{ CodecState::INIT };
     CodecState videoDecoderState_{ CodecState::INIT };
 };

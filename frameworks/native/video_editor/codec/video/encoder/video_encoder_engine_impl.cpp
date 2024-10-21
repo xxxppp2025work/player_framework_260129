@@ -63,6 +63,7 @@ VEFError VideoEncoderEngineImpl::InitAudioStreamEncoder(OH_AVFormat* audioFormat
 {
     if (audioFormat == nullptr) {
         MEDIA_LOGW("[%{public}s] audio encoder disable.", logTag_.c_str());
+        audioEncoderState_ = CodecState::FINISH_SUCCESS;
         OnEncodeResult(CodecResult::SUCCESS);
         return VEFError::ERR_OK;
     }
@@ -180,7 +181,7 @@ OHNativeWindow* VideoEncoderEngineImpl::GetVideoInputWindow()
 
 std::shared_ptr<PcmBufferQueue> VideoEncoderEngineImpl::GetAudioInputBufferQueue() const
 {
-    return audioEncoder_ == nullptr ? nullptr : audioEncoder_->GetPcmInputBufferQuere();
+    return audioEncoder_ == nullptr ? nullptr : audioEncoder_->GetPcmInputBufferQueue();
 }
 
 VEFError VideoEncoderEngineImpl::StartEncode()
@@ -198,6 +199,7 @@ VEFError VideoEncoderEngineImpl::StartEncode()
     }
     videoEncoderState_ = CodecState::RUNNING;
     if (audioEncoder_ == nullptr) {
+        videoEncoderState_ = CodecState::FINISH_SUCCESS;
         MEDIA_LOGE("[%{public}s] start encoder engine success audioEncoder_ is nullptr.", logTag_.c_str());
         return VEFError::ERR_OK;
     } else {
@@ -276,7 +278,7 @@ void VideoEncoderEngineImpl::FinishEncode()
             MEDIA_LOGE("[%{public}s] finish audio encoder failed with error: %{public}d.", logTag_.c_str(), error);
         }
     }
-    VEFError error = encoder->Finish();
+    VEFError error = encoder_->Finish();
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] finish video encoder failed with error: %{public}d.", logTag_.c_str(), error);
         return;

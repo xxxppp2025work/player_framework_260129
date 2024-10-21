@@ -27,7 +27,7 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 
 VideoDecoder::VideoDecoder(uint64_t id, const CodecOnInData& cb,
     const CodecOnDecodeFrame& onDecodeFrameCallback, const CodecOnDecodeResult& onDecodeResultCallback)
-    : id_(id), packetReadFunc_(cb), onDecodeFrameCallback_(onDecodeFrameCallback)
+    : packetReadFunc_(cb), onDecodeFrameCallback_(onDecodeFrameCallback)
     , onDecodeResultCallback_(onDecodeResultCallback)
 {
     logTag_ = "video-decoder-" + std::to_string(id);

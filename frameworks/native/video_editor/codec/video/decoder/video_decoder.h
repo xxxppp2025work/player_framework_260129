@@ -49,10 +49,7 @@ private:
     void CodecOnNewOutputData(OH_AVCodec* codec, uint32_t index, OH_AVMemory* data, OH_AVCodecBufferAttr* attr);
 
 private:
-    uint64_t id_ = 0;
-    int fd_ = -1;
     std::string logTag_ = "";
-    VideoDecodeCallback* cb_{ nullptr };
     OH_AVCodec* decoder_{ nullptr };
     std::string codecMime_;
     CodecOnInData packetReadFunc_{ nullptr };

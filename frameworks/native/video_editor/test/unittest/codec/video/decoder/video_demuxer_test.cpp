@@ -34,28 +34,28 @@ protected:
 };
 
 // test VideoDemuxer Init method
-HWTEST_F(VideoDemuxerTest, VideoDemuxer_Init_001, TestSize.Level10)
+HWTEST_F(VideoDemuxerTest, VideoDemuxer_Init_001, TestSize.Level0)
 {
     VideoDeMuxer videoDeMuxer(1, 1);
     EXPECT_EQ(videoDeMuxer.Init(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test VideoDemuxer ParseTrackInfo method
-HWTEST_F(VideoDemuxerTest, VideoDemuxer_ParseTrackInfo_002, TestSize.Level10)
+HWTEST_F(VideoDemuxerTest, VideoDemuxer_ParseTrackInfo_002, TestSize.Level0)
 {
     VideoDeMuxer videoDeMuxer(1, 1);
     EXPECT_EQ(videoDeMuxer.ParseTrackInfo(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test VideoDemuxer ReadVideoData method
-HWTEST_F(VideoDemuxerTest, VideoDemuxer_ReadVideoData_003, TestSize.Level10)
+HWTEST_F(VideoDemuxerTest, VideoDemuxer_ReadVideoData_003, TestSize.Level0)
 {
     VideoDeMuxer videoDeMuxer(1, 1);
     EXPECT_EQ(videoDeMuxer.ReadVideoData(nullptr, nullptr), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test VideoDemuxer ReadAudioData method
-HWTEST_F(VideoDemuxerTest, VideoDemuxer_ReadAudioData_004, TestSize.Level10)
+HWTEST_F(VideoDemuxerTest, VideoDemuxer_ReadAudioData_004, TestSize.Level0)
 {
     VideoDeMuxer videoDeMuxer(1, 1);
     EXPECT_EQ(videoDeMuxer.ReadAudioData(nullptr, nullptr), VEFError::ERR_INTERNAL_ERROR);

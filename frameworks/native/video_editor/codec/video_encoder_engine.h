@@ -20,6 +20,7 @@
 #include <memory>
 #include <list>
 #include "video_editor.h"
+#include "native_avcodec_base.h"
 #include "codec/audio/pcm_buffer_queue.h"
 
 namespace OHOS {
@@ -52,10 +53,8 @@ public:
     virtual VEFError StartEncode() = 0;
     virtual VEFError StopEncode() = 0;
     virtual void FinishEncode() = 0;
-    virtual void SendEOF() = 0;
     virtual OHNativeWindow* GetVideoInputWindow() = 0;
     virtual std::shared_ptr<PcmBufferQueue> GetAudioInputBufferQueue() const = 0;
-    virtual VEFError PutPcmData(std::list<PcmData>& data) = 0;
 };
 
 } // namespace Media

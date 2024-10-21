@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include <native_avcodec_audiodecoder.h>
-#include "codec/audio/decoder/audio_decoder.h"
+#include "codec/audio/decoder/audio_encoder.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -45,33 +45,33 @@ private:
 };
 
 // test AudioEncoder Start method
-HWTEST_F(AudioEncoderTest, AudioEncoder_Stop, TestSize.Level10)
+HWTEST_F(AudioEncoderTest, AudioEncoder_Stop, TestSize.Level0)
 {
     EXPECT_EQ(audioEncoder_->Start(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test AudioEncoder Stop method
-HWTEST_F(AudioEncoderTest, AudioEncoder_Stop, TestSize.Level10)
+HWTEST_F(AudioEncoderTest, AudioEncoder_Stop, TestSize.Level0)
 {
     EXPECT_EQ(audioEncoder_->Stop(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 
 // test AudioEncoder Finish method
-HWTEST_F(AudioEncoderTest, AudioEncoder_Finish, TestSize.Level10)
+HWTEST_F(AudioEncoderTest, AudioEncoder_Finish, TestSize.Level0)
 {
     EXPECT_EQ(audioEncoder_->Finish(), VEFError::ERR_OK);
 }
 
 // test AudioEncoder CreateDecoder method
-HWTEST_F(AudioEncoderTest, AudioEncoder_CreateDecoder, TestSize.Level10)
+HWTEST_F(AudioEncoderTest, AudioEncoder_CreateDecoder, TestSize.Level0)
 {
     aidopDecpder->codecMinme_ = "invalid_mime";
     EXPECT_EQ(audioEncoder_->CreateDecoder(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test AudioEncoder ConfigureDecoder method
-HWTEST_F(AudioEncoderTest, AudioEncoder_ConfigureDecoder, TestSize.Level10)
+HWTEST_F(AudioEncoderTest, AudioEncoder_ConfigureDecoder, TestSize.Level0)
 {
     OH_AVFormat* format = OH_AVFormat_Create();
     EXPECT_EQ(audioEncoder_->ConfigureDecoder(format), VEFError::ERR_INTERNAL_ERROR);

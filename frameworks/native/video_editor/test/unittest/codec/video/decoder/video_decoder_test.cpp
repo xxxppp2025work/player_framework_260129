@@ -58,17 +58,17 @@ protected:
     uint64_t id_;
     CodecOnInData cb_;
     VideoDecodeCallbackTester* decodeCallback_;
-    std::share_ptr<VideoDecoder> decoder_;
+    std::shared_ptr<VideoDecoder> decoder_;
 };
 
 // test VideoDecoder Start method
-HWTEST_F(VideoDecoderTest, VideoDecoder_Start, TestSize.Level10)
+HWTEST_F(VideoDecoderTest, VideoDecoder_Start, TestSize.Level0)
 {
     EXPECT_EQ(decoder_->Start(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test VideoDecoder Stop method
-HWTEST_F(VideoDecoderTest, VideoDecoder_Stop, TestSize.Level10)
+HWTEST_F(VideoDecoderTest, VideoDecoder_Stop, TestSize.Level0)
 {
     EXPECT_EQ(decoder_->Stop(), VEFError::ERR_INTERNAL_ERROR);
 }

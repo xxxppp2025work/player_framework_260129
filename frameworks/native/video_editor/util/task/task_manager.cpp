@@ -51,16 +51,6 @@ uint32_t TaskManager::GetTaskCount()
     return m_taskCnt;
 }
 
-TaskHandle TaskManager::SubmitH(const std::function<void()>& func, std::string funcName)
-{
-    m_taskCnt++;
-    if (m_timeOpt == TaskManagerTimeOpt::SEQUENTIAL && m_taskQueue) {
-        return m_taskQueue->submit_h([this, func, funcName]() { this->RunTask(func, funcName); });
-    } else {
-        return ffrt::submit_h([this, func, funcName]() { this->RunTask(func, funcName); });
-    }
-}
-
 void TaskManager::Wait(std::vector<TaskHandle>& taskHandles)
 {
     if (m_timeOpt == TaskManagerTimeOpt::SEQUENTIAL && m_taskQueue) {

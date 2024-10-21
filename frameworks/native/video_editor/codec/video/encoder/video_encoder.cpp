@@ -221,17 +221,11 @@ VEFError VideoEncoder::Finish()
 {
     std::lock_guard<std::recursive_mutex> lk(encoderMutex_);
     MEDIA_LOGI("[%{public}s] finish, flush encoder.", logTag_.c_str());
-    OH_AVErrCode ret = OH_VideoEncoder_Flush(encoder_);
+    OH_AVErrCode ret = OH_VideoEncoder_NotifyEndOfStream(encoder_);
     if (ret != AV_ERR_OK) {
         MEDIA_LOGE("[%{public}s] OH_VideoEncoder_Flush return: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    MEDIA_LOGD("[%{public}s] notify eos encoder finish.", logTag_.c_str());
-    ret = OH_VideoEncoder_Flush(encoder_);
-    if (ret != AV_ERR_OK) {
-        MEDIA_LOGI("[%{public}s] OH_VideoEncoder_Flush return: %{public}d.", logTag_.c_str(), ret);
-    }
-    MEDIA_LOGD("[%{public}s] flush encoder finish.", logTag_.c_str());
     return VEFError::ERR_OK;
 }
 

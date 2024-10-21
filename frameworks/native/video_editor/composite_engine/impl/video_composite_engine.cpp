@@ -97,7 +97,6 @@ VEFError VideoCompositeEngine::Init(const std::shared_ptr<IDataCenter>& dataCent
 VEFError VideoCompositeEngine::OrchestratePipelines()
 {
     taskMgr_ = std::make_shared<TaskManager>("compositeEngine", TaskManagerTimeOpt::SEQUENTIAL);
-    audioRenderer_ = std::make_shared<TaskManager>("AudioRenderer", TaskManagerTimeOpt::SEQUENTIAL);
     auto videoList = dataCenter_->GetAssetList();
     if (videoList.empty()) {
         MEDIA_LOGE("[%{public}s] can not find any video from data center.", logTag_.c_str());
@@ -116,7 +115,7 @@ VEFError VideoCompositeEngine::OrchestratePipelines()
         return VEFError::ERR_INTERNAL_ERROR;
     }
     VideoEncodeParam encodeParam;
-    ret = BuildEncoderParameter(encodeParam);
+    VEFError error = BuildEncoderParameter(encodeParam);
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] build encoder parameter failed, error: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
@@ -126,18 +125,13 @@ VEFError VideoCompositeEngine::OrchestratePipelines()
         MEDIA_LOGE("[%{public}s] create encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    ret = SetNativeWindow(videoFormat);
-    return ret;
-}
 
-VEFError VideoCompositeEngine::SetNativeWindow(OH_AVFormat* videoFormat)
-{
     OHNativeWindow* nativeWindowEncoder = encoderEngine_->GetVideoInputWindow();
     if (nativeWindowEncoder == nullptr) {
         MEDIA_LOGE("[%{public}s] get native window from encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    int32_t ratation = decoderEngine_->GetRotation();
+    int32_t rotation = decoderEngine_->GetRotation();
     graphicsRenderEngine_ = IGraphicsRenderEngine::Create(nativeWindowEncoder, rotation);
     if (graphicsRenderEngine_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create graphics render engine failed.", logTag_.c_str());
@@ -196,11 +190,6 @@ VEFError VideoCompositeEngine::BuildEncoderParameter(VideoEncodeParam& param)
     return VEFError::ERR_OK;
 }
 
-VEFError VideoCompositeEngine::RenderAudio(std::list<PcmData>& pcmData)
-{
-    return encoderEngine_->PutPcmData(pcmData);
-}
-
 void VideoCompositeEngine::OnDecodeFrame(uint64_t pts)
 {
     MEDIA_LOGD("[%{public}s] OnDecodeFrame[pts = %{public}" PRIu64 "].", logTag_.c_str(), pts);
@@ -208,12 +197,6 @@ void VideoCompositeEngine::OnDecodeFrame(uint64_t pts)
         std::unique_lock lk(renderingCntLock_);
         renderingCnt_++;
     }
-
-    std::shared_ptr<std::list<PcmData>> pcmDataListPtr = std::make_shared<std::list<PcmData>>();
-    decoderEngine_->TakePcmData((int64_t)pts, *pcmDataListPtr.get());
-    audioRenderer_->Submit([this, pcmDataListPtr]() {
-        RenderAudio(*pcmDataListPtr.get());
-    });
 
     taskMgr_->Submit([this, pts]() {
         RenderResultCallback onRenderFinishCb = [this, pts](GraphicsRenderResult result) {
@@ -239,33 +222,9 @@ void VideoCompositeEngine::OnDecodeResult(CodecResult result)
         }
     }
 
-    audioRenderer_->Submit([this]() {
-        bool unDone = true;
-        while (unDone) {
-            std::list<PcmData> pcmData;
-            decoderEngine_->TakePcmData(INT64_MAX, pcmData); // 渲染剩余所有音频数据
-            if ((pcmData.back().flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
-                unDone = false;
-            }
-            RenderAudio(pcmData);
-        }
-    });
-    audioRenderer_->Wait();
-    {
-        encoderEngine_->SendEOF();
-        std::unique_lock lk(renderingCntLock_);
-        bool cvRet = renderingCntCv_.wait_for(lk, std::chrono::seconds(ENCODING_MAX_WAIT_TIME), [this]() {
-            return videoEncoderState == CodecState::FINISH_SUCCESS;
-        });
-        if (!cvRet) {
-            MEDIA_LOGD("[%{public}s] wait encoding finish timeout.", logTag_.c_str());
-        }
-    }
     taskMgr_->Submit([this]() {
-        encoderEngine_->FinishEncode();
         decoderEngine_->StopDecode();
-        graphicsRenderEngine_->StopRender();
-        encoderEngine_->StopEncode();
+        encoderEngine_->FinishEncode();
     });
 }
 
@@ -275,7 +234,7 @@ void VideoCompositeEngine::OnEncodeFrame(uint64_t pts)
     int64_t duration = decoderEngine_->GetVideoDuration();
     auto callback = callback_;
     ffrt::submit([callback, pts, duration]() {
-        if (duration < 0 || pts < 0) {
+        if (duration <= 0 || pts < 0) {
             callback->onProgress(0);
         } else if(pts > duration) {
             callback->onProgress(100);

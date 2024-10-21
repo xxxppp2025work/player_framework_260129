@@ -60,7 +60,7 @@ VEFError VideoDecoderEngineImpl::Init()
     return VEFError::ERR_OK;
 }
 
-VEFError VideoDecoderEngineImpl::GetVideoOutputWindow(OHNativeWindow* surfaceWindow)
+VEFError VideoDecoderEngineImpl::SetVideoOutputWindow(OHNativeWindow* surfaceWindow)
 {
     return videoDecoder_->SetNativeWindow(surfaceWindow);
 }
@@ -196,8 +196,7 @@ VEFError VideoDecoderEngineImpl::InitDecoder()
     auto videoFormat = deMuxer_->GetVideoFormat();
     if (videoFormat == nullptr) {
         MEDIA_LOGE("[%{public}s] init decoder failed, get video format from deMuxer failed.", logTag_.c_str());
-        decoder_ = nullptr;
-        return VEFError::ERR_INTERNAL_ERROR;
+        videoDecoder_ = nullptr;
     }
     VEFError error = videoDecoder_->Init(videoFormat);
     if (error != VEFError::ERR_OK) {
@@ -273,17 +272,6 @@ VEFError VideoDecoderEngineImpl::ReadVideoPacket(OH_AVMemory* packet, OH_AVCodec
 
 VEFError VideoDecoderEngineImpl::ReadAudioPacket(OH_AVMemory* packet, OH_AVCodecBufferAttr* attr)
 {
-    {
-        std::unique_lock<std::mutex> lk(pcmDataMutex_);
-        auto cvRet = pcmDataProducerCV_.wait_for(lk, std::chrono::seconds(PCM_DATA_MAX_WAIT_TIME), [&] () {
-            return pcmDataByteSize_ < (int64_t)(pcmDataMaxByteSize_);
-        });
-        if (!cvRet) {
-            MEDIA_LOGE("[%{public}s] read audio packet failed.", logTag_.c_str());
-            return VEFError::ERR_INTERNAL_ERROR;
-        }
-    }
-
     auto ret = deMuxer_->ReadAudioData(packet, attr);
     if (ret != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] audio packets read failed, ret=%{public}d, flags=%{public}d.", logTag_.c_str(), ret,
@@ -297,83 +285,15 @@ VEFError VideoDecoderEngineImpl::ReadAudioPacket(OH_AVMemory* packet, OH_AVCodec
     return VEFError::ERR_OK;
 }
 
-VEFError VideoDecoderEngineImpl::TakePcmData(int64_t pts, std::list<PcmData>& data)
+VEFError VideoDecoderEngineImpl::TakePcmData(uint64_t pts)
 {
-    std::unique_lock<std::mutex> lk(pcmDataMutex_);
-    
-    bool cvRet = pcmDataConsumerCV_.wait_for(lk, std::chrono::seconds(PCM_DATA_MAX_WAIT_TIME), [&] () {
-        for (auto itr = pcmDataList_.begin(); itr != pcmDataList_.end(); ++itr) {
-            if (pts >= itr->pts || (itr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
-                return true;
-            }
-        }
-        return false;
-    });
-    if (!cvRet) {
-        MEDIA_LOGE("[%{public}s] take pcm data failed, pts=%{public}lld.", logTag_.c_str(), pts);
-        return VEFError::ERR_INTERNAL_ERROR;
-    }
 
-    bool needNotify = false;
-    auto iter = pcmDataList_.begin();
-    while (iter != pcmDataList_.end()) {
-        if ((iter->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
-            data.push_back(*iter);
-            break;
-        }
-
-        if (pts >= (*iter).pts) {
-            pcmDataByteSize_ -= (int64_t)((*iter).data.size());
-            auto nextItr = std::next(iter);
-            data.splice(data.end(), pcmDataList_, iter);
-            iter = nextItr;
-            needNotify = true;
-        } else {
-            break;
-        }
-    }
-
-    if (needNotify) {
-        pcmDataProducerCV_.notify_all();
-    }
-
-    return VEFError::ERR_OK;
-}
-
-// VEFError VideoDecoderEngineImpl::OnAudioDecodeOutput(OH_AVCodec *codec, uint32_t index, OH_AVMemory* data,
-//     OH_AVCodecBufferAttr* attr)
-// {
-//     {
-//         std::lock_guard<std::mutex> lk(pcmDataMutex_);
-//         std::vector<uint8_t> pcmData;
-//         pcmData.reserve(attr->size);
-//         uint8_t* rawData = OH_AVMemory_GetAddr(data) + attr->offset;
-//         std::copy(rawData, rawData + attr->size, std::back_inserter(pcmData));
-//         pcmDataList_.emplace_back(PcmData { pcmData, attr->pts, attr->flags });
-
-//         pcmDataByteSize_ += (int64_t)attr->size;
-//         pcmDataConsumerCV_.notify_all();
-
-//         OH_AudioDecoder_FreeOutputData(codec, index);
-//     }
-//     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {
-//         MEDIA_LOGI("[%{public}s] audio decode output eof", logTag_.c_str());
-//         pcmDataList_.emplace_back(PcmData{ { }, attr->pts, attr->flags});
-//         pcmDataConsumerCV_.notify_all();
-//         OnDecodeResult(CodecResult::SUCCESS);
-//     }
-
-//     return VEFError::ERR_OK;
-// }
-
-VEFError VideoDecoderEngineImpl::OnAudioDecodeFrame(uint64_t pts)
-{
 }
 
 void VideoDecoderEngineImpl::OnAudioDecodeResult(CodecResult result)
 {
     MEDIA_LOGD("[%{public}s] audio trunk decode result %{public}d.", logTag_.c_str(), result);
-    if (result == CodecResult::UCCESS) {
+    if (result == CodecResult::SUCCESS) {
         audioDecoderState_ = CodecState::FINISH_SUCCESS;
     } else if (result == CodecResult::FAILED) {
         audioDecoderState_ = CodecState::FINISH_FAILED;
@@ -396,7 +316,7 @@ void VideoDecoderEngineImpl::OnVideoDecodeFrame(uint64_t pts)
 void VideoDecoderEngineImpl::OnVideoDecodeResult(CodecResult result)
 {
     MEDIA_LOGD("[%{public}s] video trunk decode result %{public}d.", logTag_.c_str(), result);
-    if (result == CodecResult::UCCESS) {
+    if (result == CodecResult::SUCCESS) {
         videoDecoderState_ = CodecState::FINISH_SUCCESS;
     } else if (result == CodecResult::FAILED) {
         videoDecoderState_ = CodecState::FINISH_FAILED;

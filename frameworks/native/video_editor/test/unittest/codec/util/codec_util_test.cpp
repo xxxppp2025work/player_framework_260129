@@ -34,7 +34,7 @@ protected:
 };
 
 // test CodecUtilTest_001
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_001, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_001, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_OK;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -42,7 +42,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_001, TestSize.Level10)
 }
 
 // test CodecUtilTest_002
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_002, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_002, TestSize.Level0)
 {
     OH_AVErrCode errorCode = static_cast<OH_AVErrCode>(-1);
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -50,7 +50,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_002, TestSize.Level10)
 }
 
 // test CodecUtilTest_003
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_003, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_003, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_NO_MEMORY;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -58,7 +58,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_003, TestSize.Level10)
 }
 
 // test CodecUtilTest_004
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_004, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_004, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_OPERATE_NOT_PERMIT;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -66,7 +66,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_004, TestSize.Level10)
 }
 
 // test CodecUtilTest_005
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_005, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_005, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_INVALID_VAL;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -74,7 +74,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_005, TestSize.Level10)
 }
 
 // test CodecUtilTest_006
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_006, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_006, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_IO;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -82,7 +82,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_006, TestSize.Level10)
 }
 
 // test CodecUtilTest_007
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_007, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_007, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_TIMEOUT;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -90,7 +90,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_007, TestSize.Level10)
 }
 
 // test CodecUtilTest_008
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_008, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_008, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_UNKNOWN;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -98,7 +98,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_008, TestSize.Level10)
 }
 
 // test CodecUtilTest_009
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_009, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_009, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_SERVICE_DIED;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -106,7 +106,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_009, TestSize.Level10)
 }
 
 // test CodecUtilTest_010
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_010, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_010, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_INVALID_STATE;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);
@@ -114,7 +114,7 @@ HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_010, TestSize.Level10)
 }
 
 // test CodecUtilTest_011
-HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_011, TestSize.Level10)
+HWTEST_F(CodecUtilTest, CodecUtil_GetCodecErrorStr_011, TestSize.Level0)
 {
     OH_AVErrCode errorCode = AV_ERR_UNSUPPORT;
     const char* errorStr = CodecUtil::GetCodecErrorStr(errorCode);

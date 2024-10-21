@@ -45,32 +45,32 @@ private:
 };
 
 // test AudioDecoder Init method
-HWTEST_F(AudioDecoderTest, AudioDecoder_Init, TestSize.Level10)
+HWTEST_F(AudioDecoderTest, AudioDecoder_Init, TestSize.Level0)
 {
     EXPECT_EQ(audioDecoder_->Init(nullptr), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test AudioDecoder Start method
-HWTEST_F(AudioDecoderTest, AudioDecoder_Stop, TestSize.Level10)
+HWTEST_F(AudioDecoderTest, AudioDecoder_Start, TestSize.Level0)
 {
     EXPECT_EQ(audioDecoder_->Start(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test AudioDecoder Stop method
-HWTEST_F(AudioDecoderTest, AudioDecoder_Stop, TestSize.Level10)
+HWTEST_F(AudioDecoderTest, AudioDecoder_Stop, TestSize.Level0)
 {
     EXPECT_EQ(audioDecoder_->Stop(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test AudioDecoder CreateDecoder method
-HWTEST_F(AudioDecoderTest, AudioDecoder_CreateDecoder, TestSize.Level10)
+HWTEST_F(AudioDecoderTest, AudioDecoder_CreateDecoder, TestSize.Level0)
 {
     aidopDecpder->codecMinme_ = "invalid_mime";
     EXPECT_EQ(audioDecoder_->CreateDecoder(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // test AudioDecoder ConfigureDecoder method
-HWTEST_F(AudioDecoderTest, AudioDecoder_ConfigureDecoder, TestSize.Level10)
+HWTEST_F(AudioDecoderTest, AudioDecoder_ConfigureDecoder, TestSize.Level0)
 {
     OH_AVFormat* format = OH_AVFormat_Create();
     EXPECT_EQ(audioDecoder_->ConfigureDecoder(format), VEFError::ERR_INTERNAL_ERROR);

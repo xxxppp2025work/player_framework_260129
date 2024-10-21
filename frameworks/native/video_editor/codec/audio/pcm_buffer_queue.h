@@ -44,8 +44,8 @@ private:
     std::condition_variable cond_full_;
     std::queue<std::shared_ptr<PcmData>> queue_;
     size_t capacity_;
-    bool cancelEnqueueFlag_{ false };
-    bool cancelDequeueFlag_{ false };
+    bool cancelEnqueueFlag_ { false };
+    bool cancelDequeueFlag_ { false };
 };
 } // namespace Media
 } // namespace OHOS

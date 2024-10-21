@@ -34,11 +34,11 @@ void PcmBufferQueue::Enqueue(const std::shared_ptr<PcmData>& data)
 std::shared_ptr<PcmData> PcmBufferQueue::Dequeue()
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    cond_empty_wait(lock, [this]() { return !queue_.empty() || cancelDequeueFlag_ == true; });
+    cond_empty_.wait(lock, [this]() { return !queue_.empty() || cancelDequeueFlag_ == true; });
     if (cancelDequeueFlag_) {
         return nullptr;
     }
-    auto data = queue_.fromt();
+    auto data = queue_.front();
     queue_.pop();
     cond_full_.notify_one();
     return data;

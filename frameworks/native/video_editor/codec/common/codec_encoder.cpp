@@ -24,7 +24,7 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 }
 
 CodecEncoder::CodecEncoder(uint64_t id, std::string logTag)
-    : id_(id), logTag_(logTag + " " + std::to_string(id))
+    : id_(id), logTag_(logTag + "-" + std::to_string(id))
 {
 }
 
@@ -40,7 +40,6 @@ OH_AVCodecAsyncCallback CodecEncoder::GetAVCodecAsyncCallback()
         if (encoder == nullptr) {
             MEDIA_LOGE("encoder CodecOnError, context is nullptr, error: %{public}d(%{public}s).", error,
                 CodecUtil::GetCodecErrorStr(error));
-            return;
         }
         encoder->CodecOnErrorInner(codec, errorCode);
     };
@@ -48,7 +47,6 @@ OH_AVCodecAsyncCallback CodecEncoder::GetAVCodecAsyncCallback()
         CodecEncoder* encoder = static_cast<CodecEncoder*>(context);
         if (encoder == nullptr) {
             MEDIA_LOGE("encoder CodecOnStreamChanged, context is nullptr.");
-            return;
         }
         encoder->CodecOnStreamChangedInner(format);
     };
@@ -56,7 +54,6 @@ OH_AVCodecAsyncCallback CodecEncoder::GetAVCodecAsyncCallback()
         CodecEncoder* encoder = static_cast<CodecEncoder*>(context);
         if (encoder == nullptr) {
             MEDIA_LOGE("encoder CodecOnNeedInputData, context is nullptr.");
-            return;
         }
         encoder->CodecOnNeedInputDataInner(codec, index, data);
     };
@@ -65,7 +62,6 @@ OH_AVCodecAsyncCallback CodecEncoder::GetAVCodecAsyncCallback()
         CodecEncoder* encoder = static_cast<CodecEncoder*>(context);
         if (encoder == nullptr) {
             MEDIA_LOGE("encoder CodecOnNewOutputData, context is nullptr.");
-            return;
         }
         encoder->CodecOnNewOutputDataInner(codec, index, data, attr);
     };

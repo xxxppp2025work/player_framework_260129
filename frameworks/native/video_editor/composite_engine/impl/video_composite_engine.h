@@ -52,8 +52,6 @@ private:
     VEFError CheckCompositeOptions(const std::shared_ptr<CompositionOptions>& options);
     VEFError OrchestratePipelines();
     VEFError BuildEncoderParameter(VideoEncodeParam& param);
-    VEFError SetNativeWindow(OH_AVFormat* videoFormat);
-    VEFError RenderAudio(std::list<PcmData>& pcmData);
 
 private:
     uint64_t id_{ 0 };
@@ -69,11 +67,6 @@ private:
     std::mutex renderingCntLock_;
     std::condition_variable renderingCntCv_;
     uint64_t renderingCnt_ = 0;
-
-    CodecState audioEncoderState { CodecState::RUNNING };
-    CodecState videoEncoderState { CodecState::RUNNING };
-
-    std::shared_ptr<TaskManager> audioRenderer_{ nullptr };
 };
 
 } // namespace Media
