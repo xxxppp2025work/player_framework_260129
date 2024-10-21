@@ -79,7 +79,6 @@ ohos_shared_library("video_editor") {
     "./",
     "${multimedia_player_framework_path}/interfaces/inner_api/native/video_editor/include",
     "${multimedia_player_framework_path}/services/utils/include",
-    "//third_party/skia/third_party/externals/oboe/samples/RhythmGame/third_party",
   ]
 
   deps = []
