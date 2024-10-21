@@ -28,7 +28,7 @@ AudioEncoder::AudioEncoder(uint64_t id, const CodecOnOutData& encodecCallback)
     : CodecEncoder(id, "audio-encoder"), encodeCallback_(encodeCallback)
 {
     MEDIA_LOGD("[%{public}s] construct.", logTag_.c_str());
-    pcmInputBufferQueue_ = std::make_shared<PcmBufferQueue>(8);
+    pcmInputBufferQueue_ = std::make_shared<PcmBufferQueue>(8); //队列长度为8
 }
 
 AudioEncoder::~AudioEncoder()
@@ -90,7 +90,10 @@ void AudioEncoder::CodecOnNeedInputDataInner(OH_AVCodec* codec, uint32_t index, 
         } else if (attr.size > OH_AVMemory_GetSize(data)) {
             // callback error;
         } else {
-            if (EOK != memcpy_s(OH_AVMemory_GetaAddr(data), OH_AVMemory_GetSize(data), pcmData->data.get(), attr.seze)) {
+            if (EOK != memcpy_s(OH_AVMemory_GetaAddr(data),
+                                OH_AVMemory_GetSize(data),
+                                pcmData->data.get(),
+                                attr.seze)) {
                 MEDIA_LOGE("[%{public}s] memcpy failed, len=%{public}d.", logTag_.c_str(), attr.size);
                 // callback error;
             }

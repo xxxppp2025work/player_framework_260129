@@ -120,19 +120,16 @@ VEFError VideoCompositeEngine::OrchestratePipelines()
         MEDIA_LOGE("[%{public}s] build encoder parameter failed, error: %{public}d.", logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    encoderEngine_ = IVideoEncoderEngine::Create(encodeParam, this);
-    if (encoderEngine_ == nullptr) {
+    if (IVideoEncoderEngine::Create(encodeParam, this) == nullptr) {
         MEDIA_LOGE("[%{public}s] create encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-
     OHNativeWindow* nativeWindowEncoder = encoderEngine_->GetVideoInputWindow();
     if (nativeWindowEncoder == nullptr) {
         MEDIA_LOGE("[%{public}s] get native window from encoder engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
     }
-    int32_t rotation = decoderEngine_->GetRotation();
-    graphicsRenderEngine_ = IGraphicsRenderEngine::Create(nativeWindowEncoder, rotation);
+    graphicsRenderEngine_ = IGraphicsRenderEngine::Create(nativeWindowEncoder, decoderEngine_->GetRotation());
     if (graphicsRenderEngine_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create graphics render engine failed.", logTag_.c_str());
         return VEFError::ERR_INTERNAL_ERROR;
