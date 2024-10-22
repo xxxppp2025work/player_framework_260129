@@ -18,6 +18,7 @@
 
 #include <vector>
 #include <memory>
+#include "data_center/effect/effect.h"
 #ifdef IMAGE_EFFECT_SUPPORT
 #include "image_effect.h"
 #endif
