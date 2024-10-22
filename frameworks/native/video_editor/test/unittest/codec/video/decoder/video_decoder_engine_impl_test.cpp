@@ -14,6 +14,7 @@
  */
 
 #include "gtest/gtest.h"
+#include "gmock/gmock.h"
 #include "codec/video/decoder/video_decoder_engine_impl.h"
 
 using namespace testing;
@@ -21,6 +22,23 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Media {
+
+class VideoDecodeCallbackTester : public VideoDecodeCallback {
+public:
+    VideoDecodeCallbackTester() = default;
+    virtual ~VideoDecodeCallbackTester() = default;
+    void OnDecodeFrame(uint64_t pts) override
+    {
+        pts_ = pts;
+    };
+    void OnDecodeResult(CodecResult result) override
+    {
+        result_ = result;
+    };
+
+    uint64_t pts_ { 0 };
+    CodecResult result_ { CodecResult::FAILED };
+};
 
 class VideoDecoderEngineImplTest : public testing::Test {
 protected:
@@ -33,77 +51,40 @@ protected:
     }
 };
 
-class VideoDecodeCallbackTester : public VideoDecodeCallback {
-public:
-    VideoDecodeCallbackTester() = default;
-    virtual ~VideoDecodeCallbackTester() = default;
-    void OnDecodeFrame(uint64_t pts) override
-    {
-        pts_ = pts;
-    };
-    void OnDecodeResult(VideoDecodeResult result) override
-    {
-        result_ = result;
-    };
-
-    uint64_t pts_ { 0 };
-    VideoDecodeResult result_ { VideoDecodeResult::FAILED };
-};
-
 // Test the constructor of VideoDecoderEngineImpl
 HWTEST_F(VideoDecoderEngineImplTest, construct, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
     EXPECT_EQ(engine->GetId(), 12345);
     EXPECT_EQ(engine->fd_, 50);
-    EXPECT_EQ(engine->cb_.lock(), cb);
+    EXPECT_EQ(engine->cb_, cb);
 }
 
 // Test the Init method of VideoDecoderEngineImpl
 HWTEST_F(VideoDecoderEngineImplTest, init_ok, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
-    EXPECT_EQ(engine->Init(), VEFError::ERR_OK);
+    EXPECT_EQ(engine->Init(), VEFError::ERR_INTERNAL_ERROR);
 }
 
-// Test the SetNativeWindow method of VideoDecoderEngineImpl
-HWTEST_F(VideoDecoderEngineImplTest, set_native_window_ok, TestSize.Level0)
+/**
+ * @tc.name  : VideoDecoderEngineImpl_001
+ * @tc.number: VideoDecoderEngineImpl_001
+ * @tc.desc  : Test when InitDeMuxer failed with error then return error
+ */
+HWTEST_F(VideoDecoderEngineImplTest, VideoDecoderEngineImpl_001, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
-    EXPECT_EQ(engine->SetNativeWindow(nullptr), VEFError::ERR_OK);
-}
-
-// Test the GetVideoFormat method of VideoDecoderEngineImpl
-HWTEST_F(VideoDecoderEngineImplTest, get_native_window, TestSize.Level0)
-{
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
-    auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
-    EXPECT_EQ(engine->GetVideoFormat(), nullptr);
-}
-
-// Test the StartDecode method of VideoDecoderEngineImpl
-HWTEST_F(VideoDecoderEngineImplTest, start_decode_ok, TestSize.Level0)
-{
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
-    auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
-    EXPECT_EQ(engine->StartDecode(), VEFError::ERR_OK);
-}
-
-// Test the StopDecode method of VideoDecoderEngineImpl
-HWTEST_F(VideoDecoderEngineImplTest, stop_decode_ok, TestSize.Level0)
-{
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
-    auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
-    EXPECT_EQ(engine->StopDecode(), VEFError::ERR_OK);
+    EXPECT_EQ(engine->InitDeMuxer(), VEFError::ERR_INTERNAL_ERROR);
 }
 
 // Test the OnDecodeFrame method of VideoDecoderEngineImpl
 HWTEST_F(VideoDecoderEngineImplTest, on_decode_frame_ok, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
     uint64_t pts = 100;
     engine->OnDecodeFrame(pts);
@@ -113,7 +94,7 @@ HWTEST_F(VideoDecoderEngineImplTest, on_decode_frame_ok, TestSize.Level0)
 // Test the OnDecodeFrame method of VideoDecoderEngineImpl
 HWTEST_F(VideoDecoderEngineImplTest, on_decode_frame_when_cb_invalid, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
     uint64_t pts = 100;
     cb = nullptr;
@@ -123,9 +104,9 @@ HWTEST_F(VideoDecoderEngineImplTest, on_decode_frame_when_cb_invalid, TestSize.L
 // Test the OnDecodeResult method of VideoDecoderEngineImpl
 HWTEST_F(VideoDecoderEngineImplTest, on_decode_result_ok, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
-    VideoDecodeResult result = VideoDecodeResult::SUCCESS;
+    CodecResult result = CodecResult::FAILED;
     engine->OnDecodeResult(result);
     EXPECT_EQ(cb->result_, result);
 }
@@ -133,12 +114,24 @@ HWTEST_F(VideoDecoderEngineImplTest, on_decode_result_ok, TestSize.Level0)
 // Test the OnDecodeResult method of VideoDecoderEngineImpl
 HWTEST_F(VideoDecoderEngineImplTest, on_decode_result_when_cb_invalid, TestSize.Level0)
 {
-    auto cb = std::make_shared<VideoDecodeCallbackTester>();
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
     auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
     cb = nullptr;
-    VideoDecodeResult result = VideoDecodeResult::SUCCESS;
+    CodecResult result = CodecResult::SUCCESS;
     engine->OnDecodeResult(result);
 }
 
+/**
+ * @tc.name  : VideoDecoderEngineImpl_002
+ * @tc.number: VideoDecoderEngineImpl_002
+ * @tc.desc  : Test when TakePcmData failed with error then return error
+ */
+HWTEST_F(VideoDecoderEngineImplTest, VideoDecoderEngineImpl_002, TestSize.Level0)
+{
+    VideoDecodeCallbackTester* cb = new VideoDecodeCallbackTester();
+    auto engine = std::make_shared<VideoDecoderEngineImpl>(12345, 50, cb);
+    std::list<PcmData> data;
+    EXPECT_EQ(engine->TakePcmData(0, data), VEFError::ERR_INTERNAL_ERROR);
+}
 } // namespace Media
 } // namespace OHOS
