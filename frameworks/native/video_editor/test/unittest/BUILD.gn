@@ -73,5 +73,13 @@ ohos_unittest("video_editor_unit_test") {
     "graphic_surface:surface",
     "hilog:libhilog",
     "media_foundation:native_media_core",
+    "skia:skia_canvaskit",
   ]
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.multimedia_image_effect) &&
+      global_parts_info.multimedia_image_effect) {
+    defines += [ "IMAGE_EFFECT_SUPPORT" ]
+    external_deps += [ "image_effect:image_effect" ]
+  }
 }
