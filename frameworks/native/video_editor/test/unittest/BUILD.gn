@@ -76,6 +76,8 @@ ohos_unittest("video_editor_unit_test") {
     "skia:skia_canvaskit",
   ]
 
+  defines = []
+
   if (defined(global_parts_info) &&
       defined(global_parts_info.multimedia_image_effect) &&
       global_parts_info.multimedia_image_effect) {
