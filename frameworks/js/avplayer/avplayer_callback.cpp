@@ -758,12 +758,21 @@ bool AVPlayerCallback::IsAPI14IOError(MediaServiceExtErrCodeAPI9 error)
 
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
 {
+    MediaServiceExtErrCodeAPI9 errorCodeApi9;
 #ifndef CROSS_PLATFORM
     appUid_ = getuid();
     auto apiTargetVersion = GetApiversion(appUid_);
     MEDIA_LOGI("AVPlayer get apiVersion: %{public}d", apiTargetVersion);
-#endif
-    MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
+
+    if (apiTargetVersion < API_VERSION_14) {
+        errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorcode));
+        if (IsAPI14IOError(errorCodeApi9)) {
+            errorCodeApi9 = MSERR_EXT_API9_IO;
+        }
+    } else {
+        errorCodeApi9 = MSErrorToExtErrorAPI14(static_cast<MediaServiceErrCode>(errorcode));
+    }
+ #endif   
     if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION ||
         errorCodeApi9 == MSERR_EXT_API9_NO_MEMORY ||
         errorCodeApi9 == MSERR_EXT_API9_TIMEOUT ||
