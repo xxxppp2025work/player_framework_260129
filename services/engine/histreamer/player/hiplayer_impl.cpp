@@ -1100,7 +1100,9 @@ Status HiPlayerImpl::doStartedSeek(int64_t seekPos, PlayerSeekMode mode)
     pipeline_ -> Pause();
     pipeline_ -> Flush();
     auto rtv = doSeek(seekPos, mode);
-    pipeline_ -> Resume();
+    if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE) {
+        pipeline_ -> Resume();
+    }
     inEosSeek_ = false;
     return rtv;
 }
