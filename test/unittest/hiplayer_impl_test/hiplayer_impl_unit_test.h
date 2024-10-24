@@ -17,6 +17,7 @@
 #define HIPLAYER_IMPL_UNIT_TEST_H
 
 #include "gtest/gtest.h"
+#include "gmock/gmock.h"
 #include "hiplayer_impl.h"
 
 namespace OHOS {
@@ -33,6 +34,11 @@ public:
     void TearDown(void);
 
     std::unique_ptr<HiPlayerImpl> hiplayer_;
+};
+
+class MockEventReceiver : public EventReceiver {
+public:
+    MOCK_METHOD(void, OnEvent, (const Event& event), (override));
 };
 
 class DemuxerFilterMock : public DemuxerFilter {
