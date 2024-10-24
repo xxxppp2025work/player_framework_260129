@@ -32,42 +32,42 @@ public:
 
     virtual bool operator < (const RenderTaskItf& other)
     {
-        return this->m_id < other.m_id;
+        return this->id_ < other.id_;
     };
 
     void SetTag(uint64_t tag)
     {
-        m_tag = tag;
+        tag_ = tag;
     }
 
     uint64_t GetTag()
     {
-        return m_tag;
+        return tag_;
     }
 
     void SetId(uint64_t id)
     {
-        m_id = id;
+        id_ = id;
     }
 
     uint64_t GetId()
     {
-        return m_id;
+        return id_;
     }
 
     void SetSequenceId(uint64_t id)
     {
-        m_sequenceId = id;
+        sequenceId_ = id;
     }
 
     uint64_t GetSequenceId()
     {
-        return m_sequenceId;
+        return sequenceId_;
     }
 
     void SetRunFunc(std::function<RETURNTYPE(ARGSTYPE...)> run)
     {
-        m_runFunc = run;
+        runFunc_ = run;
     }
 
     virtual void Wait() = 0;
@@ -77,10 +77,10 @@ public:
     virtual std::shared_future<RETURNTYPE> GetFuture() = 0;
 
 protected:
-    uint64_t m_id;
-    uint64_t m_tag;
-    uint64_t m_sequenceId;
-    std::function<RETURNTYPE(ARGSTYPE...)> m_runFunc; 
+    uint64_t id_;
+    uint64_t tag_;
+    uint64_t sequenceId_;
+    std::function<RETURNTYPE(ARGSTYPE...)> runFunc_;
 };
 
 template <typename RETURNTYPE, typename... ARGSTYPE>
@@ -94,13 +94,13 @@ public:
     }
 };
 
-template <typename RETURNTYPE, typename...ARGSTYPE>
+template <typename RETURNTYPE, typename... ARGSTYPE>
 void SetTag(const RenderTaskPtr<RETURNTYPE, ARGSTYPE...>& a, uint64_t tag)
 {
     return (*(a.get())).SetTag(tag);
 }
 
-template <typename RETURNTYPE, typename...ARGSTYPE>
+template <typename RETURNTYPE, typename... ARGSTYPE>
 void SetFunc(const RenderTaskPtr<RETURNTYPE, ARGSTYPE...>& a, std::function<RETURNTYPE(ARGSTYPE...)> run)
 {
     return (*(a.get())).SetRunFunc(run);

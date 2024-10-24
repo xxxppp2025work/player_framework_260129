@@ -53,19 +53,19 @@ void RenderProgram::SetUniform(const std::string& name, const Vec4& value)
 
 void RenderProgram::SetUniform(const std::string& name, const Mat2x2& value)
 {
-    glUniformMatrix2fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE, 
+    glUniformMatrix2fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE,
         reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
 }
 
 void RenderProgram::SetUniform(const std::string& name, const Mat3x3& value)
 {
-    glUniformMatrix3fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE, 
+    glUniformMatrix3fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE,
         reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
 }
 
 void RenderProgram::SetUniform(const std::string& name, const Mat4x4& value)
 {
-    glUniformMatrix4fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE, 
+    glUniformMatrix4fv(glGetUniformLocation(program_, name.c_str()), 1, GL_FALSE,
         reinterpret_cast<const GLfloat*>(MathUtils::NativePtr(value)));
 }
 
@@ -86,14 +86,12 @@ uint32_t RenderProgram::GetName()
 
 int32_t RenderProgram::GetAttributeLocation(const std::string& name)
 {
-    int32_t location = glGetAttribLocation(program_, name.c_str());
-    return location;
+    return glGetAttribLocation(program_, name.c_str());
 }
 
 int32_t RenderProgram::GetUniformLocation(const std::string& name)
 {
-    int32_t location = glGetUniformLocation(program_, name.c_str());
-    return location;
+    return glGetUniformLocation(program_, name.c_str());
 }
 }
 }

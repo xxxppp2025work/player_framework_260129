@@ -24,11 +24,12 @@ namespace OHOS {
 namespace Media {
 class ImageEffectRender : public RenderObject {
 public:
-    ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect);
+    explicit ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect);
     ~ImageEffectRender();
     bool Init() override;
     bool Release() override;
-    RenderTexturePtr Render(RenderContext *context, RenderSurface* surface, const RenderTexturePtr& inputRenderTexture);
+    RenderTexturePtr Render(RenderContext *context, RenderSurface* surface, const RenderTexturePtr& inputRenderTexture,
+        const int32_t colorRange);
 
 private:
     VEFError CreateNativeBuffer(int32_t width, int32_t height, GLuint textureId,
@@ -37,13 +38,11 @@ private:
     void ReleaseNativeBuffer();
 
 private:
-    std::shared_ptr<OH_ImageEffect> imageEffect_ {nullptr};
-    GLuint inputTexForEffect_ {GL_NONE};
-    GLuint outputTexForEffect_ {GL_NONE};
-    OH_NativeBuffer *nativeBufferInput_ = { nullptr };
-    OHNativeWindowBuffer *nativeWindowBufferInput_ = {nullptr};
-    OH_NativeBuffer *nativeBufferOutput_ = { nullptr };
-    OHNativeWindowBuffer *nativeWindowBufferOutput_ = { nullptr };
+    std::shared_ptr<OH_ImageEffect> imageEffect_ { nullptr };
+    GLuint tempTexForEffect_ {GL_NONE};
+    OH_NativeBuffer *nativeBuffer_ = { nullptr };
+    OHNativeWindowBuffer *nativeWindowBuffer_ { nullptr };
+    int32_t colorRange_ { -1 };
 };
 }
 }

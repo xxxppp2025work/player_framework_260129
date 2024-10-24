@@ -20,13 +20,13 @@
 
 namespace OHOS {
 namespace Media {
-template <typename TASK> class RenderWorkItf {
+template <typename TASK> class RenderWorkerItf {
 public:
     typedef TASK TaskType;
-    RenderWorkItf() = default;
-    virtual ~RenderWorkItf() = default;
-    RenderWorkItf(const RenderWorkItf&) = delete;
-    virtual RenderWorkItf& operator = (const RenderWorkItf&) = delete;
+    RenderWorkerItf() = default;
+    virtual ~RenderWorkerItf() = default;
+    RenderWorkerItf(const RenderWorkerItf&) = delete;
+    virtual RenderWorkerItf& operator = (const RenderWorkerItf&) = delete;
     virtual void AddTask(
         const TASK&, bool overwrite = false, std::function<void()> func = []() {}) = 0;
     virtual void Start() = 0;

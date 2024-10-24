@@ -26,10 +26,8 @@ namespace OHOS {
 namespace Media {
 class ShaderPassProgram {
 public:
-    ShaderPassProgram(RenderContext* context, std::string vertex, std::string fragment);
+    ShaderPassProgram(RenderContext* context, const std::string& vertex, const std::string& fragment);
     ~ShaderPassProgram();
-
-    void UpdateShader(std::string vertexShader, std::string fragmentShader);
 
     void Bind();
     void Unbind();

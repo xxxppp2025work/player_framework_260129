@@ -22,27 +22,11 @@
 
 namespace OHOS {
 namespace Media {
-constexpr const char* DEFAULT_VERTEX_SHADER_CODE = "attribute vec4 aPosition;\n"
-    "attribute vec4 aTextureCoord;\n"
-    "varying vec2 textureCoordinate;\n"
-    "void main()\n"
-    "{\n"
-    "    gl_position = aPosition;\n"
-    "    textureCoordinate = aTextureCoord.xy;\n"
-    "}\n";
-
-constexpr const char* DEFAULT_FRAGMENT_SHADER_CODE = "precision highp float;\n"
-    "varying vec2 textureCoordinate;\n"
-    "uniform sampler2D inputTexture;\n"
-    "void main()\n"
-    "{\n"
-    "   gl_FragColor = texture2D(inputTexture, textureCoordinate);\n"
-    "}\n";
 
 class ShaderPassOnScreen : public ShaderPass {
 public:
-    ShaderPassOnScreen(RenderContext* context);
-    ~ShaderPassOnScreen();
+    explicit ShaderPassOnScreen(RenderContext* context);
+    ~ShaderPassOnScreen() override;
 
     RenderEffectDataPtr GetRenderEffectData();
 

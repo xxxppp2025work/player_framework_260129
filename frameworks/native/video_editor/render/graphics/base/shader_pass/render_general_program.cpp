@@ -30,11 +30,11 @@ bool RenderGeneralProgram::Init()
 {
     MEDIA_LOGD("RenderGeneralProgram Init begin");
     std::lock_guard<ffrt::mutex> lk(m_renderLock);
-    if(IsReady()) {
+    if (IsReady()) {
         return true;
     }
     program_ = GLUtils::CreateProgram(vss_, fss_);
-    SetReady(true);
+    SetReady(program_ > 0);
     MEDIA_LOGD("RenderGeneralProgram Init end");
     return program_ > 0;
 }
@@ -42,8 +42,7 @@ bool RenderGeneralProgram::Init()
 bool RenderGeneralProgram::Release()
 {
     MEDIA_LOGD("RenderGeneralProgram Release begin");
-    std::lock_guard<ffrt::mutex> lk(m_renderLock);
-    if(!IsReady()) {
+    if (!IsReady()) {
         return false;
     }
     glDeleteProgram(program_);
@@ -52,6 +51,6 @@ bool RenderGeneralProgram::Release()
     SetReady(false);
     MEDIA_LOGD("RenderGeneralProgram Release end");
     return true;
-};
+}
 }
 }

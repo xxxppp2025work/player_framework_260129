@@ -17,7 +17,7 @@
 
 namespace OHOS {
 namespace Media {
-ShaderPassProgram::ShaderPassProgram(RenderContext* context, std::string vertex, std::string fragment)
+ShaderPassProgram::ShaderPassProgram(RenderContext* context, const std::string& vertex, const std::string& fragment)
 {
     context_ = context;
     shader_ = std::make_shared<RenderGeneralProgram>(context, vertex.c_str(), fragment.c_str());
@@ -28,26 +28,10 @@ ShaderPassProgram::ShaderPassProgram(RenderContext* context, std::string vertex,
 
 ShaderPassProgram::~ShaderPassProgram()
 {
-    if(shader_) {
-        shader_->Release();
-        shader_ = nullptr;
-    }
-}
-
-void ShaderPassProgram::UpdateShader(std::string vertex, std::string fragment)
-{
-    if (strcmp(vertex.c_str(), vertexShaderCode_.c_str()) == 0 &&
-        strcmp(fragment.c_str(), fragmentShaderCode_.c_str()) == 0) {
-        return;
-    }
     if (shader_) {
         shader_->Release();
         shader_ = nullptr;
     }
-    shader_ = std::make_shared<RenderGeneralProgram>(context_, vertex.c_str(), fragment.c_str());
-    shader_->Init();
-    vertexShaderCode_ = vertex;
-    fragmentShaderCode_ = fragment;
 }
 
 void ShaderPassProgram::Bind()

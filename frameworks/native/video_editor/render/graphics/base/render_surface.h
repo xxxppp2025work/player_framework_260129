@@ -26,14 +26,14 @@ namespace OHOS {
 namespace Media {
 class RenderSurface : public RenderObject {
 public:
-    RenderSurface(std::string tag);
+    explicit RenderSurface(std::string tag);
     ~RenderSurface() override;
 
-    virtual void SetAttrib(const RenderAttribute& attrib);
-    virtual RenderAttribute GetAttrib();
-    virtual bool Create(OHNativeWindow* window);
-    virtual bool Init() override;
-    virtual bool Release() override;
+    void SetAttrib(const RenderAttribute& attrib);
+    RenderAttribute GetAttrib();
+    bool Create(OHNativeWindow* window);
+    bool Init() override;
+    bool Release() override;
     void* GetRawSurface() const;
 
 private:

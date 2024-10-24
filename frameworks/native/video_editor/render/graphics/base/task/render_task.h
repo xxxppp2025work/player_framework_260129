@@ -26,7 +26,7 @@ template <typename RETURNTYPE = void, typename... ARGSTYPE>
 class RenderTask : public RenderTaskItf<RETURNTYPE, ARGSTYPE...> {
 public:
     RenderTask(std::function<RETURNTYPE(ARGSTYPE...)> run, uint64_t tag = 0, uint64_t id = 0)
-        : m_barrier(), m_barrierFuture(m_barrier.get_future())
+        : barrier_(), barrierFuture_(barrier_.get_future())
     {
         RenderTaskItf<RETURNTYPE, ARGSTYPE...>::SetTag(tag);
         RenderTaskItf<RETURNTYPE, ARGSTYPE...>::SetId(id);
@@ -43,17 +43,17 @@ public:
 
     void Wait() override
     {
-        m_barrierFuture.wait();
+        barrierFuture_.wait();
     };
 
     RETURNTYPE GetReturn() override
     {
-        return m_barrierFuture.get();
+        return barrierFuture_.get();
     };
 
     std::shared_future<RETURNTYPE> GetFuture() override
     {
-        return m_barrierFuture;
+        return barrierFuture_;
     };
 
 private:
@@ -61,30 +61,31 @@ private:
     public:
         explicit RunImpl(THISPTYTPE p)
         {
-            m_p = p;
+            pType_ = p;
         }
         void operator () (RUNARGSTYPE... args)
         {
-            m_p->m_barrier.set_value(m_p->m_runFunc(args...));
+            pType_->barrier_.set_value(pType_->runFunc_(args...));
         }
-        THISPTYTPE m_p;
+        THISPTYTPE pType_;
     };
 
     template <typename THISPTYTPE, typename... RUNARGSTYPE> struct RunImpl<THISPTYTPE, void, RUNARGSTYPE...> {
         explicit RunImpl(THISPTYTPE p)
         {
-            m_p = p;
+            pType_ = p;
         }
         void operator () (RUNARGSTYPE... args)
         {
-            m_p->m_runFunc(args...);
-            m_p->m_barrier.set_value();
+            pType_->runFunc_(args...);
+            pType_->barrier_.set_value();
         }
-        THISPTYTPE m_p;
+        THISPTYTPE pType_;
     };
 
-    std::promise<RETURNTYPE> m_barrier;
-    std::shared_future<RETURNTYPE> m_barrierFuture;
+private:
+    std::promise<RETURNTYPE> barrier_;
+    std::shared_future<RETURNTYPE> barrierFuture_;
 };
 }
 }

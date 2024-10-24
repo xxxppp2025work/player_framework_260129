@@ -40,6 +40,8 @@ public:
     ~GraphicsRenderInfo() = default;
 public:
     std::vector<std::shared_ptr<EffectRenderInfo>> effectInfoList_;
+    int32_t rotation_;
+    int32_t colorRange_;
 };
 
 } // namespace Media

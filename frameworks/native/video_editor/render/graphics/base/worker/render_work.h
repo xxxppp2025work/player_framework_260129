@@ -29,7 +29,7 @@
 namespace OHOS {
 namespace Media {
 template <typename QUEUE = RenderFifoQueue<RenderTaskPtr<void>>>
-class RenderThread : public RenderWorkItf<typename QUEUE::DataType> {
+class RenderThread : public RenderWorkerItf<typename QUEUE::DataType> {
 public:
     typedef typename QUEUE::DataType LocalTaskType;
     static_assert(std::is_base_of<RenderQueueItf<LocalTaskType>, QUEUE>::value,
@@ -37,77 +37,78 @@ public:
 
     explicit RenderThread(
         size_t, std::function<void()> idleTsk = []() {});
-    virtual ~RenderThread();
-    virtual void AddTask(
+    ~RenderThread();
+    void AddTask(
         const LocalTaskType&, bool overwrite = false, std::function<void()> callback = []() {}) override;
-    virtual void Start() override;
-    virtual void Stop() override;
-    virtual void ClearTaskQueue();
+    void Start() override;
+    void Stop() override;
+    void ClearTaskQueue();
 
 protected:
-    virtual void Run() override;
+    void Run() override;
 
-    QUEUE* m_localMsgQueue = nullptr;
-    volatile bool m_isWorking = false;
-    volatile bool m_isStopped = true;
+    QUEUE* localMsgQueue_ = nullptr;
+    volatile bool isWorking_ = false;
+    volatile bool isStopped_ = true;
 
-    std::mutex cvMutex;
-    std::condition_variable cvFull;
-    std::condition_variable cvEmpty;
-    std::function<void()> idleTask;
+    std::mutex cvMutex_;
+    std::condition_variable cvFull_;
+    std::condition_variable cvEmpty_;
+    std::function<void()> idleTask_;
 
-    std::thread* t{ nullptr };
-    size_t qSize;
+    std::thread* thread_{ nullptr };
+    size_t qSize_;
 };
 
 template <typename QUEUE>
-RenderThread<QUEUE>::RenderThread(size_t queueSize, std::function<void()> idleTask) : idleTask(idleTask), qSize(queueSize)
+RenderThread<QUEUE>::RenderThread(size_t queueSize, std::function<void()> idleTsk)
+    : idleTask_(idleTsk), qSize_(queueSize)
 {
-    m_localMsgQueue = new (std::nothrow) QUEUE();
+    localMsgQueue_ = new (std::nothrow) QUEUE();
 }
 
 template <typename QUEUE> RenderThread<QUEUE>::~RenderThread()
 {
     Stop();
-    t->join();
-    delete t;
-    delete m_localMsgQueue;
+    thread_->join();
+    delete thread_;
+    delete localMsgQueue_;
 }
 
 template <typename QUEUE>
 void RenderThread<QUEUE>::AddTask(const LocalTaskType& task, bool overwrite, std::function<void()> callback)
 {
-    std::unique_lock<std::mutex> lk(cvMutex);
-    cvFull.wait(lk, [this, &task]() {
-        return (GetTag(task) == PREVIEW_TASK_TAG) || (m_localMsgQueue->GetSize() < this->qSize) || (!m_isWorking);
+    std::unique_lock<std::mutex> lk(cvMutex_);
+    cvFull_.wait(lk, [this, &task]() {
+        return (GetTag(task) == PREVIEW_TASK_TAG) || (localMsgQueue_->GetSize() < this->qSize_) || (!isWorking_);
     });
-    if(m_isWorking) {
-        if(overwrite) {
-            LocalTaskType t = m_localMsgQueue->Find(task);
-            if(t != nullptr) {
-                SetFunc(t, callback);
-                SetTag(t, COMMON_TASK_TAG);
+    if (isWorking_) {
+        if (overwrite) {
+            LocalTaskType thread_ = localMsgQueue_->Find(task);
+            if (thread_ != nullptr) {
+                SetFunc(thread_, callback);
+                SetTag(thread_, COMMON_TASK_TAG);
             }
         }
-        m_localMsgQueue->Push(task);
+        localMsgQueue_->Push(task);
         lk.unlock();
-        cvEmpty.notify_one();
+        cvEmpty_.notify_one();
     }
 }
 
 template <typename QUEUE> void RenderThread<QUEUE>::Start()
 {
-    if(m_isStopped) {
+    if (isStopped_) {
         {
-            std::unique_lock<std::mutex> lk(cvMutex);
-            m_isWorking = true;
+            std::unique_lock<std::mutex> lk(cvMutex_);
+            isWorking_ = true;
         }
-        t = new (std::nothrow) std::thread([this]() {
-            this->m_isStopped = false;
+        thread_ = new (std::nothrow) std::thread([this]() {
+            this->isStopped_ = false;
             this->Run();
-            this->m_isStopped = true;
+            this->isStopped_ = true;
         });
-        while (m_isStopped) {
+        while (isStopped_) {
             std::this_thread::sleep_for(std::chrono::microseconds(SLEEP_TIMEOUT));
         }
     }
@@ -116,38 +117,38 @@ template <typename QUEUE> void RenderThread<QUEUE>::Start()
 template <typename QUEUE> void RenderThread<QUEUE>::Stop()
 {
     {
-        std::unique_lock<std::mutex> lk(cvMutex);
-        m_isWorking = false;
+        std::unique_lock<std::mutex> lk(cvMutex_);
+        isWorking_ = false;
     }
-    cvEmpty.notify_all();
-    while(!m_isStopped) {
+    cvEmpty_.notify_all();
+    while (!isStopped_) {
         std::this_thread::sleep_for(std::chrono::microseconds(SLEEP_TIMEOUT));
     }
 }
 
 template <typename QUEUE> void RenderThread<QUEUE>::ClearTaskQueue()
 {
-    std::unique_lock<std::mutex> lk(cvMutex);
-    m_localMsgQueue->RemoveAll();
+    std::unique_lock<std::mutex> lk(cvMutex_);
+    localMsgQueue_->RemoveAll();
 }
 
 template <typename QUEUE> void RenderThread<QUEUE>::Run()
 {
-    while (m_isWorking) {
-        std::unique_lock<std::mutex> lk(cvMutex);
-        bool cvRet = cvEmpty.wait_for(lk, std::chrono::milliseconds(2500),
-            [this]() { return (m_localMsgQueue->GetSize() > 0) || (!m_isWorking); });
+    while (isWorking_) {
+        std::unique_lock<std::mutex> lk(cvMutex_);
+        bool cvRet = cvEmpty_.wait_for(lk, std::chrono::milliseconds(2500),
+            [this]() { return (localMsgQueue_->GetSize() > 0) || (!isWorking_); });
         if (cvRet) {
             LocalTaskType task;
-            bool ret = m_localMsgQueue->Pop(task);
+            bool ret = localMsgQueue_->Pop(task);
             lk.unlock();
-            cvFull.notify_one();
-            if(ret) {
+            cvFull_.notify_one();
+            if (ret) {
                 task->Run();
             }
         } else {
             lk.unlock();
-            idleTask();
+            idleTask_();
         }
     }
 };

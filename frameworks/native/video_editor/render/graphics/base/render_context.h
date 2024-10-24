@@ -24,21 +24,18 @@ namespace Media {
 class RenderContext : public RenderObject {
 public:
     RenderContext();
-    ~RenderContext();
+    ~RenderContext() override;
 
-    virtual bool Create(RenderContext* sharedContext);
-    virtual bool Init() override;
-    virtual bool Release() override;
-    virtual bool MakeCurrent(const RenderSurface* surface);
-    virtual bool ReleaseCurrent();
-    virtual bool SwapBuffers(const RenderSurface* surface);
+    bool Create(RenderContext* sharedContext);
+    bool Init() override;
+    bool Release() override;
+    bool MakeCurrent(const RenderSurface* surface);
+    bool ReleaseCurrent();
+    bool SwapBuffers(const RenderSurface* surface);
 
 private:
     EGLDisplay display_;
     EGLContext context_;
-    EGLConfig config_;
-    RenderAttribute attribute_;
-    bool isReady_{ false };
 };
 
 typedef std::shared_ptr<RenderContext> RenderContextPtr;

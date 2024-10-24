@@ -25,7 +25,9 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 RenderSurface::RenderSurface(std::string tag)
     : display_(EGL_NO_DISPLAY), config_(EGL_NO_CONFIG_KHR), surface_(EGL_NO_SURFACE) {}
 
-RenderSurface::~RenderSurface() {}
+RenderSurface::~RenderSurface() {
+    Release();
+}
 
 void RenderSurface::SetAttrib(const RenderAttribute& attrib)
 {
@@ -43,9 +45,9 @@ bool RenderSurface::Create(OHNativeWindow* window)
     display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     std::vector<EGLint> attributeList = attribute_.ToEglAttribList();
     EGLBoolean ret = eglChooseConfig(display_, attributeList.data(), &config_, 1, &retNum);
-    if(retNum != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
-        MEDIA_LOGE("[Render] RenderSurface Init ON Fail 0! Code: %d", error);
+        MEDIA_LOGE("[Render] RenderSurface Init ON Fail 0! Code: %{public}d", error);
         return false;
     }
     EGLint surfaceAttribs[] = {
@@ -54,9 +56,9 @@ bool RenderSurface::Create(OHNativeWindow* window)
     EGLNativeWindowType mEglWindow = reinterpret_cast<EGLNativeWindowType>(window);
 
     surface_ = eglCreateWindowSurface(display_, config_, mEglWindow, surfaceAttribs);
-    if(surface_ == EGL_NO_SURFACE) {
+    if (surface_ == EGL_NO_SURFACE) {
         EGLint error = eglGetError();
-        MEDIA_LOGE("[Render] RenderSurface Init ON Fail 1! Code: %d", error);
+        MEDIA_LOGE("[Render] RenderSurface Init ON Fail 1! Code: %{public}d", error);
         return false;
     }
     SetReady(true);
@@ -69,18 +71,18 @@ bool RenderSurface::Init()
     display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     std::vector<EGLint> attributeList = attribute_.ToEglAttribList();
     EGLBoolean ret = eglChooseConfig(display_, attributeList.data(), &config_, 1, &retNum);
-    if(ret != EGL_TRUE) {
+    if (ret != EGL_TRUE) {
         EGLint error = eglGetError();
-        MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 0! Code: %d", error);
+        MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 0! Code: %{public}d", error);
         return false;
     }
     EGLint surfaceAttribs[] = {
         EGL_NONE
     };
     surface_ = eglCreatePbufferSurface(display_, config_, surfaceAttribs);
-    if(surface_ == EGL_NO_SURFACE) {
+    if (surface_ == EGL_NO_SURFACE) {
         EGLint error = eglGetError();
-        MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 1! Code: %d", error);
+        MEDIA_LOGE("[Render] RenderSurface Init OFF Fail 1! Code: %{public}d", error);
         return false;
     }
     SetReady(true);
@@ -89,11 +91,11 @@ bool RenderSurface::Init()
 
 bool RenderSurface::Release()
 {
-    if(IsReady()) {
+    if (IsReady()) {
         EGLBoolean ret = eglDestroySurface(display_, surface_);
-        if(ret != EGL_TRUE) {
+        if (ret != EGL_TRUE) {
             EGLint error = eglGetError();
-            MEDIA_LOGE("[Render] RenderSurface Release Fail 0! Code: %d", error);
+            MEDIA_LOGE("[Render] RenderSurface Release Fail 0! Code: %{public}d", error);
             return false;
         }
         SetReady(false);

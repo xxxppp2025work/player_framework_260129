@@ -31,8 +31,8 @@ using SurfaceDataPtr = std::shared_ptr<SurfaceData>;
 
 class ShaderPassSurface : public ShaderPass {
 public:
-    ShaderPassSurface(RenderContext* context);
-    ~ShaderPassSurface();
+    explicit ShaderPassSurface(RenderContext* context);
+    ~ShaderPassSurface() override;
 
     SurfaceDataPtr GetRenderEffectData();
 

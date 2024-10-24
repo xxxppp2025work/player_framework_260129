@@ -37,14 +37,10 @@ HWTEST_F(GLUtilsTest, GLUtilsTest_CreateTexture2D_001, TestSize.Level0)
 {
     GLsizei width = 1024;
     GLsizei height = 1024;
-    GLsizei levels = 1;
     GLenum internalFormat = GL_RGBA8;
     GLint minFilter = GL_LINEAR;
     GLint magFilter = GL_LINEAR;
-    GLint wrapS = GL_CLAMP_TO_EDGE;
-    GLint wrapT = GL_CLAMP_TO_EDGE;
-    GLuint textureId = GLUtils::CreateTexture2D(width, height, levels, internalFormat, minFilter, magFilter, wrapS,
-        wrapT);
+    GLuint textureId = GLUtils::CreateTexture2D(width, height, internalFormat, minFilter, magFilter);
     EXPECT_EQ(textureId, 0);
 }
 
@@ -53,14 +49,10 @@ HWTEST_F(GLUtilsTest, GLUtilsTest_CreateTexture2D_002, TestSize.Level0)
 {
     GLsizei width = 0;
     GLsizei height = 0;
-    GLsizei levels = 0;
     GLenum internalFormat = GL_NONE;
     GLint minFilter = GL_NONE;
     GLint magFilter = GL_NONE;
-    GLint wrapS = GL_NONE;
-    GLint wrapT = GL_NONE;
-    GLuint textureId = GLUtils::CreateTexture2D(width, height, levels, internalFormat, minFilter, magFilter, wrapS,
-        wrapT);
+    GLuint textureId = GLUtils::CreateTexture2D(width, height, internalFormat, minFilter, magFilter);
     EXPECT_EQ(textureId, 0);
 }
 

@@ -16,7 +16,7 @@
 #include <GLES3/gl3.h>
 #include <cstdint>
 #include "gl_utils.h"
-#include "glm/gtc/matrix_transform.hpp"
+#include "third_party/externals/oboe/samples/RhythmGame/third_party/glm/gtc/matrix_transform.hpp"
 
 constexpr uint32_t MESSAGE_MAX_SIZE = 511;
 
@@ -25,17 +25,17 @@ namespace Media {
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoEditorRender"};
 }
-GLuint GLUtils::CreateTexture2D(GLsizei width, GLsizei height, GLsizei levels, GLenum internalFormat, GLint minFilter,
-    GLint magFilter, GLint wrapS, GLint wrapT)
+GLuint GLUtils::CreateTexture2D(GLsizei width, GLsizei height, GLenum internalFormat, GLint minFilter,
+    GLint magFilter)
 {
     GLuint textureId = 0;
     glGenTextures(1, &textureId);
     glBindTexture(GL_TEXTURE_2D, textureId);
-    glTexStorage2D(GL_TEXTURE_2D, levels, internalFormat, width, height);
+    glTexStorage2D(GL_TEXTURE_2D, 1, internalFormat, width, height);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glBindTexture(GL_TEXTURE_2D, GL_NONE);
     return textureId;
 }
@@ -57,7 +57,7 @@ GLuint GLUtils::CreateFramebuffer(GLuint textureId)
 {
     GLuint fboId;
     glGenFramebuffers(1, &fboId);
-    if(textureId != 0) {
+    if (textureId != 0) {
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureId, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, GL_NONE);
@@ -67,7 +67,7 @@ GLuint GLUtils::CreateFramebuffer(GLuint textureId)
 
 void GLUtils::DeleteTexture(GLuint texture)
 {
-    if(texture == 0) {
+    if (texture == 0) {
         return;
     }
     glDeleteTextures(1, &texture);
@@ -92,26 +92,6 @@ void GLUtils::CopyTexture(GLuint srcTexId, GLuint dstTexId, GLint width, GLint h
     glDeleteFramebuffers(1, &tempFbo);
 }
 
-GLuint GLUtils::CreateTexWithStorage(RenderContext* context, GLenum target, int levels, GLenum internalFormat, 
-    uint32_t width, uint32_t height)
-{
-    GLuint tex;
-    glGenTextures(1, &tex);
-    glBindTexture(target, tex);
-    glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexStorage2D(target, levels, internalFormat, width, height);
-    glBindTexture(target, 0);
-    return tex;
-}
-
-GLuint GLUtils::CreateTexNoStorage(RenderContext* context, GLenum target)
-{
-    return CreateTexNoStorage(target);
-}
-
 GLuint GLUtils::CreateTexNoStorage(GLenum target)
 {
     GLuint tex;
@@ -127,23 +107,26 @@ GLuint GLUtils::CreateTexNoStorage(GLenum target)
 
 size_t GLUtils::GetInternalFormatPixelByteSize(GLenum internalFormat)
 {
-    int ret = 0;
-    switch(internalFormat) {
+    size_t ret = 0;
+    const int32_t ARGS_TWO = 2;
+    const int32_t ARGS_EIGHT = 8;
+    const int32_t ARGS_FOUR = 4;
+    switch (internalFormat) {
         case GL_RGBA8:
         case GL_R32F:
-            ret = 4;
+            ret = ARGS_FOUR;
             break;
         case GL_RGBA16F:
-            ret = 8;
+            ret = ARGS_EIGHT;
             break;
         case GL_R8:
             ret = 1;
             break;
         case GL_RGB565:
-            ret = 2;
+            ret = ARGS_TWO;
             break;
         case GL_RGBA4:
-            ret = 2;
+            ret = ARGS_TWO;
             break;
         default:
             break;
@@ -155,17 +138,18 @@ GLuint GLUtils::LoadShader(const std::string& src, uint32_t shaderType)
 {
     const char* tempSrc = src.c_str();
     GLuint shader = glCreateShader(shaderType);
-    if(shader == 0) {
+    if (shader == 0) {
         MEDIA_LOGE("Could Not Create Shader!");
+        return shader;
     }
     glShaderSource(shader, 1, &tempSrc, nullptr);
     glCompileShader(shader);
     GLint status = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &status);
-    if(status == GL_FALSE) {
-        GLchar message[512] = {0};
+    if (status == GL_FALSE) {
+        GLchar message[MESSAGE_MAX_SIZE + 1] = {0};
         glGetShaderInfoLog(shader, MESSAGE_MAX_SIZE, nullptr, &message[0]);
-        MEDIA_LOGE("Load Shader Error: %s", message);
+        MEDIA_LOGE("Load Shader Error: %{public}s", message);
         glDeleteShader(shader);
         shader = 0;
     }
@@ -176,24 +160,26 @@ GLuint GLUtils::CreateProgram(const std::string& vss, const std::string& fss)
 {
     GLuint vs = LoadShader(vss, GL_VERTEX_SHADER);
     GLuint fs = LoadShader(fss, GL_FRAGMENT_SHADER);
-    if(vs == 0 || fs == 0) {
+    if (vs == 0 || fs == 0) {
         return 0;
     }
     GLuint program = glCreateProgram();
-    if(program == 0) {
+    if (program == 0) {
         MEDIA_LOGE("Could Not Create Program!");
+        return program;
     }
     glAttachShader(program, vs);
     glAttachShader(program, fs);
     glLinkProgram(program);
     GLint linkStatus = GL_FALSE;
     glGetProgramiv(program, GL_LINK_STATUS, &linkStatus);
-    if(linkStatus == GL_FALSE) {
-        GLchar message[512] = {0};
+    if (linkStatus == GL_FALSE) {
+        GLchar message[MESSAGE_MAX_SIZE + 1] = {0};
         glGetShaderInfoLog(program, MESSAGE_MAX_SIZE, nullptr, &message[0]);
-        MEDIA_LOGE("Create Program Error: %s", message);
+        MEDIA_LOGE("Create Program Error: %{public}s", message);
         glDeleteProgram(program);
         program = 0;
+        return program;
     }
     if (vs > 0) {
         glDetachShader(program, vs);
@@ -208,13 +194,14 @@ GLuint GLUtils::CreateProgram(const std::string& vss, const std::string& fss)
 
 Mat4x4 GLUtils::GetOesSamplingMatrix(Vec2 bufferWH, Vec2 displayWH, int32_t angle, bool flip)
 {
+    const float half = 0.5;
     Mat4x4 result(1);
     angle = angle / 90 * 90; // 默认旋转角度是90的整数倍
     Vec2 dataWH = (angle == 90 || angle == 270) ? Vec2{ displayWH.y, displayWH.x } : displayWH;
     Vec2 ratioWH = Vec2(dataWH.x / bufferWH.x, dataWH.y / bufferWH.y);
-    result = glm::translate(result, Vec3(0.5, 0.5, 0.0));
+    result = glm::translate(result, Vec3(half, half, 0.0));
     result = glm::rotate(result, glm::radians(-(float)angle), Vec3(0.0, 0.0, 1.0));
-    result = glm::translate(result, Vec3(-0.5, -0.5, 0.0));
+    result = glm::translate(result, Vec3(-half, -half, 0.0));
     result[0][0] *= ratioWH.x;
     result[1][1] *= ratioWH.y;
     return result;
@@ -223,16 +210,10 @@ Mat4x4 GLUtils::GetOesSamplingMatrix(Vec2 bufferWH, Vec2 displayWH, int32_t angl
 void GLUtils::CheckError(const char* file, int32_t line)
 {
     GLenum status = glGetError();
-    if(status != GL_NO_ERROR) {
-        MEDIA_LOGE("[Render] GL Error: 0x%x [%s:%d]\n", status, file, line);
+    if (status != GL_NO_ERROR) {
+        MEDIA_LOGE("[Render] GL Error: 0x%{public}x [%{public}s:%{public}d]\n", status, file, line);
     }
 }
 
-void GLUtils::GLFinish(RenderContext* context)
-{
-#if (R_ENABLE_BENCHMARK && R_BENCHMARK_WAIT_FINISH)
-    glFinish();
-#endif
-}
 }
 }

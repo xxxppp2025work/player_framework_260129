@@ -19,6 +19,23 @@
 
 namespace OHOS {
 namespace Media {
+constexpr const char* DEFAULT_VERTEX_SHADER_CODE = R"(attribute vec4 aPosition;\n
+    attribute vec4 aTextureCoord;\n
+    varying vec2 textureCoordinate;\n
+    void main()\n
+    {\n
+        gl_Position = aPosition;\n
+        textureCoordinate = aTextureCoord.xy;\n
+    }\n)";
+
+constexpr const char* DEFAULT_FRAGMENT_SHADER_CODE = R"(precision highp float;\n
+    varying vec2 textureCoordinate;\n
+    uniform sampler2D inputTexture;\n
+    void main()\n
+    {\n
+       gl_FragColor = texture2D(inputTexture, textureCoordinate);\n
+    }\n)";
+
 ShaderPassOnScreen::ShaderPassOnScreen(RenderContext* context)
     : ShaderPass(context, DEFAULT_VERTEX_SHADER_CODE, DEFAULT_FRAGMENT_SHADER_CODE, DEFAULT_FLIP_VERTEX_DATA)
 {
@@ -34,7 +51,7 @@ RenderEffectDataPtr ShaderPassOnScreen::GetRenderEffectData()
 
 RenderTexturePtr ShaderPassOnScreen::Render()
 {
-    if(shader_ == nullptr) {
+    if (shader_ == nullptr) {
         shader_ = std::make_shared<ShaderPassProgram>(context_, vertexShaderCode_, fragmentShaderCode_);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -42,9 +59,7 @@ RenderTexturePtr ShaderPassOnScreen::Render()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     glViewport(0, 0, renderEffectData_->outputWidth_, renderEffectData_->outputHeight_);
     shader_->Bind();
-    if(renderMesh_ != nullptr) {
-        renderMesh_->Bind(shader_->GetShader());
-    }
+    renderMesh_->Bind(shader_->GetShader());
     PreDraw();
     glDrawArrays(renderMesh_->primitiveType_, 0, renderMesh_->vertexNum_);
     PostDraw();
@@ -54,10 +69,8 @@ RenderTexturePtr ShaderPassOnScreen::Render()
 
 void ShaderPassOnScreen::PreDraw()
 {
-    if (shader_ != nullptr) {
-        if (renderEffectData_->inputTexture_ != nullptr) {
-            shader_->BindTexture("inputTexture", 0, renderEffectData_->inputTexture_->GetTextureId());
-        }
+    if (renderEffectData_->inputTexture_ != nullptr) {
+        shader_->BindTexture("inputTexture", 0, renderEffectData_->inputTexture_->GetTextureId());
     }
 }
 

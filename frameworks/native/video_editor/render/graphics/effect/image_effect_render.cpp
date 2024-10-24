@@ -30,32 +30,27 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 ImageEffectRender::ImageEffectRender(const std::shared_ptr<OH_ImageEffect>& imageEffect)
     : RenderObject(), imageEffect_(imageEffect)
 {
-    MEDIA_LOGI("construct.");
+    MEDIA_LOGD("construct.");
     auto initResult = Init();
-    if(initResult == false) {
+    if (initResult == false) {
         MEDIA_LOGE("init image effect render failed.");
     }
     SetReady(initResult);
-    MEDIA_LOGI("construct finish.");
+    MEDIA_LOGD("construct finish.");
 }
 
 ImageEffectRender::~ImageEffectRender()
 {
-    MEDIA_LOGI("destruct.");
+    MEDIA_LOGD("destruct.");
     Release();
-    MEDIA_LOGI("destruct finish.");
+    MEDIA_LOGD("destruct finish.");
 }
 
 bool ImageEffectRender::Init()
 {
-    inputTexForEffect_ = GLUtils::CreateTexture2DNoStorage(GL_LINEAR, GL_LINEAR, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
-    if(inputTexForEffect_ == GL_NONE) {
+    tempTexForEffect_ = GLUtils::CreateTexture2DNoStorage(GL_LINEAR, GL_LINEAR, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+    if (tempTexForEffect_ == GL_NONE) {
         MEDIA_LOGE("Create input texture failed.");
-        return false;
-    }
-    outputTexForEffect_ = GLUtils::CreateTexture2DNoStorage(GL_LINEAR, GL_LINEAR, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
-    if(inputTexForEffect_ == GL_NONE) {
-        MEDIA_LOGE("Create output texture failed.");
         return false;
     }
     return true;
@@ -63,13 +58,9 @@ bool ImageEffectRender::Init()
 
 bool ImageEffectRender::Release()
 {
-    if(inputTexForEffect_ != GL_NONE) {
-        GLUtils::DeleteTexture(inputTexForEffect_);
-        inputTexForEffect_ = GL_NONE;
-    }
-    if(outputTexForEffect_ != GL_NONE) {
-        GLUtils::DeleteTexture(outputTexForEffect_);
-        outputTexForEffect_ = GL_NONE;
+    if (tempTexForEffect_ != GL_NONE) {
+        GLUtils::DeleteTexture(tempTexForEffect_);
+        tempTexForEffect_ = GL_NONE;
     }
 
     ReleaseNativeBuffer();
@@ -79,95 +70,73 @@ bool ImageEffectRender::Release()
 VEFError ImageEffectRender::InitNativeBuffer(int32_t width, int32_t height)
 {
     VEFError error = VEFError::ERR_OK;
-    do {
-        if(nativeBufferInput_ == nullptr) {
-            error = CreateNativeBuffer(width, height, inputTexForEffect_, &nativeBufferInput_, &nativeWindowBufferInput_);
-            if(error != VEFError::ERR_OK) {
-                MEDIA_LOGE("Create native for input failed.");
-                break;
-            }
-            ImageEffect_ErrorCode errorCode = OH_ImageEffect_SetInputNativeBuffer(imageEffect_.get(), nativeBufferInput_);
-            if(errorCode != ImageEffect_ErrorCode::EFFECT_SUCCESS) {
-                MEDIA_LOGE("OH_ImageEffect_SetInputNativeBuffer failed : %d.", errorCode);
-                error = VEFError::ERR_INTERNAL_ERROR;
-                break;
-            }
+    if (nativeBuffer_ == nullptr) {
+        error = CreateNativeBuffer(width, height, tempTexForEffect_, &nativeBuffer_, &nativeWindowBuffer_);
+        if (error != VEFError::ERR_OK) {
+            MEDIA_LOGE("Create native for input failed.");
+            ReleaseNativeBuffer();
+            return error;
         }
-        if(nativeBufferOutput_ == nullptr) {
-            error = CreateNativeBuffer(width,height, outputTexForEffect_, &nativeBufferOutput_, &nativeWindowBufferOutput_);
-            if(error != VEFError::ERR_OK) {
-                MEDIA_LOGE("Create native buffer failed.");
-                break;
-            }
-            ImageEffect_ErrorCode errorCode = OH_ImageEffect_SetOutputNativeBuffer(imageEffect_.get(), nativeBufferOutput_);
-            if(errorCode != ImageEffect_ErrorCode::EFFECT_SUCCESS) {
-                MEDIA_LOGE("OH_ImageEffect_SetOutputNativeBuffer failed : %d.", errorCode);
-                error = VEFError::ERR_INTERNAL_ERROR;
-                break;
-            }
+        ImageEffect_ErrorCode errorCode = OH_ImageEffect_SetInputNativeBuffer(imageEffect_.get(), nativeBuffer_);
+        if (errorCode != ImageEffect_ErrorCode::EFFECT_SUCCESS) {
+            MEDIA_LOGE("OH_ImageEffect_SetInputNativeBuffer failed : %{public}d.", errorCode);
+            error = VEFError::ERR_INTERNAL_ERROR;
+            ReleaseNativeBuffer();
+            return error;
         }
-        error = VEFError::ERR_OK;
-    } while(false);
-
-    if(error != VEFError::ERR_OK) {
-        ReleaseNativeBuffer();
     }
-    return VEFError::ERR_OK;
+    return error;
 }
 
 void ImageEffectRender::ReleaseNativeBuffer()
 {
-    if(nativeWindowBufferInput_) {
-        OH_NativeWindow_DestroyNativeWindowBuffer(nativeWindowBufferInput_);
-        nativeWindowBufferInput_ = nullptr;
+    if (nativeWindowBuffer_) {
+        OH_NativeWindow_DestroyNativeWindowBuffer(nativeWindowBuffer_);
+        nativeWindowBuffer_ = nullptr;
     }
-    if(nativeBufferInput_) {
-        OH_NativeBuffer_Unreference(nativeBufferInput_);
-        nativeBufferInput_ = nullptr;
-    }
-    if(nativeWindowBufferOutput_) {
-        OH_NativeWindow_DestroyNativeWindowBuffer(nativeWindowBufferOutput_);
-        nativeWindowBufferOutput_ = nullptr;
-    }
-    if(nativeBufferOutput_) {
-        OH_NativeBuffer_Unreference(nativeBufferOutput_);
-        nativeBufferOutput_ = nullptr;
+    if (nativeBuffer_) {
+        OH_NativeBuffer_Unreference(nativeBuffer_);
+        nativeBuffer_ = nullptr;
     }
 }
 
-RenderTexturePtr ImageEffectRender::Render(RenderContext *context, RenderSurface* surface, const RenderTexturePtr& inputRenderTexture)
+RenderTexturePtr ImageEffectRender::Render(
+    RenderContext *context,
+    RenderSurface* surface,
+    const RenderTexturePtr& inputRenderTexture,
+    const int32_t colorRange)
 {
-    if(!IsReady()) {
+    if (!IsReady()) {
         MEDIA_LOGE("image effect render is not ready.");
         return inputRenderTexture;
     }
 
     GLsizei width = inputRenderTexture->Width();
     GLsizei height = inputRenderTexture->Height();
-
+    colorRange_ = colorRange;
     auto initNativeResult = InitNativeBuffer(width, height);
-    if(initNativeResult != VEFError::ERR_OK) {
-        MEDIA_LOGE("init native buffer failed with error: %d.", initNativeResult);
+    if (initNativeResult != VEFError::ERR_OK) {
+        MEDIA_LOGE("init native buffer failed with error: %{public}d.", initNativeResult);
         return inputRenderTexture;
     }
 
-    GLUtils::CopyTexture(inputRenderTexture->GetTextureId(), inputTexForEffect_, width, height);
+    GLUtils::CopyTexture(inputRenderTexture->GetTextureId(), tempTexForEffect_, width, height);
     GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
     auto errorCode = OH_ImageEffect_Start(imageEffect_.get());
-    if(errorCode != ImageEffect_ErrorCode::EFFECT_SUCCESS) {
-        MEDIA_LOGE("OH_ImageEffect_Start failed: %d.", errorCode);
+    if (errorCode != ImageEffect_ErrorCode::EFFECT_SUCCESS) {
+        MEDIA_LOGE("OH_ImageEffect_Start failed: %{public}d.", errorCode);
     }
 
     context->MakeCurrent(surface);
 
     auto tex = std::make_shared<RenderTexture>(context, width, height, GL_RGBA8);
-    if(!tex->Init()) {
+    if (!tex->Init()) {
         MEDIA_LOGE("init RenderTexture object failed.");
         return inputRenderTexture;
     }
 
-    GLUtils::CopyTexture(outputTexForEffect_, tex->GetTextureId(), width, height);
+    GLUtils::CopyTexture(tempTexForEffect_, tex->GetTextureId(), width, height);
 
     MEDIA_LOGD("ImageEffectRender::Render finish.");
     return tex;
@@ -179,19 +148,25 @@ VEFError ImageEffectRender::CreateNativeBuffer(int32_t width, int32_t height, GL
     OH_NativeBuffer_Config config {.width = static_cast<int32_t>(width),
                                    .height = static_cast<int32_t>(height),
                                    .format = NATIVEBUFFER_PIXEL_FMT_RGBA_8888,
-                                   .usage = NATIVEBUFFER_USAGE_CPU_READ | NATIVEBUFFER_USAGE_CPU_WRITE | NATIVEBUFFER_USAGE_MEM_DMA};
+                                   .usage = NATIVEBUFFER_USAGE_CPU_READ |
+                                              NATIVEBUFFER_USAGE_CPU_WRITE |
+                                              NATIVEBUFFER_USAGE_MEM_DMA};
     OH_NativeBuffer *nativeBufferPtr = OH_NativeBuffer_Alloc(&config);
-
-    OHNativeWindowBuffer* nativeWindowBufferPtr = OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer(nativeBufferPtr);
-    OH_NativeBuffer_SetColorSpace(nativeBufferPtr, OH_NativeBuffer_ColorSpace::OH_COLORSPACE_BT709_LIMIT);
+    OH_NativeBuffer_ColorSpace colorSpace = OH_NativeBuffer_ColorSpace::OH_COLORSPACE_BT709_LIMIT;
+    if(colorRange_ == 1) {
+        colorSpace = OH_NativeBuffer_ColorSpace::OH_COLORSPACE_BT709_FULL;
+    }
+    OHNativeWindowBuffer* nativeWindowBufferPtr =
+        OH_NativeWindow_CreateNativeWindowBufferFromNativeBuffer(nativeBufferPtr);
+    OH_NativeBuffer_SetColorSpace(nativeBufferPtr, colorSpace);
 
     EGLint attrs[] = {EGL_IMAGE_PRESERVED, EGL_TRUE, EGL_NONE};
     EGLDisplay dsp = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
-    static auto eglCreateImageKHRFunc = reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(eglGetProcAddress("eglCreateImageKHR"));
-    EGLImageKHR img = eglCreateImageKHRFunc(dsp, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_OHOS, nativeWindowBufferPtr, attrs);
-    if(img == EGL_NO_IMAGE_KHR) {
-        GLUtils::CheckError(__FILE_NAME__, __LINE__);
+    static auto eglCreateImageKHRFunc =
+        reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(eglGetProcAddress("eglCreateImageKHR"));
+    EGLImageKHR img =
+        eglCreateImageKHRFunc(dsp, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_OHOS, nativeWindowBufferPtr, attrs);
+    if (img == EGL_NO_IMAGE_KHR) {
         MEDIA_LOGE("eglCreateImageKHRFunc failed.");
         OH_NativeWindow_DestroyNativeWindowBuffer(nativeWindowBufferPtr);
         OH_NativeBuffer_Unreference(nativeBufferPtr);
@@ -199,27 +174,23 @@ VEFError ImageEffectRender::CreateNativeBuffer(int32_t width, int32_t height, GL
     }
 
     glBindTexture(GL_TEXTURE_2D, textureId);
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
 
-    static auto glEGLImageTargerTexture2DOESFunc = reinterpret_cast<PFNGLEGLIMAGETARGETTEXTURE2DOESPROC>(eglGetProcAddress("glEGLImageTargetTexture2DOES"));
-    glEGLImageTargerTexture2DOESFunc(GL_TEXTURE_2D, static_cast<GLeglImageOES>(img));
-    GLUtils::CheckError(__FILE_NAME__, __LINE__);
+    static auto glEGLImageTargetTexture2DOESFunc =
+        reinterpret_cast<PFNGLEGLIMAGETARGETTEXTURE2DOESPROC>(
+            eglGetProcAddress("glEGLImageTargetTexture2DOES"));
+    glEGLImageTargetTexture2DOESFunc(GL_TEXTURE_2D, static_cast<GLeglImageOES>(img));
 
     *nativeBuffer = nativeBufferPtr;
     *nativeWindowBuffer = nativeWindowBufferPtr;
-    MEDIA_LOGI("glEGLImageTargerTexture2DOESFunc finish.");
+    MEDIA_LOGD("glEGLImageTargetTexture2DOESFunc finish.");
     return VEFError::ERR_OK;
 }
 }

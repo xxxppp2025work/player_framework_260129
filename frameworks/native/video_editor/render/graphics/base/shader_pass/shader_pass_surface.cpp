@@ -55,7 +55,7 @@ SurfaceDataPtr ShaderPassSurface::GetRenderEffectData()
 void ShaderPassSurface::PreDraw()
 {
     SurfaceDataPtr surfaceData = std::static_pointer_cast<SurfaceData>(renderEffectData_);
-    if(shader_) {
+    if (shader_) {
         shader_->BindTexture("sTexture", 0, surfaceData->nativeTexId, GL_TEXTURE_EXTERNAL_OES);
         shader_->SetMat4("uTexMatrix", surfaceData->uTexMatrix);
     }
@@ -64,7 +64,7 @@ void ShaderPassSurface::PreDraw()
 void ShaderPassSurface::PostDraw()
 {
     SurfaceDataPtr surfaceData = std::static_pointer_cast<SurfaceData>(renderEffectData_);
-    if(surfaceData->inputTexture_ != nullptr) {
+    if (surfaceData->inputTexture_ != nullptr) {
         shader_->UnBindTexture(0);
         surfaceData->inputTexture_.reset();
     }

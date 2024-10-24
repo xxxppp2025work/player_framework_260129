@@ -32,7 +32,7 @@ const std::vector<std::vector<float>> DEFAULT_FLIP_VERTEX_DATA = { { -1.0f, -1.0
                                 
                 
 ShaderPass::ShaderPass(RenderContext* context, std::string vertexShaderCode, std::string fragmentShaderCode,
-        const std::vector<std::vector<float>>& meshData)
+    const std::vector<std::vector<float>>& meshData)
 {
     context_ = context;
     fbo_ = GLUtils::CreateFramebuffer();
@@ -46,7 +46,7 @@ ShaderPass::~ShaderPass()
 {
     MEDIA_LOGD("~ShaderPass begin");
 
-    if(fbo_ != 0) {
+    if (fbo_ != 0) {
         GLUtils::DeleteFboOnly(fbo_);
     }
     MEDIA_LOGD("~ShaderPass end");
@@ -54,12 +54,12 @@ ShaderPass::~ShaderPass()
 
 RenderTexturePtr ShaderPass::Render()
 {
-    if(shader_ == nullptr) {
+    if (shader_ == nullptr) {
         shader_ = std::make_shared<ShaderPassProgram>(context_, vertexShaderCode_, fragmentShaderCode_);
     }
     auto tex = std::make_shared<RenderTexture>(context_, renderEffectData_->outputWidth_,
         renderEffectData_->outputHeight_, GL_RGBA8);
-    if(!tex->Init()) {
+    if (!tex->Init()) {
         MEDIA_LOGE("init RenderTexture object failed.");
         return nullptr;
     }
@@ -69,9 +69,7 @@ RenderTexturePtr ShaderPass::Render()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     glViewport(0, 0, renderEffectData_->outputWidth_, renderEffectData_->outputHeight_);
     shader_->Bind();
-    if (renderMesh_ != nullptr) {
-        renderMesh_->Bind(shader_->GetShader());
-    }
+    renderMesh_->Bind(shader_->GetShader());
     PreDraw();
     glDrawArrays(renderMesh_->primitiveType_, 0, renderMesh_->vertexNum_);
     PostDraw();

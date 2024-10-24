@@ -32,7 +32,7 @@ public:
         width_ = w;
         height_ = h;
     }
-    ~RenderTexture() = default;
+    ~RenderTexture() override;
 
     GLsizei Width()
     {
@@ -52,17 +52,16 @@ public:
         return textureId_;
     }
 
-    virtual bool Init() override
+    bool Init() override
     {
-        if(!IsReady()) {
-            textureId_ = GLUtils::CreateTexture2D(width_, height_, 1, internalFormat_, GL_LINEAR, GL_LINEAR,
-                GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+        if (!IsReady()) {
+            textureId_ = GLUtils::CreateTexture2D(width_, height_, internalFormat_, GL_LINEAR, GL_LINEAR);
             SetReady(true);
         }
         return true;
     }
 
-    virtual bool Release() override
+    bool Release() override
     {
         GLUtils::DeleteTexture(textureId_);
         textureId_ = GL_ZERO;
@@ -83,16 +82,6 @@ private:
 using RenderTexturePtr = std::shared_ptr<RenderTexture>;
 
 RenderTexturePtr CreateRenderTexture(RenderContext* ctx, GLsizei w, GLsizei h, GLenum interFmt);
-
-class TextureSizeMeasurer {
-public:
-    size_t operator() (const RenderTexturePtr& tex)
-    {
-        size_t width = static_cast<size_t>(tex->Width());
-        size_t height = static_cast<size_t>(tex->Height());
-        return (width * height * GLUtils::GetInternalFormatPixelByteSize(tex->Format()));
-    }
-};
 }
 }
 

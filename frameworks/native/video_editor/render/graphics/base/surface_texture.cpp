@@ -25,7 +25,7 @@ const int WAIT_TIMEOUT_MS = 10;
 
 void SurfaceTexture::OnFrameAvailable(void* context)
 {
-    if(context == nullptr) {
+    if (context == nullptr) {
         MEDIA_LOGE("OnFrameAvailable failed, context is nullptr.");
         return;
     }
@@ -38,12 +38,12 @@ void SurfaceTexture::OnFrameAvailable(void* context)
 void SurfaceTexture::AwaitNativeImage()
 {
     std::unique_lock lk(frameLock_);
-    if(frameNum_ > 0) {
+    if (frameNum_ > 0) {
         frameNum_--;
         return;
     }
     frameCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_MS), [this]() { return frameNum_ > 0; });
-    if(frameNum_ == 0) {
+    if (frameNum_ == 0) {
         MEDIA_LOGW("[Render] Wait for frame available timeout, update directly");
         return;
     }

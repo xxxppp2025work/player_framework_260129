@@ -17,10 +17,12 @@
 
 namespace OHOS {
 namespace Media {
+RenderTexture::~RenderTexture() {}
+
 RenderTexturePtr CreateRenderTexture(RenderContext* ctx, GLsizei w, GLsizei h, GLenum interFmt)
 {
-    return RenderTexturePtr(new RenderTexture(ctx, w, h, interFmt), [](auto* p) {
-        if(p) {
+    return RenderTexturePtr(new (std::nothrow) RenderTexture(ctx, w, h, interFmt), [](auto* p) {
+        if (p) {
             p->Release();
             delete p;
         }
