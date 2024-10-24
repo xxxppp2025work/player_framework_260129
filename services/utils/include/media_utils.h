@@ -36,6 +36,7 @@ namespace Media {
     std::string __attribute__((visibility("default"))) GetClientBundleName(int32_t uid, bool shouldLog = true);
     std::string __attribute__((visibility("default"))) GetBundleResourceLabel(std::string bundleName);
     int __attribute__((visibility("default"))) TransStatus(Status status);
+    int __attribute__((visibility("default"))) TransIOStatus(Status status);
     PlayerStates __attribute__((visibility("default"))) TransStateId2PlayerState(PlayerStateId state);
     Plugins::SeekMode __attribute__((visibility("default"))) Transform2SeekMode(PlayerSeekMode mode);
     const std::string& __attribute__((visibility("default"))) StringnessPlayerState(PlayerStates state);
