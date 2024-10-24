@@ -526,7 +526,7 @@ int32_t HiPlayerImpl::PrepareAsync()
     DoSetMediaSource(ret);
     if (ret != Status::OK && !isInterruptNeeded_.load()) {
         auto errCode = TransIOStatus(ret);
-        if (errcode != MSERR_UNKNOWN) {
+        if (errcode == MSERR_UNKNOWN) {
             errCode = TransStatus(Status::ERROR_UNSUPPORTED_FORMAT);
             CollectionErrorInfo(errCode, "PrepareAsync error: DoSetSource error");
             OnEvent({"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE});
