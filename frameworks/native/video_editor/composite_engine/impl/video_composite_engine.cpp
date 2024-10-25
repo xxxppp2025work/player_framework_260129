@@ -207,7 +207,7 @@ void VideoCompositeEngine::OnDecodeResult(CodecResult result)
         return;
     }
     {
-        std::unique_lock<ffrt::mutex> lk(renderingCntLock_);
+        std::unique_lock<std::mutex> lk(renderingCntLock_);
         if (renderingCnt_ > 0) {
             bool res = renderingCntCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_DEC),
                 [this]() {
