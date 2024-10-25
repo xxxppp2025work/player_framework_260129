@@ -23,7 +23,6 @@
 #include "codec/video_decoder_engine.h"
 #include "codec/video_encoder_engine.h"
 #include "render/graphics/graphics_render_engine.h"
-#include <thread>
 
 namespace OHOS {
 namespace Media {

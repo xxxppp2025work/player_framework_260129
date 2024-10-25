@@ -22,7 +22,7 @@ namespace Media {
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR, "VideoComposite"};
 }
-const int WAIT_TIMEOUT_MS = 30000;
+const int WAIT_TIMEOUT_DEC = 30000;
 
 VideoCompositeEngine::VideoCompositeEngine(uint64_t id) : id_(id)
 {
@@ -207,9 +207,9 @@ void VideoCompositeEngine::OnDecodeResult(CodecResult result)
         return;
     }
     {
-        std::lock_guard<ffrt::mutex> lk(renderingCntLock_);
+        std::unique_lock<ffrt::mutex> lk(renderingCntLock_);
         if (renderingCnt_ > 0) {
-            bool res = renderingCntCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_MS),
+            bool res = renderingCntCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_DEC),
                 [this]() {
                 return renderingCnt_ == 0;
             });
