@@ -15,6 +15,7 @@
 
 #include "media_log.h"
 #include "codec/video/encoder/video_encoder_engine_impl.h"
+#include "codec/common/codec_common.h"
 #include <native_avcodec_audioencoder.h>
 #include <native_avcodec_videoencoder.h>
 #include <native_avcodec_videodecoder.h>
@@ -226,14 +227,14 @@ VEFError VideoEncoderEngineImpl::StopEncode()
 
     VEFError error = encoder_->Stop();
     if (error != VEFError::ERR_OK) {
-        audioEncoderState_ = CodecState::FAILED;
+        audioEncoderState_ = CodecState::FINISH_FAILED;
         MEDIA_LOGE("[%{public}s] stop encoder failed with error: %{public}d.", logTag_.c_str(), error);
         return error;
     }
     videoEncoderState_ = CodecState::CANCEL;
     error = muxer_->Stop();
     if (error != VEFError::ERR_OK) {
-        audioEncoderState_ = CodecState::FAILED;
+        audioEncoderState_ = CodecState::FINISH_FAILED;
         MEDIA_LOGE("[%{public}s] stop muxer failed with error: %{public}d.", logTag_.c_str(), error);
         return error;
     }
@@ -260,13 +261,13 @@ void VideoEncoderEngineImpl::OnVideoNewOutputDataCallBack(OH_AVMemory* data, OH_
         MEDIA_LOGE("[%{public}s] muxer_ is nullptr.", logTag_.c_str());
         return;
     }
-    error = muxer_->WriteVideoData(data, attr);
+    VEFError error = muxer_->WriteVideoData(data, attr);
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] WriteVideoData with error: %{public}d.", logTag_.c_str(), error);
         return;
     }
     if (cb_ == nullptr) {
-        audioEncoderState_ = CodecState::FAILED;
+        audioEncoderState_ = CodecState::FINISH_FAILED;
         MEDIA_LOGE("[%{public}s] OnVideoNewOutputDataCallBack, but cb is expired.", logTag_.c_str());
         return;
     }
@@ -320,7 +321,7 @@ VEFError VideoEncoderEngineImpl::OnAudioEncodeOutput(OH_AVCodec *codec, uint32_t
 {
     if (codec == nullptr || data == nullptr || attr == nullptr) {
         MEDIA_LOGE("[%{public}s] invalid parameter, codec or data or attr is nullptr.", logTag_.c_str());
-        audioEncoderState_ = CodecState::FAILED;
+        audioEncoderState_ = CodecState::FINISH_FAILED;
         return VEFError::ERR_INTERNAL_ERROR;
     }
     if (encoder_ == nullptr) {
@@ -332,9 +333,9 @@ VEFError VideoEncoderEngineImpl::OnAudioEncodeOutput(OH_AVCodec *codec, uint32_t
         MEDIA_LOGE("[%{public}s] WriteAudioData with error: %{public}d.", logTag_.c_str(), error);
         return error;
     }
-    OH_AVErrCode error = OH_AudioEncoder_FreeOutputData(codec, index);
-    if (error != AV_ERR_OK) {
-        MEDIA_LOGE("[%{public}s] OH_AudioEncoder_FreeOutputData with error: %{public}d.", logTag_.c_str(), error);
+    OH_AVErrCode err = OH_AudioEncoder_FreeOutputData(codec, index);
+    if (err != AV_ERR_OK) {
+        MEDIA_LOGE("[%{public}s] OH_AudioEncoder_FreeOutputData with error: %{public}d.", logTag_.c_str(), err);
         return VEFError::ERR_INTERNAL_ERROR;
     }
     if ((attr->flags & AVCODEC_BUFFER_FLAGS_EOS) == AVCODEC_BUFFER_FLAGS_EOS) {

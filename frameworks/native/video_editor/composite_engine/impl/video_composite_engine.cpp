@@ -214,7 +214,7 @@ void VideoCompositeEngine::OnDecodeResult(CodecResult result)
                 return renderingCnt_ == 0;
             });
             if (!res) {
-                MEDIA_LOGE("[%{public}s] OnDecodeResult time out: %{public}u.", logTag_.c_str());
+                MEDIA_LOGE("[%{public}s] OnDecodeResult time out.", logTag_.c_str());
             }
         }
     }

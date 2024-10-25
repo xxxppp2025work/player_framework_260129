@@ -219,7 +219,6 @@ VEFError VideoDecoderEngineImpl::InitAudioDecoder()
     audioDecoder_ = std::make_shared<AudioDecoder>(id_, packetReader, onDecodeFrame, onDecodeResult);
     if (audioDecoder_ == nullptr) {
         MEDIA_LOGE("[%{public}s] create audio decoder object failed.", logTag_.c_str());
-        audioDecoder_ = nullptr;
         return VEFError::ERR_OOM;
     }
 
@@ -238,7 +237,7 @@ VEFError VideoDecoderEngineImpl::InitAudioDecoder()
     if (error != VEFError::ERR_OK) {
         MEDIA_LOGE("[%{public}s] init audio decoder failed with error: %{public}d.", logTag_.c_str(), error);
         audioDecoder_ = nullptr;
-        OH_AVFormat_Destroy format;
+        OH_AVFormat_Destroy(format);
         return error;
     }
 
