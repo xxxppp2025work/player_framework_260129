@@ -18,6 +18,7 @@
 
 #include <vector>
 #include <memory>
+#include "data_center/effect/effect.h"
 #ifdef IMAGE_EFFECT_SUPPORT
 #include "image_effect.h"
 #endif
@@ -39,6 +40,8 @@ public:
     ~GraphicsRenderInfo() = default;
 public:
     std::vector<std::shared_ptr<EffectRenderInfo>> effectInfoList_;
+    int32_t rotation_;
+    int32_t colorRange_;
 };
 
 } // namespace Media
