@@ -27,12 +27,11 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_VIDEOEDITOR,
 VideoEditorImpl::VideoEditorImpl(uint64_t id) : id_(id)
 {
     logTag_ = "editorImpl-" + std::to_string(id);
-    MEDIA_LOGI("[%{public}s] construct.", logTag_.c_str());
 }
 
 VideoEditorImpl::~VideoEditorImpl()
 {
-    MEDIA_LOGI("[%{public}s] destruct.", logTag_.c_str());
+    MEDIA_LOGD("[%{public}s] destruct.", logTag_.c_str());
     if (state_ == VideoEditorState::COMPOSITING) {
         auto err = compositeEngine_->StopComposite();
         if (err != VEFError::ERR_OK) {
