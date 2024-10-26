@@ -85,7 +85,7 @@ private:
         std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap);
     bool IsAPI14IOError(MediaServiceExtErrCodeAPI9 error);
     int32_t GetApiversion(int32_t uid);
-    int32_t appUid_ = 0;
+    uint32_t appUid_ = 0;
 
     std::mutex mutex_;
     napi_env env_ = nullptr;
