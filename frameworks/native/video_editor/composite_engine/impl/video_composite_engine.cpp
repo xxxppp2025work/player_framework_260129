@@ -187,7 +187,7 @@ void VideoCompositeEngine::OnDecodeFrame(uint64_t pts)
 {
     MEDIA_LOGD("[%{public}s] OnDecodeFrame[pts = %{public}" PRIu64 "].", logTag_.c_str(), pts);
     {
-        std::lock_guard<ffrt::mutex> lk(renderingCntLock_);
+        std::unique_lock lk(renderingCntLock_);
         renderingCnt_++;
     }
 
@@ -207,7 +207,7 @@ void VideoCompositeEngine::OnDecodeResult(CodecResult result)
         return;
     }
     {
-        std::unique_lock<std::mutex> lk(renderingCntLock_);
+        std::unique_lock lk(renderingCntLock_);
         if (renderingCnt_ > 0) {
             bool res = renderingCntCv_.wait_for(lk, std::chrono::milliseconds(WAIT_TIMEOUT_DEC),
                 [this]() {
@@ -273,7 +273,7 @@ void VideoCompositeEngine::OnRenderFinish(uint64_t pts, GraphicsRenderResult res
     MEDIA_LOGD("[%{public}s] OnRenderFinish, pts: %{public}" PRIu64 ", result = %{public}u.",
         logTag_.c_str(), pts, result);
     {
-        std::lock_guard<ffrt::mutex> lk(renderingCntLock_);
+        std::unique_lock lk(renderingCntLock_);
         renderingCnt_--;
         renderingCntCv_.notify_all();
     }

@@ -65,7 +65,7 @@ private:
     std::shared_ptr<IGraphicsRenderEngine> graphicsRenderEngine_{ nullptr };
     std::shared_ptr<GraphicsRenderInfo> renderInfo_{ nullptr };
     uint64_t duration_{UINT64_MAX};
-    ffrt::mutex renderingCntLock_;
+    std::mutex renderingCntLock_;
     std::condition_variable renderingCntCv_;
     uint64_t renderingCnt_ = 0;
     ffrt::mutex selfLock_;
