@@ -1462,7 +1462,7 @@ int32_t AVPlayerCallback::GetApiversion(int32_t uid)
     auto applicationResult = bms->GetApplicationInfo(bundleName, flags, userId, appInfo);
     CHECK_AND_RETURN_RET_LOG(applicationResult == true, FAULT_API_VERSION, "Error GetApplicationInfo fail.");
 
-    static apiVersion = appInfo.apiTargetVersion;
+    static int32_t apiVersion = appInfo.apiTargetVersion;
     auto apiVersionResult = apiVersion % ROUND_VERSION_NUMBER;
     return apiVersionResult;
 }
