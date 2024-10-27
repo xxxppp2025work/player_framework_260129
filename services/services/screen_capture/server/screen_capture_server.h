@@ -151,9 +151,9 @@ public:
         OHOS::Rect &damage);
     int32_t ReleaseVideoBuffer();
     int32_t Release();
+    void OnBufferAvailableAction();
 
 public:
-    void OnBufferAvailableAction();
     std::mutex mtxNotify_;
     std::condition_variable cv;
     std::atomic<int32_t> readyQ{0};
