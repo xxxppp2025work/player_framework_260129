@@ -152,6 +152,11 @@ public:
     int32_t ReleaseVideoBuffer();
     int32_t Release();
 
+    void OnBufferAvailableAction();
+    std::mutex mtxNotify_;
+    std::condition_variable cv;
+    std::atomic<int32_t> readyQ{0};
+    bool ready = true;
 private:
     int32_t ReleaseBuffer();
     void ProcessVideoBufferCallBack();

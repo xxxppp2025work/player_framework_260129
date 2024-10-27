@@ -279,7 +279,7 @@ void ScreenCaptureServer::PrepareSelectWindow(Json::Value &root, std::shared_ptr
     }
     const Json::Value displayIdJson = root["displayId"];
     if (!displayIdJson.isNull() && displayIdJson.asInt64() >= 0) {
-        uint64_t displayId = displayIdJson.asInt64();
+        uint64_t displayId = static_cast<uint64_t>(displayIdJson.asInt64());
         MEDIA_LOGI("Report Select DisplayId: %{public}" PRIu64, displayId);
         server->SetDisplayId(displayId);
         // 手机模式 missionId displayId 均为-1
@@ -1816,6 +1816,19 @@ int32_t ScreenCaptureServer::StartVideoCapture()
     return MSERR_OK;
 }
 
+void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCbInThread_)
+{
+    if (surfaceCbInThread_ != nullptr) {
+        std::unique_lock<std::mutex> lock(surfaceCbInThread_->mtxNotify_);
+        while (surfaceCbInThread_->ready) {
+            // wait ready is true
+            surfaceCbInThread_->cv.wait(lock, [=](){ return surfaceCbInThread_->readyQ.load() > 0; });
+            surfaceCbInThread_->OnBufferAvailableAction();
+            surfaceCbInThread_->readyQ.store(surfaceCbInThread_->readyQ.load() - 1);
+        }
+    }
+}
+
 int32_t ScreenCaptureServer::StartHomeVideoCapture()
 {
     MediaTrace trace("ScreenCaptureServer::StartHomeVideoCapture");
@@ -1852,6 +1865,9 @@ int32_t ScreenCaptureServer::StartHomeVideoCapture()
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "create virtual screen without input surface failed");
     CANCEL_SCOPE_EXIT_GUARD(0);
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartHomeVideoCapture OK.", FAKE_POINTER(this));
+    std::thread myThread(BufferAvailableWorker, static_cast<ScreenCapBufferConsumerListener *>   
+        (surfaceCb_.GetRefPtr()));
+    myThread.detach();
     return MSERR_OK;
 }
 
@@ -2634,6 +2650,7 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     SetErrorInfo(MSERR_OK, "normal stopped", StopReason::NORMAL_STOPPED, IsUserPrivacyAuthorityNeeded());
     PostStopScreenCapture(stateCode);
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
+    static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr())->ready = false;
     return ret;
 }
 
@@ -2743,6 +2760,17 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
 {
     MediaTrace trace("ScreenCaptureServer::OnBufferAvailable");
     MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailable start.", FAKE_POINTER(this));
+    {
+        std::lock_guard<std::mutex> lock(mtxNotify_);
+        readyQ.store(readyQ.load() + 1);
+    }
+    cv.notify_one();
+}
+
+void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
+{
+    MediaTrace trace("ScreenCaptureServer::OnBufferAvailableAction");
+    MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailableAction start.", FAKE_POINTER(this));
     CHECK_AND_RETURN(consumer_ != nullptr);
     int64_t timestamp = 0;
     OHOS::Rect damage;
@@ -2753,6 +2781,8 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
         MEDIA_LOGE("ScreenCapBufferConsumerListener: 0x%{public}06" PRIXPTR " AcquireBuffer Fail Code %{public}d",
             FAKE_POINTER(this), acquireBufferRet);
     }
+    // MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailableAction after AcquireBuffer"
+        // , FAKE_POINTER(this));
     int32_t flushFence = -1;
     if (acquireFence != nullptr && acquireFence != SyncFence::INVALID_FENCE) {
         acquireFence->Wait(1000); // 1000 ms
