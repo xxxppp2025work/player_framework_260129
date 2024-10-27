@@ -2781,8 +2781,6 @@ void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
         MEDIA_LOGE("ScreenCapBufferConsumerListener: 0x%{public}06" PRIXPTR " AcquireBuffer Fail Code %{public}d",
             FAKE_POINTER(this), acquireBufferRet);
     }
-    // MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailableAction after AcquireBuffer"
-        // , FAKE_POINTER(this));
     int32_t flushFence = -1;
     if (acquireFence != nullptr && acquireFence != SyncFence::INVALID_FENCE) {
         acquireFence->Wait(1000); // 1000 ms
