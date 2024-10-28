@@ -142,12 +142,12 @@ struct StatisticalEventInfo {
 enum class SCBufferMessageType {
     Exit,
     GetBuffer
-}
+};
 
 struct SCBufferMessage {
     SCBufferMessageType type;
     std::string text;
-}
+};
 
 class ScreenCapBufferConsumerListener : public IBufferConsumerListener {
 public:

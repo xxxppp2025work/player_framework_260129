@@ -1822,10 +1822,10 @@ void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCb
     if (surfaceCbInThread_ != nullptr) {
         while (true) {
             {
-                std::unique_lock<std::mutex> lock(surfaceCbInThread_->mtxBufferAvailableWorker_);
+                std::unique_lock<std::mutex> lock(surfaceCbInThread_->bufferAvailableWorkerMtx_);
                 surfaceCbInThread_->bufferAvailableWorkerCv_.wait(lock,
-                    [=](){ return !surfaceCbInThread_->messageQueueSCB_.empty(); })
-                message = surfaceCbInThread_->messageQueueSCB_.fount();
+                    [&](){ return !surfaceCbInThread_->messageQueueSCB_.empty(); });
+                message = surfaceCbInThread_->messageQueueSCB_.front();
                 surfaceCbInThread_->messageQueueSCB_.pop();
             }
             if (message.type == SCBufferMessageType::Exit) {
@@ -1855,6 +1855,10 @@ int32_t ScreenCaptureServer::StartHomeVideoCapture()
             consumer_->UnregisterConsumerListener();
         }
         consumer_ = nullptr;
+        if (surfaceCb_ != nullptr) {
+            (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->StopBufferThread();
+            (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->Release();
+        }
         surfaceCb_ = nullptr;
     };
     consumer_ = OHOS::Surface::CreateSurfaceAsConsumer();
@@ -2570,6 +2574,10 @@ int32_t ScreenCaptureServer::StopVideoCapture()
     MEDIA_LOGI("StopVideoCapture");
     if ((screenId_ < 0) || ((consumer_ == nullptr) && !isSurfaceMode_) || !isConsumerStart_) {
         MEDIA_LOGI("StopVideoCapture IGNORED, video capture not start");
+        if (surfaceCb_ != nullptr) {
+            (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->StopBufferThread();
+            (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->Release();
+        }
         surfaceCb_ = nullptr;
         return MSERR_OK;
     }
@@ -2581,6 +2589,7 @@ int32_t ScreenCaptureServer::StopVideoCapture()
     }
 
     if (surfaceCb_ != nullptr) {
+        (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->StopBufferThread();
         (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->Release();
         surfaceCb_ = nullptr;
     }
@@ -2659,13 +2668,8 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     PostStopScreenCapture(stateCode);
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
     if (surfaceCb_ != nullptr) {
-        // static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr())->ready_.store(false);
-        std::lock_guard<std::mutex> lock(static_cast<ScreenCapBufferConsumerListener *>
-            (surfaceCb_GetRefPtr())->bufferAvailableWorkerMtx_);
-        static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_GetRefPtr())->messageQueueSCB_.push(
-            {SCBufferMessageType::Exit, ""}
-        );
-        static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_GetRefPtr())->bufferAvailableWorkerCv_.notify_one();
+        (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->StopBufferThread();
+        (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->Release();
     }
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
     return ret;
@@ -2779,9 +2783,9 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
     MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailable start.", FAKE_POINTER(this));
     {
         std::lock_guard<std::mutex> lock(bufferAvailableWorkerMtx_);
-        messageQueueSCB_.push({SCBufferMessageType::GetBuffer, "Get Buffer!"});
+        messageQueueSCB_.push({SCBufferMessageType::GetBuffer, "Get buffer!"});
+        bufferAvailableWorkerCv_.notify_one();
     }
-    bufferAvailableWorkerCv_.notify_one();
 }
 
 void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
@@ -2873,7 +2877,7 @@ ScreenCapBufferConsumerListener::~ScreenCapBufferConsumerListener()
     ReleaseBuffer();
 }
 
-ScreenCapBufferConsumerListener::StopBufferThread()
+void ScreenCapBufferConsumerListener::StopBufferThread()
 {
     std::lock_guard<std::mutex> lock(bufferAvailableWorkerMtx_);
     messageQueueSCB_.push({SCBufferMessageType::Exit, ""});
