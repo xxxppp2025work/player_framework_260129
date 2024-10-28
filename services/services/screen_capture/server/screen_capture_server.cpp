@@ -1867,9 +1867,9 @@ int32_t ScreenCaptureServer::StartHomeVideoCapture()
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "create virtual screen without input surface failed");
     CANCEL_SCOPE_EXIT_GUARD(0);
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartHomeVideoCapture OK.", FAKE_POINTER(this));
-    std::thread myThread(BufferAvailableWorker, static_cast<ScreenCapBufferConsumerListener *>   
+    std::thread bufferConsumerThread(BufferAvailableWorker, static_cast<ScreenCapBufferConsumerListener *>
         (surfaceCb_.GetRefPtr()));
-    myThread.detach();
+    bufferConsumerThread.detach();
     return MSERR_OK;
 }
 
