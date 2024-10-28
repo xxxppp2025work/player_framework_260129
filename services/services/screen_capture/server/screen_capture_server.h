@@ -140,8 +140,8 @@ struct StatisticalEventInfo {
 };
 
 enum class SCBufferMessageType {
-    Exit,
-    GetBuffer
+    EXIT,
+    GET_BUFFER
 };
 
 struct SCBufferMessage {

@@ -1821,16 +1821,14 @@ void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCb
     SCBufferMessage message;
     if (surfaceCbInThread_ != nullptr) {
         while (true) {
-            {
-                std::unique_lock<std::mutex> lock(surfaceCbInThread_->bufferAvailableWorkerMtx_);
-                surfaceCbInThread_->bufferAvailableWorkerCv_.wait(lock,
-                    [&](){ return !surfaceCbInThread_->messageQueueSCB_.empty(); });
-                message = surfaceCbInThread_->messageQueueSCB_.front();
-                surfaceCbInThread_->messageQueueSCB_.pop();
-            }
-            if (message.type == SCBufferMessageType::Exit) {
+            std::unique_lock<std::mutex> lock(surfaceCbInThread_->bufferAvailableWorkerMtx_);
+            surfaceCbInThread_->bufferAvailableWorkerCv_.wait(lock,
+                [&]() { return !surfaceCbInThread_->messageQueueSCB_.empty(); });
+            message = surfaceCbInThread_->messageQueueSCB_.front();
+            surfaceCbInThread_->messageQueueSCB_.pop();
+            if (message.type == SCBufferMessageType::EXIT) {
                 break;
-            } else if (message.type == SCBufferMessageType::GetBuffer) {
+            } else if (message.type == SCBufferMessageType::GET_BUFFER) {
                 surfaceCbInThread_->OnBufferAvailableAction();
             }
         }
@@ -2783,7 +2781,7 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
     MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailable start.", FAKE_POINTER(this));
     {
         std::lock_guard<std::mutex> lock(bufferAvailableWorkerMtx_);
-        messageQueueSCB_.push({SCBufferMessageType::GetBuffer, "Get buffer!"});
+        messageQueueSCB_.push({SCBufferMessageType::GET_BUFFER, "Get buffer!"});
         bufferAvailableWorkerCv_.notify_one();
     }
 }
@@ -2791,7 +2789,7 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
 void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
 {
     MediaTrace trace("ScreenCaptureServer::OnBufferAvailableAction");
-    MEDIA_LOGD("SCBConsumerListener: 0x%{public}06" PRIXPTR " OnBufferAvailableAction start.", FAKE_POINTER(this));
+    MEDIA_LOGD("OnBufferAvailableAction: 0x%{public}06" PRIXPTR " start.", FAKE_POINTER(this));
     CHECK_AND_RETURN(consumer_ != nullptr);
     int64_t timestamp = 0;
     OHOS::Rect damage;
@@ -2799,11 +2797,9 @@ void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     int32_t acquireBufferRet = consumer_->AcquireBuffer(buffer, acquireFence, timestamp, damage);
     if (acquireBufferRet != GSERROR_OK) {
-        MEDIA_LOGE("SCBConsumerListener: 0x%{public}06" PRIXPTR " AcquireBuffer Fail Code %{public}d",
-            FAKE_POINTER(this), acquireBufferRet);
+        MEDIA_LOGE("OnBufferAvailableAction AcquireBuffer Fail Code %{public}d", acquireBufferRet);
     }
-    MEDIA_LOGD("SCBConsumerListener: 0x%{public}06" PRIXPTR " OnBufferAvailableAction after AcquireBuffer.",
-        FAKE_POINTER(this));
+    MEDIA_LOGD("OnBufferAvailableAction: 0x%{public}06" PRIXPTR " after AcquireBuffer.", FAKE_POINTER(this));
     int32_t flushFence = -1;
     if (acquireFence != nullptr && acquireFence != SyncFence::INVALID_FENCE) {
         acquireFence->Wait(1000); // 1000 ms
@@ -2811,7 +2807,7 @@ void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
     }
     CHECK_AND_RETURN_LOG(buffer != nullptr, "Acquire SurfaceBuffer failed");
     if ((buffer->GetUsage() & BUFFER_USAGE_MEM_MMZ_CACHE) != 0) {
-        MEDIA_LOGD("SCBConsumerListener::OnBufferAvailableAction cache enable");
+        MEDIA_LOGD("OnBufferAvailableAction cache enable");
         buffer->InvalidateCache();
     }
     void *addr = buffer->GetVirAddr();
@@ -2819,7 +2815,7 @@ void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
         MEDIA_LOGE("Acquire SurfaceBuffer address invalid");
         int32_t releaseBufferRet = consumer_->ReleaseBuffer(buffer, -1); // -1 not wait
         if (releaseBufferRet != GSERROR_OK) {
-            MEDIA_LOGE("SCBConsumerListener: 0x%{public}06" PRIXPTR " ReleaseBuffer Fail Code %{public}d",
+            MEDIA_LOGE("OnBufferAvailableAction: 0x%{public}06" PRIXPTR " ReleaseBuffer Fail Code %{public}d",
                 FAKE_POINTER(this), releaseBufferRet);
         }
         return;
@@ -2831,7 +2827,7 @@ void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
             MEDIA_LOGE("OnBufferAvailableAction consume slow, drop video frame");
             int32_t releaseBufferRet = consumer_->ReleaseBuffer(buffer, -1); // -1 not wait
             if (releaseBufferRet != GSERROR_OK) {
-                MEDIA_LOGE("SCBConsumerListener: 0x%{public}06" PRIXPTR " consume slow ReleaseBuffer "
+                MEDIA_LOGE("OnBufferAvailableAction: 0x%{public}06" PRIXPTR " consume slow ReleaseBuffer "
                     "Fail Code %{public}d", FAKE_POINTER(this), releaseBufferRet);
             }
             return;
@@ -2881,7 +2877,7 @@ ScreenCapBufferConsumerListener::~ScreenCapBufferConsumerListener()
 void ScreenCapBufferConsumerListener::StopBufferThread()
 {
     std::lock_guard<std::mutex> lock(bufferAvailableWorkerMtx_);
-    messageQueueSCB_.push({SCBufferMessageType::Exit, ""});
+    messageQueueSCB_.push({SCBufferMessageType::EXIT, ""});
     bufferAvailableWorkerCv_.notify_one();
 }
 
