@@ -1825,12 +1825,12 @@ void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCb
             surfaceCbInThread_->bufferAvailableWorkerCv_.wait(lock,
                 [&]() { return !surfaceCbInThread_->messageQueueSCB_.empty(); });
             message = surfaceCbInThread_->messageQueueSCB_.front();
-            surfaceCbInThread_->messageQueueSCB_.pop();
             if (message.type == SCBufferMessageType::EXIT) {
+                surfaceCbInThread_->messageQueueSCB_.pop();
                 break;
-            } else if (message.type == SCBufferMessageType::GET_BUFFER) {
-                surfaceCbInThread_->OnBufferAvailableAction();
             }
+            surfaceCbInThread_->messageQueueSCB_.pop();
+            surfaceCbInThread_->OnBufferAvailableAction();
         }
     }
 }
