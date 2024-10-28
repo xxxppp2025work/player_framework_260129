@@ -139,6 +139,16 @@ struct StatisticalEventInfo {
     int32_t startLatency = -1;
 };
 
+enum class SCBufferMessageType {
+    Exit,
+    GetBuffer
+}
+
+struct SCBufferMessage {
+    SCBufferMessageType type;
+    std::string text;
+}
+
 class ScreenCapBufferConsumerListener : public IBufferConsumerListener {
 public:
     ScreenCapBufferConsumerListener(
@@ -152,12 +162,12 @@ public:
     int32_t ReleaseVideoBuffer();
     int32_t Release();
     void OnBufferAvailableAction();
+    void StopBufferThread();
 
 public:
-    std::mutex mtxBufferAvailableWorker_;
+    std::mutex bufferAvailableWorkerMtx_;
     std::condition_variable bufferAvailableWorkerCv_;
-    std::atomic<int32_t> bufferAvailableWorkerNumber_{0};
-    std::atomic<bool> ready_ = true;
+    std::queue<SCBufferMessage> messageQueueSCB_;
 
 private:
     int32_t ReleaseBuffer();
