@@ -60,6 +60,16 @@ bool CommonNapi::CheckhasNamedProperty(napi_env env, napi_value arg, std::string
     return exist && (napiStatus == napi_ok);
 }
 
+bool CommonNapi::GetPropertyObject(napi_env env, napi_value configObj, const std::string &type, napi_value &result)
+{
+    bool exist = false;
+    napi_status napiStatus = napi_has_named_property(env, configObj, type.c_str(), &exist);
+    CHECK_AND_RETURN_RET_LOG(napiStatus == napi_ok && exist, false, "can not find %{public}s property", type.c_str());
+    CHECK_AND_RETURN_RET_LOG(napi_get_named_property(env, configObj, type.c_str(), &result) == napi_ok, false,
+        "get %{public}s property fail", type.c_str());
+    return true;
+}
+
 bool CommonNapi::GetPropertyInt32(napi_env env, napi_value configObj, const std::string &type, int32_t &result)
 {
     napi_value item = nullptr;
