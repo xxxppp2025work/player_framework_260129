@@ -2874,6 +2874,7 @@ ScreenCapBufferConsumerListener::~ScreenCapBufferConsumerListener()
 {
     std::unique_lock<std::mutex> lock(bufferMutex_);
     MEDIA_LOGD("ScreenCapBufferConsumerListener: 0x%{public}06" PRIXPTR " Destroy.", FAKE_POINTER(this));
+    StopBufferThread();
     ReleaseBuffer();
 }
 
