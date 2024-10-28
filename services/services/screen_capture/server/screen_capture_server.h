@@ -154,10 +154,10 @@ public:
     void OnBufferAvailableAction();
 
 public:
-    std::mutex mtxNotify_;
-    std::condition_variable cv;
-    std::atomic<int32_t> readyQ{0};
-    bool ready = true;
+    std::mutex mtxBufferAvailableWorker_;
+    std::condition_variable bufferAvailableWorkerCv_;
+    std::atomic<int32_t> bufferAvailableWorkerNumber_{0};
+    std::atomic<bool> ready_ = true;
 
 private:
     int32_t ReleaseBuffer();
