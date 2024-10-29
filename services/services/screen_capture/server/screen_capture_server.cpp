@@ -1820,6 +1820,10 @@ void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCb
 {
     SCBufferMessage message;
     if (surfaceCbInThread_ != nullptr) {
+        std::string threadName = std::string("OS_SCBufferAvailableWorker");
+        MEDIA_LOGD("0x%{public}06" PRIXPTR " BufferAvailableWorker name: %{public}s",
+            FAKE_POINTER(surfaceCbInThread_.GetRefPtr()), threadName.c_str());
+        pthread_setname_np(pthread_self(), threadName.c_str());
         while (true) {
             {
                 std::unique_lock<std::mutex> lock(surfaceCbInThread_->bufferAvailableWorkerMtx_);
@@ -1829,6 +1833,8 @@ void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCb
                 if (static_cast<uint64_t>(surfaceCbInThread_->messageQueueSCB_.size()) >
                     surfaceCbInThread_->MAX_MESSAGE_QUEUE_SIZE && message.type == SCBufferMessageType::GET_BUFFER) {
                     surfaceCbInThread_->messageQueueSCB_.pop();
+                    MEDIA_LOGE("0x%{public}06" PRIXPTR " BufferAvailableWorker skip get buffer",
+                        FAKE_POINTER(surfaceCbInThread_.GetRefPtr()));
                     continue;
                 }
                 surfaceCbInThread_->messageQueueSCB_.pop();
