@@ -1856,8 +1856,8 @@ int32_t ScreenCaptureServer::StartHomeVideoCapture()
         if (surfaceCb_ != nullptr) {
             (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->StopBufferThread();
             (static_cast<ScreenCapBufferConsumerListener *>(surfaceCb_.GetRefPtr()))->Release();
+            surfaceCb_ = nullptr;
         }
-        surfaceCb_ = nullptr;
     };
     consumer_ = OHOS::Surface::CreateSurfaceAsConsumer();
     CHECK_AND_RETURN_RET_LOG(consumer_ != nullptr, MSERR_UNKNOWN, "CreateSurfaceAsConsumer failed");
@@ -2878,6 +2878,7 @@ void ScreenCapBufferConsumerListener::StopBufferThread()
 {
     std::lock_guard<std::mutex> lock(bufferAvailableWorkerMtx_);
     messageQueueSCB_.push({SCBufferMessageType::EXIT, ""});
+    MEDIA_LOGI("StopBufferThread: 0x%{public}06" PRIXPTR " EXIT.", FAKE_POINTER(this));
     bufferAvailableWorkerCv_.notify_one();
 }
 
