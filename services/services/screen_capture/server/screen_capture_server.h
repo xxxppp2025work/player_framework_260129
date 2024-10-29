@@ -168,7 +168,7 @@ public:
     std::mutex bufferAvailableWorkerMtx_;
     std::condition_variable bufferAvailableWorkerCv_;
     std::queue<SCBufferMessage> messageQueueSCB_;
-    static constexpr uint32_t MAX_MESSAGE_QUEUE_SIZE = 5;
+    static constexpr uint64_t MAX_MESSAGE_QUEUE_SIZE = 5;
 
 private:
     int32_t ReleaseBuffer();
