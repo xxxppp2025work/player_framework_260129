@@ -1826,6 +1826,11 @@ void BufferAvailableWorker(OHOS::sptr<ScreenCapBufferConsumerListener> surfaceCb
                 surfaceCbInThread_->bufferAvailableWorkerCv_.wait(lock,
                     [&]() { return !surfaceCbInThread_->messageQueueSCB_.empty(); });
                 message = surfaceCbInThread_->messageQueueSCB_.front();
+                if (static_cast<uint64_t>(surfaceCbInThread_->messageQueueSCB_.size()) >
+                    surfaceCbInThread_->MAX_MESSAGE_QUEUE_SIZE && message.type == SCBufferMessageType::GET_BUFFER) {
+                    surfaceCbInThread_->messageQueueSCB_.pop();
+                    continue;
+                }
                 surfaceCbInThread_->messageQueueSCB_.pop();
             }
             if (message.type == SCBufferMessageType::EXIT) {
@@ -2780,18 +2785,20 @@ bool ScreenCaptureObserverCallBack::StopAndRelease(AVScreenCaptureStateCode stat
 
 void ScreenCapBufferConsumerListener::OnBufferAvailable()
 {
-    MediaTrace trace("ScreenCaptureServer::OnBufferAvailable");
-    MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " OnBufferAvailable start.", FAKE_POINTER(this));
+    MediaTrace trace("ScreenCapConsumer::OnBufferAvailable");
+    MEDIA_LOGD("ScreenCapConsumer: 0x%{public}06" PRIXPTR " OnBufferAvailable start.", FAKE_POINTER(this));
     {
         std::lock_guard<std::mutex> lock(bufferAvailableWorkerMtx_);
         messageQueueSCB_.push({SCBufferMessageType::GET_BUFFER, "Get buffer!"});
+        MEDIA_LOGD("ScreenCapConsumer: 0x%{public}06" PRIXPTR " queue size: %{public}" PRId64, FAKE_POINTER(this),
+            static_cast<uint64_t>(messageQueueSCB_.size()));
         bufferAvailableWorkerCv_.notify_one();
     }
 }
 
 void ScreenCapBufferConsumerListener::OnBufferAvailableAction()
 {
-    MediaTrace trace("ScreenCaptureServer::OnBufferAvailableAction");
+    MediaTrace trace("ScreenCapConsumer::OnBufferAvailableAction");
     MEDIA_LOGD("OnBufferAvailableAction: 0x%{public}06" PRIXPTR " start.", FAKE_POINTER(this));
     CHECK_AND_RETURN(consumer_ != nullptr);
     int64_t timestamp = 0;
