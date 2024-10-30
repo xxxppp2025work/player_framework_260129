@@ -760,7 +760,7 @@ bool AVPlayerCallback::IsAPI14IOError(MediaServiceExtErrCodeAPI9 error)
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
 {
 #ifndef CROSS_PLATFORM
-    appUid_ = getuid();
+    appUid_ = static_cast<int32_t>(getuid());
     auto apiTargetVersion = GetApiversion(appUid_);
     MEDIA_LOGI("AVPlayer get apiVersion: %{public}d", apiTargetVersion);
 #endif
@@ -1464,7 +1464,7 @@ int32_t AVPlayerCallback::GetApiversion(int32_t uid)
     auto applicationResult = bms->GetApplicationInfo(bundleName, flags, userId, appInfo);
     CHECK_AND_RETURN_RET_LOG(applicationResult == true, FAULT_API_VERSION, "Error GetApplicationInfo fail.");
 
-    auto apiVersion = appInfo.apiTargetVersion;
+    static int32_t apiVersion = appInfo.apiTargetVersion;
     auto apiVersionResult = apiVersion % ROUND_VERSION_NUMBER;
     return apiVersionResult;
 }
