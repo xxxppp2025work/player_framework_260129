@@ -37,6 +37,7 @@ private:
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
     static napi_value JsCreateAVImageGenerator(napi_env env, napi_callback_info info);
     static napi_value JsFetchFrameAtTime(napi_env env, napi_callback_info info);
+    static napi_value JsFetchScaledFrameAtTime(napi_env env, napi_callback_info info);
     static napi_value JsRelease(napi_env env, napi_callback_info info);
     /**
      * url: string
@@ -71,6 +72,8 @@ private:
 
     int32_t GetFetchFrameArgs(std::unique_ptr<AVImageGeneratorAsyncContext> &asyncCtx, napi_env env, napi_value timeUs,
         napi_value option, napi_value params);
+    int32_t GetFetchScaledFrameArgs(std::unique_ptr<AVImageGeneratorAsyncContext> &asyncCtx, napi_env env,
+        napi_value timeUs, napi_value option);
     void SetAVFileDescriptorTask(std::shared_ptr<AVMetadataHelper>& avHelper, AVFileDescriptor& fileDescriptor);
 
     std::string GetCurrentState();
@@ -97,6 +100,7 @@ private:
     int64_t timeUs_ = 0;
     int32_t option_ = 0;
     PixelMapParams param_;
+    FetchFrameOptions fetchFrameOptions_;
 };
 
 struct AVImageGeneratorAsyncContext : public MediaAsyncContext {

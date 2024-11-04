@@ -307,6 +307,23 @@ enum AVMetadataQueryOption : int32_t {
 };
 
 /**
+ * @brief Enumeration for frame scaling modes.
+ *
+ * This enum defines the different ways in which a frame can be scaled.
+ */
+enum FrameScaleMode : int32_t {
+    /**
+     * This mode is used to shrink a frame based on user-defined width and height settings.
+     */
+    BAESD_ON_USER_DEFINED,
+    /**
+     * This mode is used to scale a frame based on user-defined width and height settings,
+     * while also supporting aspect ratio scaling.
+     */
+    ASPECT_RATIO,
+};
+
+/**
  * @brief Provides the definition of the returned pixelmap's configuration
  */
 struct PixelMapParams {
@@ -325,6 +342,36 @@ struct PixelMapParams {
      * RGB_565, RGB_888, RGBA_8888 are supported.
      */
     PixelFormat colorFormat = PixelFormat::RGB_565;
+};
+
+/**
+ * @brief Provides the definition of the returned pixelmap's size configuration
+ */
+struct OutputSize {
+    /**
+    * Expected pixelmap's width, 0 means to maintain the aspect ratio of the
+    * other dimension (height) and adjust accordingly.
+     */
+    int32_t width = 0;
+    /**
+    * Expected pixelmap's height, 0 means to maintain the aspect ratio of the
+    * other dimension (width) and adjust accordingly.
+     */
+    int32_t height = 0;
+};
+
+/**
+ * @brief Provides the definition of the returned pixelmap's configuration
+ */
+struct FetchFrameOptions {
+    /**
+     * Indicates the avmetadata's query option, see {@link AVMetadataQueryOption}.
+     */
+    int32_t searchMode = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
+    /**
+     * Specifies the desired output size for the frame.
+     */
+    OutputSize outputSize = {0, 0};
 };
 
 /**
@@ -450,6 +497,22 @@ public:
      * frame cannot be fetched.
      */
     virtual std::shared_ptr<PixelMap> FetchFrameYuv(int64_t timeUs, int32_t option, const PixelMapParams &param) = 0;
+
+    /**
+     * Fetch a representative video frame near a given timestamp by considering the given
+     * option if possible, and return a pixelmap with given parameters. This method must be
+     * called after the SetSource. Additionally, this method supports maintaining aspect ratio
+     * scaling when resizing the pixelmap.
+     * @param timeUs The time position in microseconds where the frame will be fetched.
+     * When fetching the frame at the given time position, there is no guarantee that
+     * the video source has a frame located at the position. When this happens, a frame
+     * nearby will be returned. If timeUs is negative, time position and option will ignored,
+     * and any frame that the implementation considers as representative may be returned.
+     * @param options the hint about how to fetch a frame, see {@link FetchFrameOptions}
+     * @return Returns a pixelmap containing a scaled video frame, which can be null, if such a
+     * frame cannot be fetched.
+     */
+    virtual std::shared_ptr<PixelMap> FetchScaledFrameYuv(int64_t timeUs, const FetchFrameOptions &options) = 0;
 
     /**
      * all meta data.
