@@ -51,184 +51,184 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-    /**
-     * @brief Create a recorder
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @return Returns a pointer to an OH_AVRecorder instance for success, nullptr for failure
-     * @since 14
-     * @version 1.0
-    */
-    OH_AVRecorder* OH_AVRecorder_Create(void);
+    
+/**
+ * @brief Create a recorder
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @return Returns a pointer to an OH_AVRecorder instance for success, nullptr for failure
+ * @since 14
+ * @version 1.0
+*/
+OH_AVRecorder *OH_AVRecorder_Create(void);
 
-    /**
-     * @brief Prepare for recording with some parameters.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param config Pointer to an OH_AVRecorderConfig instance, see {@link OH_AVRecorderConfig}
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder Prepare failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder* recorder, OH_AVRecorder_Config* config);
+/**
+ * @brief Prepare for recording with some parameters.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param config Pointer to an OH_AVRecorderConfig instance, see {@link OH_AVRecorderConfig}
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder Prepare failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder *recorder, OH_AVRecorder_Config *config);
 
-    /**
-     * @brief Get current recording parameters, it must be called after prepare.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param config Pointer to an OH_AVRecorderConfig instance, see {@link OH_AVRecorderConfig}
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or config is null.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder* recorder, OH_AVRecorder_Config** config);
+/**
+ * @brief Get current recording parameters, it must be called after prepare.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param config Pointer to an OH_AVRecorderConfig instance, see {@link OH_AVRecorderConfig}
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or config is null.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRecorder_Config **config);
 
-    /**
-     * @brief Get input surface, it must be called between prepare completed and start.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param window Pointer to an OHNativeWindow instance, see {@link OHNativeWindow}
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder* recorder, OHNativeWindow** window);
+/**
+ * @brief Get input surface, it must be called between prepare completed and start.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param window Pointer to an OHNativeWindow instance, see {@link OHNativeWindow}
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder *recorder, OHNativeWindow **window);
 
-    /**
-     * @brief Update the video orientation before recorder start.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param rotation angle, should be [0, 90, 180, 270]
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or update rotation failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_UpdateRotation(OH_AVRecorder* recorder, int32_t rotation);
+/**
+ * @brief Update the video orientation before recorder start.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param rotation angle, should be [0, 90, 180, 270]
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or update rotation failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_UpdateRotation(OH_AVRecorder *recorder, int32_t rotation);
 
-    /**
-     * @brief Start AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder start failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Start(OH_AVRecorder* recorder);
+/**
+ * @brief Start AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder start failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Start(OH_AVRecorder *recorder);
 
-    /**
-     * @brief Pause AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder pause failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Pause(OH_AVRecorder* recorder);
+/**
+ * @brief Pause AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder pause failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Pause(OH_AVRecorder *recorder);
 
-    /**
-     * @brief Resume AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder resume failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Resume(OH_AVRecorder* recorder);
+/**
+ * @brief Resume AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder resume failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Resume(OH_AVRecorder *recorder);
 
-    /**
-     * @brief Stop AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder stop failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Stop(OH_AVRecorder* recorder);
+/**
+ * @brief Stop AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder stop failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Stop(OH_AVRecorder *recorder);
 
-    /**
-     * @brief Reset AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder reset failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Reset(OH_AVRecorder* recorder);
+/**
+ * @brief Reset AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder reset failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Reset(OH_AVRecorder *recorder);
 
-    /**
-     * @brief Release AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder release failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder* recorder);
+/**
+ * @brief Release AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder release failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder);
 
-    /**
-     * @brief Get available encoder and encoder info for AVRecorder.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param info Double Pointer to an OH_EncoderInfo instance, see {@link OH_AVRecorder_EncoderInfo}
-     * @param length Length of available encoders
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder release failed.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(
-        OH_AVRecorder* recorder, OH_AVRecorder_EncoderInfo** info, int32_t* length);
+/**
+ * @brief Get available encoder and encoder info for AVRecorder.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param info Double Pointer to an OH_EncoderInfo instance, see {@link OH_AVRecorder_EncoderInfo}
+ * @param length Length of available encoders
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or recorder release failed.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder, OH_AVRecorder_EncoderInfo **info, int32_t *length);
 
-    /**
-     * @brief Set the state callback function so that your application can respond to the
-     * state change events generated by the av recorder. This interface must be called before Start is called.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param callback State callback function, see {@link OH_AVRecorder_OnStateChange}
-     * @param userData Pointer to user specific data
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or input callback is nullptr.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_SetStateCallback(
-        OH_AVRecorder* recorder, OH_AVRecorder_OnStateChange callback, void* userData);
+/**
+ * @brief Set the state callback function so that your application can respond to the
+ * state change events generated by the av recorder. This interface must be called before Start is called.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param callback State callback function, see {@link OH_AVRecorder_OnStateChange}
+ * @param userData Pointer to user specific data
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or input callback is nullptr.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_SetStateCallback(
+    OH_AVRecorder *recorder, OH_AVRecorder_OnStateChange callback, void *userData);
 
-    /**
-     * @brief Set the error callback function so that your application can respond to the
-     * error events generated by the av recorder. This interface must be called before Start is called.
-     * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @param recorder Pointer to an OH_AVRecorder instance
-     * @param callback Error callback function, see {@link OH_AVRecorder_OnError}
-     * @param userData Pointer to user specific data
-     * @return Function result code.
-     *         {@link AV_ERR_OK} if the execution is successful.
-     *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or input callback is nullptr.
-     * @since 14
-     * @version 1.0
-     */
-    OH_AVErrCode OH_AVRecorder_SetErrorCallback(OH_AVRecorder* recorder, OH_AVRecorder_OnError callback, void* userData);
+/**
+ * @brief Set the error callback function so that your application can respond to the
+ * error events generated by the av recorder. This interface must be called before Start is called.
+ * @syscap SystemCapability.Multimedia.Media.AVRecorder
+ * @param recorder Pointer to an OH_AVRecorder instance
+ * @param callback Error callback function, see {@link OH_AVRecorder_OnError}
+ * @param userData Pointer to user specific data
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input recorder is nullptr or input callback is nullptr.
+ * @since 14
+ * @version 1.0
+ */
+OH_AVErrCode OH_AVRecorder_SetErrorCallback(OH_AVRecorder *recorder, OH_AVRecorder_OnError callback, void *userData);
 
 #ifdef __cplusplus
 }
