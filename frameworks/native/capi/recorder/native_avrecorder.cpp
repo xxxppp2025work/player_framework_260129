@@ -36,9 +36,9 @@ int32_t videoSourceID_ = -1;
 int32_t audioSourceID_ = -1;
 int32_t metaSourceID_ = -1;
 
-OH_AVErrCode SetProfile(OH_AVRecorder* recorder, OH_AVRecorder_Config* config);
-OH_AVErrCode ConfigureURL(OH_AVRecorder* recorder, OH_AVRecorder_Config* config);
-OH_AVErrCode Configure(OH_AVRecorder* recorder, OH_AVRecorder_Config* config);
+OH_AVErrCode SetProfile(OH_AVRecorder *recorder, OH_AVRecorder_Config *config);
+OH_AVErrCode ConfigureURL(OH_AVRecorder *recorder, OH_AVRecorder_Config *config);
+OH_AVErrCode Configure(OH_AVRecorder *recorder, OH_AVRecorder_Config *config);
 
 struct RecorderObject : public OH_AVRecorder {
     explicit RecorderObject(const std::shared_ptr<Recorder>& recorder)
@@ -53,16 +53,16 @@ OH_AVRecorder* OH_AVRecorder_Create(void)
 {
     std::shared_ptr<Recorder> recorder = RecorderFactory::CreateRecorder();
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, nullptr, "failed to RecorderFactory::CreateRecorder");
-    struct RecorderObject* recorderObj = new (std::nothrow) RecorderObject(recorder);
+    struct RecorderObject *recorderObj = new (std::nothrow) RecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, nullptr, "failed to new RecorderObject");
     MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_Recorder_Create", FAKE_POINTER(recorderObj));
     return recorderObj;
 }
 
-OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
+OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     int32_t ret = Configure(recorder, config);
@@ -71,10 +71,10 @@ OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder* recorder, OH_AVRecorder_Config
     return AV_ERR_OK;
 }
 
-OH_AVErrCode SetProfile(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
+OH_AVErrCode SetProfile(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
@@ -120,10 +120,10 @@ OH_AVErrCode SetProfile(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
     return AV_ERR_OK;
 }
 
-OH_AVErrCode Configure(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
+OH_AVErrCode Configure(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
@@ -150,10 +150,10 @@ OH_AVErrCode Configure(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
     return AV_ERR_OK;
 }
 
-OH_AVErrCode ConfigureURL(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
+OH_AVErrCode ConfigureURL(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
@@ -180,7 +180,7 @@ OH_AVErrCode ConfigureURL(OH_AVRecorder* recorder, OH_AVRecorder_Config* config)
     return AV_ERR_OK;
 }
 
-Location ConvertToLocation(const OH_AVRecorder_Location& ohLocation)
+Location ConvertToLocation(const OH_AVRecorder_Location &ohLocation)
 {
     Location location;
     location.latitude = static_cast<float>(ohLocation.latitude);
@@ -188,11 +188,11 @@ Location ConvertToLocation(const OH_AVRecorder_Location& ohLocation)
     return location;
 }
 
-OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder* recorder, OH_AVRecorder_Config** config)
+OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRecorder_Config **config)
 {
 
     ConfigMap configMap;
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     recorderObj->recorder_->GetAVRecorderConfig(configMap);
 
     OH_AVRecorder_Location ohlocation;
@@ -230,12 +230,12 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder* recorder, OH_AVRec
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder* recorder, OHNativeWindow** window)
+OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder *recorder, OHNativeWindow **window)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(window != nullptr, AV_ERR_INVALID_VAL, "window pointer is nullptr!");
 
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
     sptr<OHOS::Surface> surface = recorderObj->recorder_->GetSurface(videoSourceID_);
@@ -248,49 +248,49 @@ OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder* recorder, OHNativeWind
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_UpdateRotation(OH_AVRecorder* recorder, int32_t rotation)
+OH_AVErrCode OH_AVRecorder_UpdateRotation(OH_AVRecorder *recorder, int32_t rotation)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     recorderObj->recorder_->SetOrientationHint(rotation);
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_Start(OH_AVRecorder* recorder)
+OH_AVErrCode OH_AVRecorder_Start(OH_AVRecorder *recorder)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     int32_t ret = recorderObj->recorder_->Start();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_OPERATE_NOT_PERMIT, "StartRecorder failed!");
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_Pause(OH_AVRecorder* recorder)
+OH_AVErrCode OH_AVRecorder_Pause(OH_AVRecorder *recorder)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     int32_t ret = recorderObj->recorder_->Pause();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Pause failed");
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_Resume(OH_AVRecorder* recorder)
+OH_AVErrCode OH_AVRecorder_Resume(OH_AVRecorder *recorder)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     int32_t ret = recorderObj->recorder_->Resume();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Resume failed");
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_Stop(OH_AVRecorder* recorder)
+OH_AVErrCode OH_AVRecorder_Stop(OH_AVRecorder *recorder)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     bool block = false;
     int32_t ret = recorderObj->recorder_->Stop(block);
@@ -298,20 +298,20 @@ OH_AVErrCode OH_AVRecorder_Stop(OH_AVRecorder* recorder)
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_Reset(OH_AVRecorder* recorder)
+OH_AVErrCode OH_AVRecorder_Reset(OH_AVRecorder *recorder)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     int32_t ret = recorderObj->recorder_->Reset();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Reset failed");
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder* recorder)
+OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject* recorderObj = reinterpret_cast<RecorderObject*>(recorder);
+    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     CHECK_AND_RETURN_RET_LOG(!recorderObj->isReleased_.load(), AV_ERR_OK, "recorder alreay isReleased");
     int32_t ret = recorderObj->recorder_->Release();
