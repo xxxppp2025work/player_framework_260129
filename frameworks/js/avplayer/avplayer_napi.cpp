@@ -573,9 +573,12 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ResetTask()
         MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task Out", FAKE_POINTER(this));
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
+    {
+        std::unique_lock<std::mutex> lock(taskMutex_);
+        isInterrupted_.store(true);
+        stateChangeCond_.notify_all();
+    }
     (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
-    isInterrupted_.store(true);
-    stateChangeCond_.notify_all();
     return task;
 }
 
