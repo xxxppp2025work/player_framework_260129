@@ -61,7 +61,7 @@ private:
     std::shared_ptr<AVSharedMemoryBase> fetchedFrameAtTime_;
     std::atomic_bool stopProcessing_{ false };
 
-    Status SetSourceInternel(const std::string &uri);
+    Status SetSourceInternel(const std::string &uri, bool isOnlyForFrameConvert = false);
     Status SetSourceInternel(const std::shared_ptr<IMediaDataSource> &dataSrc);
     Status InitMetadataCollector();
     Status InitThumbnailGenerator();

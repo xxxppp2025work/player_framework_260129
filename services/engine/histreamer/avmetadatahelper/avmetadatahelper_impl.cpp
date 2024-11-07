@@ -47,7 +47,7 @@ AVMetadataHelperImpl::~AVMetadataHelperImpl()
     Destroy();
 }
 
-int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t /* usage */)
+int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t usage)
 {
     UriHelper uriHelper(uri);
     if (uriHelper.UriType() != UriHelper::URI_TYPE_FILE && uriHelper.UriType() != UriHelper::URI_TYPE_FD) {
@@ -58,7 +58,7 @@ int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t /* usage
     MEDIA_LOGD("0x%{public}06" PRIXPTR " SetSource uri: %{private}s, type:%{public}d", FAKE_POINTER(this), uri.c_str(),
         uriHelper.UriType());
 
-    auto ret = SetSourceInternel(uri);
+    auto ret = SetSourceInternel(uri, usage == AVMetadataUsage::AV_META_USAGE_FRAME_INDEX_CONVERT);
     CHECK_AND_RETURN_RET_LOG(ret == Status::OK, MSERR_INVALID_VAL,
         "0x%{public}06" PRIXPTR " Failed to call SetSourceInternel", FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(MetaUtils::CheckFileType(mediaDemuxer_->GetGlobalMetaInfo()),
@@ -78,7 +78,7 @@ int32_t AVMetadataHelperImpl::SetSource(const std::shared_ptr<IMediaDataSource> 
     return MSERR_OK;
 }
 
-Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri)
+Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri, bool isOnlyForFrameConvert)
 {
     Reset();
     mediaDemuxer_ = std::make_shared<MediaDemuxer>();
@@ -87,7 +87,7 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri)
     mediaDemuxer_->SetPlayerId(groupId_);
     CHECK_AND_RETURN_RET_LOG(
         mediaDemuxer_ != nullptr, Status::ERROR_INVALID_DATA, "SetSourceInternel demuxer is nullptr");
-    Status ret = mediaDemuxer_->SetDataSource(std::make_shared<MediaSource>(uri));
+    Status ret = mediaDemuxer_->SetDataSource(std::make_shared<MediaSource>(uri), isOnlyForFrameConvert);
     CHECK_AND_RETURN_RET_LOG(ret == Status::OK, ret,
         "0x%{public}06" PRIXPTR " SetSourceInternel demuxer failed to call SetDataSource", FAKE_POINTER(this));
     return Status::OK;
