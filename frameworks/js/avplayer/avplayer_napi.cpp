@@ -2305,7 +2305,7 @@ std::string AVPlayerNapi::GetCurrentState()
         curState = stateMap.at(state_);
     }
     MEDIA_LOGD("0x%{public}06" PRIXPTR " GetCurrentState,state %{public}s",
-            FAKE_POINTER(jsPlayer), curState.c_str());
+            FAKE_POINTER(this), curState.c_str());
     return curState;
 }
 
