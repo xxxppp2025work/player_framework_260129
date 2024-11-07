@@ -2304,6 +2304,8 @@ std::string AVPlayerNapi::GetCurrentState()
     if (stateMap.find(state_) != stateMap.end()) {
         curState = stateMap.at(state_);
     }
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetCurrentState,state %{public}s",
+            FAKE_POINTER(jsPlayer), curState.c_str());
     return curState;
 }
 
@@ -2312,15 +2314,15 @@ napi_value AVPlayerNapi::JsGetState(napi_env env, napi_callback_info info)
     MediaTrace trace("AVPlayerNapi::get state");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-    MEDIA_LOGD("JsGetState In");
 
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstance(env, info);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
 
     std::string curState = jsPlayer->GetCurrentState();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsGetState,state %{public}s",
+            FAKE_POINTER(jsPlayer), curState.c_str());
     napi_value value = nullptr;
     (void)napi_create_string_utf8(env, curState.c_str(), NAPI_AUTO_LENGTH, &value);
-    MEDIA_LOGD("JsGetState Out");
     return value;
 }
 
