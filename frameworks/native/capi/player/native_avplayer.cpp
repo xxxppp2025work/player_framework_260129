@@ -65,11 +65,6 @@ const char* OH_PLAYER_SUBTITLE_TEXT = PlayerKeys::SUBTITLE_TEXT.data();
 const char* OH_PLAYER_SUBTITLE_PTS = PlayerKeys::SUBTITLE_PTS.data();
 const char* OH_PLAYER_SUBTITLE_DURATION = PlayerKeys::SUBTITLE_DURATION.data();
 
-typedef struct PlayerErrorCodeConvert {
-    MediaServiceExtErrCode errorCodeExt;
-    OH_AVErrCode avErrorCode;
-} PlayerErrorCodeConvert;
-
 typedef struct PlayerErrorCodeApi9Convert {
     MediaServiceExtErrCodeAPI9 errorCodeApi9;
     OH_AVErrCode avErrorCode;
