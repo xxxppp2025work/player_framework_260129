@@ -26,7 +26,6 @@
 #include "avplayer.h"
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "NativeAVPlayer"};
-    constexpr uint32_t ERROR_CODE_MAP_LENGTH = 11;
     constexpr uint32_t ERROR_CODE_API9_MAP_LENGTH = 45;
     constexpr uint32_t STATE_MAP_LENGTH = 9;
     constexpr uint32_t INFO_TYPE_LENGTH = 19;
@@ -34,7 +33,7 @@ namespace {
     constexpr int32_t AVPLAYER_ERR_UNSUPPORT = 9;
     int32_t API_VERSION_14 = 14;
     static int32_t apiVersion_ = -1;
-    bool getApiVersionFlag_ = true;
+    bool apiVersionFlag_ = true;
 }
 
 using namespace OHOS::Media;
@@ -85,20 +84,6 @@ typedef struct PlayerOnInfoTypeConvert {
     PlayerOnInfoType playerOnInfoType;
     AVPlayerOnInfoType aVPlayerOnInfoType;
 } PlayerOnInfoTypeConvert;
-
-static const PlayerErrorCodeConvert g_errorCodeMap[ERROR_CODE_MAP_LENGTH] = {
-    {MSERR_EXT_OK, AV_ERR_OK},
-    {MSERR_EXT_NO_MEMORY, AV_ERR_NO_MEMORY},
-    {MSERR_EXT_OPERATE_NOT_PERMIT, AV_ERR_OPERATE_NOT_PERMIT},
-    {MSERR_EXT_INVALID_VAL, AV_ERR_INVALID_VAL},
-    {MSERR_EXT_IO, AV_ERR_IO},
-    {MSERR_EXT_TIMEOUT, AV_ERR_TIMEOUT},
-    {MSERR_EXT_UNKNOWN, AV_ERR_UNKNOWN},
-    {MSERR_EXT_SERVICE_DIED, AV_ERR_SERVICE_DIED},
-    {MSERR_EXT_INVALID_STATE, AV_ERR_INVALID_STATE},
-    {MSERR_EXT_UNSUPPORT, AV_ERR_UNSUPPORT},
-    {MSERR_EXT_EXTEND_START, AV_ERR_EXTEND_START},
-};
 
 static const PlayerErrorCodeApi9Convert g_errorCodeApi9Map[ERROR_CODE_API9_MAP_LENGTH] = {
     {MSERR_EXT_API9_OK, AV_ERR_OK},
@@ -180,17 +165,6 @@ static const PlayerOnInfoTypeConvert g_onInfoType[INFO_TYPE_LENGTH] = {
     { INFO_TYPE_SUBTITLE_UPDATE_INFO, AV_INFO_TYPE_SUBTITLE_UPDATE },
     { INFO_TYPE_AUDIO_DEVICE_CHANGE, AV_INFO_TYPE_AUDIO_OUTPUT_DEVICE_CHANGE},
 };
-
-static OH_AVErrCode MSErrCodeToAVErrCode(MediaServiceErrCode errorCode)
-{
-    MediaServiceExtErrCode errorCodeExt = MSErrorToExtError(static_cast<MediaServiceErrCode>(errorCode));
-    for (uint32_t i = 0; i < ERROR_CODE_MAP_LENGTH; i++) {
-        if (g_errorCodeMap[i].errorCodeExt == errorCodeExt) {
-            return g_errorCodeMap[i].avErrorCode;
-        }
-    }
-    return AV_ERR_UNKNOWN;
-}
 
 static OH_AVErrCode MSErrCodeToAVErrCodeApi9(MediaServiceExtErrCodeAPI9 errorCode)
 {
@@ -439,9 +413,9 @@ void NativeAVPlayerCallback::OnError(int32_t errorCode, const std::string &error
         return;
     }
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player_);
-    if (playerObj->player_ != nullptr && getApiVersionFlag_) {
+    if (playerObj->player_ != nullptr && apiVersionFlag_) {
         playerObj->player_->GetApiVersion(apiVersion_);
-        getApiVersionFlag_ = false;
+        apiVersionFlag_ = false;
     }
     int32_t avErrorCode;
     if (errorCallback_) { // errorCallback_ precedes over callback_.onInfo
