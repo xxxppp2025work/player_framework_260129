@@ -33,7 +33,7 @@ namespace {
     constexpr int32_t AVPLAYER_ERR_UNSUPPORT = 9;
     int32_t API_VERSION_14 = 14;
     static int32_t apiVersion_ = -1;
-    bool apiVersionFlag_ = true;
+    bool g_apiVersionFlag = true;
 }
 
 using namespace OHOS::Media;
@@ -413,9 +413,9 @@ void NativeAVPlayerCallback::OnError(int32_t errorCode, const std::string &error
         return;
     }
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player_);
-    if (playerObj->player_ != nullptr && apiVersionFlag_) {
+    if (playerObj->player_ != nullptr && g_apiVersionFlag) {
         playerObj->player_->GetApiVersion(apiVersion_);
-        apiVersionFlag_ = false;
+        g_apiVersionFlag = false;
     }
     int32_t avErrorCode;
     if (errorCallback_) { // errorCallback_ precedes over callback_.onInfo
