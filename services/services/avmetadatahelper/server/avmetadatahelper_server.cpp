@@ -278,6 +278,12 @@ void AVMetadataHelperServer::Release()
         auto avMetadataHelperEngine = avMetadataHelperEngine_;
         CHECK_AND_RETURN_LOG(avMetadataHelperEngine != nullptr, "avMetadataHelperEngine_ is nullptr");
         avMetadataHelperEngine->SetInterruptState(true);
+        uriHelper_ = nullptr;
+        ChangeState(HelperStates::HELPER_RELEASED);
+        {
+            std::lock_guard<std::mutex> lockCb(mutexCb_);
+            helperCb_ = nullptr;
+        }
     }
 
     auto task = std::make_shared<TaskHandler<void>>([&, this] {
@@ -285,12 +291,6 @@ void AVMetadataHelperServer::Release()
     });
     (void)taskQue_.EnqueueTask(task, true);
     (void)task->GetResult();
-    uriHelper_ = nullptr;
-    ChangeState(HelperStates::HELPER_RELEASED);
-    {
-        std::lock_guard<std::mutex> lockCb(mutexCb_);
-        helperCb_ = nullptr;
-    }
 }
 
 int32_t AVMetadataHelperServer::SetHelperCallback(const std::shared_ptr<HelperCallback> &callback)
