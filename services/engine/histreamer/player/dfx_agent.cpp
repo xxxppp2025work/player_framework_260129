@@ -56,21 +56,21 @@ void DfxAgent::SetInstanceId(const std::string& instanceId)
  
 void DfxAgent::OnAudioLagEvent(int64_t lagDuration)
 {
-    FALSE_RETURN(lagDuration >= LAG_EVENT_THRESHOLD_MS);
+    FALSE_RETURN_MSG(lagDuration >= LAG_EVENT_THRESHOLD_MS, "audioLagDuration = %{public}d", lagDuration);
     std::string msg = "lagEvent=Audio";
     ReportLagEvent(lagDuration, msg);
 }
  
 void DfxAgent::OnVideoLagEvent(int64_t lagDuration)
 {
-    FALSE_RETURN(lagDuration >= LAG_EVENT_THRESHOLD_MS);
+    FALSE_RETURN_MSG(lagDuration >= LAG_EVENT_THRESHOLD_MS, "videoLagDuration = %{public}d", lagDuration);
     std::string msg = "lagEvent=Video";
     ReportLagEvent(lagDuration, msg);
 }
  
 void DfxAgent::OnStreamLagEvent(int64_t lagDuration)
 {
-    FALSE_RETURN(lagDuration >= LAG_EVENT_THRESHOLD_MS);
+    FALSE_RETURN_MSG(lagDuration >= LAG_EVENT_THRESHOLD_MS, "streamLagDuration = %{public}d", lagDuration);
     std::string msg = "lagEvent=Stream";
     ReportLagEvent(lagDuration, msg);
 }
