@@ -173,7 +173,7 @@ private:
     std::shared_ptr<NativeRecorderErrorCallback> errorCallback_ = nullptr;
 };
 
-OH_AVRecorder* OH_AVRecorder_Create(void)
+OH_AVRecorder *OH_AVRecorder_Create(void)
 {
 	std::shared_ptr<Recorder> recorder = RecorderFactory::CreateRecorder();
 	CHECK_AND_RETURN_RET_LOG(recorder != nullptr, nullptr, "failed to RecorderFactory::CreateRecorder");
