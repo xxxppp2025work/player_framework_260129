@@ -26,12 +26,15 @@
 #include "avplayer.h"
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "NativeAVPlayer"};
-    constexpr uint32_t ERROR_CODE_MAP_LENGTH = 11;
-    constexpr uint32_t ERROR_CODE_API9_MAP_LENGTH = 44;
+    constexpr uint32_t ERROR_CODE_MAP_LENGTH = 44;
+    constexpr uint32_t ERROR_CODE_API9_MAP_LENGTH = 45;
     constexpr uint32_t STATE_MAP_LENGTH = 9;
     constexpr uint32_t INFO_TYPE_LENGTH = 19;
     constexpr int32_t UNSUPPORT_FORMAT_ERROR_CODE = 331350544;
     constexpr int32_t AVPLAYER_ERR_UNSUPPORT = 9;
+    static int32_t apiVersion = -1;
+    bool getApiVersionFlag_ = true;
+    int32_t API_VERSION_14 = 14;
 }
 
 using namespace OHOS::Media;
@@ -98,6 +101,7 @@ static const PlayerErrorCodeConvert g_errorCodeMap[ERROR_CODE_MAP_LENGTH] = {
 };
 
 static const PlayerErrorCodeApi9Convert g_errorCodeApi9Map[ERROR_CODE_API9_MAP_LENGTH] = {
+    {MSERR_EXT_API9_OK, AV_ERR_OK},
     {MSERR_EXT_API9_NO_PERMISSION, AV_ERR_OPERATE_NOT_PERMIT},
     {MSERR_EXT_API9_PERMISSION_DENIED, AV_ERR_OPERATE_NOT_PERMIT},
     {MSERR_EXT_API9_INVALID_PARAMETER, AV_ERR_INVALID_VAL},
@@ -434,16 +438,23 @@ void NativeAVPlayerCallback::OnError(int32_t errorCode, const std::string &error
     if (isReleased_.load() || player_ == nullptr) {
         return;
     }
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player_);
+    if (playerObj->player_ != nullptr && getApiVersionFlag_) {
+        playerObj->player_->GetApiVersion(apiVersion);
+        getApiVersionFlag_ = false;
+    }
     int32_t avErrorCode;
     if (errorCallback_) { // errorCallback_ precedes over callback_.onInfo
         MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSERR_EXT_API9_OK;
         if (errorCode >= MSERR_EXT_API9_NO_PERMISSION && errorCode <= MSERR_EXT_API14_IO_VIDEO_ENC_UNAVAILABLE) {
             errorCodeApi9 = static_cast<MediaServiceExtErrCodeAPI9>(errorCode);
-            avErrorCode = MSErrCodeToAVErrCodeApi9(errorCodeApi9);
         } else {
-            avErrorCode = MSErrCodeToAVErrCode(static_cast<MediaServiceErrCode>(errorCode));
             errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
         }
+        if (IsAPI14IOError(errorCodeApi9) && apiVersion_ < API_VERSION_14) {
+            errorCodeApi9 = MSERR_EXT_API9_IO;
+        }
+        avErrorCode = MSErrCodeToAVErrCodeApi9(errorCodeApi9);
         std::string errorMsgExt = MSExtAVErrorToString(errorCodeApi9) + errorMsg;
         errorCallback_->OnError(player_, avErrorCode, errorMsgExt.c_str());
         return;
