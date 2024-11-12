@@ -16,6 +16,7 @@
 #include "ringtone_player_impl.h"
 
 #include <sys/stat.h>
+
 #include "ringtone_proxy_uri.h"
 #include "directory_ex.h"
 #include "media_log.h"
@@ -148,9 +149,9 @@ static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelper(int32_t syst
     return DataShare::DataShareHelper::Creator(remoteObj, RINGTONE_URI);
 }
 
-static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperProxyUri(int32_t systemAbilityId)
+static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperUri(int32_t systemAbilityId)
 {
-    MEDIA_LOGI("CreateDataShareHelperProxyUri : Enter the CreateDataShareHelperProxyUri interface");
+    MEDIA_LOGI("CreateDataShareHelperUri : Enter the CreateDataShareHelperUri interface");
     DataShare::CreateOptions options;
     options.enabled_ = true;
     return DataShare::DataShareHelper::Creator(RINGTONE_LIBRARY_PROXY_URI, options);
@@ -160,7 +161,7 @@ bool RingtonePlayerImpl::InitDataShareHelper()
 {
     MEDIA_LOGD("Enter InitDataShareHelper()");
     ReleaseDataShareHelper();
-    dataShareHelper_ = CreateDataShareHelperProxyUri(STORAGE_MANAGER_MANAGER_ID);
+    dataShareHelper_ = CreateDataShareHelperUri(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper_ != nullptr, false, "Failed to create dataShareHelper.");
     return true;
 }
@@ -224,7 +225,6 @@ std::string RingtonePlayerImpl::ChangeHapticsUri(const std::string &hapticsUri)
     if (vibrateAssetByUri != nullptr) {
         string absFilePath;
         PathToRealPath(hapticsUri, absFilePath);
-        MEDIA_LOGI("hapticsUri is %{public}s , absFilePath is %{public}s", hapticsUri.c_str(), absFilePath.c_str());
         int32_t fd = open(absFilePath.c_str(), O_RDONLY);
         if (fd > 0) {
             newHapticsUri = FDHEAD + to_string(fd);
