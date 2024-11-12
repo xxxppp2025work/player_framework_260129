@@ -311,9 +311,9 @@ static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelper(int32_t syst
     return DataShare::DataShareHelper::Creator(remoteObj, RINGTONE_URI);
 }
 
-static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperProxyUri(int32_t systemAbilityId)
+static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperUri(int32_t systemAbilityId)
 {
-    MEDIA_LOGI("CreateDataShareHelperProxyUri : Enter the CreateDataShareHelperProxyUri interface");
+    MEDIA_LOGI("CreateDataShareHelperUri : Enter the CreateDataShareHelperUri interface");
     DataShare::CreateOptions options;
     options.enabled_ = true;
     return DataShare::DataShareHelper::Creator(RINGTONE_LIBRARY_PROXY_URI, options);
@@ -323,7 +323,7 @@ bool SystemTonePlayerImpl::InitDataShareHelper()
 {
     MEDIA_LOGD("Enter InitDataShareHelper()");
     ReleaseDataShareHelper();
-    dataShareHelper_ = CreateDataShareHelperProxyUri(STORAGE_MANAGER_MANAGER_ID);
+    dataShareHelper_ = CreateDataShareHelperUri(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper_ != nullptr, false, "Failed to create dataShareHelper.");
     return true;
 }
