@@ -16,7 +16,8 @@
 #include "ringtone_player_impl.h"
 
 #include <sys/stat.h>
-
+#include "ringtone_proxy_uri.h"
+#include "directory_ex.h"
 #include "media_log.h"
 #include "media_errors.h"
 
@@ -147,11 +148,19 @@ static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelper(int32_t syst
     return DataShare::DataShareHelper::Creator(remoteObj, RINGTONE_URI);
 }
 
+static shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperProxyUri(int32_t systemAbilityId)
+{
+    MEDIA_LOGI("CreateDataShareHelperProxyUri : Enter the CreateDataShareHelperProxyUri interface");
+    DataShare::CreateOptions options;
+    options.enabled_ = true;
+    return DataShare::DataShareHelper::Creator(RINGTONE_LIBRARY_PROXY_URI, options);
+}
+
 bool RingtonePlayerImpl::InitDataShareHelper()
 {
     MEDIA_LOGD("Enter InitDataShareHelper()");
     ReleaseDataShareHelper();
-    dataShareHelper_ = CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
+    dataShareHelper_ = CreateDataShareHelperProxyUri(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper_ != nullptr, false, "Failed to create dataShareHelper.");
     return true;
 }
@@ -205,7 +214,7 @@ std::string RingtonePlayerImpl::ChangeHapticsUri(const std::string &hapticsUri)
 
     DataShare::DatashareBusinessError businessError;
     DataShare::DataSharePredicates queryPredicates;
-    Uri hapticsPathUri(VIBRATE_PATH_URI);
+    Uri hapticsPathUri(RINGTONE_LIBRARY_PROXY_DATA_URI_VIBATE_FILES);
     vector<string> columns = {{VIBRATE_COLUMN_VIBRATE_ID}, {VIBRATE_COLUMN_DATA}};
     queryPredicates.EqualTo(RINGTONE_COLUMN_DATA, hapticsUri);
     auto resultSet = dataShareHelper_->Query(hapticsPathUri, queryPredicates, columns, &businessError);
@@ -213,10 +222,10 @@ std::string RingtonePlayerImpl::ChangeHapticsUri(const std::string &hapticsUri)
 
     unique_ptr<VibrateAsset> vibrateAssetByUri = results->GetFirstObject();
     if (vibrateAssetByUri != nullptr) {
-        string uriStr = VIBRATE_PATH_URI + RINGTONE_SLASH_CHAR + to_string(vibrateAssetByUri->GetId());
-        MEDIA_LOGI("ChangeHapticsUri::Open newHapticsUri is %{public}s", uriStr.c_str());
-        Uri ofUri(uriStr);
-        int32_t fd = dataShareHelper_->OpenFile(ofUri, "r");
+        string absFilePath;
+        PathToRealPath(hapticsUri, absFilePath);
+        MEDIA_LOGI("hapticsUri is %{public}s , absFilePath is %{public}s", hapticsUri.c_str(), absFilePath.c_str());
+        int32_t fd = open(absFilePath.c_str(), O_RDONLY);
         if (fd > 0) {
             newHapticsUri = FDHEAD + to_string(fd);
         }
