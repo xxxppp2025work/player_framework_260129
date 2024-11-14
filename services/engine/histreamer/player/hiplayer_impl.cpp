@@ -18,6 +18,7 @@
 #include "hiplayer_impl.h"
 
 #include <chrono>
+#include <shared_mutex>
 
 #include "audio_info.h"
 #include "audio_device_descriptor.h"
@@ -61,18 +62,39 @@ public:
     explicit PlayerEventReceiver(HiPlayerImpl* hiPlayerImpl, std::string playerId)
     {
         MEDIA_LOG_I_SHORT("PlayerEventReceiver ctor called.");
+        std::unique_lock<std::shared_mutex> lk(cbMutex_);
         hiPlayerImpl_ = hiPlayerImpl;
         task_ = std::make_unique<Task>("PlayerEventReceiver", playerId, TaskType::GLOBAL,
             OHOS::Media::TaskPriority::HIGH, false);
     }
 
-    void OnEvent(const Event &event)
+    void OnEvent(const Event &event) override
     {
         MEDIA_LOG_D_SHORT("PlayerEventReceiver OnEvent.");
-        task_->SubmitJobOnce([this, event] { hiPlayerImpl_->OnEvent(event); });
+        task_->SubmitJobOnce([this, event] {
+            std::shared_lock<std::shared_mutex> lk(cbMutex_);
+            FALSE_RETURN(hiPlayerImpl_ != nullptr);
+            hiPlayerImpl_->OnEvent(event);
+        });
+    }
+
+    void OnDfxEvent(const DfxEvent &event) override
+    {
+        MEDIA_LOG_D_SHORT("PlayerEventReceiver OnDfxEvent.");
+        std::shared_lock<std::shared_mutex> lk(cbMutex_);
+        FALSE_RETURN(hiPlayerImpl_ != nullptr);
+        hiPlayerImpl_->HandleDfxEvent(event);
+    }
+
+    void NotifyRelease() override
+    {
+        MEDIA_LOG_D_SHORT("PlayerEventReceiver NotifyRelease.");
+        std::unique_lock<std::shared_mutex> lk(cbMutex_);
+        hiPlayerImpl_ = nullptr;
     }
 
 private:
+    std::shared_mutex cbMutex_ {};
     HiPlayerImpl* hiPlayerImpl_;
     std::unique_ptr<Task> task_;
 };
@@ -82,16 +104,27 @@ public:
     explicit PlayerFilterCallback(HiPlayerImpl* hiPlayerImpl)
     {
         MEDIA_LOG_I_SHORT("PlayerFilterCallback ctor called.");
+        std::unique_lock<std::shared_mutex> lk(cbMutex_);
         hiPlayerImpl_ = hiPlayerImpl;
     }
 
-    Status OnCallback(const std::shared_ptr<Filter>& filter, FilterCallBackCommand cmd, StreamType outType)
+    Status OnCallback(const std::shared_ptr<Filter>& filter, FilterCallBackCommand cmd, StreamType outType) override
     {
         MEDIA_LOG_D_SHORT("PlayerFilterCallback OnCallback.");
+        std::shared_lock<std::shared_mutex> lk(cbMutex_);
+        FALSE_RETURN_V(hiPlayerImpl_ != nullptr, Status::OK); // hiPlayerImpl_ is destructed
         return hiPlayerImpl_->OnCallback(filter, cmd, outType);
     }
 
+    void NotifyRelease() override
+    {
+        MEDIA_LOG_D_SHORT("PlayerEventReceiver NotifyRelease.");
+        std::unique_lock<std::shared_mutex> lk(cbMutex_);
+        hiPlayerImpl_ = nullptr;
+    }
+
 private:
+    std::shared_mutex cbMutex_ {};
     HiPlayerImpl* hiPlayerImpl_;
 };
 
@@ -118,6 +151,12 @@ HiPlayerImpl::~HiPlayerImpl()
     if (dfxAgent_ != nullptr) {
         dfxAgent_.reset();
     }
+    if (playerEventReceiver_ != nullptr) {
+        playerEventReceiver_->NotifyRelease();
+    }
+    if (playerFilterCallback_ != nullptr) {
+        playerFilterCallback_->NotifyRelease();
+    }
     PipeLineThreadPool::GetInstance().DestroyThread(playerId_);
 }
 
@@ -143,15 +182,17 @@ Status HiPlayerImpl::Init()
 {
     MediaTrace trace("HiPlayerImpl::Init");
     MEDIA_LOG_I_SHORT("Init start");
-    std::shared_ptr<EventReceiver> playerEventReceiver = std::make_shared<PlayerEventReceiver>(this, playerId_);
+    auto playerEventReceiver = std::make_shared<PlayerEventReceiver>(this, playerId_);
+    auto playerFilterCallback = std::make_shared<PlayerFilterCallback>(this);
+    FALSE_RETURN_V_MSG_E(playerEventReceiver != nullptr && playerFilterCallback != nullptr, Status::ERROR_NO_MEMORY,
+        "fail to allocate memory for PlayerEventReceiver or PlayerFilterCallback");
     playerEventReceiver_ = playerEventReceiver;
+    playerFilterCallback_ = playerFilterCallback;
     if (syncManager_ != nullptr) {
         syncManager_->SetEventReceiver(playerEventReceiver_);
     }
-    std::shared_ptr<FilterCallback> playerFilterCallback = std::make_shared<PlayerFilterCallback>(this);
-    playerFilterCallback_ = playerFilterCallback;
     MEDIA_LOG_D_SHORT("pipeline init");
-    pipeline_->Init(playerEventReceiver, playerFilterCallback, playerId_);
+    pipeline_->Init(playerEventReceiver_, playerFilterCallback_, playerId_);
     MEDIA_LOG_D_SHORT("pipeline Init out");
     for (std::pair<std::string, bool>& item: completeState_) {
         item.second = false;
@@ -526,8 +567,10 @@ int32_t HiPlayerImpl::PrepareAsync()
     }
     DoSetMediaSource(ret);
     if (ret != Status::OK && !isInterruptNeeded_.load()) {
-        auto errCode = TransStatus(ret);
-        return ReportErrorInfo(errCode);
+        auto errCode = TransStatus(Status::ERROR_UNSUPPORTED_FORMAT);
+        CollectionErrorInfo(errCode, "PrepareAsync error: DoSetSource error");
+        OnEvent({"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE});
+        return errCode;
     }
     FALSE_RETURN_V(!BreakIfInterruptted(), TransStatus(Status::OK));
     NotifyBufferingUpdate(PlayerKeys::PLAYER_BUFFERING_START, 0);
@@ -555,16 +598,6 @@ int32_t HiPlayerImpl::PrepareAsync()
     UpdatePlayerStateAndNotify();
     MEDIA_LOG_D_SHORT("PrepareAsync End");
     return TransStatus(ret);
-}
-
-int32_t HiPlayerImpl::ReportErrorInfo(int32_t errCode)
-{
-    if (errCode == MSERR_UNKNOWN) {
-        errCode = MSERR_UNSUPPORT_CONTAINER_TYPE;
-    }
-    CollectionErrorInfo(errCode, "PrepareAsync error: DoSetSource error");
-    OnEvent({"engine", EventType::EVENT_ERROR, errCode});
-    return errCode;
 }
 
 void HiPlayerImpl::CollectionErrorInfo(int32_t errCode, const std::string& errMsg)
@@ -1077,6 +1110,7 @@ void HiPlayerImpl::NotifySeek(Status rtv, bool flag, int64_t seekPos)
         // change player state to PLAYER_STATE_ERROR when seek error.
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         Format format;
+        callbackLooper_.OnError(PLAYER_ERROR, MSERR_UNKNOWN);
         callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, -1, format);
     }  else if (flag) {
         // only notify seekDone for external call.
@@ -2074,7 +2108,6 @@ void HiPlayerImpl::OnEventSub(const Event &event)
             break;
     }
     OnEventSubTrackChange(event);
-    OnDfxEvent(event);
 }
 
 void HiPlayerImpl::OnEventSubTrackChange(const Event &event)
@@ -2090,27 +2123,6 @@ void HiPlayerImpl::OnEventSubTrackChange(const Event &event)
         }
         case EventType::EVENT_SUBTITLE_TRACK_CHANGE: {
             HandleSubtitleTrackChangeEvent(event);
-            break;
-        }
-        default:
-            break;
-    }
-}
-
-void HiPlayerImpl::OnDfxEvent(const Event &event)
-{
-    FALSE_RETURN(dfxAgent_ != nullptr);
-    switch (event.type) {
-        case EventType::EVENT_VIDEO_LAG: {
-            dfxAgent_->OnVideoLagEvent(AnyCast<int64_t>(event.param));
-            break;
-        }
-        case EventType::EVENT_AUDIO_LAG: {
-            dfxAgent_->OnAudioLagEvent(AnyCast<int64_t>(event.param));
-            break;
-        }
-        case EventType::EVENT_STREAM_LAG: {
-            dfxAgent_->OnStreamLagEvent(AnyCast<int64_t>(event.param));
             break;
         }
         default:
@@ -2170,9 +2182,6 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     }
     pipeline_->AddHeadFilters({demuxer_});
     demuxer_->Init(playerEventReceiver_, playerFilterCallback_);
-    if (dfxAgent_ != nullptr) {
-        dfxAgent_->SetDemuxer(demuxer_);
-    }
     DoSetPlayStrategy(source);
     if (!mimeType_.empty()) {
         source->SetMimeType(mimeType_);
@@ -2919,24 +2928,33 @@ Status HiPlayerImpl::StartSeekContinous()
     FALSE_RETURN_V(demuxer_ && videoDecoder_, Status::OK);
     draggingPlayerAgent_ = DraggingPlayerAgent::Create();
     FALSE_RETURN_V_MSG_E(draggingPlayerAgent_ != nullptr, Status::ERROR_INVALID_OPERATION, "failed to create agent");
+    bool demuxerEOS = demuxer_->HasEosTrack();
+    bool decoderEOS = false;
+    for (std::pair<std::string, bool>& item: completeState_) {
+        if (item.second) {
+            decoderEOS = true;
+            break;
+        }
+    }
+    bool playerEOS = pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE;
+    if (demuxerEOS || decoderEOS || playerEOS) {
+        MEDIA_LOG_I("flush first when eos");
+        pipeline_->Flush();
+        curState_ = PlayerStateId::PAUSE;
+        pipelineStates_ = TransStateId2PlayerState(PlayerStateId::PAUSE);
+        for (std::pair<std::string, bool>& item: completeState_) {
+            item.second = false;
+        }
+    }
     Status res = draggingPlayerAgent_->Init(demuxer_, videoDecoder_, playerId_);
     if (res != Status::OK) {
         draggingPlayerAgent_ = nullptr;
         return res;
     }
-    bool isVideoEOS = false;
-    for (std::pair<std::string, bool>& item: completeState_) {
-        if (item.first == "VideoSink" && item.second) {
-            isVideoEOS = true;
-            break;
-        }
-    }
-    if (pipelineStates_ == PlayerStates::PLAYER_PLAYBACK_COMPLETE || isVideoEOS) {
-        videoDecoder_->Flush();
-    }
-    // Drive the head node to start the video channel.
-    demuxer_->ResumeDragging();
     SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
+    // Drive the head node to start the video channel.
+    res = demuxer_->ResumeDragging();
+    FALSE_LOG_MSG(res == Status::OK, "ResumeDragging failed");
     return res;
 }
 
@@ -2946,13 +2964,25 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
     FALSE_RETURN_V(demuxer_ && videoDecoder_, TransStatus(Status::OK));
     FALSE_RETURN_V(!isNetWorkPlay_, TransStatus(Status::OK));
     seekContinousBatchNo_.store(seekContinousBatchNo);
-    if (draggingPlayerAgent_ != nullptr) {
-        draggingPlayerAgent_->Release();
-        draggingPlayerAgent_ = nullptr;
+    if (draggingPlayerAgent_ == nullptr) {
+        if (align) {
+            Seek(lastSeekContinousPos_, PlayerSeekMode::SEEK_CLOSEST, false);
+        }
+        return TransStatus(Status::OK);
     }
-    demuxer_->PauseDragging();
+    draggingPlayerAgent_->Release();
+    draggingPlayerAgent_ = nullptr;
+    SetFrameRateForSeekPerformance(FRAME_RATE_DEFAULT);
+    int64_t seekTimeUs = 0;
+    FALSE_RETURN_V_MSG_E(Plugins::Us2HstTime(lastSeekContinousPos_, seekTimeUs),
+        TransStatus(Status::OK), "Invalid lastSeekContinousPos_: %{public}" PRId64, lastSeekContinousPos_);
+    syncManager_->Seek(seekTimeUs, true);
     if (align) {
-        Seek(lastSeekContinousPos_, PlayerSeekMode::SEEK_CLOSEST, false);
+        seekAgent_ = std::make_shared<SeekAgent>(demuxer_);
+        auto res = seekAgent_->AlignAudioPosition(lastSeekContinousPos_);
+        FALSE_LOG_MSG(res == Status::OK, "AlignAudioPosition failed");
+        MEDIA_LOG_I_SHORT("seekAgent_ AlignAudioPosition end");
+        seekAgent_.reset();
     }
     return TransStatus(Status::OK);
 }
@@ -2974,6 +3004,12 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     bufferDuration_ = playbackStrategy.preferredBufferDuration;
     preferHDR_ = playbackStrategy.preferredHdr;
     return MSERR_OK;
+}
+
+void HiPlayerImpl::HandleDfxEvent(const DfxEvent &event)
+{
+    FALSE_RETURN(dfxAgent_ != nullptr);
+    dfxAgent_->OnDfxEvent(event);
 }
 
 int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)

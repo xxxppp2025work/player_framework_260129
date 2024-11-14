@@ -19,6 +19,7 @@
 #include <sys/stat.h>
 
 #include "audio_haptic_log.h"
+#include "directory_ex.h"
 #include "media_errors.h"
 
 namespace {
@@ -101,7 +102,9 @@ int32_t AudioHapticVibratorImpl::ExtractFd(const std::string& hapticsUri)
             return ERROR;
         }
     }
-    return std::stoi(numberPart);
+
+    int32_t fd = atoi(numberPart.c_str());
+    return fd > 0 ? fd : ERROR;
 }
 
 int32_t AudioHapticVibratorImpl::OpenHapticFile(const std::string &hapticUri)
@@ -110,6 +113,18 @@ int32_t AudioHapticVibratorImpl::OpenHapticFile(const std::string &hapticUri)
     int32_t fd = ExtractFd(hapticUri);
     if (fd == ERROR) {
         MEDIA_LOGW("OpenHapticFile: hapticUri is not new format.");
+
+        std::string absFilePath;
+        if (!PathToRealPath(hapticUri, absFilePath)) {
+            MEDIA_LOGE("file is not real path, file path: %{private}s", hapticUri.c_str());
+            return ERROR;
+        }
+        if (absFilePath.empty()) {
+            MEDIA_LOGE("Failed to obtain the canonical path for source path %{public}d %{private}s",
+                errno, hapticUri.c_str());
+            return ERROR;
+        }
+
         fd = open(hapticUri.c_str(), O_RDONLY);
         if (fd == ERROR) {
             // open file failed, return.
@@ -118,7 +133,9 @@ int32_t AudioHapticVibratorImpl::OpenHapticFile(const std::string &hapticUri)
     }
 
     vibratorFD_ = std::make_shared<VibratorFileDescription>();
+    CHECK_AND_RETURN_RET_LOG(vibratorFD_ != nullptr, ERROR, "vibratorFD_ is null");
     vibratorPkg_ = std::make_shared<VibratorPackage>();
+    CHECK_AND_RETURN_RET_LOG(vibratorPkg_ != nullptr, ERROR, "vibratorPkg_ is null");
 
     struct stat64 statbuf = { 0 };
     if (fstat64(fd, &statbuf) == 0) {
@@ -217,7 +234,7 @@ void AudioHapticVibratorImpl::ResetStopState()
 
 int32_t AudioHapticVibratorImpl::StartVibrate(const AudioLatencyMode &latencyMode)
 {
-    MEDIA_LOGD("StartVibrate: for latency mode %{public}d", latencyMode);
+    MEDIA_LOGI("StartVibrate: for latency mode %{public}d", latencyMode);
     int32_t result = MSERR_OK;
 #ifdef SUPPORT_VIBRATOR
     if (audioHapticPlayer_.GetHapticsMode() == HapticsMode::HAPTICS_MODE_NONE) {
@@ -229,15 +246,28 @@ int32_t AudioHapticVibratorImpl::StartVibrate(const AudioLatencyMode &latencyMod
         return StartVibrateForAVPlayer();
     } else if (latencyMode == AUDIO_LATENCY_MODE_FAST) {
         if (isSupportEffectId_) {
-            std::lock_guard<std::mutex> lock(vibrateMutex_);
-            (void)Sensors::SetUsage(vibratorUsage_);
-            result = Sensors::PlayPrimitiveEffect(hapticSource_.effectId.c_str(), vibrateIntensity_);
-            MEDIA_LOGD("StartVibrate effectId: %{public}s, result: %{public}d", hapticSource_.effectId.c_str(), result);
+            return StartVibrateWithEffect();
         } else {
             return StartVibrateForSoundPool();
         }
     } else {
         return MSERR_INVALID_OPERATION;
+    }
+#endif
+    return result;
+}
+
+int32_t AudioHapticVibratorImpl::StartVibrateWithEffect()
+{
+    int32_t result = MSERR_OK;
+#ifdef SUPPORT_VIBRATOR
+    std::lock_guard<std::mutex> lock(vibrateMutex_);
+    (void)Sensors::SetUsage(vibratorUsage_);
+    MEDIA_LOGI("PlayPrimitiveEffect with effectId: %{public}s", hapticSource_.effectId.c_str());
+    result = Sensors::PlayPrimitiveEffect(hapticSource_.effectId.c_str(), vibrateIntensity_);
+    if (result != 0) {
+        MEDIA_LOGE("Failed to PlayPrimitiveEffect with effectId: %{public}s, result: %{public}d",
+            hapticSource_.effectId.c_str(), result);
     }
 #endif
     return result;
@@ -266,9 +296,10 @@ int32_t AudioHapticVibratorImpl::StartVibrateForSoundPool()
         CHECK_AND_RETURN_RET_LOG(!isStopped_, result,
             "StartVibrateForSoundPool: Stop() is call when waiting");
         (void)Sensors::SetUsage(vibratorUsage_);
+        MEDIA_LOGI("PlayPattern for SoundPool.");
         result = Sensors::PlayPattern(vibratorPkg_->patterns[i]);
         if (result != 0) {
-            MEDIA_LOGE("StartVibrateForSoundPool: PlayPattern error %{public}d", result);
+            MEDIA_LOGE("Failed to PlayPattern for SoundPool. Error %{public}d", result);
             return result;
         }
     }
@@ -289,9 +320,10 @@ int32_t AudioHapticVibratorImpl::RunVibrationPatterns(std::unique_lock<std::mute
         CHECK_AND_RETURN_RET_LOG(!isStopped_, result,
             "RunVibrationPatterns: Stop() is call when waiting");
         (void)Sensors::SetUsage(vibratorUsage_);
+        MEDIA_LOGI("PlayPattern for NonSyncVibration");
         result = Sensors::PlayPattern(vibratorPkg_->patterns[i]);
         if (result != 0) {
-            MEDIA_LOGE("RunVibrationPatterns: PlayPattern error %{public}d", result);
+            MEDIA_LOGE("Failed to PlayPattern for NonSyncVibration. Error %{public}d", result);
             return result;
         }
         if (i == vibratorPkg_->patternNum - 1) {
@@ -354,9 +386,10 @@ int32_t AudioHapticVibratorImpl::StartVibrateForAVPlayer()
         CHECK_AND_RETURN_RET_LOG(!isStopped_, result,
             "StartVibrateForAVPlayer: Stop() is call when waiting");
         (void)Sensors::SetUsage(vibratorUsage_);
+        MEDIA_LOGI("PlayPattern for AVPlayer successfully!");
         result = Sensors::PlayPattern(vibratorPkg_->patterns[i]);
         CHECK_AND_RETURN_RET_LOG(result == 0, result,
-            "StartVibrateForAVPlayer: PlayPattern error %{public}d", result);
+            "Failed to PlayPattern for AVPlayer. Error %{public}d", result);
 
         // get the audio time every second and handle the delay time
         if (i + 1 >= vibratorPkg_->patternNum) {
