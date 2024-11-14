@@ -3059,7 +3059,7 @@ HWTEST_F(PlayerUnitTest, Player_Media_Error, TestSize.Level0)
     for (const auto& code : errCodes) {
         MediaServiceErrCodeTest(code);
     }
-    for (MediaServiceErrCode code = MSERR_SERVICE_DIED; code < MSERR_EXTEND_START;
+    for (MediaServiceErrCode code = MSERR_SERVICE_DIED; code < MSERR_CREATE_REC_ENGINE_FAILED;
         code = (MediaServiceErrCode)(code + 1)) {
         MediaServiceErrCodeTest(code);
     }
