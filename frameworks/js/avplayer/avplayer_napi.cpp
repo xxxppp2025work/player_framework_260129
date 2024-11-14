@@ -402,7 +402,14 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PauseTask()
                 return TaskRet(errCode, "failed to Pause");
             }
             stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+            stateChangeCond_.wait(lock, [this]() {
+                return stopWait_.load() || isInterrupted_.load() || avplayerExit_;
+            });
+
+            if (GetCurrentState() == AVPlayerState::STATE_ERROR) {
+                return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+                    "failed to pause, avplayer enter error status, please check error callback messages!");
+            }
         } else if (state == AVPlayerState::STATE_PAUSED) {
             MEDIA_LOGI("current state is paused, invalid operation");
         } else {
@@ -472,7 +479,14 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::StopTask()
                 return TaskRet(errCode, "failed to Stop");
             }
             stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+            stateChangeCond_.wait(lock, [this]() {
+                return stopWait_.load() || isInterrupted_.load() || avplayerExit_;
+            });
+
+            if (GetCurrentState() == AVPlayerState::STATE_ERROR) {
+                return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+                    "failed to stop, avplayer enter error status, please check error callback messages!");
+            }
         } else if (GetCurrentState() == AVPlayerState::STATE_STOPPED) {
             MEDIA_LOGI("current state is stopped, invalid operation");
         }  else {
@@ -559,9 +573,12 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ResetTask()
         MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task Out", FAKE_POINTER(this));
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
+    {
+        std::unique_lock<std::mutex> lock(taskMutex_);
+        isInterrupted_.store(true);
+        stateChangeCond_.notify_all();
+    }
     (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
-    isInterrupted_.store(true);
-    stateChangeCond_.notify_all();
     return task;
 }
 
@@ -1156,7 +1173,9 @@ void AVPlayerNapi::EnqueueNetworkTask(const std::string url)
                 return;
             }
             stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+            stateChangeCond_.wait(lock, [this]() {
+                return stopWait_.load() || isInterrupted_.load() || avplayerExit_;
+            });
             MEDIA_LOGI("0x%{public}06" PRIXPTR " Set source network out", FAKE_POINTER(this));
         }
     });
@@ -1178,7 +1197,9 @@ void AVPlayerNapi::EnqueueFdTask(const int32_t fd)
                 return;
             }
             stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+            stateChangeCond_.wait(lock, [this]() {
+                return stopWait_.load() || isInterrupted_.load() || avplayerExit_;
+            });
             MEDIA_LOGI("Set source fd out");
         }
     });
