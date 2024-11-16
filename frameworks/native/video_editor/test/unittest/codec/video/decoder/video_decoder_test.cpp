@@ -16,29 +16,13 @@
 #include "gtest/gtest.h"
 #include "gmock/gmock.h"
 #include "codec/video/decoder/video_decoder.h"
+#include "ut_common_data.h"
 
 using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS {
 namespace Media {
-
-class VideoDecodeCallbackTester : public VideoDecodeCallback {
-public:
-    VideoDecodeCallbackTester() = default;
-    virtual ~VideoDecodeCallbackTester() = default;
-    void OnDecodeFrame(uint64_t pts) override
-    {
-        pts_ = pts;
-    };
-    void OnDecodeResult(CodecResult result) override
-    {
-        result_ = result;
-    };
-
-    uint64_t pts_ { 0 };
-    CodecResult result_ { CodecResult::FAILED };
-};
 
 class VideoDecoderTest : public testing::Test {
 protected:
