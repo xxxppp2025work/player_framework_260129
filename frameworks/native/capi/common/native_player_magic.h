@@ -19,6 +19,7 @@
 #include <refbase.h>
 #include "screen_capture.h"
 #include "player.h"
+#include "recorder.h"
 
 struct OH_AVScreenCapture : public OHOS::RefBase {
     OH_AVScreenCapture() = default;
@@ -36,4 +37,8 @@ struct OH_AVPlayer : public OHOS::RefBase {
     OHOS::Media::PlayerStates state_ = OHOS::Media::PLAYER_IDLE;
 };
 
+struct OH_AVRecorder : public OHOS::RefBase {
+    OH_AVRecorder() = default;
+    virtual ~OH_AVRecorder() = default;
+};
 #endif // NATIVE_SCREEN_CAPTURE_MAGIC_H
