@@ -100,6 +100,7 @@ Status SeekAgent::Seek(int64_t seekPos, bool &timeout)
     st = RemoveBufferFilledListener();
     // interrupt with error
     if (isInterrputNeeded_) {
+        MEDIA_LOG_I("isInterrputNeeded_");
         return Status::ERROR_INVALID_OPERATION;
     }
     if (!isClosetSeekDone) {
@@ -109,6 +110,7 @@ Status SeekAgent::Seek(int64_t seekPos, bool &timeout)
         auto st = demuxer_->SeekTo(seekPos, Plugins::SeekMode::SEEK_CLOSEST_INNER, realSeekTime);
         FALSE_RETURN_V_MSG_E(st == Status::OK, Status::ERROR_INVALID_OPERATION, "Seekto error.");
     }
+     MEDIA_LOG_I("st");
     return st;
 }
 
