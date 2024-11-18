@@ -11,6 +11,7 @@
     "scripts": {},
     "component": {
       "name": "player_framework",
+      
       "subsystem": "multimedia",
       "syscap": [
         "SystemCapability.Multimedia.Media.AVTranscoder",
