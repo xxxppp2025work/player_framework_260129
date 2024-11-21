@@ -139,6 +139,16 @@ struct StatisticalEventInfo {
     int32_t startLatency = -1;
 };
 
+enum class SCBufferMessageType {
+    EXIT,
+    GET_BUFFER
+};
+
+struct SCBufferMessage {
+    SCBufferMessageType type;
+    std::string text;
+};
+
 class ScreenCapBufferConsumerListener : public IBufferConsumerListener {
 public:
     ScreenCapBufferConsumerListener(
@@ -151,6 +161,14 @@ public:
         OHOS::Rect &damage);
     int32_t ReleaseVideoBuffer();
     int32_t Release();
+    void OnBufferAvailableAction();
+    void StopBufferThread();
+
+public:
+    std::mutex bufferAvailableWorkerMtx_;
+    std::condition_variable bufferAvailableWorkerCv_;
+    std::queue<SCBufferMessage> messageQueueSCB_;
+    static constexpr uint64_t MAX_MESSAGE_QUEUE_SIZE = 5;
 
 private:
     int32_t ReleaseBuffer();
@@ -342,8 +360,14 @@ private:
     bool UpdatePrivacyUsingPermissionState(VideoPermissionState state);
     int32_t RequestUserPrivacyAuthority();
     int32_t StartPrivacyWindow();
+    void SetCaptureConfig(CaptureMode captureMode, int32_t missionId = -1); // -1 invalid
+#ifdef PC_STANDARD
+    bool CheckCaptureSpecifiedWindowForSelectWindow();
+    void SendConfigToUIParams(AAFwk::Want& want);
+#endif
 #ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
     int32_t TryStartNotification();
+    int32_t TryNotificationOnPostStartScreenCapture();
 #endif
     int32_t StartNotification();
     std::shared_ptr<NotificationLocalLiveViewContent> GetLocalLiveViewContent();
