@@ -53,8 +53,8 @@ class HelperDataSourceCallback : public IMediaDataSource, public NoCopyable {
 public:
     HelperDataSourceCallback(napi_env env, int64_t fileSize);
     virtual ~HelperDataSourceCallback();
-int32_t ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos = -1) override;
-int32_t GetSize(int64_t &size) override;
+    int32_t ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos = -1) override;
+    int32_t GetSize(int64_t &size) override;
     void SaveCallbackReference(const std::string &name, std::shared_ptr<AutoRef> ref);
     int32_t GetCallback(const std::string &name, napi_value *callback);
     void ClearCallbackReference();
