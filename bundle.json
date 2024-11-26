@@ -114,7 +114,9 @@
           "data_share",
           "ringtone_library",
           "drivers_interface_display",
-          "i18n"
+          "i18n",
+          "skia",
+          "image_effect"
         ],
         "third_party": []
       },
@@ -151,6 +153,16 @@
                 "screen_capture.h"
               ],
               "header_base": "//foundation/multimedia/player_framework/interfaces/inner_api/native"
+            }
+          },
+          {
+            "type": "so",
+            "name": "//foundation/multimedia/player_framework/frameworks/native/video_editor:video_editor",
+            "header": {
+              "header_files": [
+                "video_editor.h"
+              ],
+              "header_base": "//foundation/multimedia/player_framework/interfaces/inner_api/native/video_editor/include"
             }
           },
           {
