@@ -366,12 +366,16 @@ int32_t PlayerServerMem::Reset()
 int32_t PlayerServerMem::Release()
 {
     std::unique_lock<std::mutex> lock(mutex_);
+    ON_SCOPE_EXIT(0) {
+        PlayerServer::Release();
+    }    
     CHECK_AND_RETURN_RET_LOG(RecoverMemByUser() == MSERR_OK, MSERR_INVALID_OPERATION, "Release:RecoverMemByUser fail");
 
     recoverCond_.wait_for(lock, std::chrono::seconds(WAIT_RECOVER_TIME_SEC), [this] {
         return isLocalResource_ ? (!isRecoverMemByUser_) : (!isSeekToCurrentTime_);
     });
     lastestUserSetTime_ = std::chrono::steady_clock::now();
+    CANCEL_SCOPE_EXIT_GUARD(0);
     return PlayerServer::Release();
 }
 
