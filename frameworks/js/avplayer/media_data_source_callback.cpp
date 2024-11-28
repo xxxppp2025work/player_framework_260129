@@ -93,6 +93,9 @@ int32_t MediaDataSourceCallback::ReadAt(const std::shared_ptr<AVSharedMemory> &m
     CHECK_AND_RETURN_RET_LOG(cbWrap != nullptr, 0, "Failed to new MediaDataSourceJsCallbackWraper");
     cbWrap->cb_ = cb_;
     work->data = reinterpret_cast<void *>(cbWrap);
+    ON_SCOPE_EXIT(0) {
+        delete cbWrap;
+    };
     // async callback, jsWork and jsWork->data should be heap object.
     int ret = UvWork(loop, work);
     CHECK_AND_RETURN_RET_LOG(ret == 0, SOURCE_ERROR_IO, "Failed to execute uv queue work");
