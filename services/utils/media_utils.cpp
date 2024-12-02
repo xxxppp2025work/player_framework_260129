@@ -69,6 +69,7 @@ static int32_t ROUND_VERSION_NUMBER = 100;
 
 std::string __attribute__((visibility("default"))) GetClientBundleName(int32_t uid, bool shouldLog)
 {
+    MEDIA_LOG_I("GetClientBundleName uid: %{public}d", uid);
     if (uid == 1003) { // 1003 is bootanimation uid
         return "bootanimation";
     }

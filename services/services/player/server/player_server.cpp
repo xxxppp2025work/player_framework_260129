@@ -122,7 +122,7 @@ int32_t PlayerServer::SetSource(const std::string &url)
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("PlayerServer::SetSource url");
     CHECK_AND_RETURN_RET_LOG(!url.empty(), MSERR_INVALID_VAL, "url is empty");
-    std::string appName = GetClientBundleName(appUid_);
+    std::string appName = "";
     std::string callerType = "player_framework";
     std::string errmasg = "";
     MEDIA_LOGD("0x%{public}06" PRIXPTR " KPI-TRACE: PlayerServer SetSource in(url)", FAKE_POINTER(this));
@@ -132,6 +132,7 @@ int32_t PlayerServer::SetSource(const std::string &url)
             MEDIA_LOGE("user do not have the right to access INTERNET");
             OnErrorMessage(MSERR_USER_NO_PERMISSION, "user do not have the right to access INTERNET");
             errmasg = "user do not have the right to access INTERNET";
+            appName = GetClientBundleName(appUid_);
             FaultSourceEventWrite(appName, instanceId_, callerType, static_cast<int8_t>(SourceType::SOURCE_TYPE_URI),
                 url, errmasg);
             return MSERR_INVALID_OPERATION;
@@ -141,6 +142,7 @@ int32_t PlayerServer::SetSource(const std::string &url)
     int32_t ret = InitPlayEngine(url);
     if (ret != MSERR_OK) {
         errmasg = "SetSource Failed!";
+        appName = GetClientBundleName(appUid_);
         FaultSourceEventWrite(appName, instanceId_, callerType, static_cast<int8_t>(SourceType::SOURCE_TYPE_URI), url,
             errmasg);
     }
