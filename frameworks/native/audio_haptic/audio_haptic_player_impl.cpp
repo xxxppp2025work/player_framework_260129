@@ -350,6 +350,10 @@ int32_t AudioHapticPlayerImpl::StartVibrate()
             MEDIA_LOGE("StartVibrate: Failed to start vibrate (time out).");
             return MSERR_INVALID_OPERATION;
         }
+        if (!audioHapticVibrator_) {
+            MEDIA_LOGI("StartVibrate: audio haptic player is nullptr.");
+            return MSERR_INVALID_OPERATION;
+        }
         if (isVibrationStopped_) {
             MEDIA_LOGI("StartVibrate: audio haptic player has been stopped.");
             return MSERR_OK;
