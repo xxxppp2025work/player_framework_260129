@@ -83,7 +83,7 @@ private:
     void DoMediaServerDied();
     void AVPlayerServerDied();
     void AVCodecServerDied();
-    void MediaClient::CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility subSystemId, 
+    void CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility subSystemId, 
                                               sptr<IRemoteObject> &object, uint32_t tryTimes = 3);
 
     sptr<IStandardMediaService> mediaProxy_ = nullptr;
