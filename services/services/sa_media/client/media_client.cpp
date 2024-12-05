@@ -255,7 +255,6 @@ int32_t MediaClient::DestroyScreenCaptureMonitorService(
 std::shared_ptr<IScreenCaptureService> MediaClient::CreateScreenCaptureService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
     sptr<IRemoteObject> object = nullptr;
     CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "screenCapture proxy object is nullptr.");
