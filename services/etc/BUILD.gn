@@ -33,13 +33,13 @@ ohos_prebuilt_etc("media_service.cfg") {
 }
 
 ohos_sa_profile("media_service_profile") {
-  sources = [etc_file.sa_profile_json]
+  sources = [ etc_file.sa_profile_json ]
   part_name = "player_framework"
 }
 
 group("media_service_etc") {
   deps = [
-    ":edia_service.cfg",
+    ":media_service.cfg",
     ":media_service_profile",
   ]
 }
