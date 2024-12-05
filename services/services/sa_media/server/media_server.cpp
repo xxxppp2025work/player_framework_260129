@@ -77,10 +77,11 @@ void MediaServer::OnStop()
         SYSTEM_PROCESS_TYPE, SYSTEM_STATUS_STOP, OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
 }
 
-int32_t MediaServer::OnIdle(const SystemAbilityOnDemandReason &idleReason) {
+int32_t MediaServer::OnIdle(const SystemAbilityOnDemandReason &idleReason)
+{
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     MEDIA_LOGD("MediaServer OnIdle");
-    auto instanceCount = MediaServerManager::GetInstance.GetInstanceCount();
+    auto instanceCount = MediaServerManager::GetInstance().GetInstanceCount();
     CHECK_AND_RETURN_RET_LOG(instanceCount == 0, -1, "%{public}u instance are not released", instanceCount);
     return 0;
 }

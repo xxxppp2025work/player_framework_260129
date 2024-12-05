@@ -47,6 +47,7 @@ namespace {
 
 namespace OHOS {
 namespace Media {
+constexpr int32_t SLEEP_TIME = 100;
 static MediaClient g_mediaClientInstance;
 IMediaService &MediaServiceFactory::GetInstance()
 {
@@ -72,18 +73,19 @@ bool MediaClient::IsAlived()
     return (mediaProxy_ != nullptr) ? true : false;
 }
 
-void MediaClient::CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility subSystemId, 
-                                              sptr<IRemoteObject> &object, uint32_t tryTimes) {
+void MediaClient::CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility subSystemId,
+                                              sptr<IRemoteObject> &object, uint32_t tryTimes)
+{
     while (tryTimes--) {
         if (!IsAlived()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
             continue;
         }
         object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
         if (object != nullptr) {
             break;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
         continue;
     }
     return;
