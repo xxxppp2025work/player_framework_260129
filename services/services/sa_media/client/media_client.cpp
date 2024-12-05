@@ -48,6 +48,7 @@ namespace {
 namespace OHOS {
 namespace Media {
 constexpr int32_t SLEEP_TIME = 100;
+constexpr int32_t LOAD_TIME = 30;
 static MediaClient g_mediaClientInstance;
 IMediaService &MediaServiceFactory::GetInstance()
 {
@@ -78,12 +79,15 @@ void MediaClient::CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystem
 {
     while (tryTimes--) {
         if (!IsAlived()) {
-            object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
-            if (object != nullptr) {
-                break;
-            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
+            continue;
+        }
+        object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
+        if (object != nullptr) {
+            break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
+        continue;
     }
     return;
 }
@@ -327,7 +331,10 @@ sptr<IStandardMediaService> MediaClient::GetMediaProxy()
     samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     CHECK_AND_RETURN_RET_LOG(samgr != nullptr, nullptr, "system ability manager is nullptr.");
     sptr<IRemoteObject> object = nullptr;
-    object = samgr->GetSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
+    object = samgr->CheckSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
+    if (object == nullptr) {
+        object = samgr->LoadSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID, 30);
+    }
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "media object is nullptr.");
 
     mediaProxy_ = iface_cast<IStandardMediaService>(object);
