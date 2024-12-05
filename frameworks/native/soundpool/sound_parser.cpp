@@ -388,5 +388,44 @@ int32_t SoundDecoderCallback::Release()
     if (callback_ != nullptr) callback_.reset();
     return ret;
 }
+
+void SoundParser::SoundParserListener::OnSoundDecodeCompleted(
+    const std::deque<std::shared_ptr<AudioBufferEntry>> &availableAudioBuffers)
+{
+    if (std::shared_ptr<SoundParser> soundPaser = soundParserInner_.lock()) {
+        std::unique_lock<ffrt::mutex> lock(soundPaser->soundParserLock_);
+        soundData_ = availableAudioBuffers;
+        isSoundParserCompleted_.store(true);
+    }
+}
+
+void SoundParser::SoundParserListener::SetSoundBufferTotalSize(const size_t soundBufferTotalSize)
+{
+    if (std::shared_ptr<SoundParser> soundPaser = soundParserInner_.lock()) {
+        std::unique_lock<ffrt::mutex> lock(soundPaser->soundParserLock_);
+        soundBufferTotalSize_ = soundBufferTotalSize;
+    }
+}
+
+int32_t SoundParser::SoundParserListener::GetSoundData(
+    std::deque<std::shared_ptr<AudioBufferEntry>> &soundData) const
+{
+    if (std::shared_ptr<SoundParser> soundPaser = soundParserInner_.lock()) {
+        std::unique_lock<ffrt::mutex> lock(soundPaser->soundParserLock_);
+        soundData = soundData_;
+    }
+    return MSERR_OK;
+}
+
+size_t SoundParser::SoundParserListener::GetSoundDataTotalSize() const
+{
+    return soundBufferTotalSize_;
+}
+
+bool SoundParser::SoundParserListener::IsSoundParserCompleted() const
+{
+    return isSoundParserCompleted_.load();
+}
+
 } // namespace Media
 } // namespace OHOS
