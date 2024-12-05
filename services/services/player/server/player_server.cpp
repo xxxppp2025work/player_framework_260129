@@ -82,7 +82,7 @@ PlayerServer::~PlayerServer()
 int32_t PlayerServer::Init()
 {
     MediaTrace trace("PlayerServer::Init");
-
+    MEDIA_LOGD("PlayerServer::Init");
     idleState_ = std::make_shared<IdleState>(*this);
     initializedState_ = std::make_shared<InitializedState>(*this);
     preparingState_ = std::make_shared<PreparingState>(*this);
