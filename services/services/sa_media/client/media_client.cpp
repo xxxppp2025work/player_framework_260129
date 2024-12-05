@@ -78,15 +78,12 @@ void MediaClient::CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystem
 {
     while (tryTimes--) {
         if (!IsAlived()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
-            continue;
-        }
-        object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
-        if (object != nullptr) {
-            break;
+            object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
+            if (object != nullptr) {
+                break;
+            }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
-        continue;
     }
     return;
 }
