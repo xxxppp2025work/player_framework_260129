@@ -333,7 +333,7 @@ sptr<IStandardMediaService> MediaClient::GetMediaProxy()
     sptr<IRemoteObject> object = nullptr;
     object = samgr->CheckSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
     if (object == nullptr) {
-        object = samgr->LoadSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID, 30);
+        object = samgr->LoadSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID, LOAD_TIME);
     }
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "media object is nullptr.");
 
