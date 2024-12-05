@@ -20,6 +20,7 @@
 #include "ipc_skeleton.h"
 #include "i_standard_monitor_service.h"
 #include "monitor_client.h"
+#include <thread>
 #ifdef SUPPORT_RECORDER
 #include "i_standard_recorder_service.h"
 #endif
@@ -71,14 +72,29 @@ bool MediaClient::IsAlived()
     return (mediaProxy_ != nullptr) ? true : false;
 }
 
+void MediaClient::CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility subSystemId, 
+                                              sptr<IRemoteObject> &object, uint32_t tryTimes) {
+    while (tryTimes--) {
+        if (!IsAlived()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            continue;
+        }
+        object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
+        if (object != nullptr) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        continue;
+    }
+    return;
+}
+
 #ifdef SUPPORT_RECORDER
 std::shared_ptr<IRecorderService> MediaClient::CreateRecorderService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_RECORDER, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_RECORDER, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "recorder proxy object is nullptr.");
 
     sptr<IStandardRecorderService> recorderProxy = iface_cast<IStandardRecorderService>(object);
@@ -110,10 +126,8 @@ int32_t MediaClient::DestroyRecorderService(std::shared_ptr<IRecorderService> re
 std::shared_ptr<IRecorderProfilesService> MediaClient::CreateRecorderProfilesService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::RECORDER_PROFILES, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::RECORDER_PROFILES, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "recorderProfiles proxy object is nullptr.");
 
     sptr<IStandardRecorderProfilesService> recorderProfilesProxy = iface_cast<IStandardRecorderProfilesService>(object);
@@ -131,10 +145,8 @@ std::shared_ptr<IRecorderProfilesService> MediaClient::CreateRecorderProfilesSer
 std::shared_ptr<ITransCoderService> MediaClient::CreateTransCoderService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
- 
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_TRANSCODER, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_TRANSCODER, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "transCoder proxy object is nullptr.");
  
     sptr<IStandardTransCoderService> transCoderProxy = iface_cast<IStandardTransCoderService>(object);
@@ -160,10 +172,8 @@ int32_t MediaClient::DestroyTransCoderService(std::shared_ptr<ITransCoderService
 std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "player proxy object is nullptr.");
 
     sptr<IStandardPlayerService> playerProxy = iface_cast<IStandardPlayerService>(object);
@@ -189,10 +199,8 @@ int32_t MediaClient::DestroyPlayerService(std::shared_ptr<IPlayerService> player
 std::shared_ptr<IAVMetadataHelperService> MediaClient::CreateAVMetadataHelperService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_AVMETADATAHELPER, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_AVMETADATAHELPER, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "avmetadatahelper proxy object is nullptr.");
 
     sptr<IStandardAVMetadataHelperService> avMetadataHelperProxy = iface_cast<IStandardAVMetadataHelperService>(object);
@@ -219,10 +227,8 @@ int32_t MediaClient::DestroyAVMetadataHelperService(std::shared_ptr<IAVMetadataH
 std::shared_ptr<IScreenCaptureMonitorService> MediaClient::CreateScreenCaptureMonitorService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE_MONITOR, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE_MONITOR, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "screenCaptureMonitor proxy object is nullptr.");
 
     sptr<IStandardScreenCaptureMonitorService> screenCaptureMonitorProxy =
@@ -250,9 +256,8 @@ std::shared_ptr<IScreenCaptureService> MediaClient::CreateScreenCaptureService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "screenCapture proxy object is nullptr.");
 
     sptr<IStandardScreenCaptureService> screenCaptureProxy = iface_cast<IStandardScreenCaptureService>(object);
@@ -278,10 +283,9 @@ std::shared_ptr<IScreenCaptureController> MediaClient::CreateScreenCaptureContro
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGI("MediaClient::CreateScreenCaptureControllerClient() start");
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
 
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE_CONTROLLER, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_SCREEN_CAPTURE_CONTROLLER, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "screenCapture controller proxy object is nullptr.");
 
     sptr<IStandardScreenCaptureController> controllerProxy = iface_cast<IStandardScreenCaptureController>(object);
@@ -308,10 +312,8 @@ int32_t MediaClient::DestroyScreenCaptureControllerClient(std::shared_ptr<IScree
 sptr<IStandardMonitorService> MediaClient::GetMonitorProxy()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-
-    sptr<IRemoteObject> object = mediaProxy_->GetSubSystemAbility(
-        IStandardMediaService::MediaSystemAbility::MEDIA_MONITOR, listenerStub_->AsObject());
+    sptr<IRemoteObject> object = nullptr;
+    CreateInstanceAndTryInTimes(IStandardMediaService::MediaSystemAbility::MEDIA_MONITOR, object);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "monitor proxy object is nullptr.");
 
     sptr<IStandardMonitorService> monitorProxy = iface_cast<IStandardMonitorService>(object);

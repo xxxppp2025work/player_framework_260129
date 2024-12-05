@@ -12,12 +12,36 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("//build/ohos/sa_profile/sa_profile.gni")
+import("//foundation/multimedia/player_framework/config.gni")
+
+etc_file = {
+  if (player_framework_enable_start_stop_on_demand) {
+    process_cfg = "./on_demand/media_service.cfg"
+    sa_profile_json = "./on_demand/3002_sa_profile.json"
+  } else {
+    process_cfg = "./media_service.cfg"
+    sa_profile_json = "./3002_sa_profile.json"
+  }
+}
 
 ohos_prebuilt_etc("media_service.cfg") {
-  source = "media_service.cfg"
+  source = etc_file.process_cfg
   relative_install_dir = "init"
   part_name = "player_framework"
   subsystem_name = "multimedia"
+}
+
+ohos_sa_profile("media_service_profile") {
+  sources = [etc_file.sa_profile_json]
+  part_name = "player_framework"
+}
+
+group("media_service_etc") {
+  deps = [
+    ":edia_service.cfg",
+    ":media_service_profile",
+  ]
 }
 
 ohos_prebuilt_etc("screen_capture_capsule_image") {
@@ -67,18 +91,4 @@ ohos_prebuilt_etc("screen_capture_stop_image") {
   subsystem_name = "multimedia"
   relative_install_dir = "screencapture"
   part_name = "player_framework"
-}
-
-ohos_prebuilt_etc("screencapture_config") {
-  source = "screencapture/screencapture_config.para"
-  subsystem_name = "multimedia"
-  part_name = "player_framework"
-  module_install_dir = "etc/param"
-}
-
-ohos_prebuilt_etc("screencapture_config_dac") {
-  source = "screencapture/screencapture_config.para.dac"
-  subsystem_name = "multimedia"
-  part_name = "player_framework"
-  module_install_dir = "etc/param"
 }
