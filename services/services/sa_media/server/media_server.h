@@ -40,11 +40,13 @@ protected:
     void OnDump() override;
     void OnStart() override;
     void OnStop() override;
+    int32_t OnIdle(const SystemAbilityOnDemandReason& idleReason) override;
     int32_t Dump(int32_t fd, const std::vector<std::u16string>& args) override;
 
 private:
     void OnAddSystemAbility(int32_t systemAbilityId, const std::string &deviceId) override;
     void RegisterMediaAppFrozenStateObserver();
+    std::mutex stateMutex_;
 private:
 #ifdef USE_EFFICIENCY_MANAGER
     sptr<MediaAppFrozenStateObserver> mediaAppFrozenStateObserver_;
