@@ -62,6 +62,7 @@ void MediaServer::OnDump()
 
 void MediaServer::OnStart()
 {
+    std::lock_guard<std::mutex> stateLock(stateMutex_);
     MEDIA_LOGD("MediaServer OnStart");
     bool res = Publish(this);
     MEDIA_LOGD("MediaServer OnStart res=%{public}d", res);
@@ -70,9 +71,19 @@ void MediaServer::OnStart()
 
 void MediaServer::OnStop()
 {
+    std::lock_guard<std::mutex> stateLock(stateMutex_);
     MEDIA_LOGD("MediaServer OnStop");
     Memory::MemMgrClient::GetInstance().NotifyProcessStatus(getpid(),
         SYSTEM_PROCESS_TYPE, SYSTEM_STATUS_STOP, OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
+}
+
+int32_t MediaServer::OnIdle(const SystemAbilityOnDemandReason &idleReason)
+{
+    std::lock_guard<std::mutex> stateLock(stateMutex_);
+    MEDIA_LOGD("MediaServer OnIdle");
+    auto instanceCount = MediaServerManager::GetInstance().GetInstanceCount();
+    CHECK_AND_RETURN_RET_LOG(instanceCount == 0, -1, "%{public}u instance are not released", instanceCount);
+    return 0;
 }
 
 void MediaServer::OnAddSystemAbility(int32_t systemAbilityId, const std::string &deviceId)
@@ -88,6 +99,10 @@ void MediaServer::OnAddSystemAbility(int32_t systemAbilityId, const std::string 
 sptr<IRemoteObject> MediaServer::GetSubSystemAbility(IStandardMediaService::MediaSystemAbility subSystemId,
     const sptr<IRemoteObject> &listener)
 {
+    std::lock_guard<std::mutex> stateLock(stateMutex_);
+    bool saInActiveState = (GetAbilityState() != SystemAbilityState::IDLE) || CancelIdle();
+    CHECK_AND_RETURN_RET_LOG(saInActiveState, nullptr, "media service in idle state, but cancel idle failed");
+
     int32_t ret = MediaServiceStub::SetDeathListener(listener);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "failed set death listener");
 
