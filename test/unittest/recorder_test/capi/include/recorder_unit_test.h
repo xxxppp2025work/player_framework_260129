@@ -32,6 +32,7 @@ public:
 
 protected:
     std::shared_ptr<OHOS::Media::Recorder> recorder_{ nullptr };
+    static void SetSelfTokenPremission();
 };
 
 #endif // RECORDER_UNIT_TEST_H

@@ -17,6 +17,8 @@
 
 #include <iostream>
 #include <string>
+#include "accesstoken_kit.h"
+#include "token_setproc.h"
 #include "media_log.h"
 #include "media_errors.h"
 
