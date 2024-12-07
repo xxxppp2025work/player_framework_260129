@@ -241,5 +241,120 @@ HWTEST_F(HitranscodeUnitTest, SetValueByType_003, TestSize.Level0)
 
     EXPECT_TRUE(result);
 }
+
+
+/**
+* @tc.name    : Test GetRealPath API
+* @tc.number  : GetRealPath_001
+* @tc.desc    : Test GetRealPath interface, set url to "file://".
+* @tc.require : issueI5NZAQ
+*/
+HWTEST_F(HitranscodeUnitTest, GetRealPath_001, TestSize.Level0)
+{
+    // 1. Set up the test environment
+    std::string url = "file://";
+    std::string realUrlPath;
+
+    // 2. Call the function to be tested
+    int32_t ret = transcode_->GetRealPath(url, realUrlPath);
+
+    // 3. Verify the result
+    EXPECT_EQ(ret, MSERR_OPEN_FILE_FAILED);
+}
+
+/**
+* @tc.name    : Test GetRealPath API
+* @tc.number  : GetRealPath_002
+* @tc.desc    : Test GetRealPath interface, set url to "file".
+* @tc.require : issueI5NZAQ
+*/
+HWTEST_F(HitranscodeUnitTest, GetRealPath_002, TestSize.Level0)
+{
+    // 1. Set up the test environment
+    std::string url = "file";
+    std::string realUrlPath;
+
+    // 2. Call the function to be tested
+    int32_t ret = transcode_->GetRealPath(url, realUrlPath);
+
+    // 3. Verify the result
+    EXPECT_EQ(ret, MSERR_OPEN_FILE_FAILED);
+}
+
+/**
+* @tc.name    : Test GetRealPath API
+* @tc.number  : GetRealPath_003
+* @tc.desc    : Test GetRealPath interface, set url to "file:///storage/../test.mp3".
+* @tc.require : issueI5NZAQ
+*/
+HWTEST_F(HitranscodeUnitTest, GetRealPath_003, TestSize.Level0)
+{
+    // 1. Set up the test environment
+    std::string url = "file:///storage/../test.mp3";
+    std::string realUrlPath;
+
+    // 2. Call the function to be tested
+    int32_t ret = transcode_->GetRealPath(url, realUrlPath);
+
+    // 3. Verify the result
+    EXPECT_EQ(ret, MSERR_FILE_ACCESS_FAILED);
+}
+
+/**
+ * @tc.name: Test SetInputFile API
+ * @tc.number  : SetInputFile_001
+ * @tc.desc: Test GetRealPath interface, set url to "file:///storage/../test.mp3".
+ * @tc.require:
+ */
+HWTEST_F(HitranscodeUnitTest, SetInputFile_001, TestSize.Level0)
+{
+    // 1. Set up the test environment
+    std::string url = "file:///storage/../test.mp3";
+    std::string realUrlPath;
+
+    // 2. Call the function to be tested
+    int32_t ret = transcode_->SetInputFile(url);
+
+    // 3. Verify the result
+    EXPECT_EQ(ret, MSERR_FILE_ACCESS_FAILED);
+}
+
+/**
+ * @tc.name: Test SetInputFile API
+ * @tc.number  : SetInputFile_002
+ * @tc.desc: Test GetRealPath interface, set url to "file".
+ * @tc.require:
+ */
+HWTEST_F(HitranscodeUnitTest, SetInputFile_002, TestSize.Level0)
+{
+    // 1. Set up the test environment
+    std::string url = "file";
+    std::string realUrlPath;
+
+    // 2. Call the function to be tested
+    int32_t ret = transcode_->SetInputFile(url);
+
+    // 3. Verify the result
+    EXPECT_EQ(ret, MSERR_OPEN_FILE_FAILED);
+}
+
+/**
+ * @tc.name: Test SetInputFile API
+ * @tc.number  : SetInputFile_003
+ * @tc.desc: Test GetRealPath interface, set url to "file://".
+ * @tc.require:
+ */
+HWTEST_F(HitranscodeUnitTest, SetInputFile_003, TestSize.Level0)
+{
+    // 1. Set up the test environment
+    std::string url = "file://";
+    std::string realUrlPath;
+
+    // 2. Call the function to be tested
+    int32_t ret = transcode_->SetInputFile(url);
+
+    // 3. Verify the result
+    EXPECT_EQ(ret, MSERR_FILE_ACCESS_FAILED);
+}
 } // namespace Media
 } // namespace OHOS
