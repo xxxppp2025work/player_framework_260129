@@ -25,12 +25,15 @@ namespace Media {
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "DfxAgent" };
     constexpr int64_t LAG_EVENT_THRESHOLD_MS = 500; // Lag threshold is 500 ms
+    static std::mutex g_appSetMutex {};
+    static std::unordered_set<std::string> g_appNameSet {};
 }
 
 const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ = {
     { DfxEventType::DFX_INFO_PLAYER_VIDEO_LAG, DfxAgent::ProcessVideoLagEvent },
     { DfxEventType::DFX_INFO_PLAYER_AUDIO_LAG, DfxAgent::ProcessAudioLagEvent },
     { DfxEventType::DFX_INFO_PLAYER_STREAM_LAG, DfxAgent::ProcessStreamLagEvent },
+    { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
 };
 
  
@@ -91,6 +94,24 @@ void DfxAgent::ReportLagEvent(int64_t lagDuration, const std::string& eventMsg)
     });
 }
 
+void DfxAgent::ReportEosSeek0Event(int32_t appUid)
+{
+    FALSE_RETURN(dfxTask_ != nullptr);
+    dfxTask_->SubmitJobOnce([appUid, appName = appName_] {
+        {
+            std::lock_guard<std::mutex> lock(g_appSetMutex);
+            FALSE_RETURN(g_appNameSet.find(appName) == g_appNameSet.end());
+            g_appNameSet.insert(appName);
+        }
+        MEDIA_LOG_I("EOS_SEEK_0 event reported, appName = %{public}s appUid = %{public}d", appName.c_str(), appUid);
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
+            "EOS_SEEK_0",
+            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC,
+            "APP_NAME", appName,
+            "APP_UID", appUid);
+    });
+}
+
 void DfxAgent::ResetAgent()
 {
     FALSE_RETURN(dfxTask_ != nullptr);
@@ -127,6 +148,14 @@ void DfxAgent::ProcessStreamLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent
     FALSE_RETURN(lagDuration >= LAG_EVENT_THRESHOLD_MS);
     std::string msg = "lagEvent=Stream";
     agent->ReportLagEvent(lagDuration, msg);
+}
+
+void DfxAgent::ProcessEosSeekEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    int64_t appUid = AnyCast<int32_t>(event.param);
+    agent->ReportEosSeek0Event();
 }
 }  // namespace Media
 }  // namespace OHOS

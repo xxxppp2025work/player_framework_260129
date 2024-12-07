@@ -15,6 +15,8 @@
  
 #ifndef DFX_AGENT_H
 #define DFX_AGENT_H
+
+#include <unordered_set>
  
 #include "osal/task/task.h"
 #include "filter/filter.h"
@@ -43,6 +45,7 @@ public:
     void OnDfxEvent(const DfxEvent &event);
     void SetInstanceId(const std::string& instanceId);
     void ResetAgent();
+    void ReportEosPlayEvent(int32_t appUid);
 private:
     void ReportLagEvent(int64_t lagDuration, const std::string& eventMsg);
     static void ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
