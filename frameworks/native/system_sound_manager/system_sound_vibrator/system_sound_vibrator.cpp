@@ -77,15 +77,16 @@ int32_t SystemSoundVibrator::StartVibratorForSystemTone(const std::string &hapti
         return MSERR_INVALID_OPERATION;
     }
     int32_t fd = ExtractFd(hapticUri);
-    if (fd == -1) {
+    if (fd < 0) {
         MEDIA_LOGI("hapticUri is not fd. Try to open it");
         char realPathRes[PATH_MAX + 1] = {'\0'};
         CHECK_AND_RETURN_RET_LOG((strlen(hapticUri.c_str()) < PATH_MAX) &&
             (realpath(hapticUri.c_str(), realPathRes) != nullptr), MSERR_OPEN_FILE_FAILED, "Invalid file path length");
         std::string realPathStr(realPathRes);
         fd = open(realPathStr.c_str(), O_RDONLY);
-        if (fd == -1) {
+        if (fd < 0) {
             MEDIA_LOGE("Failed to open hapticUri!");
+            close(fd);
             return MSERR_OPEN_FILE_FAILED;
         }
     }
