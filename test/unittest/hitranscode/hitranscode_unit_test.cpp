@@ -354,7 +354,7 @@ HWTEST_F(HitranscodeUnitTest, SetInputFile_003, TestSize.Level0)
     int32_t ret = transcode_->SetInputFile(url);
 
     // 3. Verify the result
-    EXPECT_EQ(ret, MSERR_FILE_ACCESS_FAILED);
+    EXPECT_EQ(ret, MSERR_OPEN_FILE_FAILED);
 }
 } // namespace Media
 } // namespace OHOS
