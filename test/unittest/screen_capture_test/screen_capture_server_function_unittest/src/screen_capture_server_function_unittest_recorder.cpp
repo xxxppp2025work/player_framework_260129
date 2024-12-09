@@ -44,9 +44,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ScreenCaptureRecorder_001, TestSize.Le
     int outputFd = open("/data/test/media/screen_capture_recorder_001.mp4", O_RDWR);
     recorderInfo.url = "fd://" + std::to_string(outputFd);
     recorderInfo.fileFormat = "mp4";
-    SetVaildConfigFile(recorderInfo);
+    SetValidConfigFile(recorderInfo);
     screenCaptureServer_->SetScreenCaptureCallback(nullptr);
-    screenCaptureServer_->SetCaptureMode();
+    screenCaptureServer_->SetCaptureMode(config_.captureMode);
     screenCaptureServer_->SetDataType(config_.dataType);
     screenCaptureServer_->SetRecorderInfo(config_.recorderInfo);
     screenCaptureServer_->SetOutputFile(outputFd);
