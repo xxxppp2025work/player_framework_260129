@@ -373,8 +373,8 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     const std::string fdHead = "fd://";
     recorderObj->config_->url = strdup((fdHead + std::to_string(configMap["url"])).c_str());
 
-    std::string videoOrientation_ = std::to_string(configMap["rotation"]);
-    recorderObj->config_->metadata.videoOrientation = strdup(videoOrientation_.c_str());
+    std::string videoOrientation = std::to_string(configMap["rotation"]);
+    recorderObj->config_->metadata.videoOrientation = strdup(videoOrientation.c_str());
 
     recorderObj->config_->metadata.location.latitude = location.latitude;
     recorderObj->config_->metadata.location.longitude = location.longitude;
