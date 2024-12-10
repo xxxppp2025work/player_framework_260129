@@ -355,29 +355,29 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     Location location = ConvertToLocation(ohlocation);
     recorderObj->recorder_->GetLocation(location);
 
-    (recorderObj->config_)->profile.audioBitrate = configMap["audioBitrate"];
-    (recorderObj->config_)->profile.audioChannels = configMap["audioChannels"];
-    (recorderObj->config_)->profile.audioCodec = static_cast<OH_AVRecorder_CodecMimeType>(configMap["audioCodec"]);
-    (recorderObj->config_)->profile.audioSampleRate = configMap["audioSampleRate"];
-    (recorderObj->config_)->profile.fileFormat =
+    recorderObj->config_->profile.audioBitrate = configMap["audioBitrate"];
+    recorderObj->config_->profile.audioChannels = configMap["audioChannels"];
+    recorderObj->config_->profile.audioCodec = static_cast<OH_AVRecorder_CodecMimeType>(configMap["audioCodec"]);
+    recorderObj->config_->profile.audioSampleRate = configMap["audioSampleRate"];
+    recorderObj->config_->profile.fileFormat =
         static_cast<OH_AVRecorder_ContainerFormatType>(configMap["fileFormat"]);
-    (recorderObj->config_)->profile.videoBitrate = configMap["videoBitrate"];
-    (recorderObj->config_)->profile.videoCodec = static_cast<OH_AVRecorder_CodecMimeType>(configMap["videoCodec"]);
-    (recorderObj->config_)->profile.videoFrameHeight = configMap["videoFrameHeight"];
-    (recorderObj->config_)->profile.videoFrameWidth = configMap["videoFrameWidth"];
-    (recorderObj->config_)->profile.videoFrameRate = configMap["videoFrameRate"];
+    recorderObj->config_->profile.videoBitrate = configMap["videoBitrate"];
+    recorderObj->config_->profile.videoCodec = static_cast<OH_AVRecorder_CodecMimeType>(configMap["videoCodec"]);
+    recorderObj->config_->profile.videoFrameHeight = configMap["videoFrameHeight"];
+    recorderObj->config_->profile.videoFrameWidth = configMap["videoFrameWidth"];
+    recorderObj->config_->profile.videoFrameRate = configMap["videoFrameRate"];
 
-    (recorderObj->config_)->audioSourceType = static_cast<OH_AVRecorder_AudioSourceType>(configMap["audioSourceType"]);
-    (recorderObj->config_)->videoSourceType = static_cast<OH_AVRecorder_VideoSourceType>(configMap["videoSourceType"]);
+    recorderObj->config_->audioSourceType = static_cast<OH_AVRecorder_AudioSourceType>(configMap["audioSourceType"]);
+    recorderObj->config_->videoSourceType = static_cast<OH_AVRecorder_VideoSourceType>(configMap["videoSourceType"]);
 
     const std::string fdHead = "fd://";
-    (recorderObj->config_)->url = strdup((fdHead + std::to_string(configMap["url"])).c_str());
+    recorderObj->config_->url = strdup((fdHead + std::to_string(configMap["url"])).c_str());
 
     std::string videoOrientation_ = std::to_string(configMap["rotation"]);
-    (recorderObj->config_)->metadata.videoOrientation = strdup(videoOrientation_.c_str());
+    recorderObj->config_->metadata.videoOrientation = strdup(videoOrientation_.c_str());
 
-    (recorderObj->config_)->metadata.location.latitude = location.latitude;
-    (recorderObj->config_)->metadata.location.longitude = location.longitude;
+    recorderObj->config_->metadata.location.latitude = location.latitude;
+    recorderObj->config_->metadata.location.longitude = location.longitude;
 
     return AV_ERR_OK;
 }
