@@ -37,6 +37,8 @@ namespace OHOS {
 namespace Media {
 namespace ScreenCaptureTestParam {
     constexpr uint32_t RECORDER_TIME = 2;
+    constexpr uint32_t RECORDER_TIME_5 = 5;
+    constexpr double EXCESS_RATE = 1.2;
 } // namespace ScreenCaptureTestParam
 
 class ScreenCaptureCallBackMock : public NoCopyable {
