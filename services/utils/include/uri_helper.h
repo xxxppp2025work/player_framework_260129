@@ -32,6 +32,12 @@ struct FdDesInfo {
     int64_t size = 0;
 };
 
+enum FdLocation : int32_t {
+    INVALID = 0,
+    LOCAL,
+    CLOUD,
+};
+
 /**
  * The simple utility is designed to facilitate the uri processing.
  */
@@ -62,11 +68,14 @@ public:
         return { .fd = fd_, .offset = offset_, .size = size_ };
     }
 
+    FdLocation GetFdLocation();
+
 private:
     void FormatMeForUri(const std::string_view &uri) noexcept;
     void FormatMeForFd() noexcept;
     bool ParseFdUri(std::string_view uri);
     bool CorrectFdParam();
+    void DetermineFdLocation();
 
     std::string formattedUri_ = "";
     std::string_view rawFileUri_ = "";
@@ -74,6 +83,8 @@ private:
     int32_t fd_ = -1;
     int64_t offset_ = 0;
     int64_t size_ = 0;
+    FdLocation fdLocation_ = FdLocation::LOCAL;
+    
 };
 } // namespace Media
 } // namespace OHOS

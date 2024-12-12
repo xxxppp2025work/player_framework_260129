@@ -164,6 +164,7 @@ public:
     int32_t SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted) override;
     float GetMaxAmplitude() override;
     int32_t SetMaxAmplitudeCbStatus(bool status) override;
+    void SetPerformanceDetectorEnabled(bool isPerformanceDetectorEnabled) override;
 
 private:
     enum HiplayerSvpMode : int32_t {
@@ -367,6 +368,7 @@ private:
     OHOS::Media::Mutex handleCompleteMutex_{};
     int64_t playStartTime_ = 0;
     std::atomic<bool> isBufferingStartNotified_ {false};
+    bool isPerformanceDetectorEnabled_ { false };
 };
 } // namespace Media
 } // namespace OHOS

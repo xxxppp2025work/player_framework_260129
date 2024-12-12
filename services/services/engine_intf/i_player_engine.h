@@ -251,6 +251,10 @@ public:
     {
         return 0;
     }
+    virtual void SetPerformanceDetectorEnabled(bool isPerformanceDetectorEnabled)
+    {
+        (void)isPerformanceDetectorEnabled;
+    }
 };
 } // namespace Media
 } // namespace OHOS
