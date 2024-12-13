@@ -69,7 +69,9 @@ struct RecorderObject : public OH_AVRecorder {
 
     void ReleaseConfig(OH_AVRecorder_Config *config)
     {
-        if (config == nullptr) return;
+        if (config == nullptr) {
+            return;
+        }
         if (config->url) {
             free(config->url);
         }
@@ -80,7 +82,9 @@ struct RecorderObject : public OH_AVRecorder {
 
     void ReleaseEncoderInfo(OH_AVRecorder_EncoderInfo *info, int32_t length)
     {
-        if (info == nullptr || length <= 0) return;
+        if (info == nullptr || length <= 0) {
+            return;
+        }
         for (int i = 0; i < length; ++i) {
             free(info[i].sampleRate);
             free(info[i].type);
@@ -355,7 +359,7 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    recorderObj->ReleaseConfig(recorderObj->config_); 
+    recorderObj->ReleaseConfig(recorderObj->config_);
     recorderObj->config_ = *config;
 
     ConfigMap configMap;
