@@ -63,21 +63,29 @@ struct RecorderObject : public OH_AVRecorder {
         : recorder_(recorder) {}
     ~RecorderObject()
     {
-        if (config_) {
-            free(config_);
-        }
+        ReleaseConfig(config_);
+        ReleaseEncoderInfo(info_, length_);
+    }
 
-        if (info_) {
-            for (int i = 0; i < length_; ++i) {
-                if (info_[i].sampleRate) {
-                    free(info_[i].sampleRate);
-                }
-                if (info_[i].type) {
-                    free(info_[i].type);
-                }
-            }
-            free(info_);
+    void ReleaseConfig(OH_AVRecorder_Config *config)
+    {
+        if (config == nullptr) return;
+        if (config->url) {
+            free(config->url);
         }
+        if (config->metadata.videoOrientation) {
+            free(config->metadata.videoOrientation);
+        }
+    }
+
+    void ReleaseEncoderInfo(OH_AVRecorder_EncoderInfo *info, int32_t length)
+    {
+        if (info == nullptr || length <= 0) return;
+        for (int i = 0; i < length; ++i) {
+            free(info[i].sampleRate);
+            free(info[i].type);
+        }
+        free(info);
     }
 
     const std::shared_ptr<Recorder> recorder_ = nullptr;
@@ -86,10 +94,11 @@ struct RecorderObject : public OH_AVRecorder {
     int32_t videoSourceId_ = -1;
     int32_t audioSourceId_ = -1;
     bool hasConfigured_ = false;
-    OH_AVRecorder_Config *config_;
-    OH_AVRecorder_EncoderInfo *info_;
-    int32_t length_;
+    OH_AVRecorder_Config *config_ = nullptr;
+    OH_AVRecorder_EncoderInfo *info_ = nullptr;
+    int32_t length_ = -1;
 };
+
 
 class NativeRecorderStateChangeCallback {
 public:
@@ -339,13 +348,14 @@ Location ConvertToLocation(const OH_AVRecorder_Location &ohLocation)
 OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRecorder_Config **config)
 {
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(config != nullptr, AV_ERR_INVALID_VAL, "input config pointer is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(*config != nullptr, AV_ERR_INVALID_VAL, "input config is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(config != nullptr, AV_ERR_INVALID_VAL, "config is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(*config != nullptr, AV_ERR_INVALID_VAL, "*config is nullptr!");
 
     struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
+    recorderObj->ReleaseConfig(recorderObj->config_); 
     recorderObj->config_ = *config;
 
     ConfigMap configMap;
@@ -564,6 +574,7 @@ OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder,
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     
+    recorderObj->ReleaseEncoderInfo(recorderObj->info_, recorderObj->length_);
     recorderObj->info_ = *info;
 
     std::vector<EncoderCapabilityData> encoderInfo;
