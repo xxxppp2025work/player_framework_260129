@@ -98,9 +98,9 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("addSubtitleFromFd", JsAddSubtitleAVFileDescriptor),
         DECLARE_NAPI_FUNCTION("setDecryptionConfig", JsSetDecryptConfig),
         DECLARE_NAPI_FUNCTION("getMediaKeySystemInfos", JsGetMediaKeySystemInfos),
-        DECLARE_NAPI_FUNCTION("getPlaybackInfo", JsGetPlaybackInfo),
         DECLARE_NAPI_FUNCTION("setPlaybackStrategy", JsSetPlaybackStrategy),
         DECLARE_NAPI_FUNCTION("setMediaMuted", JsSetMediaMuted),
+        DECLARE_NAPI_FUNCTION("getPlaybackInfo", JsGetPlaybackInfo),
 
         DECLARE_NAPI_GETTER_SETTER("url", JsGetUrl, JsSetUrl),
         DECLARE_NAPI_GETTER_SETTER("fdSrc", JsGetAVFileDescriptor, JsSetAVFileDescriptor),
@@ -217,7 +217,7 @@ napi_value AVPlayerNapi::JsCreateAVPlayer(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncContext.get()), &asyncContext->work));
     napi_queue_async_work_with_qos(env, asyncContext->work, napi_qos_user_initiated);
     asyncContext.release();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsCreateAVPlayer Out", FAKE_POINTER(jsThis));
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsCreateAVPlayer Out", FAKE_POINTER(jsThis));
     return result;
 }
 
@@ -1528,7 +1528,7 @@ napi_value AVPlayerNapi::JsGetUrl(napi_env env, napi_callback_info info)
     napi_value value = nullptr;
     (void)napi_create_string_utf8(env, jsPlayer->url_.c_str(), NAPI_AUTO_LENGTH, &value);
 
-    MEDIA_LOGD("JsGetUrl Out Currelt Url: %{private}s", jsPlayer->url_.c_str());
+    MEDIA_LOGD("JsGetUrl Out Current Url: %{private}s", jsPlayer->url_.c_str());
     return value;
 }
 
@@ -2120,7 +2120,6 @@ bool AVPlayerNapi::JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi
         STREAM_USAGE_MOVIE, STREAM_USAGE_GAME,
         STREAM_USAGE_AUDIOBOOK, STREAM_USAGE_NAVIGATION,
         STREAM_USAGE_DTMF, STREAM_USAGE_ENFORCED_TONE,
-        STREAM_USAGE_ULTRASONIC,
         STREAM_USAGE_VIDEO_COMMUNICATION,
         STREAM_USAGE_ULTRASONIC
     };
@@ -2537,7 +2536,7 @@ void AVPlayerNapi::HandleSelectTrack(std::unique_ptr<AVPlayerContext> &promiseCt
 napi_value AVPlayerNapi::JsSelectTrack(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVPlayerNapi::selectTrack");
-    MEDIA_LOGI("JsSelectTrack In");
+    MEDIA_LOGI("JsSelectTrack  In");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
@@ -2707,20 +2706,6 @@ void AVPlayerNapi::GetCurrentTrackTask(std::unique_ptr<AVPlayerContext> &promise
     return;
 }
 
-void AVPlayerNapi::MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName)
-{
-    if (jsPlayer == nullptr) {
-        calMaxAmplitude_ = false;
-        return;
-    }
-    if (callbackName == "amplitudeUpdate") {
-        calMaxAmplitude_ = true;
-    }
-    if (jsPlayer->player_ != nullptr && calMaxAmplitude_) {
-        (void)jsPlayer->player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
-    }
-}
-
 void AVPlayerNapi::DeviceChangeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName)
 {
     if (jsPlayer == nullptr) {
@@ -2742,6 +2727,20 @@ void AVPlayerNapi::DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string c
         if (jsPlayer->player_ != nullptr) {
             (void)jsPlayer->player_->SetDeviceChangeCbStatus(deviceChangeCallbackflag_);
         }
+    }
+}
+
+void AVPlayerNapi::MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName)
+{
+    if (jsPlayer == nullptr) {
+        calMaxAmplitude_ = false;
+        return;
+    }
+    if (callbackName == "amplitudeUpdate") {
+        calMaxAmplitude_ = true;
+    }
+    if (jsPlayer->player_ != nullptr && calMaxAmplitude_) {
+        (void)jsPlayer->player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
     }
 }
 
