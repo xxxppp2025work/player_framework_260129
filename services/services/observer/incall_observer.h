@@ -23,6 +23,7 @@
 #include <atomic>
 #include "media_telephony_listener.h"
 #include "screen_capture.h"
+#include "task_queue.h"
 
 namespace OHOS {
 namespace Media {
@@ -38,6 +39,7 @@ public:
     static InCallObserver& GetInstance();
     bool RegisterObserver();
     void UnRegisterObserver();
+    void GetCurInObserver(std::vector<std::shared_ptr<InCallObserverCallBack>>& inObserverCbsTmp);
     bool OnCallStateUpdated(bool inCall);
     bool IsInCall();
     bool RegisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> registerInCallObserverCallBack);
@@ -51,6 +53,7 @@ private:
     std::mutex mutex_;
     bool Init();
     bool isTelephonyStateListenerDied_ = true;
+    TaskQueue taskQue_;
 };
 }
 }
