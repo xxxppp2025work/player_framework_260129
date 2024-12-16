@@ -54,15 +54,16 @@ bool InCallObserver::IsInCall()
 {
     UnRegisterObserver();
     RegisterObserver();
-    return inCall_;
+    return inCall_.load();
 }
 
 bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> callback)
 {
+    MEDIA_LOGI("InCallObserver::RegisterInCallObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
     auto callbackPtr = callback.lock();
     if (callbackPtr) {
-        inCallObserverCallBack_ = callback;
+        inCallObserverCallBacks_.push_back(callback);
         return true;
     } else {
         MEDIA_LOGI("0x%{public}06" PRIXPTR "InCallObserver CallBack is null", FAKE_POINTER(this));
@@ -70,11 +71,10 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
     return false;
 }
 
-void InCallObserver::UnRegisterInCallObserverCallBack()
+void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> callback)
 {
-    if (!inCallObserverCallBack_.expired()) {
-        inCallObserverCallBack_.reset();
-    }
+    MEDIA_LOGI("UnregisterInCallObserverCallBack END. inCallObserverCallBacks_.size(): %{public}d",
+        static_cast<int32_t>(inCallObserverCallBacks_.size()));
 }
 
 bool InCallObserver::OnCallStateUpdated(bool inCall)
@@ -84,16 +84,22 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
         MEDIA_LOGI("Update InCall Status %{public}d", static_cast<int32_t>(inCall));
         inCall_.store(inCall);
     }
+    bool ret = true;
     if (inCall) {
-        auto callbackPtr = inCallObserverCallBack_.lock();
-        if (callbackPtr) {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop and Release CallBack", FAKE_POINTER(this));
-            return callbackPtr->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
-        } else {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR "InCallObserver CallBack is null", FAKE_POINTER(this));
+        for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
+            auto callbackPtr = (*iter).lock();
+            MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
+            if (callbackPtr) {
+                MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop and Release CallBack", FAKE_POINTER(this));
+                ret &= callbackPtr->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
+                iter = inCallObserverCallBacks_.erase(iter);
+            } else {
+                iter++;
+                MEDIA_LOGI("0x%{public}06" PRIXPTR "InCallObserver CallBack is null", FAKE_POINTER(this));
+            }
         }
     }
-    return true;
+    return ret;
 }
 
 bool InCallObserver::Init()

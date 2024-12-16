@@ -20,8 +20,10 @@
 #include <string>
 #include <nativetoken_kit.h>
 #include "media_errors.h"
+#include "media_utils.h"
 #include "accesstoken_kit.h"
 #include "token_setproc.h"
+#include "screen_capture_listener_proxy.h"
 #include "screen_capture_server.h"
 #include "gtest/gtest.h"
 
@@ -52,16 +54,81 @@ protected:
     AVScreenCaptureConfig config_;
     int32_t outputFd_ = -1;
 private:
-    const std::string ScreenRecorderBundleName = "com.ohos.screenrecorder";
+    const std::string ScreenRecorderBundleName =
+        GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"];
+    const std::string HiviewCareBundleName =
+        GetScreenCaptureSystemParam()["const.multimedia.screencapture.hiviewcarebundlename"];
+    Security::AccessToken::HapInfoParams info_ = {
+        .userID = 100, // 100 UserID
+        .bundleName = "com.ohos.test.screencapturetdd",
+        .instIndex = 0, // 0 index
+        .appIDDesc = "com.ohos.test.screencapturetdd",
+        .isSystemApp = true
+    };
+    Security::AccessToken::HapPolicyParams policy_ = {
+        .apl = Security::AccessToken::APL_SYSTEM_BASIC,
+        .domain = "test.domain.screencapturetdd",
+        .permList = {},
+        .permStateList = {
+            {
+                .permissionName = "ohos.permission.MICROPHONE",
+                .isGeneral = true,
+                .resDeviceID = { "local" },
+                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
+                .grantFlags = { 1 }
+            },
+            {
+                .permissionName = "ohos.permission.READ_MEDIA",
+                .isGeneral = true,
+                .resDeviceID = { "local" },
+                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
+                .grantFlags = { 1 }
+            },
+            {
+                .permissionName = "ohos.permission.WRITE_MEDIA",
+                .isGeneral = true,
+                .resDeviceID = { "local" },
+                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
+                .grantFlags = { 1 }
+            },
+            {
+                .permissionName = "ohos.permission.KEEP_BACKGROUND_RUNNING",
+                .isGeneral = true,
+                .resDeviceID = { "local" },
+                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
+                .grantFlags = { 1 }
+            },
+            {
+                .permissionName = "ohos.permission.CAPTURE_SCREEN",
+                .isGeneral = true,
+                .resDeviceID = { "local" },
+                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
+                .grantFlags = { 1 }
+            }
+        }
+    };
 };
 
-class ScreenCaptureServerUnittestCallback : public ScreenCaptureCallBack {
+class StandardScreenCaptureServerUnittestCallback : public IStandardScreenCaptureListener {
 public:
-    virtual ~ScreenCaptureServerUnittestCallback() = default;
+    virtual ~StandardScreenCaptureServerUnittestCallback() = default;
+    sptr<IRemoteObject> AsObject() { return nullptr; };
     void OnError(ScreenCaptureErrorType errorType, int32_t errorCode) {};
     void OnAudioBufferAvailable(bool isReady, AudioCaptureSourceType type) {};
     void OnVideoBufferAvailable(bool isReady) {};
     void OnStateChange(AVScreenCaptureStateCode stateCode) {};
+};
+
+class ScreenCaptureServerUnittestCallbackMock : public ScreenCaptureListenerCallback {
+public:
+    explicit ScreenCaptureServerUnittestCallbackMock(const sptr<IStandardScreenCaptureListener> &listener)
+        : ScreenCaptureListenerCallback(listener) {}
+    virtual ~ScreenCaptureServerUnittestCallbackMock() = default;
+    void OnError(ScreenCaptureErrorType errorType, int32_t errorCode);
+    void OnAudioBufferAvailable(bool isReady, AudioCaptureSourceType type);
+    void OnVideoBufferAvailable(bool isReady);
+    void OnStateChange(AVScreenCaptureStateCode stateCode);
+    void Stop();
 };
 } // Media
 } // OHOS

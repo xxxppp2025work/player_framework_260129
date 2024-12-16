@@ -160,9 +160,11 @@ private:
         OH_AVSCREEN_CAPTURE_ErrCode errCode =
             AcquireAudioBuffer(screenCaptureObj->screenCapture_, ohAvBuffer, timestamp, audioSourceType);
         if (errCode == AV_SCREEN_CAPTURE_ERR_OK) {
+            MEDIA_LOGD("OnProcessAudioBuffer: 0x%{public}06" PRIXPTR " In", FAKE_POINTER(capture));
             callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), bufferType, timestamp,
                 userData_);
-            if (ohAvBuffer->buffer_->memory_ == nullptr) {
+            MEDIA_LOGD("OnProcessAudioBuffer: 0x%{public}06" PRIXPTR " Out", FAKE_POINTER(capture));
+            if (ohAvBuffer->buffer_ == nullptr || ohAvBuffer->buffer_->memory_ == nullptr) {
                 return AV_SCREEN_CAPTURE_ERR_INVALID_VAL;
             }
             free(ohAvBuffer->buffer_->memory_->GetAddr());
@@ -210,8 +212,10 @@ private:
         OH_AVSCREEN_CAPTURE_ErrCode errCode =
             AcquireVideoBuffer(screenCaptureObj->screenCapture_, hoAvBuffer, timestamp);
         if (errCode == AV_SCREEN_CAPTURE_ERR_OK) {
+            MEDIA_LOGD("OnProcessVideoBuffer: 0x%{public}06" PRIXPTR " In", FAKE_POINTER(capture));
             callback_(capture, reinterpret_cast<OH_AVBuffer *>(hoAvBuffer.GetRefPtr()),
                 OH_AVScreenCaptureBufferType::OH_SCREEN_CAPTURE_BUFFERTYPE_VIDEO, timestamp, userData_);
+            MEDIA_LOGD("OnProcessVideoBuffer: 0x%{public}06" PRIXPTR " Out", FAKE_POINTER(capture));
         }
         errCode = ReleaseVideoBuffer(screenCaptureObj->screenCapture_);
         return errCode;
@@ -259,11 +263,12 @@ public:
 
     void OnAudioBufferAvailable(bool isReady, AudioCaptureSourceType type) override
     {
+        CHECK_AND_RETURN(!isBufferAvailableCallbackStop_.load());
         MEDIA_LOGD("OnAudioBufferAvailable() is called, isReady:%{public}d, type:%{public}d", isReady, type);
         std::shared_lock<std::shared_mutex> lock(mutex_);
         CHECK_AND_RETURN(capture_ != nullptr);
 
-        if (dataCallback_ != nullptr) {
+        if (dataCallback_ != nullptr && hasDataCallback_.load()) {
             if (!isReady) {
                 MEDIA_LOGD("OnAudioBufferAvailable not ready");
                 return;
@@ -290,11 +295,12 @@ public:
 
     void OnVideoBufferAvailable(bool isReady) override
     {
+        CHECK_AND_RETURN(!isBufferAvailableCallbackStop_.load());
         MEDIA_LOGD("OnVideoBufferAvailable() is called, isReady:%{public}d", isReady);
         std::shared_lock<std::shared_mutex> lock(mutex_);
         CHECK_AND_RETURN(capture_ != nullptr);
 
-        if (dataCallback_ != nullptr) {
+        if (dataCallback_ != nullptr && hasDataCallback_.load()) {
             if (!isReady) {
                 MEDIA_LOGD("OnVideoBufferAvailable not ready");
                 return;
@@ -312,8 +318,10 @@ public:
 
     void StopCallback()
     {
+        isBufferAvailableCallbackStop_.store(true);
+        MEDIA_LOGD("StopCallback before lock"); // waiting for OnBufferAvailable
         std::unique_lock<std::shared_mutex> lock(mutex_);
-        capture_ = nullptr;
+        MEDIA_LOGD("StopCallback after lock");
     }
 
     void SetCallback(struct OH_AVScreenCaptureCallback callback)
@@ -324,11 +332,12 @@ public:
 
     bool IsDataCallbackEnabled()
     {
-        return dataCallback_ != nullptr;
+        return hasDataCallback_.load();
     }
 
     bool IsStateChangeCallbackEnabled()
     {
+        std::shared_lock<std::shared_mutex> lock(mutex_);
         return stateChangeCallback_ != nullptr;
     }
 
@@ -350,6 +359,7 @@ public:
     {
         std::unique_lock<std::shared_mutex> lock(mutex_);
         dataCallback_ = std::make_shared<NativeScreenCaptureDataCallback>(callback, userData);
+        hasDataCallback_.store(true);
         return dataCallback_ != nullptr;
     }
 
@@ -357,6 +367,8 @@ private:
     std::shared_mutex mutex_;
     struct OH_AVScreenCapture *capture_ = nullptr;
     struct OH_AVScreenCaptureCallback callback_;
+    std::atomic<bool> isBufferAvailableCallbackStop_ = false;
+    std::atomic<bool> hasDataCallback_ = false;
     std::shared_ptr<NativeScreenCaptureStateChangeCallback> stateChangeCallback_ = nullptr;
     std::shared_ptr<NativeScreenCaptureErrorCallback> errorCallback_ = nullptr;
     std::shared_ptr<NativeScreenCaptureDataCallback> dataCallback_ = nullptr;
@@ -429,6 +441,31 @@ struct OH_AVScreenCapture *OH_AVScreenCapture_Create(void)
     return object;
 }
 
+namespace {
+void SetVideoCapInfo(OH_AVScreenCaptureConfig config, AVScreenCaptureConfig& config_)
+{
+    config_.videoInfo.videoCapInfo.displayId = config.videoInfo.videoCapInfo.displayId;
+    int32_t *taskIds = config.videoInfo.videoCapInfo.missionIDs;
+    int32_t size = config.videoInfo.videoCapInfo.missionIDsLen;
+    size = size >= MAX_WINDOWS_LEN ? MAX_WINDOWS_LEN : size;
+    config_.videoInfo.videoCapInfo.taskIDs = {};
+    while (size > 0) {
+        if (taskIds == nullptr) {
+            break;
+        }
+        if (*(taskIds) >= 0) {
+            config_.videoInfo.videoCapInfo.taskIDs.push_back(*(taskIds));
+        }
+        taskIds++;
+        size--;
+    }
+    config_.videoInfo.videoCapInfo.videoFrameWidth = config.videoInfo.videoCapInfo.videoFrameWidth;
+    config_.videoInfo.videoCapInfo.videoFrameHeight = config.videoInfo.videoCapInfo.videoFrameHeight;
+    config_.videoInfo.videoCapInfo.videoSource =
+        static_cast<VideoSourceType>(config.videoInfo.videoCapInfo.videoSource);
+}
+}
+
 AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config)
 {
     AVScreenCaptureConfig config_;
@@ -447,22 +484,7 @@ AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config
     config_.audioInfo.audioEncInfo.audioBitrate = config.audioInfo.audioEncInfo.audioBitrate;
     config_.audioInfo.audioEncInfo.audioCodecformat =
         static_cast<AudioCodecFormat>(config.audioInfo.audioEncInfo.audioCodecformat);
-    config_.videoInfo.videoCapInfo.displayId = config.videoInfo.videoCapInfo.displayId;
-    int32_t *taskIds = config.videoInfo.videoCapInfo.missionIDs;
-    int32_t size = config.videoInfo.videoCapInfo.missionIDsLen;
-    size = size >= MAX_WINDOWS_LEN ? MAX_WINDOWS_LEN : size;
-    while (size > 0) {
-        if (taskIds == nullptr) {
-            break;
-        }
-        config_.videoInfo.videoCapInfo.taskIDs.push_back(*(taskIds));
-        taskIds++;
-        size--;
-    }
-    config_.videoInfo.videoCapInfo.videoFrameWidth = config.videoInfo.videoCapInfo.videoFrameWidth;
-    config_.videoInfo.videoCapInfo.videoFrameHeight = config.videoInfo.videoCapInfo.videoFrameHeight;
-    config_.videoInfo.videoCapInfo.videoSource =
-        static_cast<VideoSourceType>(config.videoInfo.videoCapInfo.videoSource);
+    SetVideoCapInfo(config, config_);
     config_.videoInfo.videoEncInfo = {
         .videoCodec = static_cast<VideoCodecFormat>(config.videoInfo.videoEncInfo.videoCodec ==
             OH_VideoCodecFormat::OH_VIDEO_DEFAULT ?
@@ -543,6 +565,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StartScreenCaptureWithSurface(str
 
 OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StopScreenCapture(struct OH_AVScreenCapture *capture)
 {
+    MEDIA_LOGI("OH_AVScreenCapture_StopScreenCapture In: 0x%{public}06" PRIXPTR, FAKE_POINTER(capture));
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
@@ -573,6 +596,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StartScreenRecording(struct OH_AV
 
 OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StopScreenRecording(struct OH_AVScreenCapture *capture)
 {
+    MEDIA_LOGI("OH_AVScreenCapture_StopScreenRecording In: 0x%{public}06" PRIXPTR, FAKE_POINTER(capture));
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
@@ -716,6 +740,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCallback(struct OH_AVScreenCap
 
 OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Release(struct OH_AVScreenCapture *capture)
 {
+    MEDIA_LOGI("OH_AVScreenCapture_Release In: 0x%{public}06" PRIXPTR, FAKE_POINTER(capture));
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
@@ -725,16 +750,15 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Release(struct OH_AVScreenCapture
             screenCaptureObj->callback_->StopCallback();
         }
         int32_t ret = screenCaptureObj->screenCapture_->Release();
+        delete capture;
+        capture = nullptr;
         if (ret != MSERR_OK) {
             MEDIA_LOGE("screen capture Release failed!");
-            capture = nullptr;
             return AV_SCREEN_CAPTURE_ERR_OPERATE_NOT_PERMIT;
         }
     } else {
         MEDIA_LOGD("screen capture is nullptr!");
     }
-
-    delete capture;
     return AV_SCREEN_CAPTURE_ERR_OK;
 }
 

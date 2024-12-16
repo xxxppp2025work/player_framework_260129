@@ -37,7 +37,6 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTUR
 constexpr int32_t FLIE_CREATE_FLAGS = 0777;
 static const std::string BUTTON_NAME_MIC = "mic";
 static const std::string BUTTON_NAME_STOP = "stop";
-static const int32_t MAX_SESSION_PER_UID = 8;
 }
 
 namespace OHOS {
@@ -45,50 +44,8 @@ namespace Media {
 
 void ScreenCaptureServerFunctionTest::SetHapPermission()
 {
-    Security::AccessToken::HapInfoParams info = {
-        .userID = 100, // 100 UserID
-        .bundleName = "com.ohos.test.screencapturetdd",
-        .instIndex = 0, // 0 index
-        .appIDDesc = "com.ohos.test.screencapturetdd",
-        .isSystemApp = true
-    };
-    Security::AccessToken::HapPolicyParams policy = {
-        .apl = Security::AccessToken::APL_SYSTEM_BASIC,
-        .domain = "test.domain.screencapturetdd",
-        .permList = {},
-        .permStateList = {
-            {
-                .permissionName = "ohos.permission.MICROPHONE",
-                .isGeneral = true,
-                .resDeviceID = { "local" },
-                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
-                .grantFlags = { 1 }
-            },
-            {
-                .permissionName = "ohos.permission.READ_MEDIA",
-                .isGeneral = true,
-                .resDeviceID = { "local" },
-                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
-                .grantFlags = { 1 }
-            },
-            {
-                .permissionName = "ohos.permission.WRITE_MEDIA",
-                .isGeneral = true,
-                .resDeviceID = { "local" },
-                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
-                .grantFlags = { 1 }
-            },
-            {
-                .permissionName = "ohos.permission.KEEP_BACKGROUND_RUNNING",
-                .isGeneral = true,
-                .resDeviceID = { "local" },
-                .grantStatus = { Security::AccessToken::PermissionState::PERMISSION_GRANTED },
-                .grantFlags = { 1 }
-            }
-        }
-    };
     Security::AccessToken::AccessTokenIDEx tokenIdEx = {0};
-    tokenIdEx = Security::AccessToken::AccessTokenKit::AllocHapToken(info, policy);
+    tokenIdEx = Security::AccessToken::AccessTokenKit::AllocHapToken(info_, policy_);
     int ret = SetSelfTokenID(tokenIdEx.tokenIDEx);
     if (ret != 0) {
         MEDIA_LOGE("Set hap token failed, err: %{public}d", ret);
@@ -100,6 +57,8 @@ void ScreenCaptureServerFunctionTest::SetUp()
     SetHapPermission();
     std::shared_ptr<IScreenCaptureService> tempServer_ = ScreenCaptureServer::Create();
     screenCaptureServer_ = std::static_pointer_cast<ScreenCaptureServer>(tempServer_);
+    sptr<IStandardScreenCaptureListener> listener = new(std::nothrow) StandardScreenCaptureServerUnittestCallback();
+    screenCaptureServer_->screenCaptureCb_ = std::make_shared<ScreenCaptureListenerCallback>(listener);
     ASSERT_NE(screenCaptureServer_, nullptr);
 }
 
@@ -457,6 +416,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureStreamParamsInvalid_004, TestSi
     ASSERT_NE(screenCaptureServer_->CheckAllParams(), MSERR_OK);
 }
 
+// surface_ is nullptr
 HWTEST_F(ScreenCaptureServerFunctionTest, CaptureStreamParamsInvalid_005, TestSize.Level2)
 {
     SetInvalidConfig();
@@ -472,6 +432,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureStreamParamsInvalid_005, TestSi
     ASSERT_NE(screenCaptureServer_->CheckAllParams(), MSERR_OK);
 }
 
+// audioSampleRate INVALID
 HWTEST_F(ScreenCaptureServerFunctionTest, CaptureStreamParamsInvalid_006, TestSize.Level2)
 {
     SetInvalidConfig();
@@ -485,6 +446,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureStreamParamsInvalid_006, TestSi
     ASSERT_NE(screenCaptureServer_->CheckAllParams(), MSERR_OK);
 }
 
+// videoFrameWidth and videoFrameHeight INVALID
 HWTEST_F(ScreenCaptureServerFunctionTest, CaptureFileParamsInvalid_001, TestSize.Level2)
 {
     RecorderInfo recorderInfo;
@@ -501,6 +463,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureFileParamsInvalid_001, TestSize
     ASSERT_NE(InitFileScreenCaptureServer(), MSERR_OK);
 }
 
+// audioSampleRate INVALID
 HWTEST_F(ScreenCaptureServerFunctionTest, CaptureFileParamsInvalid_002, TestSize.Level2)
 {
     RecorderInfo recorderInfo;
@@ -515,6 +478,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureFileParamsInvalid_002, TestSize
     ASSERT_NE(InitFileScreenCaptureServer(), MSERR_OK);
 }
 
+// audioSampleRate and audioSampleRate are not equal
 HWTEST_F(ScreenCaptureServerFunctionTest, CaptureFileParamsInvalid_003, TestSize.Level2)
 {
     RecorderInfo recorderInfo;
@@ -652,7 +616,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioDataSource_001, TestSize.Level2)
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
-    std::vector<std::unique_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
+    std::vector<std::shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
     screenCaptureServer_->captureCallback_->OnRendererStateChange(audioRendererChangeInfos);
     screenCaptureServer_->audioSource_->VoIPStateUpdate(audioRendererChangeInfos);
     screenCaptureServer_->audioSource_->isInVoIPCall_ = true;
@@ -672,7 +636,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioDataSource_002, TestSize.Level2)
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
-    std::vector<std::unique_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
+    std::vector<std::shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
     screenCaptureServer_->audioSource_->SpeakerStateUpdate(audioRendererChangeInfos);
     screenCaptureServer_->audioSource_->HasSpeakerStream(audioRendererChangeInfos);
     sleep(RECORDER_TIME);
@@ -689,7 +653,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_001, T
     config_.audioInfo.innerCapInfo.audioChannels = 2;
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    int32_t sessionId = 0;
+    int32_t sessionId = 1;
     std::string choice = "{\"choice\": \"false\", \"displayId\": -1, \"missionId\": -1}";
     ASSERT_NE(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
 }
@@ -704,7 +668,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_002, T
     config_.audioInfo.innerCapInfo.audioChannels = 2;
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    int32_t sessionId = 0;
+    int32_t sessionId = 1;
     std::string choice = "{\"choice\": \"true\", \"displayId\": -1, \"missionId\": -1}";
     ASSERT_NE(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
 }
@@ -734,8 +698,73 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_004, T
     config_.audioInfo.innerCapInfo.audioChannels = 2;
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    int32_t sessionId = 0;
+    int32_t sessionId = 1;
     std::string choice = "{\"choice\": \"12345\", \"displayId\": -1, \"missionId\": -1}";
+    ASSERT_NE(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_005, TestSize.Level2)
+{
+    SetInvalidConfig();
+    config_.audioInfo.micCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.micCapInfo.audioChannels = 2;
+    config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_DEFAULT;
+    config_.audioInfo.innerCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.innerCapInfo.audioChannels = 2;
+    config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    int32_t sessionId = screenCaptureServer_->sessionId_;
+    ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::POPUP_WINDOW;
+    std::string choice = "{\"choice\": \"true\", \"displayId\": -1, \"missionId\": -1}";
+    ASSERT_EQ(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_006, TestSize.Level2)
+{
+    SetInvalidConfig();
+    config_.audioInfo.micCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.micCapInfo.audioChannels = 2;
+    config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_DEFAULT;
+    config_.audioInfo.innerCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.innerCapInfo.audioChannels = 2;
+    config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    int32_t sessionId = 1;
+    ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
+    std::string choice = "{\"choice\": \"true\", \"displayId\": -1, \"missionId\": -1}";
+    ASSERT_NE(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_007, TestSize.Level2)
+{
+    SetInvalidConfig();
+    config_.audioInfo.micCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.micCapInfo.audioChannels = 2;
+    config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_DEFAULT;
+    config_.audioInfo.innerCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.innerCapInfo.audioChannels = 2;
+    config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    int32_t sessionId = 1;
+    ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
+    std::string choice = "{\"choice\": \"true\", \"displayId\": 0, \"missionId\": 0}";
+    ASSERT_NE(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_008, TestSize.Level2)
+{
+    SetInvalidConfig();
+    config_.audioInfo.micCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.micCapInfo.audioChannels = 2;
+    config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_DEFAULT;
+    config_.audioInfo.innerCapInfo.audioSampleRate = 16000;
+    config_.audioInfo.innerCapInfo.audioChannels = 2;
+    config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    int32_t sessionId = 1;
+    ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
+    std::string choice = "{\"choice\": \"true\"}";
     ASSERT_NE(screenCaptureServer_->ReportAVScreenCaptureUserChoice(sessionId, choice), MSERR_OK);
 }
 
@@ -749,7 +778,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCapturePermission_001, Test
     config_.audioInfo.innerCapInfo.audioChannels = 2;
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->CheckScreenCapturePermission(), false);
+    ASSERT_EQ(screenCaptureServer_->CheckScreenCapturePermission(), true);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckVideoEncParam_001, TestSize.Level2)
@@ -802,7 +831,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnStartScreenCapture_001, TestSize.Lev
     config_.audioInfo.innerCapInfo.audioChannels = 2;
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    ASSERT_NE(screenCaptureServer_->OnStartScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->OnStartScreenCapture(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnStartScreenCapture_002, TestSize.Level2)
@@ -825,84 +854,53 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetScreenScaleMode_001, TestSize.Level
     ASSERT_NE(screenCaptureServer_->SetScreenScaleMode(), MSERR_OK);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, Create_001, TestSize.Level2)
-{
-    std::vector<std::shared_ptr<IScreenCaptureService>> tempServers(MAX_SESSION_PER_UID - 1, nullptr);
-    std::vector<std::shared_ptr<ScreenCaptureServer>> screenCaptureServers(MAX_SESSION_PER_UID - 1, nullptr);
-
-    for (int i = 0; i < MAX_SESSION_PER_UID - 1; ++i) {
-        tempServers[i] = ScreenCaptureServer::Create();
-        screenCaptureServers[i] = std::static_pointer_cast<ScreenCaptureServer>(tempServers[i]);
-        ASSERT_NE(screenCaptureServers[i], nullptr);
-    }
-    std::shared_ptr<IScreenCaptureService> tempServer2 = ScreenCaptureServer::Create();
-    ASSERT_EQ(tempServer2, nullptr);
-    for (int i = 0; i < MAX_SESSION_PER_UID - 1; ++i) {
-        screenCaptureServers[i]->Release();
-        screenCaptureServers[i] = nullptr;
-        tempServers[i] = nullptr;
-    }
-}
-
+#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
 HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_001, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appUid = ROOT_UID;
-#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID;
     screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
-#endif
     ASSERT_EQ(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_002, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appUid = ROOT_UID;
-#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID;
     screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
     screenCaptureServer_->appName_ = ScreenRecorderBundleName;
-#endif
     ASSERT_EQ(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_003, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appUid = ROOT_UID + 1;
-#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID + 1;
     screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
-#endif
     ASSERT_NE(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_004, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appUid = ROOT_UID + 1;
-#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID + 1;
     screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
     screenCaptureServer_->appName_ = ScreenRecorderBundleName;
-#endif
-    ASSERT_NE(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
 }
+#endif
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnReceiveUserPrivacyAuthority_001, TestSize.Level2)
 {
-    screenCaptureServer_->screenCaptureCb_ = std::make_shared<ScreenCaptureServerUnittestCallback>();
     ASSERT_NE(screenCaptureServer_->OnReceiveUserPrivacyAuthority(false), MSERR_OK);
-    screenCaptureServer_->screenCaptureCb_ = nullptr;
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnReceiveUserPrivacyAuthority_002, TestSize.Level2)
 {
-    screenCaptureServer_->screenCaptureCb_ = std::make_shared<ScreenCaptureServerUnittestCallback>();
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTING;
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::POPUP_WINDOW;
     ASSERT_NE(screenCaptureServer_->OnReceiveUserPrivacyAuthority(false), MSERR_OK);
-    screenCaptureServer_->screenCaptureCb_ = nullptr;
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnReceiveUserPrivacyAuthority_003, TestSize.Level2)
 {
-    screenCaptureServer_->screenCaptureCb_ = std::make_shared<ScreenCaptureServerUnittestCallback>();
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTING;
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::POPUP_WINDOW;
     ASSERT_NE(screenCaptureServer_->OnReceiveUserPrivacyAuthority(true), MSERR_OK);
-    screenCaptureServer_->screenCaptureCb_ = nullptr;
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RepeatStartAudioCapture_001, TestSize.Level2)
@@ -950,14 +948,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RepeatPauseAudioCapture_001, TestSize.
 
 HWTEST_F(ScreenCaptureServerFunctionTest, UpdatePrivacyUsingPermissionState_001, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appUid = ROOT_UID;
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID;
     ASSERT_EQ(screenCaptureServer_->UpdatePrivacyUsingPermissionState(START_VIDEO), true);
     ASSERT_EQ(screenCaptureServer_->UpdatePrivacyUsingPermissionState(STOP_VIDEO), true);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, UpdatePrivacyUsingPermissionState_002, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appUid = ROOT_UID + 1;
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID + 1;
     ASSERT_EQ(screenCaptureServer_->UpdatePrivacyUsingPermissionState(START_VIDEO), false);
     ASSERT_EQ(screenCaptureServer_->UpdatePrivacyUsingPermissionState(STOP_VIDEO), false);
 }
@@ -966,6 +964,245 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureWithSurface_001, Tes
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     ASSERT_NE(screenCaptureServer_->StartScreenCaptureWithSurface(nullptr, true), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MixAudio_001, TestSize.Level2)
+{
+    screenCaptureServer_->audioSource_ = std::make_unique<AudioDataSource>(
+        AVScreenCaptureMixMode::MIX_MODE, screenCaptureServer_.get());
+    const int channels = 2;
+    const int bufferSize = 10;
+    const char zeroChar = (char)0;
+    const char minChar = (char)127;
+    const char maxChar = (char)-128;
+    char innerBuffer[bufferSize] = {zeroChar, maxChar, minChar, zeroChar, maxChar, minChar, zeroChar, maxChar,
+        minChar, zeroChar};
+    char micBuffer[bufferSize] = {maxChar, minChar, zeroChar, maxChar, minChar, zeroChar, maxChar, minChar,
+        zeroChar, maxChar};
+    char* srcData[channels] = {nullptr};
+    srcData[0] = innerBuffer;
+    srcData[1] = micBuffer;
+    char mixData[bufferSize];
+    screenCaptureServer_->audioSource_->MixAudio(srcData, mixData, channels, bufferSize);
+    ASSERT_EQ(mixData[0], maxChar);
+    ASSERT_EQ(mixData[bufferSize - 1], maxChar);
+}
+
+// MixAudio input channels param is 0
+HWTEST_F(ScreenCaptureServerFunctionTest, MixAudio_002, TestSize.Level2)
+{
+    screenCaptureServer_->audioSource_ = std::make_unique<AudioDataSource>(
+        AVScreenCaptureMixMode::MIX_MODE, screenCaptureServer_.get());
+    const int channels = 2;
+    const int bufferSize = 10;
+    const char zeroChar = (char)0;
+    const char minChar = (char)127;
+    const char maxChar = (char)-128;
+    char innerBuffer[bufferSize] = {zeroChar, maxChar, minChar, zeroChar, maxChar, minChar, zeroChar, maxChar,
+        minChar, zeroChar};
+    char micBuffer[bufferSize] = {maxChar, minChar, zeroChar, maxChar, minChar, zeroChar, maxChar, minChar,
+        zeroChar, maxChar};
+    char* srcData[channels] = {nullptr};
+    srcData[0] = innerBuffer;
+    srcData[1] = micBuffer;
+    char mixData[bufferSize] = {zeroChar};
+    screenCaptureServer_->audioSource_->MixAudio(srcData, mixData, 0, bufferSize);
+    ASSERT_EQ(mixData[0], zeroChar);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, PrivateWindowListenerInScreenCapture_001, TestSize.Level2)
+{
+    screenCaptureServer_->RegisterPrivateWindowListener();
+    screenCaptureServer_->displayListener_->OnPrivateWindow(true);
+    ASSERT_NE(screenCaptureServer_->displayListener_, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, PrivateWindowListenerInScreenCapture_002, TestSize.Level2)
+{
+    screenCaptureServer_->RegisterPrivateWindowListener();
+    screenCaptureServer_->displayListener_->OnPrivateWindow(false);
+    ASSERT_NE(screenCaptureServer_->displayListener_, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, NotificationSubscriber_001, TestSize.Level2)
+{
+    auto notificationSubscriber = NotificationSubscriber();
+    notificationSubscriber.OnConnected();
+    notificationSubscriber.OnDisconnected();
+    notificationSubscriber.OnDied();
+    ASSERT_NE(&notificationSubscriber, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetDisplayId_001, TestSize.Level2)
+{
+    uint64_t displayId = 0;
+    screenCaptureServer_->SetDisplayId(displayId);
+    ASSERT_EQ(screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.displayId, displayId);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetMissionId_001, TestSize.Level2)
+{
+    uint64_t missionId = 0;
+    screenCaptureServer_->SetMissionId(missionId);
+    ASSERT_EQ(screenCaptureServer_->missionIds_.back(), missionId);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureInner_001, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID + 1;
+    ASSERT_EQ(screenCaptureServer_->StartScreenCaptureInner(false), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, IsTelInCallSkipList_001, TestSize.Level2)
+{
+    screenCaptureServer_->isCalledBySystemApp_ = true;
+    screenCaptureServer_->appName_ = HiviewCareBundleName;
+    ASSERT_EQ(screenCaptureServer_->IsTelInCallSkipList(), true);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, IsTelInCallSkipList_002, TestSize.Level2)
+{
+    screenCaptureServer_->isCalledBySystemApp_ = true;
+    screenCaptureServer_->appName_ = "";
+    ASSERT_EQ(screenCaptureServer_->IsTelInCallSkipList(), false);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, IsTelInCallSkipList_003, TestSize.Level2)
+{
+    screenCaptureServer_->isCalledBySystemApp_ = false;
+    screenCaptureServer_->appName_ = "";
+    ASSERT_EQ(screenCaptureServer_->IsTelInCallSkipList(), false);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, GetStringByResourceName_001, TestSize.Level2)
+{
+    screenCaptureServer_->InitResourceManager();
+    std::string liveViewText = ScreenCaptureServer::QUOTATION_MARKS_STRING;
+    liveViewText += screenCaptureServer_->GetStringByResourceName(
+        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).c_str();
+    MEDIA_LOGI("GetStringByResourceName liveViewText: %{public}s", liveViewText.c_str());
+    ASSERT_EQ(screenCaptureServer_->GetStringByResourceName(
+        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).size() > 0, true);
+    ASSERT_EQ(screenCaptureServer_->GetStringByResourceName("NOT_EXITS_ID").size() == 0, true);
+    screenCaptureServer_->resourceManager_ = nullptr;
+    ASSERT_EQ(screenCaptureServer_->GetStringByResourceName(
+        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).size() > 0, false);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureConfig_001, TestSize.Level2)
+{
+    screenCaptureServer_->SetCaptureConfig(CAPTURE_INVAILD, -1);
+    screenCaptureServer_->SetCaptureConfig(CAPTURE_INVAILD, 0);
+    ASSERT_EQ(screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs.back(), 0);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_001, TestSize.Level2)
+{
+    Json::Value root;
+    screenCaptureServer_->PrepareSelectWindow(root, screenCaptureServer_);
+    ASSERT_NE(screenCaptureServer_, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_002, TestSize.Level2)
+{
+    Json::Value root;
+    const std::string rawString = "{\"displayId\" : 1, \"missionId\" : 1}";
+    Json::Reader reader;
+    reader.parse(rawString, root);
+    screenCaptureServer_->PrepareSelectWindow(root, screenCaptureServer_);
+    ASSERT_NE(screenCaptureServer_, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_003, TestSize.Level2)
+{
+    Json::Value root;
+    const std::string rawString = "{\"displayId\" : -1, \"missionId\" : -1}";
+    Json::Reader reader;
+    reader.parse(rawString, root);
+    screenCaptureServer_->PrepareSelectWindow(root, screenCaptureServer_);
+    ASSERT_NE(screenCaptureServer_, nullptr);
+}
+
+#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
+HWTEST_F(ScreenCaptureServerFunctionTest, TryNotificationOnPostStartScreenCapture_001, TestSize.Level2)
+{
+    int32_t ret = screenCaptureServer_->TryNotificationOnPostStartScreenCapture();
+    ASSERT_NE(ret, MSERR_OK);
+}
+#endif
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ReleaseAudioBufferMix_001, TestSize.Level2)
+{
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    int32_t ret = screenCaptureServer_->ReleaseAudioBufferMix(AVScreenCaptureMixMode::MIX_MODE);
+    ASSERT_EQ(ret, MSERR_OK);
+    ret = screenCaptureServer_->ReleaseAudioBufferMix(AVScreenCaptureMixMode::MIC_MODE);
+    ASSERT_EQ(ret, MSERR_OK);
+    ret = screenCaptureServer_->ReleaseAudioBufferMix(AVScreenCaptureMixMode::INNER_MODE);
+    ASSERT_EQ(ret, MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ReleaseAudioBufferMix_002, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    int32_t ret = screenCaptureServer_->ReleaseAudioBufferMix(AVScreenCaptureMixMode::MIX_MODE);
+    ASSERT_EQ(ret, MSERR_OK);
+    ret = screenCaptureServer_->ReleaseAudioBufferMix(AVScreenCaptureMixMode::MIC_MODE);
+    ASSERT_EQ(ret, MSERR_OK);
+    ret = screenCaptureServer_->ReleaseAudioBufferMix(AVScreenCaptureMixMode::INNER_MODE);
+    ASSERT_EQ(ret, MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MixModeBufferWrite_001, TestSize.Level2)
+{
+    screenCaptureServer_->audioSource_ = std::make_unique<AudioDataSource>(
+        AVScreenCaptureMixMode::MIX_MODE, screenCaptureServer_.get());
+    const int bufferSize = 10;
+    uint8_t *innerBuffer = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    uint8_t *micBuffer = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    std::shared_ptr<AudioBuffer> innerAudioBuffer = std::make_shared<AudioBuffer>(innerBuffer, bufferSize, 0,
+        SOURCE_DEFAULT);
+    std::shared_ptr<AudioBuffer> micAudioBuffer = std::make_shared<AudioBuffer>(micBuffer, bufferSize, 0,
+        SOURCE_DEFAULT);
+    uint8_t data[bufferSize];
+    std::shared_ptr<AVMemory> bufferMem = AVMemory::CreateAVMemory(data, bufferSize, bufferSize);
+    int32_t ret = screenCaptureServer_->audioSource_->MixModeBufferWrite(innerAudioBuffer, micAudioBuffer, bufferMem);
+    ASSERT_EQ(ret, MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MixModeBufferWrite_002, TestSize.Level2)
+{
+    screenCaptureServer_->audioSource_ = std::make_unique<AudioDataSource>(
+        AVScreenCaptureMixMode::MIX_MODE, screenCaptureServer_.get());
+    const int bufferSize = 10;
+    uint8_t *innerBuffer = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    std::shared_ptr<AudioBuffer> innerAudioBuffer = std::make_shared<AudioBuffer>(innerBuffer, bufferSize, 0,
+        SOURCE_DEFAULT);
+    std::shared_ptr<AudioBuffer> micAudioBuffer;
+    uint8_t data[bufferSize];
+    std::shared_ptr<AVMemory> bufferMem = AVMemory::CreateAVMemory(data, bufferSize, bufferSize);
+    int32_t ret = screenCaptureServer_->audioSource_->MixModeBufferWrite(innerAudioBuffer, micAudioBuffer, bufferMem);
+    ASSERT_EQ(ret, MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MixModeBufferWrite_003, TestSize.Level2)
+{
+    screenCaptureServer_->audioSource_ = std::make_unique<AudioDataSource>(
+        AVScreenCaptureMixMode::MIX_MODE, screenCaptureServer_.get());
+    const int bufferSize = 10;
+    uint8_t *micBuffer = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    std::shared_ptr<AudioBuffer> innerAudioBuffer;
+    std::shared_ptr<AudioBuffer> micAudioBuffer = std::make_shared<AudioBuffer>(micBuffer, bufferSize, 0,
+        SOURCE_DEFAULT);
+    uint8_t data[bufferSize];
+    std::shared_ptr<AVMemory> bufferMem = AVMemory::CreateAVMemory(data, bufferSize, bufferSize);
+    int32_t ret = screenCaptureServer_->audioSource_->MixModeBufferWrite(innerAudioBuffer, micAudioBuffer, bufferMem);
+    ASSERT_EQ(ret, MSERR_OK);
 }
 } // Media
 } // OHOS

@@ -89,7 +89,9 @@ config("media_service_config") {
 
   defines = []
   defines += player_framework_defines
-
+  if (player_framework_feature_pc_select_window) {
+    defines += [ "PC_STANDARD" ]
+  }
   if (target_cpu == "arm") {
     cflags += [ "-DBINDER_IPC_32BIT" ]
   }
@@ -175,6 +177,7 @@ ohos_shared_library("media_service") {
       "screen_capture/ipc/screen_capture_listener_proxy.cpp",
       "screen_capture/ipc/screen_capture_service_stub.cpp",
       "screen_capture/server/audio_capturer_wrapper.cpp",
+      "screen_capture/server/limitIdGenerator.cpp",
       "screen_capture/server/screen_capture_controller_server.cpp",
       "screen_capture/server/screen_capture_server.cpp",
       "screen_capture/server/ui_extension_ability_connection.cpp",

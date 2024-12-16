@@ -63,7 +63,8 @@ int32_t AudioCapturerWrapper::Start(const OHOS::AudioStandard::AppInfo &appInfo)
         std::vector<SourceType> targetSources = {
             SourceType::SOURCE_TYPE_MIC,
             SourceType::SOURCE_TYPE_VOICE_RECOGNITION,
-            SourceType::SOURCE_TYPE_VOICE_MESSAGE
+            SourceType::SOURCE_TYPE_VOICE_MESSAGE,
+            SourceType::SOURCE_TYPE_CAMCORDER
         };
         std::string region = Global::I18n::LocaleConfig::GetSystemRegion();
         if (region == "CN") {
@@ -203,6 +204,7 @@ void AudioCapturerWrapper::SetInnerStreamUsage(std::vector<OHOS::AudioStandard::
     usages.push_back(AudioStandard::StreamUsage::STREAM_USAGE_NAVIGATION);
     usages.push_back(AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN);
     usages.push_back(AudioStandard::StreamUsage::STREAM_USAGE_VOICE_ASSISTANT);
+    usages.push_back(AudioStandard::StreamUsage::STREAM_USAGE_VOICE_MESSAGE);
     if (contentFilter_.filteredAudioContents.find(
         AVScreenCaptureFilterableAudioContent::SCREEN_CAPTURE_NOTIFICATION_AUDIO) ==
         contentFilter_.filteredAudioContents.end()) {
@@ -299,9 +301,9 @@ int32_t AudioCapturerWrapper::CaptureAudio()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " CaptureAudio S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     std::string name = threadName_.substr(0, std::min(threadName_.size(), static_cast<size_t>(MAX_THREAD_NAME_LENGTH)));
     pthread_setname_np(pthread_self(), name.c_str());
-    size_t bufferLen;
-    CHECK_AND_RETURN_RET_LOG(audioCapturer_ != nullptr && audioCapturer_->GetBufferSize(bufferLen) >= 0,
-        MSERR_NO_MEMORY, "CaptureAudio GetBufferSize failed");
+    size_t bufferLen = 0;
+    CHECK_AND_RETURN_RET_LOG(audioCapturer_ != nullptr && audioCapturer_->GetBufferSize(bufferLen) == MSERR_OK &&
+        bufferLen > 0, MSERR_NO_MEMORY, "CaptureAudio GetBufferSize failed");
     Timestamp timestamp;
     std::shared_ptr<AudioBuffer> audioBuffer;
     while (true) {
@@ -311,6 +313,8 @@ int32_t AudioCapturerWrapper::CaptureAudio()
         CHECK_AND_RETURN_RET_LOG(buffer != nullptr, MSERR_OK, "CaptureAudio buffer is no memory, stop capture"
             " %{public}s", name.c_str());
         audioBuffer = std::make_shared<AudioBuffer>(buffer, 0, 0, audioInfo_.audioSource);
+        CHECK_AND_RETURN_RET_LOG(audioBuffer != nullptr, MSERR_OK, "CaptureAudio make_shared AudioBuffer failed"
+            " %{public}s", name.c_str());
         memset_s(audioBuffer->buffer, bufferLen, 0, bufferLen);
         int32_t bufferRead = audioCapturer_->Read(*(audioBuffer->buffer), bufferLen, true);
         if (bufferRead <= 0) {
@@ -359,6 +363,8 @@ int32_t AudioCapturerWrapper::AcquireAudioBuffer(std::shared_ptr<AudioBuffer> &a
         MEDIA_LOGE("CAPTURER_RELEASED, threadName:%{public}s", threadName_.c_str());
         return MSERR_UNKNOWN;
     }
+    CHECK_AND_RETURN_RET_LOG(availBuffers_.front() != nullptr, MSERR_UNKNOWN, "AcquireAudioBuffer availBuffers_.front()"
+        " is nullptr %{public}s", threadName_.c_str());
     audioBuffer = availBuffers_.front();
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Acquire Buffer E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     return MSERR_OK;

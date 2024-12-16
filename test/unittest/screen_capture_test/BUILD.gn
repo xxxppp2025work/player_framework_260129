@@ -45,6 +45,7 @@ config("screen_capture_test_config") {
     "./capi/include",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server_manager",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
@@ -142,9 +143,12 @@ ohos_unittest("screen_capture_native_unit_test") {
     "access_token:libtokensetproc_shared",
     "av_codec:av_codec_client",
     "c_utils:utils",
+    "graphic_2d:librender_service_base",
     "graphic_surface:surface",
     "hilog:libhilog",
+    "i18n:intl_util",
     "player_framework:media_client",
+    "resource_management:global_resmgr",
     "window_manager:libdm",
   ]
 
@@ -205,10 +209,13 @@ ohos_unittest("screen_capture_capi_unit_test") {
     "access_token:libtokensetproc_shared",
     "av_codec:av_codec_client",
     "c_utils:utils",
+    "graphic_2d:librender_service_base",
     "graphic_surface:surface",
     "hilog:libhilog",
+    "i18n:intl_util",
     "media_foundation:media_foundation",
     "player_framework:media_client",
+    "resource_management:global_resmgr",
     "window_manager:libdm",
   ]
 
@@ -246,6 +253,8 @@ ohos_unittest("screen_capture_server_function_unit_test") {
     sources = [
       "screen_capture_server_function_unittest/src/audio_capturer_wrapper_function_unittest.cpp",
       "screen_capture_server_function_unittest/src/screen_capture_server_function_unittest.cpp",
+      "screen_capture_server_function_unittest/src/screen_capture_server_function_unittest_multiInstance.cpp",
+      "screen_capture_server_function_unittest/src/screen_capture_server_function_unittest_recorder.cpp",
       "screen_capture_server_function_unittest/src/screen_capture_server_function_unittest_voip.cpp",
     ]
   }
@@ -271,13 +280,16 @@ ohos_unittest("screen_capture_server_function_unit_test") {
     "call_manager:tel_call_manager_api",
     "core_service:tel_core_service_api",
     "distributed_notification_service:ans_innerkits",
+    "graphic_2d:librender_service_base",
     "graphic_surface:surface",
     "hilog:libhilog",
+    "i18n:intl_util",
     "ipc:ipc_single",
     "media_foundation:media_foundation",
     "os_account:os_account_innerkits",
     "player_framework:media_client",
     "qos_manager:qos",
+    "resource_management:global_resmgr",
     "state_registry:tel_state_registry_api",
     "window_manager:libdm",
   ]
