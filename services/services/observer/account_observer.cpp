@@ -32,14 +32,16 @@ AccountObserver& AccountObserver::GetInstance()
     return instance;
 }
 
-AccountObserver::AccountObserver()
+AccountObserver::AccountObserver(): taskQue_("AccObserver")
 {
+    (void)taskQue_.Start();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
 }
 
 AccountObserver::~AccountObserver()
 {
     UnregisterObserver();
+    (void)taskQue_.Stop();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
@@ -47,38 +49,74 @@ bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObser
 {
     MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto callbackPtr = callback.lock();
-    if (callbackPtr) {
-        accountObserverCallBacks_.push_back(callback);
-        return true;
-    }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "AccountObserver CallBack is null", FAKE_POINTER(this));
-    return false;
+    auto task = std::make_shared<TaskHandler<bool>>([&, this]{
+        auto callbackPtr = callback.lock();
+        if (callbackPtr) {
+            accountObserverCallBacks_.push_back(callback);
+            return true;
+        }
+        MEDIA_LOGI("0x%{public}06" PRIXPTR "AccountObserver CallBack is null", FAKE_POINTER(this));
+        return false;
+    });
+    int32_t ret = taskQue_.EnqueueTask(task);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, false, "RegisterAccountObserverCallBack: EnqueueTask failed.");
+
+    auto result = task->GetResult();
+    CHECK_AND_RETURN_RET_LOG(result.HasResult(), false, "RegisterAccountObserverCallBack: GetResult failed.");
+    MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack vecSize: %{public}d",
+        static_cast<int32_t>(accountObserverCallBacks_.size()));
+    return result.Value();
 }
 
 void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObserverCallBack> callback)
 {
-    MEDIA_LOGI("UnregisterAccountObserverCallBack END. accountObserverCallBacks_.size(): %{public}d",
-        static_cast<int32_t>(accountObserverCallBacks_.size()));
+    MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack START.");
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto task = std::make_shared<TaskHandler<void>>([&, this]{
+        for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
+            if ((*iter).lock() == callback.lock()) {
+                iter = accountObserverCallBacks_.erase(iter);
+                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack", FAKE_POINTER((*iter).lock().get()));
+            } else {
+                iter++;
+            }
+        }
+        MEDIA_LOGI("UnregisterAccountObserverCallBack END. accountObserverCallBacks_.size(): %{public}d",
+            static_cast<int32_t>(accountObserverCallBacks_.size()));
+    });
+    (void)taskQue_.EnqueueTask(task);
+    MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack END.");
+}
+
+void AccountObserver::GetCurAccObserver(std::vector<std::shared_ptr<AccountObserverCallBack>>& accObserverCbsTmp)
+{
+    for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end(); iter++) {
+        accObserverCbsTmp.push_back((*iter).lock());
+    }
+    MEDIA_LOGI("GetCurAccObserver END. accObserverCbsTmp: %{public}d, accountObserverCallBacks_: %{public}d",
+        static_cast<int32_t>(accObserverCbsTmp.size()), static_cast<int32_t>(accountObserverCallBacks_.size()));
 }
 
 bool AccountObserver::OnAccountsSwitch()
 {
-    std::unique_lock<std::mutex> lock(mutex_);
+    MEDIA_LOGI("OnAccountsSwitch START.");
+    std::vector<std::shared_ptr<AccountObserverCallBack>> accObserverCbsTmp;
+    GetCurAccObserver(accObserverCbsTmp);
+    
     bool ret = true;
-    for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
-        auto callbackPtr = (*iter).lock();
-        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnAccountsSwitch", FAKE_POINTER(callbackPtr.get()));
-        if (callbackPtr) {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop and Release CallBack", FAKE_POINTER(this));
-            ret &= callbackPtr->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES);
-            iter = accountObserverCallBacks_.erase(iter);
-        } else {
-            iter++;
-            MEDIA_LOGI("0x%{public}06" PRIXPTR "AccountObserver CallBack is null", FAKE_POINTER(this));
+    for (auto iter = accObserverCbsTmp.begin(); iter != accObserverCbsTmp.end(); iter++) {
+        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnAccountsSwitch", FAKE_POINTER((*iter).get()));
+        if (*iter) {
+            MEDIA_LOGD("0x%{public}06" PRIXPTR "Stop and Release CallBack", FAKE_POINTER((*iter).get()));
+            ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES);
+            CHECK_AND_RETURN_RET_LOG(ret, false, "OnAccountsSwitch StopAndRelease failed.");
         }
     }
-    return ret;
+
+    std::unique_lock<std::mutex> lock(mutex_);
+    accObserverCbsTmp.clear();
+    accountObserverCallBacks_.clear();
+    return true;
 }
 
 bool AccountObserver::Init()
