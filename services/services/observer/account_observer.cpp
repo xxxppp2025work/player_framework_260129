@@ -49,7 +49,7 @@ bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObser
 {
     MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<bool>>([&, this]{
+    auto task = std::make_shared<TaskHandler<bool>>([&, this] {
         auto callbackPtr = callback.lock();
         if (callbackPtr) {
             accountObserverCallBacks_.push_back(callback);
@@ -72,11 +72,12 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
 {
     MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<void>>([&, this]{
+    auto task = std::make_shared<TaskHandler<void>>([&, this] {
         for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
             if ((*iter).lock() == callback.lock()) {
                 iter = accountObserverCallBacks_.erase(iter);
-                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack", FAKE_POINTER((*iter).lock().get()));
+                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack",
+                    FAKE_POINTER((*iter).lock().get()));
             } else {
                 iter++;
             }

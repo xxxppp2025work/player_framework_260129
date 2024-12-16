@@ -63,7 +63,7 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
 {
     MEDIA_LOGI("InCallObserver::RegisterInCallObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<bool>>([&, this]{
+    auto task = std::make_shared<TaskHandler<bool>>([&, this] {
         auto callbackPtr = callback.lock();
         if (callbackPtr) {
             inCallObserverCallBacks_.push_back(callback);
@@ -87,11 +87,12 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
 {
     MEDIA_LOGI("InCallObserver::UnregisterInCallObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<void>>([&, this]{
+    auto task = std::make_shared<TaskHandler<void>>([&, this] {
         for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
             if ((*iter).lock() == callback.lock()) {
                 iter = inCallObserverCallBacks_.erase(iter);
-                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterInCallObserverCallBack", FAKE_POINTER((*iter).lock().get()));
+                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterInCallObserverCallBack",
+                    FAKE_POINTER((*iter).lock().get()));
             } else {
                 iter++;
             }
