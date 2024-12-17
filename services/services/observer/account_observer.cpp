@@ -110,9 +110,7 @@ bool AccountObserver::OnAccountsSwitch()
         if (*iter) {
             MEDIA_LOGD("0x%{public}06" PRIXPTR "Stop and Release CallBack", FAKE_POINTER((*iter).get()));
             ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES);
-            if (!ret) {
-                MEDIA_LOGD("OnAccountsSwitch StopAndRelease failed.");
-            }
+            MEDIA_LOGD("OnAccountsSwitch StopAndRelease ret: %{public}d.", ret);
         }
     }
 

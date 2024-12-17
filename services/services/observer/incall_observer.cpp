@@ -131,9 +131,7 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
             if (*iter) {
                 MEDIA_LOGI("0x%{public}06" PRIXPTR "StopAndRelease CallBack", FAKE_POINTER((*iter).get()));
                 ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
-                if (!ret) {
-                    MEDIA_LOGD("OnCallStateUpdated StopAndRelease failed.");
-                }
+                MEDIA_LOGD("OnCallStateUpdated StopAndRelease ret: %{public}d.", ret);
             }
         }
     }
