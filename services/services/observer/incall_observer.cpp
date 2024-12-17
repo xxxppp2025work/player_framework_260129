@@ -24,7 +24,7 @@
 #include "telephony_errors.h"
 
 namespace {
-    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "InCallObserver"};
+    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTURE, "InCallObserver"};
 }
 
 using namespace OHOS;
@@ -78,7 +78,7 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
 
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), false, "RegisterInCallObserverCallBack: GetResult failed.");
-    MEDIA_LOGI("AccountObserver::RegisterInCallObserverCallBack vecSize: %{public}d",
+    MEDIA_LOGD("AccountObserver::RegisterInCallObserverCallBack vecSize: %{public}d",
         static_cast<int32_t>(inCallObserverCallBacks_.size()));
     return result.Value();
 }
@@ -97,27 +97,17 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
                 iter++;
             }
         }
-        MEDIA_LOGI("UnregisterInCallObserverCallBack END. inCallObserverCallBacks_.size(): %{public}d",
+        MEDIA_LOGD("UnregisterInCallObserverCallBack END. inCallObserverCallBacks_.size(): %{public}d",
             static_cast<int32_t>(inCallObserverCallBacks_.size()));
     });
     taskQue_.EnqueueTask(task);
     MEDIA_LOGI("InCallObserver::UnregisterInCallObserverCallBack END.");
 }
 
-void InCallObserver::GetCurInObserver(std::vector<std::shared_ptr<InCallObserverCallBack>>& inObserverCbsTmp)
-{
-    for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
-        inObserverCbsTmp.push_back((*iter).lock());
-    }
-    MEDIA_LOGI("GetCurAccObserver END. inObserverCbsTmp: %{public}d, inCallObserverCallBacks_: %{public}d",
-        static_cast<int32_t>(inObserverCbsTmp.size()), static_cast<int32_t>(inCallObserverCallBacks_.size()));
-}
-
 bool InCallObserver::OnCallStateUpdated(bool inCall)
 {
     MEDIA_LOGI("InCallObserver::OnCallStateUpdated START.");
-    std::vector<std::shared_ptr<InCallObserverCallBack>> inObserverCbsTmp;
-    GetCurInObserver(inObserverCbsTmp);
+    std::unique_lock<std::mutex> lock(mutex_);
 
     if (inCall_.load() != inCall) {
         MEDIA_LOGI("Update InCall Status %{public}d", static_cast<int32_t>(inCall));
@@ -126,19 +116,18 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
 
     bool ret = true;
     if (inCall) {
-        for (auto iter = inObserverCbsTmp.begin(); iter != inObserverCbsTmp.end(); iter++) {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER((*iter).get()));
-            if (*iter) {
-                MEDIA_LOGI("0x%{public}06" PRIXPTR "StopAndRelease CallBack", FAKE_POINTER((*iter).get()));
-                ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
-                MEDIA_LOGD("OnCallStateUpdated StopAndRelease ret: %{public}d.", ret);
+        for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
+            auto callbackPtr = (*iter).lock();
+            MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
+            if (callbackPtr) {
+                MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyStopAndRelease start",
+                    FAKE_POINTER(callbackPtr.get()));
+                ret &= callbackPtr->NotifyStopAndRelease(AVScreenCaptureStateCode::
+                    SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
+                MEDIA_LOGD("OnCallStateUpdated NotifyStopAndRelease ret: %{public}d.", ret);
             }
         }
     }
-
-    std::unique_lock<std::mutex> lock(mutex_);
-    inObserverCbsTmp.clear();
-    inCallObserverCallBacks_.clear();
     return true;
 }
 

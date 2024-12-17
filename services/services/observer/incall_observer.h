@@ -32,6 +32,7 @@ class InCallObserverCallBack {
 public:
     virtual ~InCallObserverCallBack() = default;
     virtual bool StopAndRelease(AVScreenCaptureStateCode state);
+    virtual bool NotifyStopAndRelease(AVScreenCaptureStateCode state);
 };
 
 class InCallObserver {
@@ -39,7 +40,6 @@ public:
     static InCallObserver& GetInstance();
     bool RegisterObserver();
     void UnRegisterObserver();
-    void GetCurInObserver(std::vector<std::shared_ptr<InCallObserverCallBack>>& inObserverCbsTmp);
     bool OnCallStateUpdated(bool inCall);
     bool IsInCall();
     bool RegisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> registerInCallObserverCallBack);

@@ -439,6 +439,7 @@ ScreenCaptureServer::~ScreenCaptureServer()
 {
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
     ReleaseInner();
+    screenCaptureObserverCb_ = nullptr;
     CloseFd();
 }
 
@@ -2822,17 +2823,19 @@ void ScreenCaptureServer::ReleaseInner()
             FAKE_POINTER(this), sessionId);
     }
     RemoveScreenCaptureServerMap(sessionId);
+    MEDIA_LOGD("ReleaseInner removeMap success, mapSize: %{public}d",
+        static_cast<int32_t>(ScreenCaptureServer::serverMap_.size()));
     skipPrivacyWindowIDsVec_.clear();
     SetMetaDataReport();
-    screenCaptureObserverCb_ = nullptr;
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner E", FAKE_POINTER(this));
 }
 
 ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(
-    std::weak_ptr<ScreenCaptureServer> screenCaptureServer)
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer): taskQueObserverCb_("SCObserver")
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
     screenCaptureServer_ = screenCaptureServer;
+    taskQueObserverCb_.Start();
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
 }
 
 bool ScreenCaptureObserverCallBack::StopAndRelease(AVScreenCaptureStateCode state)
@@ -2844,6 +2847,25 @@ bool ScreenCaptureObserverCallBack::StopAndRelease(AVScreenCaptureStateCode stat
         scrServer->Release();
     }
     return true;
+}
+
+bool ScreenCaptureObserverCallBack::NotifyStopAndRelease(AVScreenCaptureStateCode state)
+{
+    MEDIA_LOGI("ScreenCaptureObserverCallBack::NotifyStopAndRelease START.");
+    bool ret = true;
+    auto task = std::make_shared<TaskHandler<void>>([&, this] {
+        ret = StopAndRelease(state);
+        return ret;
+    });
+    int32_t res = taskQueObserverCb_.EnqueueTask(task);
+    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "NotifyStopAndRelease EnqueueTask failed.");
+    return true;
+}
+
+ScreenCaptureObserverCallBack::~ScreenCaptureObserverCallBack()
+{
+    taskQueObserverCb_.Stop();
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
 void ScreenCapBufferConsumerListener::OnBufferAvailable()

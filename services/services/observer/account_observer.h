@@ -28,6 +28,7 @@ class AccountObserverCallBack {
 public:
     virtual ~AccountObserverCallBack() = default;
     virtual bool StopAndRelease(AVScreenCaptureStateCode state);
+    virtual bool NotifyStopAndRelease(AVScreenCaptureStateCode state);
 };
 
 class AccountObserver {
@@ -37,7 +38,6 @@ public:
     void UnregisterObserver();
     explicit AccountObserver();
     ~AccountObserver();
-    void GetCurAccObserver(std::vector<std::shared_ptr<AccountObserverCallBack>>& accObserverCbsTmp);
     bool OnAccountsSwitch();
     bool RegisterAccountObserverCallBack(std::weak_ptr<AccountObserverCallBack> callback);
     void UnregisterAccountObserverCallBack(std::weak_ptr<AccountObserverCallBack> callback);

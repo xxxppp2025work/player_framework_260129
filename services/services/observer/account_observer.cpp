@@ -63,7 +63,7 @@ bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObser
 
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), false, "RegisterAccountObserverCallBack: GetResult failed.");
-    MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack vecSize: %{public}d",
+    MEDIA_LOGD("AccountObserver::RegisterAccountObserverCallBack vecSize: %{public}d",
         static_cast<int32_t>(accountObserverCallBacks_.size()));
     return result.Value();
 }
@@ -76,48 +76,36 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
         for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
             if ((*iter).lock() == callback.lock()) {
                 iter = accountObserverCallBacks_.erase(iter);
-                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack",
+                MEDIA_LOGD("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack",
                     FAKE_POINTER((*iter).lock().get()));
             } else {
                 iter++;
             }
         }
-        MEDIA_LOGI("UnregisterAccountObserverCallBack END. accountObserverCallBacks_.size(): %{public}d",
+        MEDIA_LOGD("UnregisterAccountObserverCallBack END. accountObserverCallBacks_.size(): %{public}d",
             static_cast<int32_t>(accountObserverCallBacks_.size()));
     });
     taskQue_.EnqueueTask(task);
     MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack END.");
 }
 
-void AccountObserver::GetCurAccObserver(std::vector<std::shared_ptr<AccountObserverCallBack>>& accObserverCbsTmp)
-{
-    for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end(); iter++) {
-        accObserverCbsTmp.push_back((*iter).lock());
-    }
-    MEDIA_LOGI("GetCurAccObserver END. accObserverCbsTmp: %{public}d, accountObserverCallBacks_: %{public}d",
-        static_cast<int32_t>(accObserverCbsTmp.size()), static_cast<int32_t>(accountObserverCallBacks_.size()));
-}
-
 bool AccountObserver::OnAccountsSwitch()
 {
     MEDIA_LOGI("OnAccountsSwitch START.");
-    std::vector<std::shared_ptr<AccountObserverCallBack>> accObserverCbsTmp;
-    GetCurAccObserver(accObserverCbsTmp);
-    
+    std::unique_lock<std::mutex> lock(mutex_);
     bool ret = true;
-    for (auto iter = accObserverCbsTmp.begin(); iter != accObserverCbsTmp.end(); iter++) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnAccountsSwitch", FAKE_POINTER((*iter).get()));
-        if (*iter) {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR "Stop and Release CallBack", FAKE_POINTER((*iter).get()));
-            ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES);
-            MEDIA_LOGD("OnAccountsSwitch StopAndRelease ret: %{public}d.", ret);
+    for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end(); iter++) {
+        auto callbackPtr = (*iter).lock();
+        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnAccountsSwitch", FAKE_POINTER(callbackPtr.get()));
+        if (callbackPtr) {
+            MEDIA_LOGD("0x%{public}06" PRIXPTR "OnAccountsSwitch NotifyStopAndRelease start",
+                FAKE_POINTER(callbackPtr.get()));
+            ret &= callbackPtr->NotifyStopAndRelease(AVScreenCaptureStateCode::
+                SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES);
+            MEDIA_LOGD("OnAccountsSwitch NotifyStopAndRelease ret: %{public}d", ret);
         }
     }
-
-    std::unique_lock<std::mutex> lock(mutex_);
-    accObserverCbsTmp.clear();
-    accountObserverCallBacks_.clear();
-    return true;
+    return ret;
 }
 
 bool AccountObserver::Init()
