@@ -34,14 +34,14 @@ AccountObserver& AccountObserver::GetInstance()
 
 AccountObserver::AccountObserver(): taskQue_("AccObserver")
 {
-    (void)taskQue_.Start();
+    taskQue_.Start();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
 }
 
 AccountObserver::~AccountObserver()
 {
     UnregisterObserver();
-    (void)taskQue_.Stop();
+    taskQue_.Stop();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
@@ -85,7 +85,7 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
         MEDIA_LOGI("UnregisterAccountObserverCallBack END. accountObserverCallBacks_.size(): %{public}d",
             static_cast<int32_t>(accountObserverCallBacks_.size()));
     });
-    (void)taskQue_.EnqueueTask(task);
+    taskQue_.EnqueueTask(task);
     MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack END.");
 }
 
@@ -110,7 +110,9 @@ bool AccountObserver::OnAccountsSwitch()
         if (*iter) {
             MEDIA_LOGD("0x%{public}06" PRIXPTR "Stop and Release CallBack", FAKE_POINTER((*iter).get()));
             ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES);
-            CHECK_AND_RETURN_RET_LOG(ret, false, "OnAccountsSwitch StopAndRelease failed.");
+            if (!ret) {
+                MEDIA_LOGD("OnAccountsSwitch StopAndRelease failed.");
+            }
         }
     }
 

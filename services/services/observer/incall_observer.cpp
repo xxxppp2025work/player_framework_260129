@@ -41,14 +41,14 @@ InCallObserver& InCallObserver::GetInstance()
 
 InCallObserver::InCallObserver(): taskQue_("inObserver")
 {
-    (void)taskQue_.Start();
+    taskQue_.Start();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
 }
 
 InCallObserver::~InCallObserver()
 {
     UnRegisterObserver();
-    (void)taskQue_.Stop();
+    taskQue_.Stop();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
@@ -100,7 +100,7 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
         MEDIA_LOGI("UnregisterInCallObserverCallBack END. inCallObserverCallBacks_.size(): %{public}d",
             static_cast<int32_t>(inCallObserverCallBacks_.size()));
     });
-    (void)taskQue_.EnqueueTask(task);
+    taskQue_.EnqueueTask(task);
     MEDIA_LOGI("InCallObserver::UnregisterInCallObserverCallBack END.");
 }
 
@@ -131,7 +131,9 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
             if (*iter) {
                 MEDIA_LOGI("0x%{public}06" PRIXPTR "StopAndRelease CallBack", FAKE_POINTER((*iter).get()));
                 ret &= (*iter)->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
-                CHECK_AND_RETURN_RET_LOG(ret, false, "OnCallStateUpdated StopAndRelease failed.");
+                if (!ret) {
+                    MEDIA_LOGD("OnCallStateUpdated StopAndRelease failed.");
+                }
             }
         }
     }
