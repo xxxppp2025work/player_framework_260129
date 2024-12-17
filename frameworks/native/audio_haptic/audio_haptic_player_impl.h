@@ -43,6 +43,8 @@ public:
     HapticsMode GetHapticsMode() const override;
     void SetHapticsMode(HapticsMode hapticsMode) override;
     void IsSoundAndVibratorPrepare(bool &isSoundPrepare, bool &isVibratorPrepare) override;
+    void GetSoundAndVibratorUri(std::string &soundUri, std::string &vibratorUri) override;
+    void SetSoundAndVibratorUri(const std::string &soundUri, const std::string &vibratorUri) override;
 
     void SetPlayerParam(const AudioHapticPlayerParam &param);
     void LoadPlayer();

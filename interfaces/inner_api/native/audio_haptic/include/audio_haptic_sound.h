@@ -49,6 +49,7 @@ public:
     virtual int32_t SetLoop(bool loop) = 0;
     virtual int32_t GetAudioCurrentTime() = 0;
     virtual int32_t SetAudioHapticSoundCallback(const std::shared_ptr<AudioHapticSoundCallback> &callback) = 0;
+    virtual int32_t SetSoundUri(const std::string &audioUri) = 0;
 
 private:
     static std::mutex createAudioHapticSoundMutex_;

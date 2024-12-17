@@ -214,6 +214,7 @@ std::shared_ptr<AudioHapticPlayer> AudioHapticManagerImpl::CreatePlayer(const in
         MEDIA_LOGE("CreatePlayer failed for sourceID: %{public}d", sourceID);
         return nullptr;
     }
+    MEDIA_LOGI("CreatePlayer success for sourceID: %{public}d", sourceID);
     return audioHapticPlayer;
 }
 } // namesapce AudioStandard

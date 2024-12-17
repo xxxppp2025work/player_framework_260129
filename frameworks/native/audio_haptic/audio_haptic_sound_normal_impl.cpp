@@ -258,6 +258,14 @@ int32_t AudioHapticSoundNormalImpl::SetAudioHapticSoundCallback(
     return MSERR_OK;
 }
 
+int32_t AudioHapticSoundNormalImpl::SetSoundUri(const std::string &audioUri)
+{
+    MEDIA_LOGI("AudioHapticSoundNormalImpl::SetSoundUri %{public}s", audioUri.c_str());
+    std::lock_guard<std::mutex> lock(audioHapticPlayerLock_);
+    audioUri_ = audioUri;
+    return MSERR_OK;
+}
+
 void AudioHapticSoundNormalImpl::SetAVPlayerState(AudioHapticPlayerState playerState)
 {
     MEDIA_LOGI("SetAVPlayerState, state %{public}d", playerState);

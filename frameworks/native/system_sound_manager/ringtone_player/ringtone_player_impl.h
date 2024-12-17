@@ -30,11 +30,6 @@ class RingtonePlayerInterruptCallback;
 
 class RingtonePlayerImpl : public RingtonePlayer {
 public:
-    enum {
-        AUDIO_FD,
-        HAPTIC_FD,
-    };
-
     RingtonePlayerImpl(const std::shared_ptr<AbilityRuntime::Context> &context,
         SystemSoundManagerImpl &sysSoundMgr, RingtoneType type);
     ~RingtonePlayerImpl();
@@ -67,8 +62,8 @@ private:
     bool InitDataShareHelper();
     void ReleaseDataShareHelper();
     static int32_t ExtractFd(const std::string &uri);
-    int32_t RegisterSource(const std::string &audioUri, const std::string &hapticUri);
-    void UnregisterSource();
+    static void Close(const std::string& fdUri);
+    int32_t PreparePlayer();
 
     float volume_ = 1.0f;
     bool loop_ = false;
@@ -84,7 +79,6 @@ private:
     RingtoneType type_ = RINGTONE_TYPE_SIM_CARD_0;
     RingtoneState ringtoneState_ = STATE_NEW;
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper_ = nullptr;
-    std::map<int32_t, std::pair<int32_t, bool>> fdMap_;
 
     std::mutex playerMutex_;
 };

@@ -253,6 +253,14 @@ int32_t AudioHapticSoundLowLatencyImpl::SetAudioHapticSoundCallback(
     return MSERR_OK;
 }
 
+int32_t AudioHapticSoundLowLatencyImpl::SetSoundUri(const std::string &audioUri)
+{
+    MEDIA_LOGI("AudioHapticSoundLowLatencyImpl::SetSoundUri %{public}s", audioUri.c_str());
+    std::lock_guard<std::mutex> lock(audioHapticPlayerLock_);
+    audioUri_ = audioUri;
+    return MSERR_OK;
+}
+
 void AudioHapticSoundLowLatencyImpl::NotifyPreparedEvent()
 {
     std::lock_guard<std::mutex> lockPrepare(prepareMutex_);

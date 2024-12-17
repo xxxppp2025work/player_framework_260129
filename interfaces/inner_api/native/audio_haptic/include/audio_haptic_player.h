@@ -117,6 +117,10 @@ public:
     virtual void SetHapticsMode(HapticsMode hapticsMode) = 0;
 
     virtual void IsSoundAndVibratorPrepare(bool &isSoundPrepare, bool &isVibratorPrepare) = 0;
+
+    virtual void GetSoundAndVibratorUri(std::string &soundUri, std::string &vibratorUri) = 0;
+
+    virtual void SetSoundAndVibratorUri(const std::string &soundUri, const std::string &vibratorUri) = 0;
 };
 
 class AudioHapticPlayerCallback {

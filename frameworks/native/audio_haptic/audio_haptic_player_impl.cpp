@@ -153,6 +153,23 @@ void AudioHapticPlayerImpl::IsSoundAndVibratorPrepare(bool &isSoundPrepare, bool
     isVibratorPrepare = isVibratorPrepare_;
 }
 
+void AudioHapticPlayerImpl::GetSoundAndVibratorUri(std::string &soundUri, std::string &vibratorUri)
+{
+    std::lock_guard<std::mutex> lock(audioHapticPlayerLock_);
+    soundUri = audioUri_;
+    vibratorUri = hapticSource_.hapticUri;
+}
+
+void AudioHapticPlayerImpl::SetSoundAndVibratorUri(const std::string &soundUri, const std::string &vibratorUri)
+{
+    std::lock_guard<std::mutex> lock(audioHapticPlayerLock_);
+    audioUri_ = soundUri;
+    hapticSource_.hapticUri = vibratorUri;
+
+    CHECK_AND_RETURN_LOG(audioHapticSound_ != nullptr, "Audio haptic sound is nullptr");
+    audioHapticSound_->SetSoundUri(audioUri_);
+}
+
 int32_t AudioHapticPlayerImpl::Start()
 {
     int32_t result = MSERR_OK;
