@@ -32,7 +32,7 @@ AccountObserver& AccountObserver::GetInstance()
     return instance;
 }
 
-AccountObserver::AccountObserver(): taskQue_("AccObserver")
+AccountObserver::AccountObserver(): taskQue_("AccountObs")
 {
     taskQue_.Start();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));

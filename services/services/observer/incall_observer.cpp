@@ -39,7 +39,7 @@ InCallObserver& InCallObserver::GetInstance()
     return instance;
 }
 
-InCallObserver::InCallObserver(): taskQue_("inObserver")
+InCallObserver::InCallObserver(): taskQue_("IncallObs")
 {
     taskQue_.Start();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
@@ -128,7 +128,7 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
             }
         }
     }
-    return true;
+    return ret;
 }
 
 bool InCallObserver::Init()

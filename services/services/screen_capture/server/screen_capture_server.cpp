@@ -2683,8 +2683,10 @@ int32_t ScreenCaptureServer::StopScreenCaptureByEvent(AVScreenCaptureStateCode s
 {
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCaptureByEvent S", FAKE_POINTER(this));
     MediaTrace trace("ScreenCaptureServer::StopScreenCaptureByEvent");
-    CHECK_AND_RETURN_RET_LOG(captureState_ != AVScreenCaptureState::STOPPED, MSERR_INVALID_OPERATION,
-        "StopScreenCaptureByEvent failed, capture is STOPPED");
+    if (captureState_ == AVScreenCaptureState::STOPPED) {
+        MEDIA_LOGI("StopScreenCaptureByEvent repeat, capture is STOPPED.");
+        return MSERR_OK;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     return StopScreenCaptureInner(stateCode);
 }
@@ -2792,8 +2794,10 @@ int32_t ScreenCaptureServer::StopScreenCapture()
     MediaTrace trace("ScreenCaptureServer::StopScreenCapture");
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCapture S", FAKE_POINTER(this));
     
-    CHECK_AND_RETURN_RET_LOG(captureState_ != AVScreenCaptureState::STOPPED, MSERR_INVALID_OPERATION,
-        "StopScreenCapture failed, capture is STOPPED");
+    if (captureState_ == AVScreenCaptureState::STOPPED) {
+        MEDIA_LOGI("StopScreenCapture repeat, capture is STOPPED.");
+        return MSERR_OK;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     int32_t ret = StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID);
     if (statisticalEventInfo_.startLatency == -1) {
@@ -2834,7 +2838,7 @@ void ScreenCaptureServer::ReleaseInner()
 }
 
 ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(
-    std::weak_ptr<ScreenCaptureServer> screenCaptureServer): taskQueObserverCb_("SCObserver")
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer): taskQueObserverCb_("NotifyStopSc")
 {
     screenCaptureServer_ = screenCaptureServer;
     taskQueObserverCb_.Start();
