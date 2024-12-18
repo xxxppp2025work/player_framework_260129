@@ -187,7 +187,12 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     sptr<IRemoteObject> object = nullptr;
+#ifdef SUPPORT_START_STOP_ON_DEMAND
     CreateMediaServiceInstance(IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER, object);
+#else
+    CHECK_AND_RETURN_LOG(IsAlived(), nullptr, "media service does not exist.");
+    object = mediaProxy_->GetSubSystemAbility(subSystemId, listenerStub_->AsObject());
+#endif
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "player proxy object is nullptr.");
 
     sptr<IStandardPlayerService> playerProxy = iface_cast<IStandardPlayerService>(object);
