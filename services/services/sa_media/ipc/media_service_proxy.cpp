@@ -72,7 +72,7 @@ sptr<IRemoteObject> MediaServiceProxy::GetSubSystemAbilityWithTimeOut(
 
     sptr<MediaReplyStub> mediaReplyStub = new(std::nothrow) MediaReplyStub();
     CHECK_AND_RETURN_RET_LOG(mediaReplyStub != nullptr, nullptr, "failed to create MediaReplyStub.");
-
+CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "player proxy object is nullptr."
     (void) data.WriteUint32(timeoutMs);
     sptr<IRemoteObject> object = mediaReplyStub->AsObject();
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "mediaReplyStub object is nullptr.");
