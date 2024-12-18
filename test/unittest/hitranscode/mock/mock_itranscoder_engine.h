@@ -25,7 +25,8 @@ class MockITransCoderEngineObs : public ITransCoderEngineObs {
 public:
     ~MockITransCoderEngineObs() override = default;
     MOCK_METHOD(void, OnError, (TransCoderErrorType errorType, int32_t errorCode), ());
-    void OnInfo(TransCoderOnInfoType type, int32_t extra) override {
+    void OnInfo(TransCoderOnInfoType type, int32_t extra) override
+    {
         onInfoFlag = true;
     }
 private:
