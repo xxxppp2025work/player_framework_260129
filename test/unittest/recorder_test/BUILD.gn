@@ -19,7 +19,7 @@ module_output_path = "player_framework/recorder"
 ohos_unittest("recorder_native_unit_test") {
   module_out_path = module_output_path
   include_dirs = [
-    "./include",
+    "./capi/include",
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c",
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
     "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/recorder",
