@@ -29,7 +29,9 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_RECORDER, "NativeAVRecorder" };
 }
 
-void NativeRecorderUnitTest::SetUpTestCase(void) {}
+void NativeRecorderUnitTest::SetUpTestCase(void) {
+    SetSelfTokenPremission();
+}
 
 void NativeRecorderUnitTest::TearDownTestCase(void) {}
 
