@@ -143,13 +143,15 @@ static void AVRecorderErrorCb(OH_AVRecorder *recorder, int32_t errorCode, const 
     MEDIA_LOGE("AVRecorderErrorCb errorCode: %d, errorMsg: %s \n", errorCode, errorMsg);
 }
 
-void NativeRecorderUnitTest::SetUpTestCase(void) {
+void NativeRecorderUnitTest::SetUpTestCase(void)
+{
     SetSelfTokenPremission();
 }
 
 void NativeRecorderUnitTest::TearDownTestCase(void) {}
 
-void NativeRecorderUnitTest::SetUp(void) {
+void NativeRecorderUnitTest::SetUp(void)
+{
     recorder_ = OH_AVRecorder_Create();
     EXPECT_NE(recorder_, nullptr);
 
@@ -163,7 +165,8 @@ void NativeRecorderUnitTest::SetUp(void) {
     EXPECT_EQ(ret, AV_ERR_OK);
 }
 
-void NativeRecorderUnitTest::TearDown(void) {
+void NativeRecorderUnitTest::TearDown(void)
+{
     if (recorder_ != nullptr) {
         OH_AVRecorder_Release(recorder_);
         recorder_ = nullptr;
@@ -313,7 +316,8 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetAVRecorderConfig_001, TestSize.Leve
     EXPECT_EQ(configGet->profile.audioChannels, 0);
     EXPECT_EQ(configGet->profile.audioCodec, static_cast<OH_AVRecorder_CodecMimeType>(AUDIO_CODEC_FORMAT_BUTT));
     EXPECT_EQ(configGet->profile.audioSampleRate, 0);
-    EXPECT_EQ(configGet->profile.fileFormat, static_cast<OH_AVRecorder_ContainerFormatType>(OutputFormatType::FORMAT_BUTT));
+    EXPECT_EQ(configGet->profile.fileFormat,
+            static_cast<OH_AVRecorder_ContainerFormatType>(OutputFormatType::FORMAT_BUTT));
     EXPECT_EQ(configGet->profile.videoBitrate, 0);
     EXPECT_EQ(configGet->profile.videoCodec, static_cast<OH_AVRecorder_CodecMimeType>(VIDEO_CODEC_FORMAT_BUTT));
     EXPECT_EQ(configGet->profile.videoFrameHeight, 0);
@@ -491,8 +495,6 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetInputSurface_002, TestSize.Level2)
 
     MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetInputSurface_002 out.");
 }
-
-
 
 /**
  * @tc.name: Recorder_UpdateRotation_001
