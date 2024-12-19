@@ -89,9 +89,9 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
     auto task = std::make_shared<TaskHandler<void>>([&, this, callback] {
         for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
             if ((*iter).lock() == callback.lock() || callback.lock() == nullptr) {
-                iter = inCallObserverCallBacks_.erase(iter);
-                MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterInCallObserverCallBack",
+                MEDIA_LOGD("0x%{public}06" PRIXPTR "UnregisterInCallObserverCallBack",
                     FAKE_POINTER((*iter).lock().get()));
+                iter = inCallObserverCallBacks_.erase(iter);
             } else {
                 iter++;
             }
