@@ -66,13 +66,15 @@ void TranscoderCallbackUnitTest::TearDown(void)
  */
 HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime, TestSize.Level0)
 {
-    callback_->DoReportCompletedTime();
     EXPECT_CALL(*mockTranscoderEngine_, GetDuration).WillOnce(Return(0)).WillOnce(Return(1));
     callback_->DoReportCompletedTime();
     EXPECT_TRUE(testObs_->onInfoFlag);
     testObs_->onInfoFlag = false;
     callback_->DoReportCompletedTime();
     EXPECT_FALSE(testObs_->onInfoFlag);
+    testObs_ = nullptr;
+    callback_->DoReportCompletedTime();
+    EXPECT_EQ(testObs_, nullptr);
 }
 
 /**
@@ -100,6 +102,7 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_02, TestSize.Level0)
 {
     callback_->reportMediaProgress_ = true;
     EXPECT_CALL(*mockTranscoderEngine_, GetDuration).WillRepeatedly(Return(1));
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime).WillRepeatedly(Return(0));
     callback_->DoReportMediaProgress();
     EXPECT_FALSE(testObs_->onInfoFlag);
     callback_->reportMediaProgress_ = false;
@@ -133,6 +136,22 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_04, TestSize.Level0)
     callback_->isDropMediaProgress_ = true;
     callback_->DoReportMediaProgress();
     EXPECT_FALSE(testObs_->onInfoFlag);
+    callback_->reportMediaProgress_ = false;
+}
+
+/**
+ * @tc.name: DoReportMediaProgress_05
+ * @tc.desc: DoReportMediaProgress_05
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_05, TestSize.Level0)
+{
+    callback_->reportMediaProgress_ = true;
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration).WillRepeatedly(Return(0));
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime).WillRepeatedly(Return(0));
+    callback_->DoReportMediaProgress();
+    EXPECT_TRUE(testObs_->onInfoFlag);
     callback_->reportMediaProgress_ = false;
 }
 
