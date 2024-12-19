@@ -49,7 +49,7 @@ bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObser
 {
     MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<bool>>([&, this] {
+    auto task = std::make_shared<TaskHandler<bool>>([&, this, callback] {
         auto callbackPtr = callback.lock();
         if (callbackPtr) {
             accountObserverCallBacks_.push_back(callback);
@@ -63,7 +63,7 @@ bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObser
 
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), false, "RegisterAccountObserverCallBack: GetResult failed.");
-    MEDIA_LOGD("AccountObserver::RegisterAccountObserverCallBack vecSize: %{public}d",
+    MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack vecSize: %{public}d",
         static_cast<int32_t>(accountObserverCallBacks_.size()));
     return result.Value();
 }
@@ -72,7 +72,7 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
 {
     MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<void>>([&, this] {
+    auto task = std::make_shared<TaskHandler<void>>([&, this, callback] {
         for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
             if ((*iter).lock() == callback.lock() || callback.lock() == nullptr) {
                 iter = accountObserverCallBacks_.erase(iter);

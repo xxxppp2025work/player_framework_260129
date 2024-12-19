@@ -63,7 +63,7 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
 {
     MEDIA_LOGI("InCallObserver::RegisterInCallObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<bool>>([&, this] {
+    auto task = std::make_shared<TaskHandler<bool>>([&, this, callback] {
         auto callbackPtr = callback.lock();
         if (callbackPtr) {
             inCallObserverCallBacks_.push_back(callback);
@@ -77,7 +77,7 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
 
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), false, "RegisterInCallObserverCallBack: GetResult failed.");
-    MEDIA_LOGD("AccountObserver::RegisterInCallObserverCallBack vecSize: %{public}d",
+    MEDIA_LOGI("AccountObserver::RegisterInCallObserverCallBack vecSize: %{public}d",
         static_cast<int32_t>(inCallObserverCallBacks_.size()));
     return result.Value();
 }
@@ -86,7 +86,7 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
 {
     MEDIA_LOGI("InCallObserver::UnregisterInCallObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    auto task = std::make_shared<TaskHandler<void>>([&, this] {
+    auto task = std::make_shared<TaskHandler<void>>([&, this, callback] {
         for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
             if ((*iter).lock() == callback.lock() || callback.lock() == nullptr) {
                 iter = inCallObserverCallBacks_.erase(iter);
@@ -96,7 +96,7 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
                 iter++;
             }
         }
-        MEDIA_LOGD("UnregisterInCallObserverCallBack END. inCallObserverCallBacks_.size(): %{public}d",
+        MEDIA_LOGI("UnregisterInCallObserverCallBack END. inCallObserverCallBacks_.size(): %{public}d",
             static_cast<int32_t>(inCallObserverCallBacks_.size()));
     });
     taskQue_.EnqueueTask(task);

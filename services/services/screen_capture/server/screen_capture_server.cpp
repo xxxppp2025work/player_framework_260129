@@ -2909,7 +2909,7 @@ bool ScreenCaptureObserverCallBack::NotifyStopAndRelease(AVScreenCaptureStateCod
 {
     MEDIA_LOGI("ScreenCaptureObserverCallBack::NotifyStopAndRelease START.");
     bool ret = true;
-    auto task = std::make_shared<TaskHandler<void>>([&, this] {
+    auto task = std::make_shared<TaskHandler<void>>([&, this, state] {
         ret = StopAndRelease(state);
         return ret;
     });
