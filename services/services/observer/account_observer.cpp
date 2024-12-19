@@ -74,7 +74,7 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
     std::unique_lock<std::mutex> lock(mutex_);
     auto task = std::make_shared<TaskHandler<void>>([&, this] {
         for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
-            if ((*iter).lock() == callback.lock()) {
+            if ((*iter).lock() == callback.lock() || callback.lock() == nullptr) {
                 iter = accountObserverCallBacks_.erase(iter);
                 MEDIA_LOGD("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack",
                     FAKE_POINTER((*iter).lock().get()));

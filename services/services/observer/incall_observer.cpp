@@ -88,7 +88,7 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
     std::unique_lock<std::mutex> lock(mutex_);
     auto task = std::make_shared<TaskHandler<void>>([&, this] {
         for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
-            if ((*iter).lock() == callback.lock()) {
+            if ((*iter).lock() == callback.lock() || callback.lock() == nullptr) {
                 iter = inCallObserverCallBacks_.erase(iter);
                 MEDIA_LOGI("0x%{public}06" PRIXPTR "UnregisterInCallObserverCallBack",
                     FAKE_POINTER((*iter).lock().get()));
