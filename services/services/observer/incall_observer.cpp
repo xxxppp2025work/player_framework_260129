@@ -77,7 +77,7 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
 
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), false, "RegisterInCallObserverCallBack: GetResult failed.");
-    MEDIA_LOGI("AccountObserver::RegisterInCallObserverCallBack vecSize: %{public}d",
+    MEDIA_LOGI("InCallObserver::RegisterInCallObserverCallBack vecSize: %{public}d",
         static_cast<int32_t>(inCallObserverCallBacks_.size()));
     return result.Value();
 }
@@ -108,16 +108,16 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
     MEDIA_LOGI("InCallObserver::OnCallStateUpdated START.");
     std::unique_lock<std::mutex> lock(mutex_);
     if (inCall_.load() != inCall) {
-        MEDIA_LOGI("Update InCall Status %{public}d", static_cast<int32_t>(inCall));
+        MEDIA_LOGD("Update InCall Status %{public}d", static_cast<int32_t>(inCall));
         inCall_.store(inCall);
     }
     bool ret = true;
     if (inCall) {
         for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
             auto callbackPtr = (*iter).lock();
-            MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
+            MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
             if (callbackPtr) {
-                MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyStopAndRelease start",
+                MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyStopAndRelease start",
                     FAKE_POINTER(callbackPtr.get()));
                 ret &= callbackPtr->NotifyStopAndRelease(AVScreenCaptureStateCode::
                     SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);

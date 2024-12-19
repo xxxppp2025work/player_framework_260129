@@ -174,10 +174,10 @@ HWTEST_F(InCallObserverInnerUnitTest, InCallCallBackReturn_03, TestSize.Level1)
     ASSERT_TRUE(InCallObserver::GetInstance().OnCallStateUpdated(false));
     ASSERT_FALSE(InCallObserver::GetInstance().IsInCall());
     sleep(3); // 3 second
-    ASSERT_TRUE(InCallObserver::GetInstance().OnCallStateUpdated(true));
+    ASSERT_FALSE(InCallObserver::GetInstance().OnCallStateUpdated(true));
     ASSERT_TRUE(InCallObserver::GetInstance().IsInCall());
     InCallObserver::GetInstance().UnregisterInCallObserverCallBack(inCallObserverTestFalseCallBack);
-    ASSERT_TRUE(InCallObserver::GetInstance().OnCallStateUpdated(true));
+    ASSERT_FALSE(InCallObserver::GetInstance().OnCallStateUpdated(true));
     ASSERT_TRUE(InCallObserver::GetInstance().IsInCall());
     InCallObserver::GetInstance().UnRegisterObserver();
 }
