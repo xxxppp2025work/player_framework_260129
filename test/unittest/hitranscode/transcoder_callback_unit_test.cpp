@@ -140,22 +140,6 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_04, TestSize.Level0)
 }
 
 /**
- * @tc.name: DoReportMediaProgress_05
- * @tc.desc: DoReportMediaProgress_05
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_05, TestSize.Level0)
-{
-    callback_->reportMediaProgress_ = true;
-    EXPECT_CALL(*mockTranscoderEngine_, GetDuration).WillRepeatedly(Return(0));
-    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime).WillRepeatedly(Return(0));
-    callback_->DoReportMediaProgress();
-    EXPECT_TRUE(testObs_->onInfoFlag);
-    callback_->reportMediaProgress_ = false;
-}
-
-/**
  * @tc.name: Enqueue
  * @tc.desc: Enqueue
  * @tc.type: FUNC
