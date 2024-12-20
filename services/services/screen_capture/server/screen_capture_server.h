@@ -57,6 +57,8 @@
 #include "screen_capture_monitor_server.h"
 #include "json/json.h"
 #include "tokenid_kit.h"
+#include "window_manager.h"
+#include "limitIdGenerator.h"
 
 namespace OHOS {
 namespace Media {
@@ -83,9 +85,10 @@ enum VideoPermissionState : int32_t {
 
 enum AVScreenCaptureState : int32_t {
     CREATED = 0,
-    STARTING = 1,
-    STARTED = 2,
-    STOPPED = 3
+    POPUP_WINDOW = 1,
+    STARTING = 2,
+    STARTED = 3,
+    STOPPED = 4
 };
 
 enum AVScreenCaptureMixMode : int32_t {
@@ -139,6 +142,16 @@ struct StatisticalEventInfo {
     int32_t startLatency = -1;
 };
 
+enum class SCBufferMessageType {
+    EXIT,
+    GET_BUFFER
+};
+
+struct SCBufferMessage {
+    SCBufferMessageType type;
+    std::string text;
+};
+
 class ScreenCapBufferConsumerListener : public IBufferConsumerListener {
 public:
     ScreenCapBufferConsumerListener(
@@ -151,20 +164,31 @@ public:
         OHOS::Rect &damage);
     int32_t ReleaseVideoBuffer();
     int32_t Release();
+    void OnBufferAvailableAction();
+    void StartBufferThread();
+    void SurfaceBufferThreadRun();
+    void StopBufferThread();
 
 private:
     int32_t ReleaseBuffer();
     void ProcessVideoBufferCallBack();
 
 private:
+    std::mutex bufferAvailableWorkerMtx_;
+    std::condition_variable bufferAvailableWorkerCv_;
+    std::queue<SCBufferMessage> messageQueueSCB_;
+
     std::mutex mutex_;
     sptr<OHOS::Surface> consumer_ = nullptr;
     std::shared_ptr<ScreenCaptureCallBack> screenCaptureCb_ = nullptr;
+    std::atomic<bool> isSurfaceCbInThreadStopped_ {true};
+    std::thread* surfaceCbInThread_ = nullptr;
 
     std::mutex bufferMutex_;
     std::condition_variable bufferCond_;
     std::queue<std::unique_ptr<SurfaceBufferEntry>> availBuffers_;
 
+    static constexpr uint64_t MAX_MESSAGE_QUEUE_SIZE = 5;
     static constexpr uint32_t MAX_BUFFER_SIZE = 3;
     static constexpr uint32_t OPERATION_TIMEOUT_IN_MS = 1000; // 1000ms
 };
@@ -190,11 +214,11 @@ public:
         const std::shared_ptr<AudioRendererStateChangeCallback> &callback);
     int32_t UnregisterAudioRendererEventListener(const int32_t clientPid);
     void SpeakerStateUpdate(
-        const std::vector<std::unique_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
+        const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
     bool HasSpeakerStream(
-        const std::vector<std::unique_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
+        const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
     void VoIPStateUpdate(
-        const std::vector<std::unique_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
+        const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
     void SetAppPid(int32_t appid);
     void SetAppName(std::string appName);
     int32_t GetAppPid();
@@ -230,7 +254,7 @@ private:
 
 class ScreenRendererAudioStateChangeCallback : public AudioRendererStateChangeCallback {
 public:
-    void OnRendererStateChange(const std::vector<std::unique_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
+    void OnRendererStateChange(const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
     void SetAudioSource(std::shared_ptr<AudioDataSource> audioSource);
     void SetAppName(std::string appName);
 private:
@@ -241,12 +265,33 @@ private:
 class ScreenCaptureServer : public std::enable_shared_from_this<ScreenCaptureServer>,
         public IScreenCaptureService, public NoCopyable {
 public:
+    static std::map<int32_t, std::weak_ptr<ScreenCaptureServer>> serverMap_;
+    static const int32_t maxSessionId_;
+    static const int32_t maxAppLimit_;
+    static UniqueIDGenerator gIdGenerator_;
+    static std::list<int32_t> startedSessionIDList_;
+    static const int32_t maxSessionPerUid_;
+    static std::shared_mutex mutexServerMapRWGlobal_;
+    static std::shared_mutex mutexListRWGlobal_;
+
     static std::shared_ptr<IScreenCaptureService> Create();
+    static bool CanScreenCaptureInstanceBeCreate();
+    static std::shared_ptr<IScreenCaptureService> CreateScreenCaptureNewInstance();
     static int32_t ReportAVScreenCaptureUserChoice(int32_t sessionId, const std::string &content);
-    static int32_t GetRunningScreenCaptureInstancePid(int32_t &pid);
-    static int32_t GetSpecificServer(int32_t sessionId, std::shared_ptr<ScreenCaptureServer> &server);
+    static int32_t GetRunningScreenCaptureInstancePid(std::list<int32_t> &pidList);
     static void GetChoiceFromJson(Json::Value &root, const std::string &content, std::string key, std::string &value);
     static void PrepareSelectWindow(Json::Value &root, std::shared_ptr<ScreenCaptureServer> &server);
+    static void AddScreenCaptureServerMap(int32_t sessionId, std::weak_ptr<ScreenCaptureServer> server);
+    static void RemoveScreenCaptureServerMap(int32_t sessionId);
+    static bool CheckScreenCaptureSessionIdLimit(int32_t curAppUid);
+    static void CountScreenCaptureAppNum(std::set<int32_t>& appSet);
+    static bool CheckScreenCaptureAppLimit(int32_t curAppUid);
+    static std::shared_ptr<ScreenCaptureServer> GetScreenCaptureServerByIdWithLock(int32_t id);
+    static std::list<int32_t> GetStartedScreenCaptureServerPidList();
+    static int32_t CountStartedScreenCaptureServerNumByPid(int32_t pid);
+    static void AddStartedSessionIdList(int32_t value);
+    static void RemoveStartedSessionIdList(int32_t value);
+    static std::list<int32_t> GetAllStartedSessionIdList();
     ScreenCaptureServer();
     ~ScreenCaptureServer();
 
@@ -294,11 +339,15 @@ public:
     void SetMissionId(uint64_t missionId);
     void SetDisplayId(uint64_t displayId);
     bool IsTelInCallSkipList();
+    int32_t GetAppPid();
+    int32_t GetAppUid();
 
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
     int32_t RegisterServerCallbacks();
     int32_t OnStartScreenCapture();
+    bool IsFirstStartPidInstance(int32_t pid);
+    bool FirstPidUpdatePrivacyUsingPermissionState(int32_t pid);
     void PostStartScreenCapture(bool isSuccess);
     void PostStartScreenCaptureSuccessAction();
     int32_t InitRecorderInfo(std::shared_ptr<IRecorderService> &recorder, AudioCaptureInfo audioInfo);
@@ -306,6 +355,7 @@ private:
     int32_t StartScreenCaptureFile();
     int32_t StartScreenCaptureStream();
     int32_t StartAudioCapture();
+    std::string GenerateThreadNameByPrefix(std::string threadName);
     int32_t StartStreamInnerAudioCapture();
     int32_t StartStreamMicAudioCapture();
     int32_t StartFileInnerAudioCapture();
@@ -314,6 +364,8 @@ private:
     int32_t StartVideoCapture();
     int32_t StartHomeVideoCapture();
     int32_t StopScreenCaptureInner(AVScreenCaptureStateCode stateCode);
+    bool IsLastStartedPidInstance(int32_t pid);
+    bool LastPidUpdatePrivacyUsingPermissionState(int32_t pid);
     void PostStopScreenCapture(AVScreenCaptureStateCode stateCode);
     int32_t StopAudioCapture();
     int32_t StopVideoCapture();
@@ -343,8 +395,14 @@ private:
     bool UpdatePrivacyUsingPermissionState(VideoPermissionState state);
     int32_t RequestUserPrivacyAuthority();
     int32_t StartPrivacyWindow();
+    void SetCaptureConfig(CaptureMode captureMode, int32_t missionId = -1); // -1 invalid
+#ifdef PC_STANDARD
+    bool CheckCaptureSpecifiedWindowForSelectWindow();
+    void SendConfigToUIParams(AAFwk::Want& want);
+#endif
 #ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
     int32_t TryStartNotification();
+    int32_t TryNotificationOnPostStartScreenCapture();
 #endif
     int32_t StartNotification();
     std::shared_ptr<NotificationLocalLiveViewContent> GetLocalLiveViewContent();
@@ -355,9 +413,12 @@ private:
     int64_t GetCurrentMillisecond();
     void SetMetaDataReport();
     void SetErrorInfo(int32_t errCode, const std::string &errMsg, StopReason stopReason, bool userAgree);
-    void SystemRecorderInterruptLatestRecorder();
     int32_t ReStartMicForVoIPStatusSwitch();
     void RegisterPrivateWindowListener();
+    uint64_t GetDisplayIdOfWindows(uint64_t displayId);
+    std::string GetStringByResourceName(const char* name);
+    void RefreshResConfig();
+    void InitResourceManager();
 
 private:
     std::mutex mutex_;
@@ -365,7 +426,7 @@ private:
     std::shared_ptr<ScreenCaptureObserverCallBack> screenCaptureObserverCb_ = nullptr;
     std::shared_ptr<ScreenCaptureCallBack> screenCaptureCb_ = nullptr;
     bool canvasRotation_ = false;
-    bool isMicrophoneOn_ = true;
+    bool isMicrophoneSwitchTurnOn_ = true;
     bool isPrivacyAuthorityEnabled_ = false;
 
     int32_t sessionId_ = 0;
@@ -373,7 +434,7 @@ private:
     std::string callingLabel_;
     std::string liveViewText_;
     std::atomic<int32_t> micCount_{0};
-    int32_t density_ = 0;
+    float density_ = 0.0f;
     int32_t capsuleVpSize_ = 18;
     int32_t capsulePxSize_ = 0;
 
@@ -415,6 +476,8 @@ private:
     std::vector<uint64_t> skipPrivacyWindowIDsVec_;
     sptr<DisplayManager::IPrivateWindowListener> displayListener_;
     bool isCalledBySystemApp_ = false;
+    Global::Resource::ResourceManager *resourceManager_ = nullptr;
+    Global::Resource::ResConfig *resConfig_ = nullptr;
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);
@@ -439,6 +502,8 @@ private:
     static constexpr int32_t VIDEO_FRAME_HEIGHT_MAX = 4320;
     static constexpr int32_t SESSION_ID_INVALID = -1;
     static constexpr int32_t AV_SCREEN_CAPTURE_SESSION_UID = 1013;
+    static constexpr const char* NOTIFICATION_SCREEN_RECORDING_TITLE_ID = "notification_screen_recording_title";
+    static constexpr const char* QUOTATION_MARKS_STRING = "\"";
 };
 } // namespace Media
 } // namespace OHOS
