@@ -42,10 +42,6 @@ ohos_unittest("utils_unit_test") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
   ]
 
-  if (is_arkui_x) {
-    defines += [ "CROSS_PLATFORM" ]
-  }
-
   cflags_cc = cflags
 
   sources = [
