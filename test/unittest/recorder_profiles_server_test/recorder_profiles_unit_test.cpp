@@ -97,6 +97,32 @@ HWTEST_F(RecorderProfilesServerUnitTest, recorder_profile_HasVideoRecorderProfil
     EXPECT_FALSE(recorderProfilesServer_->HasVideoRecorderProfile(sourceId, qualityLevel));
 }
 
+/**
+ * @tc.name: recorder_profile_HasVideoRecorderProfile_0300
+ * @tc.desc: recorde profile HasVideoRecorderProfile when match the wrong sourceId and qualityLevel
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderProfilesServerUnitTest, recorder_profile_HasVideoRecorderProfile_0300, TestSize.Level0)
+{
+    int32_t sourceId = 0;
+    int32_t qualityLevel = RECORDER_QUALITY_HIGH;
+    EXPECT_FALSE(recorderProfilesServer_->HasVideoRecorderProfile(sourceId, qualityLevel));
+}
+
+/**
+ * @tc.name: recorder_profile_HasVideoRecorderProfile_0400
+ * @tc.desc: recorde profile HasVideoRecorderProfile when match the wrong sourceId and qualityLevel
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderProfilesServerUnitTest, recorder_profile_HasVideoRecorderProfile_0400, TestSize.Level0)
+{
+    int32_t sourceId = -1;
+    int32_t qualityLevel = RECORDER_QUALITY_LOW;
+    EXPECT_FALSE(recorderProfilesServer_->HasVideoRecorderProfile(sourceId, qualityLevel));
+}
+
 bool RecorderProfilesServerUnitTest::CheckAudioRecorderCapsArray(
     const std::vector<std::shared_ptr<AudioRecorderCaps>> &audioRecorderArray) const
 {
@@ -222,6 +248,40 @@ HWTEST_F(RecorderProfilesServerUnitTest, recorder_profile_GetVideoRecorderProfil
 {
     int32_t sourceId = -1;
     int32_t qualityLevel = RECORDER_QUALITY_HIGH;
+    RecorderProfilesData capability = recorderProfilesService_->GetVideoRecorderProfileInfo(sourceId, qualityLevel);
+    std::shared_ptr<VideoRecorderProfile> videoRecorderProfile =
+        std::make_shared<VideoRecorderProfile>(capability.recorderProfile);
+    ASSERT_TRUE(videoRecorderProfile != nullptr);
+    EXPECT_NE(ContainerFormatType::CFT_MPEG_4, videoRecorderProfile->containerFormatType);
+}
+
+/**
+ * @tc.name: recorder_profile_GetVideoRecorderProfile_0300
+ * @tc.desc: recorde profile GetVideoRecorderProfile when match the wrong sourceId and qualityLevel
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderProfilesServerUnitTest, recorder_profile_GetVideoRecorderProfile_0300, TestSize.Level0)
+{
+    int32_t sourceId = 0;
+    int32_t qualityLevel = RECORDER_QUALITY_HIGH;
+    RecorderProfilesData capability = recorderProfilesService_->GetVideoRecorderProfileInfo(sourceId, qualityLevel);
+    std::shared_ptr<VideoRecorderProfile> videoRecorderProfile =
+        std::make_shared<VideoRecorderProfile>(capability.recorderProfile);
+    ASSERT_TRUE(videoRecorderProfile != nullptr);
+    EXPECT_NE(ContainerFormatType::CFT_MPEG_4, videoRecorderProfile->containerFormatType);
+}
+
+/**
+ * @tc.name: recorder_profile_GetVideoRecorderProfile_0400
+ * @tc.desc: recorde profile GetVideoRecorderProfile when match the wrong sourceId and qualityLevel
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderProfilesServerUnitTest, recorder_profile_GetVideoRecorderProfile_0400, TestSize.Level0)
+{
+    int32_t sourceId = -1;
+    int32_t qualityLevel = RECORDER_QUALITY_LOW;
     RecorderProfilesData capability = recorderProfilesService_->GetVideoRecorderProfileInfo(sourceId, qualityLevel);
     std::shared_ptr<VideoRecorderProfile> videoRecorderProfile =
         std::make_shared<VideoRecorderProfile>(capability.recorderProfile);
