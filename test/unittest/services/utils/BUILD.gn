@@ -42,6 +42,10 @@ ohos_unittest("utils_unit_test") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
   ]
 
+  if (is_arkui_x) {
+    defines += [ "CROSS_PLATFORM" ]
+  }
+
   cflags_cc = cflags
 
   sources = [
@@ -50,6 +54,11 @@ ohos_unittest("utils_unit_test") {
     "uri_helper_unit_test.cpp",
     "watchdog_unit_test.cpp",
   ]
+
+  public_external_deps = []
+  if (!is_arkui_x) {
+    public_external_deps += [ "json:nlohmann_json_static" ]
+  }
 
   external_deps = [
     "audio_framework:audio_capturer",
