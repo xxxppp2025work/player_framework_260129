@@ -1393,7 +1393,8 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
     } else {
         AVPlayStrategyTmp strategyTmp;
         (void)CommonNapi::GetPlayStrategy(env, args[0], strategyTmp);
-        if (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD) {
+        if (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD &&
+            strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_MAX_COUNT) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
         } else {
             AVPlayStrategy strategy = {
@@ -1402,6 +1403,7 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
                 .preferredBufferDuration = strategyTmp.preferredBufferDuration,
                 .preferredHdr = strategyTmp.preferredHdr,
                 .mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType),
+                .showFirstFrameOnPrepare = strategyTmp.showFirstFrameOnPrepare,
                 .preferredAudioLanguage = strategyTmp.preferredAudioLanguage,
                 .preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage
             };

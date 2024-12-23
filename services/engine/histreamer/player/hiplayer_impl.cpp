@@ -3060,6 +3060,7 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     preferedHeight_ = playbackStrategy.preferredHeight;
     bufferDuration_ = playbackStrategy.preferredBufferDuration;
     preferHDR_ = playbackStrategy.preferredHdr;
+    renderFirstFrame_ = playbackStrategy.showFirstFrameOnPrepare;
     return MSERR_OK;
 }
 
