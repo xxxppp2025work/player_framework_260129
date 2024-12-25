@@ -69,7 +69,7 @@ RingtonePlayerImpl::~RingtonePlayerImpl()
         callback_ = nullptr;
     }
     if (audioHapticManager_ != nullptr) {
-        UnregisterSource();
+        audioHapticManager_->UnregisterSource(sourceId_);
         audioHapticManager_ = nullptr;
     }
     ReleaseDataShareHelper();
@@ -292,57 +292,56 @@ int32_t RingtonePlayerImpl::ExtractFd(const std::string& uri)
     return fd > 0 ? fd : ERROR;
 }
 
-int32_t RingtonePlayerImpl::RegisterSource(const std::string &audioUri, const std::string &hapticUri)
+void RingtonePlayerImpl::Close(const std::string& fdUri)
 {
-    string newAudioUri = ChangeUri(audioUri);
-    string newHapticUri = ChangeHapticsUri(hapticUri);
+    if (fdUri.empty()) {
+        return;
+    }
 
-    int32_t sourceId = audioHapticManager_->RegisterSource(newAudioUri, newHapticUri);
-
-    int32_t fd = ExtractFd(newAudioUri);
+    int32_t fd = ExtractFd(fdUri);
     if (fd != ERROR) {
-        fdMap_[AUDIO_FD] = {fd, false};
+        MEDIA_LOGW("Close fd %{public}d", fd);
+        close(fd);
     }
-
-    fd = ExtractFd(newHapticUri);
-    if (fd != ERROR) {
-        fdMap_[HAPTIC_FD] = {fd, false};
-    }
-
-    if (sourceId == -1) {
-        UnregisterSource();
-    }
-
-    return sourceId;
 }
 
-void RingtonePlayerImpl::UnregisterSource()
+int32_t RingtonePlayerImpl::PreparePlayer()
 {
-    if (sourceId_ != -1) {
-        (void)audioHapticManager_->UnregisterSource(sourceId_);
-        sourceId_ = -1;
-    }
+    CHECK_AND_RETURN_RET_LOG(player_ != nullptr, MSERR_INVALID_VAL, "no player_");
+    std::string soundUri;
+    std::string vibratorUri;
+    player_->GetSoundAndVibratorUri(soundUri, vibratorUri);
+    soundUri = ChangeUri(soundUri);
+    vibratorUri = ChangeHapticsUri(vibratorUri);
+    player_->SetSoundAndVibratorUri(soundUri, vibratorUri);
 
-    for (auto &[type, fdInfo] : fdMap_) {
-        auto &[fd, isClose] = fdInfo;
-        if (!isClose) {
-            MEDIA_LOGI("UnregisterSource: type:%{public}d close fd:%{public}d.", type, fd);
-            close(fd);
-            fd = -1;
+    int32_t result = player_->Prepare();
+    bool isSoundPrepare = false;
+    bool isVibratorPrepare = false;
+    if (result != MSERR_OK) {
+        player_->IsSoundAndVibratorPrepare(isSoundPrepare, isVibratorPrepare);
+        if (!isSoundPrepare) {
+            Close(soundUri);
+        }
+        if (!isVibratorPrepare) {
+            Close(vibratorUri);
         }
     }
-
-    fdMap_.clear();
+    return result;
 }
+
 
 void RingtonePlayerImpl::InitPlayer(std::string &audioUri, ToneHapticsSettings &settings,
     AudioHapticPlayerOptions options)
 {
     MEDIA_LOGI("InitPlayer: ToneUri:%{public}s, hapticsUri:%{public}s, mode:%{public}d.",
         audioUri.c_str(), settings.hapticsUri.c_str(), settings.mode);
-    UnregisterSource();
+    if (sourceId_ != -1) {
+        (void)audioHapticManager_->UnregisterSource(sourceId_);
+        sourceId_ = -1;
+    }
 
-    sourceId_ = RegisterSource(audioUri, settings.hapticsUri);
+    sourceId_ = audioHapticManager_->RegisterSource(audioUri, settings.hapticsUri);
     CHECK_AND_RETURN_LOG(sourceId_ != -1, "Failed to register source for audio haptic manager");
     (void)audioHapticManager_->SetAudioLatencyMode(sourceId_, AUDIO_LATENCY_MODE_NORMAL);
     (void)audioHapticManager_->SetStreamUsage(sourceId_, AudioStandard::StreamUsage::STREAM_USAGE_VOICE_RINGTONE);
@@ -356,20 +355,7 @@ void RingtonePlayerImpl::InitPlayer(std::string &audioUri, ToneHapticsSettings &
     player_ = audioHapticManager_->CreatePlayer(sourceId_, options);
     CHECK_AND_RETURN_LOG(player_ != nullptr, "Failed to create ringtone player instance");
     player_->SetHapticsMode(ConvertToHapticsMode(settings.mode));
-    int32_t result = player_->Prepare();
-
-    bool isSoundPrepare = false;
-    bool isVibratorPrepare = false;
-    player_->IsSoundAndVibratorPrepare(isSoundPrepare, isVibratorPrepare);
-    if (fdMap_.find(AUDIO_FD) != fdMap_.end() && isSoundPrepare) {
-        fdMap_[AUDIO_FD].second = true;
-        MEDIA_LOGD("CreatePlayerWithOptions: audio load fd:%{public}d.", fdMap_[AUDIO_FD].first);
-    }
-    if (fdMap_.find(HAPTIC_FD) != fdMap_.end() && isVibratorPrepare) {
-        fdMap_[HAPTIC_FD].second = true;
-        MEDIA_LOGD("CreatePlayerWithOptions: haptic load fd:%{public}d.", fdMap_[HAPTIC_FD].first);
-    }
-
+    int32_t result = PreparePlayer();
     CHECK_AND_RETURN_LOG(result == MSERR_OK, "Failed to load source for audio haptic manager");
     configuredUri_ = audioUri;
     configuredHaptcisSettings_ = settings;
@@ -454,7 +440,7 @@ int32_t RingtonePlayerImpl::Release()
     callback_ = nullptr;
 
     if (audioHapticManager_ != nullptr) {
-        UnregisterSource();
+        audioHapticManager_->UnregisterSource(sourceId_);
         audioHapticManager_ = nullptr;
     }
     configuredUri_ = "";

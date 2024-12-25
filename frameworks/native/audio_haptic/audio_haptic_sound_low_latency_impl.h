@@ -37,6 +37,7 @@ public:
     int32_t SetLoop(bool loop) override;
     int32_t GetAudioCurrentTime() override;
     int32_t SetAudioHapticSoundCallback(const std::shared_ptr<AudioHapticSoundCallback> &callback) override;
+    int32_t SetSoundUri(const std::string &audioUri) override;
 
     void NotifyPreparedEvent();
     void NotifyErrorEvent(int32_t errorCode);
