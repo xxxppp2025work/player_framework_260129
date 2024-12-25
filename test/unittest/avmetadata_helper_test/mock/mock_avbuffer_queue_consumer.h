@@ -26,7 +26,6 @@ class MockAVBufferQueueConsumer : public AVBufferQueueConsumer {
 public:
     MockAVBufferQueueConsumer() = default;
     ~MockAVBufferQueueConsumer() override {};
-    MockAVBufferQueueConsumer(const MockAVBufferQueueConsumer&) = delete;
 
     MOCK_METHOD(uint32_t, GetQueueSize, (), (override));
     MOCK_METHOD(Status, SetQueueSize, (uint32_t size), (override));
