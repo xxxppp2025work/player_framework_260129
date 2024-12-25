@@ -26,7 +26,6 @@ class MockAVBufferQueue : public AVBufferQueue {
 public:
     MockAVBufferQueue() = default;
     ~MockAVBufferQueue() override {};
-    MockAVBufferQueue(const MockAVBufferQueue&) = delete;
 
     MOCK_METHOD(std::shared_ptr<AVBufferQueueProducer>, GetLocalProducer, (), (override));
     MOCK_METHOD(std::shared_ptr<AVBufferQueueConsumer>, GetLocalConsumer, (), (override));
