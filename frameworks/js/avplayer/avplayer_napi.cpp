@@ -1369,20 +1369,16 @@ napi_value AVPlayerNapi::JsGetPlaybackInfo(napi_env env, napi_callback_info info
     return result;
 }
 
-AVPlayStrategy AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategyTmp &strategyTmp)
+void AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, AVPlayStrategyTmp &strategyTmp)
 {
-    AVPlayStrategy strategy;
-    if (strategyTmp != nullptr) {
-        strategy.preferredWidth = strategyTmp.preferredWidth,
-        strategy.preferredHeight = strategyTmp.preferredHeight,
-        strategy.preferredBufferDuration = strategyTmp.preferredBufferDuration,
-        strategy.preferredHdr = strategyTmp.preferredHdr,
-        strategy.mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType),
-        strategy.showFirstFrameOnPrepare = strategyTmp.showFirstFrameOnPrepare,
-        strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage,
-        strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage
-    }
-    return strategy;
+    strategy.preferredWidth = strategyTmp.preferredWidth;
+    strategy.preferredHeight = strategyTmp.preferredHeight;
+    strategy.preferredBufferDuration = strategyTmp.preferredBufferDuration;
+    strategy.preferredHdr = strategyTmp.preferredHdr;
+    strategy.mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType);
+    strategy.showFirstFrameOnPrepare = strategyTmp.showFirstFrameOnPrepare;
+    strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
+    strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
 }
 
 napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info info)
@@ -1413,7 +1409,8 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
             strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_MAX_COUNT) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
         } else {
-            AVPlayStrategy strategy = jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategyTmp);
+            AVPlayStrategy strategy;
+            jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
             promiseCtx->asyncTask = jsPlayer->SetPlaybackStrategyTask(strategy);
         }
     }
