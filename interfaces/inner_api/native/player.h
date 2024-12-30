@@ -44,8 +44,8 @@ struct AVPlayStrategy {
     uint32_t preferredWidth = 0;
     uint32_t preferredHeight = 0;
     uint32_t preferredBufferDuration = 0;
-    bool preferredHdr = false;
     OHOS::Media::MediaType mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    bool preferredHdr = false;
     bool showFirstFrameOnPrepare;
     std::string preferredAudioLanguage = "";
     std::string preferredSubtitleLanguage = "";

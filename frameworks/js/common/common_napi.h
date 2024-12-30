@@ -357,8 +357,8 @@ struct AVPlayStrategyTmp {
     uint32_t preferredWidth;
     uint32_t preferredHeight;
     uint32_t preferredBufferDuration;
-    bool preferredHdr;
     int32_t mutedMediaType = static_cast<int32_t>(MediaType::MEDIA_TYPE_MAX_COUNT);
+    bool preferredHdr;
     bool showFirstFrameOnPrepare;
     std::string preferredAudioLanguage;
     std::string preferredSubtitleLanguage;

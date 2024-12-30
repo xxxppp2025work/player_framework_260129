@@ -1369,7 +1369,7 @@ napi_value AVPlayerNapi::JsGetPlaybackInfo(napi_env env, napi_callback_info info
     return result;
 }
 
-void AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, AVPlayStrategyTmp &strategyTmp)
+void AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, const AVPlayStrategyTmp &strategyTmp)
 {
     strategy.preferredWidth = strategyTmp.preferredWidth;
     strategy.preferredHeight = strategyTmp.preferredHeight;
