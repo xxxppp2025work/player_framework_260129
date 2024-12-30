@@ -295,6 +295,7 @@ struct MediaAsyncContext {
     static void CompleteCallback(napi_env env, napi_status status, void *data);
     static void Callback(napi_env env, const MediaAsyncContext *context, const napi_value *args);
     static void CheckCtorResult(napi_env env, napi_value &result, MediaAsyncContext *ctx, napi_value &args);
+    static napi_status SendCompleteEvent(napi_env env, MediaAsyncContext *ctx, napi_event_priority prio);
     void SignError(int32_t code, const std::string &message, bool del = true);
     std::string memoryTagHead = "safe";
     napi_env env_;
@@ -358,6 +359,7 @@ struct AVPlayStrategyTmp {
     uint32_t preferredHeight;
     uint32_t preferredBufferDuration;
     bool preferredHdr;
+    bool showFirstFrameOnPrepare;
     int32_t mutedMediaType = static_cast<int32_t>(MediaType::MEDIA_TYPE_MAX_COUNT);
     std::string preferredAudioLanguage;
     std::string preferredSubtitleLanguage;

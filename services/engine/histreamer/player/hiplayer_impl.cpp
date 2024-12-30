@@ -590,6 +590,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         return errCode;
     }
     InitDuration();
+    UpdateMediaFirstPts();
     ret = DoSetPlayRange();
     FALSE_RETURN_V_MSG_E(ret == Status::OK, TransStatus(ret), "DoSetPlayRange failed");
     if (demuxer_ != nullptr && demuxer_->IsRenderNextVideoFrameSupported()
@@ -669,7 +670,6 @@ void HiPlayerImpl::UpdatePlayerStateAndNotify()
     NotifyResolutionChange();
     NotifyPositionUpdate();
     DoInitializeForHttp();
-    UpdateMediaFirstPts();
     OnStateChanged(PlayerStateId::READY);
 }
 
