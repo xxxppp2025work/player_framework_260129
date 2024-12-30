@@ -1610,11 +1610,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnAddSystemAbility_001, TestSize.Level
     ASSERT_EQ(systemAbilityId == 10, true);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, OnAddSystemAbility_002, TestSize.Level2)
+{
+    sptr<MMISystemAbilityListener> listener = new MMISystemAbilityListener(screenCaptureServer_);
+    int32_t systemAbilityId = 10;
+    std::string deviceId = "9";
+    screenCaptureServer_->SetMouseChangeListener(nullptr);
+    listener->OnAddSystemAbility(systemAbilityId,deviceId);
+    ASSERT_EQ(systemAbilityId == 10, true);
+}
+
 HWTEST_F(ScreenCaptureServerFunctionTest, OnRemoveSystemAbility_001, TestSize.Level2)
 {
     sptr<MMISystemAbilityListener> listener = new MMISystemAbilityListener(screenCaptureServer_);
     int32_t systemAbilityId = 10;
-    std::string deviceId = "10";
+    std::string deviceId = "9";
     listener->OnRemoveSystemAbility(systemAbilityId,deviceId);
     ASSERT_EQ(systemAbilityId == 10, true);
 }
