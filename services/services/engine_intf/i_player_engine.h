@@ -251,6 +251,11 @@ public:
     {
         return 0;
     }
+
+    virtual void SetPerfRecEnabled(bool isPerfRecEnabled)
+    {
+        (void)isPerfRecEnabled;
+    }
 };
 } // namespace Media
 } // namespace OHOS

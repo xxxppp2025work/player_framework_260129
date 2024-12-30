@@ -26,6 +26,10 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "DfxAgent" };
     constexpr int64_t LAG_EVENT_THRESHOLD_MS = 500; // Lag threshold is 500 ms
     ConcurrentUidSet g_appUidSet{};
+    const std::string SOURCE = "source";
+    const std::string DEMUXER = "demuxer";
+    const std::string VIDEO_SINK = "videoSink";
+    const std::string VIDEO_RENDERER = "videoRenderer";
 }
 
 const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ = {
@@ -33,6 +37,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_AUDIO_LAG, DfxAgent::ProcessAudioLagEvent },
     { DfxEventType::DFX_INFO_PLAYER_STREAM_LAG, DfxAgent::ProcessStreamLagEvent },
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
+    { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
 };
 
  
@@ -138,6 +143,8 @@ void DfxAgent::ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent 
     FALSE_RETURN(lagDuration >= LAG_EVENT_THRESHOLD_MS);
     std::string msg = "lagEvent=Video";
     agent->ReportLagEvent(lagDuration, msg);
+    agent->PrintPerfData();
+    agent->needPrintPerfLog_ = true;
 }
  
 void DfxAgent::ProcessAudioLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
@@ -166,6 +173,65 @@ void DfxAgent::ProcessEosSeekEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &
     FALSE_RETURN(agent != nullptr);
     int64_t appUid = AnyCast<int32_t>(event.param);
     agent->ReportEosSeek0Event(appUid);
+}
+
+void DfxAgent::ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    agent->UpdateDfxInfo(event);
+}
+
+void DfxAgent::UpdateDfxInfo(const DfxEvent &event)
+{
+    auto data = AnyCast<MainPerfData>(event.param);
+    perfDataMap_.insert_or_assign(event.callerName, data);
+    FALSE_RETURN_NOLOG(needPrintPerfLog_);
+    PrintPerfData();
+}
+
+void DfxAgent::PrintPerfData()
+{
+    bool isAllDataReady = true;
+    std::string waitFor = "not all ready, wait for";
+    std::string perfStr = needPrintPerfLog_ ? "AfterLag\n" : "Lag\n";
+    MainPerfData data;
+    if (perfDataMap_.count(SOURCE) == 0) {
+        waitFor += " source";
+        perfStr += "not enough read data, read is not bottleneck\n";
+    } else {
+        data = perfDataMap_[SOURCE];
+        perfStr += "[source speed (MB/s)] max " + std::to_string(data.max) + " min " + std::to_string(data.min) +
+                    " avg " + std::to_string(data.avg) + "\n";
+    }
+    if (perfDataMap_.count(DEMUXER) == 0) {
+        waitFor += " demuxer";
+        perfStr += "not enough demuxer data, demuxer is not bottleneck\n";
+    } else {
+        data = perfDataMap_[DEMUXER];
+        perfStr += "[demuxer speed (ms/frame)] max " + std::to_string(data.max) + " min " +
+                    std::to_string(data.min) + " avg " + std::to_string(data.avg) + "\n";
+    }
+    if (perfDataMap_.count(VIDEO_SINK) == 0) {
+        waitFor += " sync";
+        isAllDataReady = false;
+    } else {
+        data = perfDataMap_[VIDEO_SINK];
+        perfStr += "[sync delay time (ms)] max " + std::to_string(data.max) + " min " + std::to_string(data.min) +
+                    " avg " + std::to_string(data.avg) + "\n";
+    }
+    if (perfDataMap_.count(VIDEO_RENDERER) == 0) {
+        waitFor += " renderer";
+        isAllDataReady = false;
+    } else {
+        data = perfDataMap_[VIDEO_RENDERER];
+        perfStr += "[renderer delay time (ms)] max " + std::to_string(data.max) + " min " +
+                    std::to_string(data.min) + " avg " + std::to_string(data.avg) + "\n";
+    }
+    FALSE_RETURN_MSG(isAllDataReady, "%{public}s", waitFor.c_str());
+    MEDIA_LOG_W("%{public}s", perfStr.c_str());
+    perfDataMap_.clear();
+    needPrintPerfLog_ = false;
 }
 }  // namespace Media
 }  // namespace OHOS

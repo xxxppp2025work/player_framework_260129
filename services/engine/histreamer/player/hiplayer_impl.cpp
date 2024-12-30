@@ -2241,9 +2241,8 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     completeState_.clear();
     demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
         FilterType::FILTERTYPE_DEMUXER);
-    if (demuxer_ == nullptr) {
-        return Status::ERROR_NULL_POINTER;
-    }
+    FALSE_RETURN_V(demuxer_ != nullptr, Status::ERROR_NULL_POINTER);
+    demuxer_->SetPerfRecEnabled(isPerfRecEnabled_);
     pipeline_->AddHeadFilters({demuxer_});
     demuxer_->Init(playerEventReceiver_, playerFilterCallback_);
     DoSetPlayStrategy(source);
@@ -2254,17 +2253,13 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
         demuxer_->DisableMediaTrack(OHOS::Media::Plugins::MediaType::VIDEO);
     }
     auto ret = demuxer_->SetDataSource(source);
-    if (demuxer_ != nullptr) {
-        demuxer_->SetCallerInfo(instanceId_, bundleName_);
-        demuxer_->SetDumpFlag(isDump_);
-    }
+    demuxer_->SetCallerInfo(instanceId_, bundleName_);
+    demuxer_->SetDumpFlag(isDump_);
     if (ret == Status::OK && !MetaUtils::CheckFileType(demuxer_->GetGlobalMetaInfo())) {
         MEDIA_LOG_W_SHORT("0x%{public}06" PRIXPTR " SetSource unsupport", FAKE_POINTER(this));
         ret = Status::ERROR_INVALID_DATA;
     }
-    if (ret != Status::OK) {
-        return ret;
-    }
+    FALSE_RETURN_V(ret == Status::OK, ret);
     std::unique_lock<std::mutex> lock(drmMutex_);
     isDrmProtected_ = demuxer_->IsDrmProtected();
     MEDIA_LOG_I_SHORT("Is the source drm-protected : %{public}d", isDrmProtected_);
@@ -2916,6 +2911,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
         if (surface_ != nullptr) {
             videoDecoder_->SetVideoSurface(surface_);
         }
+        videoDecoder_->SetPerfRecEnabled(isPerfRecEnabled_);
 
         // set decrypt config for drm videos
         if (isDrmProtected_) {
@@ -3080,6 +3076,12 @@ int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)
         return audioSink_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     }
     return MSERR_OK;
+}
+
+void HiPlayerImpl::SetPerfRecEnabled(bool isPerfRecEnabled)
+{
+    MEDIA_LOG_I("%{public}d", isPerfRecEnabled);
+    isPerfRecEnabled_ = isPerfRecEnabled;
 }
 }  // namespace Media
 }  // namespace OHOS
