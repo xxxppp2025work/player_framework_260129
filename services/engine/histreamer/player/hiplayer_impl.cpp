@@ -948,7 +948,7 @@ void HiPlayerImpl::UpdatePlayStatistics()
             playStatisticalInfo_.avgLagDuration);
         if (ret == Status::OK) {
             MEDIA_LOG_I("GetLagInfo success");
-        } else {}
+        } else {
             MEDIA_LOG_E("GetLagInfo failed with error " PUBLIC_LOG_D32, ret);
         }
     } else {
@@ -2187,14 +2187,14 @@ void HiPlayerImpl::HandleInitialPlayingStateChange(const EventType& eventType)
     for (std::pair<EventType, bool>& item : initialAVStates_) {
         if (item.first == eventType) {
             MEDIA_LOG_I("HandleInitialPlayingStateChange event type received = " PUBLIC_LOG_D32,
-                static<int32_t>(eventType));
+                static_cast<int32_t>(eventType));
             item.second = true;
         }
     }
     for (auto item : initialAVStates_) {
         if (item.second == false) {
             MEDIA_LOG_I("HandleInitialPlayingStateChange another event type received = " PUBLIC_LOG_D32,
-                static<int32_t>(item.first));
+                static_cast<int32_t>(item.first));
             return;
         }
     }
