@@ -1375,8 +1375,8 @@ void AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, co
     strategy.preferredHeight = strategyTmp.preferredHeight;
     strategy.preferredBufferDuration = strategyTmp.preferredBufferDuration;
     strategy.preferredHdr = strategyTmp.preferredHdr;
-    strategy.mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType);
     strategy.showFirstFrameOnPrepare = strategyTmp.showFirstFrameOnPrepare;
+    strategy.mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType);
     strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
     strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
 }
