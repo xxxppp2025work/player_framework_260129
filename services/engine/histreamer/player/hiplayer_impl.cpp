@@ -119,7 +119,7 @@ public:
 
     Status OnCallback(const std::shared_ptr<Filter>& filter, FilterCallBackCommand cmd, StreamType outType) override
     {
-        MEDIA_LOG_D("PlayerFilterCallback OnCallback.");
+        MEDIA_LOG_I("PlayerFilterCallback OnCallback.");
         std::shared_lock<std::shared_mutex> lk(cbMutex_);
         FALSE_RETURN_V(hiPlayerImpl_ != nullptr, Status::OK); // hiPlayerImpl_ is destructed
         return hiPlayerImpl_->OnCallback(filter, cmd, outType);
@@ -213,12 +213,12 @@ void HiPlayerImpl::GetDumpFlag()
     std::string dumpEnable;
     int32_t dumpRes = OHOS::system::GetStringParameter(dumpTag, dumpEnable, "false");
     isDump_ = (dumpEnable == "true");
-    MEDIA_LOG_D("get dump flag, dumpRes: %{public}d, isDump_: %{public}d", dumpRes, isDump_);
+    MEDIA_LOG_I("get dump flag, dumpRes: %{public}d, isDump_: %{public}d", dumpRes, isDump_);
 }
 
 void HiPlayerImpl::SetDefaultAudioRenderInfo(const std::vector<std::shared_ptr<Meta>> &trackInfos)
 {
-    MEDIA_LOG_D("SetDefaultAudioRenderInfo");
+    MEDIA_LOG_D_SHORT("SetDefaultAudioRenderInfo");
     bool hasVideoTrack = false;
     for (size_t index = 0; index < trackInfos.size(); index++) {
         std::shared_ptr<Meta> meta = trackInfos[index];
@@ -229,7 +229,7 @@ void HiPlayerImpl::SetDefaultAudioRenderInfo(const std::vector<std::shared_ptr<M
         if (!meta->GetData(Tag::MIME_TYPE, trackMime)) {
             continue;
         }
-        if (isSetVideoSurface_ && trackMime.find("video/") == 0) {
+        if (trackMime.find("video/") == 0) {
             hasVideoTrack = true;
         }
     }
@@ -256,10 +256,12 @@ int32_t HiPlayerImpl::GetRealPath(const std::string &url, std::string &realUrlPa
         tempUrlPath = url;
     }
     if (tempUrlPath.find("..") != std::string::npos) {
+        MEDIA_LOG_E("invalid url. The Url (%{private}s) path may be invalid.", tempUrlPath.c_str());
         return MSERR_FILE_ACCESS_FAILED;
     }
     bool ret = PathToRealPath(tempUrlPath, realUrlPath);
     if (!ret) {
+        MEDIA_LOG_E("invalid url. The Url (%{private}s) path may be invalid.", url.c_str());
         return MSERR_OPEN_FILE_FAILED;
     }
     if (access(realUrlPath.c_str(), R_OK) != 0) {
@@ -324,7 +326,6 @@ void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
     if (dfxAgent_ != nullptr) {
         dfxAgent_->SetInstanceId(std::to_string(instanceId_));
     }
-    MEDIA_LOG_D("HiPlayerImpl:: Set InstancdId %{public}d", instanceId);
 }
 
 int32_t HiPlayerImpl::SetSource(const std::string& uri)
@@ -426,6 +427,7 @@ int32_t HiPlayerImpl::SetSource(const std::shared_ptr<IMediaDataSource>& dataSrc
 int32_t HiPlayerImpl::AddSubSource(const std::string &url)
 {
     MediaTrace trace("HiPlayerImpl::AddSubSource uri");
+    MEDIA_LOG_I("AddSubSource entered source uri: %{private}s", url.c_str());
     subUrl_ = url;
     if (IsFileUrl(url)) {
         std::string realUriPath;
@@ -577,7 +579,8 @@ int32_t HiPlayerImpl::PrepareAsync()
     }
     FALSE_RETURN_V(!BreakIfInterruptted(), TransStatus(Status::OK));
     NotifyBufferingUpdate(PlayerKeys::PLAYER_BUFFERING_START, 0);
-    MEDIA_LOG_I("PrepareAsync pipeline state " PUBLIC_LOG_S, StringnessPlayerState(pipelineStates_).c_str());
+    MEDIA_LOG_I("PrepareAsync in, current pipeline state: " PUBLIC_LOG_S,
+        StringnessPlayerState(pipelineStates_).c_str());
     OnStateChanged(PlayerStateId::PREPARING);
     ret = pipeline_->Prepare();
     if (ret != Status::OK) {
@@ -599,7 +602,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         }
     }
     UpdatePlayerStateAndNotify();
-    MEDIA_LOG_D("PrepareAsync End");
+    MEDIA_LOG_I("PrepareAsync End");
     return TransStatus(ret);
 }
 
@@ -735,20 +738,6 @@ int32_t HiPlayerImpl::SelectBitRate(uint32_t bitRate)
     return MSERR_INVALID_OPERATION;
 }
 
-int32_t HiPlayerImpl::StopBufferring(bool flag)
-{
-    MEDIA_LOG_D("HiPlayerImpl:: StopBufferring %{public}d", flag);
-    FALSE_RETURN_V_MSG_E(demuxer_ != nullptr,
-        MSERR_INVALID_OPERATION, "StopBufferring failed, demuxer_ is null");
-    Status ret = demuxer_->StopBufferring(flag);
-    if (ret == Status::OK) {
-        MEDIA_LOG_I("StopBufferring success");
-        return MSERR_OK;
-    }
-    MEDIA_LOG_I("StopBufferring failed");
-    return MSERR_INVALID_OPERATION;
-}
-
 void HiPlayerImpl::DoInitializeForHttp()
 {
     if (!isNetWorkPlay_) {
@@ -756,7 +745,7 @@ void HiPlayerImpl::DoInitializeForHttp()
         return;
     }
     std::vector<uint32_t> vBitRates;
-    MEDIA_LOG_D("DoInitializeForHttp");
+    MEDIA_LOG_I("DoInitializeForHttp");
     auto ret = demuxer_->GetBitRates(vBitRates);
     if (ret == Status::OK && vBitRates.size() > 0) {
         int mSize = static_cast<int>(vBitRates.size());
@@ -815,7 +804,7 @@ int32_t HiPlayerImpl::Play()
         if (!isInitialPlay_) {
             OnStateChanged(PlayerStateId::PLAYING);
         } else {
-            MEDIA_LOG_D("InitialPlay, pending to change state of playing");
+            MEDIA_LOG_I("InitialPlay, pending to change state of playing");
         }
     } else {
         CollectionErrorInfo(ret, "Play failed");
@@ -937,13 +926,13 @@ void HiPlayerImpl::ResetPlayRangeParameter()
 
 void HiPlayerImpl::UpdatePlayStatistics()
 {
-    MEDIA_LOG_D("HiPlayerImpl UpdatePlayStatistics");
+    MEDIA_LOG_I("HiPlayerImpl UpdatePlayStatistics");
     playStatisticalInfo_.isDrmProtected = isDrmProtected_;
     if (demuxer_ != nullptr) {
         DownloadInfo downLoadInfo;
         auto ret = demuxer_->GetDownloadInfo(downLoadInfo);
         if (ret == Status::OK) {
-            MEDIA_LOG_D("GetDownloadInfo success");
+            MEDIA_LOG_I("GetDownloadInfo success");
             playStatisticalInfo_.avgDownloadRate = downLoadInfo.avgDownloadRate;
             playStatisticalInfo_.avgDownloadSpeed = downLoadInfo.avgDownloadSpeed;
             playStatisticalInfo_.totalDownLoadBits = downLoadInfo.totalDownLoadBits;
@@ -957,7 +946,9 @@ void HiPlayerImpl::UpdatePlayStatistics()
     if (videoDecoder_ != nullptr) {
         auto ret = videoDecoder_->GetLagInfo(playStatisticalInfo_.lagTimes, playStatisticalInfo_.maxLagDuration,
             playStatisticalInfo_.avgLagDuration);
-        if (ret != Status::OK) {
+        if (ret == Status::OK) {
+            MEDIA_LOG_I("GetLagInfo success");
+        } else {}
             MEDIA_LOG_E("GetLagInfo failed with error " PUBLIC_LOG_D32, ret);
         }
     } else {
@@ -967,7 +958,7 @@ void HiPlayerImpl::UpdatePlayStatistics()
 
 void HiPlayerImpl::AppendPlayerMediaInfo()
 {
-    MEDIA_LOG_D("AppendPlayerMediaInfo entered.");
+    MEDIA_LOG_I("AppendPlayerMediaInfo entered.");
     if (startTime_ != -1) {
         playTotalDuration_ += GetCurrentMillisecond() - startTime_;
     }
@@ -1011,7 +1002,6 @@ void HiPlayerImpl::AppendPlayerMediaInfo()
 int32_t HiPlayerImpl::Reset()
 {
     MediaTrace trace("HiPlayerImpl::Reset");
-    MEDIA_LOG_I("Reset entered.");
     if (pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         return TransStatus(Status::OK);
     }
@@ -1054,7 +1044,8 @@ int32_t HiPlayerImpl::HandleEosPlay()
 Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeekDone)
 {
     MediaTrace trace("HiPlayerImpl::Seek");
-    MEDIA_LOG_I("Seek ms " PUBLIC_LOG_D64 " mode " PUBLIC_LOG_D32, mSeconds, static_cast<int32_t>(mode));
+    MEDIA_LOG_I("Seek entered, mSeconds : " PUBLIC_LOG_D64 ", seekMode : " PUBLIC_LOG_D32,
+                mSeconds, static_cast<int32_t>(mode));
     int64_t seekStartTime = GetCurrentMillisecond();
     if (audioSink_ != nullptr) {
         audioSink_->SetIsTransitent(true);
@@ -1092,7 +1083,7 @@ Status HiPlayerImpl::HandleSeek(int64_t seekPos, PlayerSeekMode mode)
             return doPreparedSeek(seekPos, mode);
         }
         default:
-            MEDIA_LOG_I("Seek in error pipelineStates: " PUBLIC_LOG_D32,
+            MEDIA_LOG_I_SHORT("Seek in error pipelineStates: " PUBLIC_LOG_D32,
                 static_cast<int32_t>(pipelineStates_));
             return Status::ERROR_WRONG_STATE;
     }
@@ -1222,7 +1213,7 @@ bool HiPlayerImpl::NeedSeekClosest()
 
 Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
 {
-    MEDIA_LOG_D("HiPlayerImpl::doSeek");
+    MEDIA_LOG_D("doSeek");
     int64_t seekTimeUs = 0;
     FALSE_RETURN_V_MSG_E(Plugins::Us2HstTime(seekPos, seekTimeUs),
         Status::ERROR_INVALID_PARAMETER, "Invalid seekPos: %{public}" PRId64, seekPos);
@@ -1257,7 +1248,7 @@ Status HiPlayerImpl::doSeek(int64_t seekPos, PlayerSeekMode mode)
 
 Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
 {
-    MEDIA_LOG_I("doSeek SEEK_CLOSEST");
+    MEDIA_LOG_I_SHORT("doSeek SEEK_CLOSEST");
     isSeekClosest_.store(true);
     if (videoDecoder_ != nullptr) {
         videoDecoder_->SetSeekTime(seekTimeUs + mediaStartPts_);
@@ -1270,9 +1261,9 @@ Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
     bool timeout = false;
     auto res = seekAgent_->Seek(seekPos, timeout);
     SetFrameRateForSeekPerformance(FRAME_RATE_DEFAULT);
-    MEDIA_LOG_I("seekAgent_ Seek end");
+    MEDIA_LOG_I_SHORT("seekAgent_ Seek end");
     if (res != Status::OK) {
-        MEDIA_LOG_E("Seek closest failed");
+        MEDIA_LOG_E_SHORT("Seek closest failed");
     } else {
         syncManager_->Seek(seekTimeUs, true);
         if (timeout && videoDecoder_ != nullptr) {
@@ -1322,7 +1313,6 @@ int32_t HiPlayerImpl::SetVideoSurface(sptr<Surface> surface)
     FALSE_RETURN_V_MSG_E(surface != nullptr, (int32_t)(Status::ERROR_INVALID_PARAMETER),
                          "Set video surface failed, surface == nullptr");
     surface_ = surface;
-    isSetVideoSurface_ = true;
     if (videoDecoder_ != nullptr &&
         pipelineStates_ != PlayerStates::PLAYER_STOPPED &&
         pipelineStates_ != PlayerStates::PLAYER_STATE_ERROR) {
@@ -1393,7 +1383,7 @@ int32_t HiPlayerImpl::SetParameter(const Format& params)
 
 int32_t HiPlayerImpl::SetObs(const std::weak_ptr<IPlayerEngineObs>& obs)
 {
-    MEDIA_LOG_D("SetObs");
+    MEDIA_LOG_I("SetObs");
     callbackLooper_.StartWithPlayerEngineObs(obs);
     return TransStatus(Status::OK);
 }
@@ -1409,6 +1399,7 @@ int32_t HiPlayerImpl::GetCurrentTime(int32_t& currentPositionMs)
     }
     FALSE_RETURN_V(syncManager_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
     currentPositionMs = Plugins::HstTime2Us32(syncManager_->GetMediaTimeNow());
+    MEDIA_LOG_D("GetCurrentTime CURRENTpOSITIONS: ", PUBLIC_LOG_D32, currentPositionMs);
     if (currentPositionMs < 0) {
         currentPositionMs = 0;
     }
@@ -1421,7 +1412,7 @@ int32_t HiPlayerImpl::GetCurrentTime(int32_t& currentPositionMs)
 int32_t HiPlayerImpl::GetDuration(int32_t& durationMs)
 {
     durationMs = durationMs_.load();
-    MEDIA_LOG_D("GetDuration " PUBLIC_LOG_D32, durationMs);
+    MEDIA_LOG_I("GetDuration " PUBLIC_LOG_D32, durationMs);
     return TransStatus(Status::OK);
 }
 
@@ -1730,7 +1721,7 @@ int32_t HiPlayerImpl::GetCurrentTrack(int32_t trackType, int32_t &index)
 int32_t HiPlayerImpl::InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode)
 {
     if (Status::OK != demuxer_->SelectTrack(trackId)) {
-        MEDIA_LOG_E("SelectTrack error. trackId is " PUBLIC_LOG_D32, trackId);
+        MEDIA_LOG_E_SHORT("SelectTrack error. trackId is " PUBLIC_LOG_D32, trackId);
         return MSERR_UNKNOWN;
     }
     if (IsAudioMime(mime)) {
@@ -1990,7 +1981,7 @@ int32_t HiPlayerImpl::GetSubtitleTrackInfo(std::vector<Format>& subtitleTrack)
 int32_t HiPlayerImpl::GetVideoWidth()
 {
 #ifdef SUPPORT_VIDEO
-    MEDIA_LOG_D("GetVideoWidth in. video width: " PUBLIC_LOG_D32, videoWidth_.load());
+    MEDIA_LOG_I("GetVideoWidth in. video width: " PUBLIC_LOG_D32, videoWidth_.load());
 #endif
     return videoWidth_.load();
 }
@@ -1998,14 +1989,14 @@ int32_t HiPlayerImpl::GetVideoWidth()
 int32_t HiPlayerImpl::GetVideoHeight()
 {
 #ifdef SUPPORT_VIDEO
-    MEDIA_LOG_D("GetVideoHeight in. video height: " PUBLIC_LOG_D32, videoHeight_.load());
+    MEDIA_LOG_I("GetVideoHeight in. video height: " PUBLIC_LOG_D32, videoHeight_.load());
 #endif
     return videoHeight_.load();
 }
 
 int32_t HiPlayerImpl::SetVideoScaleType(OHOS::Media::VideoScaleType videoScaleType)
 {
-    MEDIA_LOG_D("SetVideoScaleType " PUBLIC_LOG_D32, videoScaleType);
+    MEDIA_LOG_I("SetVideoScaleType " PUBLIC_LOG_D32, videoScaleType);
 #ifdef SUPPORT_VIDEO
     auto meta = std::make_shared<Meta>();
     meta->Set<Tag::VIDEO_SCALE_TYPE>(static_cast<int32_t>(videoScaleType));
@@ -2063,7 +2054,7 @@ int32_t HiPlayerImpl::SetAudioInterruptMode(const int32_t interruptMode)
 
 void HiPlayerImpl::OnEvent(const Event &event)
 {
-    MEDIA_LOG_D("OnEvent %{public}d", event.type);
+    MEDIA_LOG_I("OnEvent %{public}d", event.type);
     switch (event.type) {
         case EventType::EVENT_IS_LIVE_STREAM: {
             HandleIsLiveStreamEvent(AnyCast<bool>(event.param));
@@ -2096,7 +2087,7 @@ void HiPlayerImpl::OnEvent(const Event &event)
             break;
         }
         case EventType::EVENT_VIDEO_RENDERING_START: {
-            MEDIA_LOG_D("video first frame reneder received");
+            MEDIA_LOG_I("video first frame reneder received");
             if (IsAppEnableRenderFirstFrame(appUid_)) {
                 // if app enable render first frame, notify first frame render event at once
                 Format format;
@@ -2106,7 +2097,7 @@ void HiPlayerImpl::OnEvent(const Event &event)
             break;
         }
         case EventType::EVENT_RESOLUTION_CHANGE: {
-            MEDIA_LOG_D("resolution change event received");
+            MEDIA_LOG_I("resolution change event received");
             HandleResolutionChangeEvent(event);
             break;
         }
@@ -2132,7 +2123,7 @@ void HiPlayerImpl::OnEventSub(const Event &event)
                 MEDIA_LOGI_LIMIT(BUFFERING_LOG_FREQUENCY, "BUFFERING_END BLOCKED");
                 break;
             }
-            MEDIA_LOG_I("BUFFERING_END PLAYING");
+            MEDIA_LOG_I_SHORT("BUFFERING_END PLAYING");
             NotifyBufferingEnd(AnyCast<int32_t>(event.param));
             break;
         }
@@ -2141,7 +2132,7 @@ void HiPlayerImpl::OnEventSub(const Event &event)
                 MEDIA_LOGI_LIMIT(BUFFERING_LOG_FREQUENCY, "BUFFERING_START BLOCKED");
                 break;
             }
-            MEDIA_LOG_I("BUFFERING_START PAUSE");
+            MEDIA_LOG_I_SHORT("BUFFERING_START PAUSE");
             NotifyBufferingStart(AnyCast<int32_t>(event.param));
             break;
         }
@@ -2195,11 +2186,15 @@ void HiPlayerImpl::HandleInitialPlayingStateChange(const EventType& eventType)
     }
     for (std::pair<EventType, bool>& item : initialAVStates_) {
         if (item.first == eventType) {
+            MEDIA_LOG_I("HandleInitialPlayingStateChange event type received = " PUBLIC_LOG_D32,
+                static<int32_t>(eventType));
             item.second = true;
         }
     }
     for (auto item : initialAVStates_) {
         if (item.second == false) {
+            MEDIA_LOG_I("HandleInitialPlayingStateChange another event type received = " PUBLIC_LOG_D32,
+                static<int32_t>(item.first));
             return;
         }
     }
@@ -2341,7 +2336,7 @@ void HiPlayerImpl::HandleEosFlagState(const Event& event)
 
 void HiPlayerImpl::HandleCompleteEvent(const Event& event)
 {
-    MEDIA_LOG_D("HandleCompleteEvent");
+    MEDIA_LOG_D_SHORT("HandleCompleteEvent");
     AutoLock lock(handleCompleteMutex_);
     if (curState_ == PlayerStateId::STOPPED) {
         MEDIA_LOG_I("The Complete Task don't run, current status is Stopped.");
@@ -2490,7 +2485,7 @@ void HiPlayerImpl::UpdateStateNoLock(PlayerStates newState, bool notifyUpward, b
     }
     pipelineStates_ = newState;
     if (pipelineStates_ == PlayerStates::PLAYER_IDLE || pipelineStates_ == PlayerStates::PLAYER_PREPARING) {
-        MEDIA_LOG_D("do not report idle and preparing since av player doesn't need report idle and preparing");
+        MEDIA_LOG_W("do not report idle and preparing since av player doesn't need report idle and preparing");
         return;
     }
     if (notifyUpward) {
@@ -2502,8 +2497,7 @@ void HiPlayerImpl::UpdateStateNoLock(PlayerStates newState, bool notifyUpward, b
             while (!pendingStates_.empty()) {
                 auto pendingState = pendingStates_.front();
                 pendingStates_.pop();
-                MEDIA_LOG_I("sending pending state change: " PUBLIC_LOG_S,
-                    StringnessPlayerState(pendingState).c_str());
+                MEDIA_LOG_I("sending pending state change: " PUBLIC_LOG_S, StringnessPlayerState(pendingState).c_str());
                 callbackLooper_.OnInfo(INFO_TYPE_STATE_CHANGE, pendingState, format);
             }
             MEDIA_LOG_I("sending newest state change: " PUBLIC_LOG_S,
@@ -2549,16 +2543,16 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
     demuxer_->WaitForBufferingEnd();
     auto endTime = std::chrono::steady_clock::now();
     auto waitTime = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
-    MEDIA_LOG_D("NotifySeekDone WaitForBufferingEnd: %{public}d ms", int(waitTime));
+    MEDIA_LOG_D_SHORT("NotifySeekDone WaitForBufferingEnd: %{public}d ms", int(waitTime));
     if (isSeekClosest_.load()) {
         isSeekClosest_.store(false);
         if (isBufferingStartNotified_.load()) {
-            MEDIA_LOG_I("SEEK_CLOSEST BUFFERING_END PLAYING");
+            MEDIA_LOG_I_SHORT("SEEK_CLOSEST BUFFERING_END PLAYING");
             NotifyBufferingEnd(NOTIFY_BUFFERING_END_PARAM);
         }
     }
     
-    MEDIA_LOG_D("NotifySeekDone seekPos: %{public}d", seekPos);
+    MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
 }
@@ -2670,7 +2664,8 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
     int32_t trackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    FALSE_RETURN_MSG(trackId >= 0 && trackId < metaInfo.size(), "HandleAudioTrackChangeEvent trackId invalid");
+    FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
+        "HandleAudioTrackChangeEvent trackId invalid");
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("HandleAudioTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
         return;
@@ -2708,7 +2703,8 @@ void HiPlayerImpl::HandleVideoTrackChangeEvent(const Event& event)
     int32_t trackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    FALSE_RETURN_MSG(trackId >= 0 && trackId < metaInfo.size(), "HandleVideoTrackChangeEvent trackId invalid");
+    FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
+        "HandleVideoTrackChangeEvent trackId invalid");
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("HandleVideoTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
         return;
@@ -2733,7 +2729,8 @@ void HiPlayerImpl::HandleSubtitleTrackChangeEvent(const Event& event)
     int32_t trackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    FALSE_RETURN_MSG(trackId >= 0 && trackId < metaInfo.size(), "HandleSubtitleTrackChangeEvent trackId invalid");
+    FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
+        "HandleSubtitleTrackChangeEvent trackId invalid");
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("HandleSubtitleTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
         return;
@@ -2769,7 +2766,7 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
         }
         curState_ = state;
     }
-    MEDIA_LOG_D("OnStateChanged " PUBLIC_LOG_D32 " > " PUBLIC_LOG_D32, pipelineStates_.load(),
+    MEDIA_LOG_D_SHORT("OnStateChanged " PUBLIC_LOG_D32 " > " PUBLIC_LOG_D32, pipelineStates_.load(),
             TransStateId2PlayerState(state));
     UpdateStateNoLock(TransStateId2PlayerState(state), true, isSystemOperation);
     {
@@ -2780,7 +2777,7 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
 
 Status HiPlayerImpl::OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd, StreamType outType)
 {
-    MEDIA_LOG_D("HiPlayerImpl::OnCallback filter, outType: %{public}d", outType);
+    MEDIA_LOG_I("HiPlayerImpl::OnCallback filter, outType: %{public}d", outType);
     if (cmd == FilterCallBackCommand::NEXT_FILTER_NEEDED) {
         switch (outType) {
             case StreamType::STREAMTYPE_SUBTITLE:
@@ -2821,8 +2818,9 @@ void HiPlayerImpl::OnDumpInfo(int32_t fd)
 Status HiPlayerImpl::LinkAudioDecoderFilter(const std::shared_ptr<Filter>& preFilter, StreamType type)
 {
     MediaTrace trace("HiPlayerImpl::LinkAudioDecoderFilter");
-    MEDIA_LOG_I("HiPlayerImpl::LinkAudioDecoderFilter");
+    MEDIA_LOG_I_SHORT("HiPlayerImpl::LinkAudioDecoderFilter");
     FALSE_RETURN_V(audioDecoder_ == nullptr, Status::OK);
+
     audioDecoder_ = FilterFactory::Instance().CreateFilter<AudioDecoderFilter>("player.audiodecoder",
         FilterType::FILTERTYPE_ADEC);
     FALSE_RETURN_V(audioDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
@@ -2843,7 +2841,7 @@ Status HiPlayerImpl::LinkAudioDecoderFilter(const std::shared_ptr<Filter>& preFi
             bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
             audioDecoder_->SetDecryptionConfig(keySessionServiceProxy_, svpFlag);
         } else {
-            MEDIA_LOG_E("HiPlayerImpl Drmcond wait timeout or has been stopped!");
+            MEDIA_LOG_E("HiPlayerImpl Drmcond wait timeout or has been stopped! Play drm protected audio failed!");
             return Status::ERROR_INVALID_OPERATION;
         }
     } else {
@@ -2857,6 +2855,7 @@ Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilte
     MediaTrace trace("HiPlayerImpl::LinkAudioSinkFilter");
     MEDIA_LOG_I("HiPlayerImpl::LinkAudioSinkFilter");
     FALSE_RETURN_V(audioSink_ == nullptr, Status::OK);
+
     audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
         FilterType::FILTERTYPE_ASINK);
     FALSE_RETURN_V(audioSink_ != nullptr, Status::ERROR_NULL_POINTER);
@@ -2892,6 +2891,7 @@ Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilte
         audioSink_->SetParameter(globalMeta);
     }
     audioSink_->SetSyncCenter(syncManager_);
+
     completeState_.emplace_back(std::make_pair("AudioSink", false));
     initialAVStates_.emplace_back(std::make_pair(EventType::EVENT_AUDIO_FIRST_FRAME, false));
     auto res = pipeline_->LinkFilters(preFilter, {audioSink_}, type);
@@ -2929,7 +2929,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
                 bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
                 videoDecoder_->SetDecryptConfig(keySessionServiceProxy_, svpFlag);
             } else {
-                MEDIA_LOG_E("HiPlayerImpl Drmcond wait timeout or has been stopped!");
+                MEDIA_LOG_E("HiPlayerImpl Drmcond wait timeout or has been stopped! Play drm protected video failed!");
                 return Status::ERROR_INVALID_OPERATION;
             }
         } else {
@@ -2959,6 +2959,25 @@ Status HiPlayerImpl::LinkSubtitleSinkFilter(const std::shared_ptr<Filter>& preFi
     }
     subtitleSink_->SetSyncCenter(syncManager_);
     return pipeline_->LinkFilters(preFilter, {subtitleSink_}, type);
+}
+
+int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
+{
+    MEDIA_LOG_D("SetMediaMuted %{public}d", static_cast<int32_t>(mediaType));
+    FALSE_RETURN_V(mediaType == OHOS::Media::MediaType::MEDIA_TYPE_AUD, MSERR_INVALID_VAL);
+    FALSE_RETURN_V(audioSink_ != nullptr, MSERR_NO_MEMORY);
+    auto res = audioSink_->SetMuted(isMuted);
+    return res == Status::OK ? MSERR_OK : MSERR_INVALID_OPERATION;
+}
+
+int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+{
+    mutedMediaType_ = playbackStrategy.mutedMediaType;
+    preferedWidth_ = playbackStrategy.preferredWidth;
+    preferedHeight_ = playbackStrategy.preferredHeight;
+    bufferDuration_ = playbackStrategy.preferredBufferDuration;
+    preferHDR_ = playbackStrategy.preferredHdr;
+    return MSERR_OK;
 }
 
 int32_t HiPlayerImpl::SeekContinous(int32_t mSeconds, int64_t seekContinousBatchNo)
@@ -3042,29 +3061,10 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
         seekAgent_ = std::make_shared<SeekAgent>(demuxer_);
         auto res = seekAgent_->AlignAudioPosition(lastSeekContinousPos_);
         FALSE_LOG_MSG(res == Status::OK, "AlignAudioPosition failed");
-        MEDIA_LOG_I("seekAgent_ AlignAudioPosition end");
+        MEDIA_LOG_I_SHORT("seekAgent_ AlignAudioPosition end");
         seekAgent_.reset();
     }
     return TransStatus(Status::OK);
-}
-
-int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
-{
-    MEDIA_LOG_D("SetMediaMuted %{public}d", static_cast<int32_t>(mediaType));
-    FALSE_RETURN_V(mediaType == OHOS::Media::MediaType::MEDIA_TYPE_AUD, MSERR_INVALID_VAL);
-    FALSE_RETURN_V(audioSink_ != nullptr, MSERR_NO_MEMORY);
-    auto res = audioSink_->SetMuted(isMuted);
-    return res == Status::OK ? MSERR_OK : MSERR_INVALID_OPERATION;
-}
-
-int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
-{
-    mutedMediaType_ = playbackStrategy.mutedMediaType;
-    preferedWidth_ = playbackStrategy.preferredWidth;
-    preferedHeight_ = playbackStrategy.preferredHeight;
-    bufferDuration_ = playbackStrategy.preferredBufferDuration;
-    preferHDR_ = playbackStrategy.preferredHdr;
-    return MSERR_OK;
 }
 
 void HiPlayerImpl::HandleDfxEvent(const DfxEvent &event)
