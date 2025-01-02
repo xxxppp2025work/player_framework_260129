@@ -17,13 +17,17 @@
 #include <cstring>
 #include <climits>
 #include <sys/types.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <type_traits>
 #include "media_errors.h"
 #include "media_log.h"
+#include "osal/filesystem/file_system.h"
 
 namespace {
-    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "UriHelper"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "UriHelper"};
+constexpr unsigned int HMDFS_IOC = 0xf2;
+#define HMDFS_IOC_GET_LOCATION _IOR(HMDFS_IOC, 7, unsigned int)
 }
 
 namespace OHOS {
@@ -192,7 +196,21 @@ bool UriHelper::CorrectFdParam()
     formattedUri_ = std::string("fd://") + std::to_string(fd_) + "?offset=" +
         std::to_string(offset_) + "&size=" + std::to_string(size_);
     MEDIA_LOGI("CorrectFdParam formattedUri: %{public}s", formattedUri_.c_str());
+    DetermineFdLocation();
     return true;
+}
+
+void UriHelper::DetermineFdLocation()
+{
+    CHECK_AND_RETURN(fd_ > 0);
+    int loc = 1;
+    ioctl(fd_, HMDFS_IOC_GET_LOCATION, &loc);
+    fdLocation_ = static_cast<FdLocation>(loc);
+}
+
+FdLocation UriHelper::GetFdLocation()
+{
+    return fdLocation_;
 }
 
 uint8_t UriHelper::UriType() const

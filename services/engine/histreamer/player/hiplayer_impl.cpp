@@ -2240,9 +2240,8 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     completeState_.clear();
     demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
         FilterType::FILTERTYPE_DEMUXER);
-    if (demuxer_ == nullptr) {
-        return Status::ERROR_NULL_POINTER;
-    }
+    FALSE_RETURN_V(demuxer_ != nullptr, Status::ERROR_NULL_POINTER);
+    demuxer_->SetPerformanceDetectorEnabled(isPerformanceDetectorEnabled_);
     pipeline_->AddHeadFilters({demuxer_});
     demuxer_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     DoSetPlayStrategy(source);
@@ -2909,6 +2908,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
         videoDecoder_ = FilterFactory::Instance().CreateFilter<DecoderSurfaceFilter>("player.videodecoder",
             FilterType::FILTERTYPE_VDEC);
         FALSE_RETURN_V(videoDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
+        videoDecoder_->SetPerformanceDetectorEnabled(isPerformanceDetectorEnabled_);
         videoDecoder_->Init(playerEventReceiver_, playerFilterCallback_);
         interruptMonitor_->RegisterListener(videoDecoder_);
         videoDecoder_->SetSyncCenter(syncManager_);
@@ -3074,6 +3074,9 @@ void HiPlayerImpl::HandleDfxEvent(const DfxEvent &event)
 {
     FALSE_RETURN(dfxAgent_ != nullptr);
     dfxAgent_->OnDfxEvent(event);
+    FALSE_RETURN(pipeline_ != nullptr && event.type == DfxEventType::DFX_INFO_PLAYER_VIDEO_LAG);
+    auto meta = std::make_shared<Meta>();
+    pipeline_->GetPerformanceInfo(meta);
 }
 
 int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)
@@ -3083,6 +3086,11 @@ int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)
         return audioSink_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     }
     return MSERR_OK;
+}
+
+void HiPlayerImpl::SetPerformanceDetectorEnabled(bool isPerformanceDetectorEnabled)
+{
+    isPerformanceDetectorEnabled_ = isPerformanceDetectorEnabled;
 }
 }  // namespace Media
 }  // namespace OHOS

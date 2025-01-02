@@ -235,6 +235,8 @@ int32_t PlayerServer::InitPlayEngine(const std::string &url)
     } else {
         ret = playerEngine_->SetSource(url);
     }
+    playerEngine_->SetPerformanceDetectorEnabled(
+        uriHelper_ != nullptr && uriHelper_->GetFdLocation() == FdLocation::LOCAL);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetSource Failed!");
     MEDIA_LOGD("player engine SetSource success");
     std::shared_ptr<IPlayerEngineObs> obs = shared_from_this();
