@@ -119,7 +119,7 @@ public:
 
     Status OnCallback(const std::shared_ptr<Filter>& filter, FilterCallBackCommand cmd, StreamType outType) override
     {
-        MEDIA_LOG_I("PlayerFilterCallback OnCallback.");
+        MEDIA_LOG_D_SHORT("PlayerFilterCallback OnCallback.");
         std::shared_lock<std::shared_mutex> lk(cbMutex_);
         FALSE_RETURN_V(hiPlayerImpl_ != nullptr, Status::OK); // hiPlayerImpl_ is destructed
         return hiPlayerImpl_->OnCallback(filter, cmd, outType);
@@ -213,7 +213,7 @@ void HiPlayerImpl::GetDumpFlag()
     std::string dumpEnable;
     int32_t dumpRes = OHOS::system::GetStringParameter(dumpTag, dumpEnable, "false");
     isDump_ = (dumpEnable == "true");
-    MEDIA_LOG_I("get dump flag, dumpRes: %{public}d, isDump_: %{public}d", dumpRes, isDump_);
+    MEDIA_LOG_D_SHORT("get dump flag, dumpRes: %{public}d, isDump_: %{public}d", dumpRes, isDump_);
 }
 
 void HiPlayerImpl::SetDefaultAudioRenderInfo(const std::vector<std::shared_ptr<Meta>> &trackInfos)
@@ -603,7 +603,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         }
     }
     UpdatePlayerStateAndNotify();
-    MEDIA_LOG_I("PrepareAsync End");
+    MEDIA_LOG_D_SHORT("PrepareAsync End");
     return TransStatus(ret);
 }
 
@@ -745,7 +745,7 @@ void HiPlayerImpl::DoInitializeForHttp()
         return;
     }
     std::vector<uint32_t> vBitRates;
-    MEDIA_LOG_I("DoInitializeForHttp");
+    MEDIA_LOG_D_SHORT("DoInitializeForHttp");
     auto ret = demuxer_->GetBitRates(vBitRates);
     if (ret == Status::OK && vBitRates.size() > 0) {
         int mSize = static_cast<int>(vBitRates.size());
@@ -804,7 +804,7 @@ int32_t HiPlayerImpl::Play()
         if (!isInitialPlay_) {
             OnStateChanged(PlayerStateId::PLAYING);
         } else {
-            MEDIA_LOG_I("InitialPlay, pending to change state of playing");
+            MEDIA_LOG_D_SHORT("InitialPlay, pending to change state of playing");
         }
     } else {
         CollectionErrorInfo(ret, "Play failed");
@@ -926,13 +926,13 @@ void HiPlayerImpl::ResetPlayRangeParameter()
 
 void HiPlayerImpl::UpdatePlayStatistics()
 {
-    MEDIA_LOG_I("HiPlayerImpl UpdatePlayStatistics");
+    MEDIA_LOG_D_SHORT("HiPlayerImpl UpdatePlayStatistics");
     playStatisticalInfo_.isDrmProtected = isDrmProtected_;
     if (demuxer_ != nullptr) {
         DownloadInfo downLoadInfo;
         auto ret = demuxer_->GetDownloadInfo(downLoadInfo);
         if (ret == Status::OK) {
-            MEDIA_LOG_I("GetDownloadInfo success");
+            MEDIA_LOG_D_SHORT("GetDownloadInfo success");
             playStatisticalInfo_.avgDownloadRate = downLoadInfo.avgDownloadRate;
             playStatisticalInfo_.avgDownloadSpeed = downLoadInfo.avgDownloadSpeed;
             playStatisticalInfo_.totalDownLoadBits = downLoadInfo.totalDownLoadBits;
@@ -958,7 +958,7 @@ void HiPlayerImpl::UpdatePlayStatistics()
 
 void HiPlayerImpl::AppendPlayerMediaInfo()
 {
-    MEDIA_LOG_I("AppendPlayerMediaInfo entered.");
+    MEDIA_LOG_D_SHORT("AppendPlayerMediaInfo entered.");
     if (startTime_ != -1) {
         playTotalDuration_ += GetCurrentMillisecond() - startTime_;
     }
@@ -1383,7 +1383,7 @@ int32_t HiPlayerImpl::SetParameter(const Format& params)
 
 int32_t HiPlayerImpl::SetObs(const std::weak_ptr<IPlayerEngineObs>& obs)
 {
-    MEDIA_LOG_I("SetObs");
+    MEDIA_LOG_D_SHORT("SetObs");
     callbackLooper_.StartWithPlayerEngineObs(obs);
     return TransStatus(Status::OK);
 }
@@ -1412,7 +1412,7 @@ int32_t HiPlayerImpl::GetCurrentTime(int32_t& currentPositionMs)
 int32_t HiPlayerImpl::GetDuration(int32_t& durationMs)
 {
     durationMs = durationMs_.load();
-    MEDIA_LOG_I("GetDuration " PUBLIC_LOG_D32, durationMs);
+    MEDIA_LOG_D_SHORT("GetDuration " PUBLIC_LOG_D32, durationMs);
     return TransStatus(Status::OK);
 }
 
@@ -1981,7 +1981,7 @@ int32_t HiPlayerImpl::GetSubtitleTrackInfo(std::vector<Format>& subtitleTrack)
 int32_t HiPlayerImpl::GetVideoWidth()
 {
 #ifdef SUPPORT_VIDEO
-    MEDIA_LOG_I("GetVideoWidth in. video width: " PUBLIC_LOG_D32, videoWidth_.load());
+    MEDIA_LOG_D_SHORT("GetVideoWidth in. video width: " PUBLIC_LOG_D32, videoWidth_.load());
 #endif
     return videoWidth_.load();
 }
@@ -1989,14 +1989,14 @@ int32_t HiPlayerImpl::GetVideoWidth()
 int32_t HiPlayerImpl::GetVideoHeight()
 {
 #ifdef SUPPORT_VIDEO
-    MEDIA_LOG_I("GetVideoHeight in. video height: " PUBLIC_LOG_D32, videoHeight_.load());
+    MEDIA_LOG_D_SHORT("GetVideoHeight in. video height: " PUBLIC_LOG_D32, videoHeight_.load());
 #endif
     return videoHeight_.load();
 }
 
 int32_t HiPlayerImpl::SetVideoScaleType(OHOS::Media::VideoScaleType videoScaleType)
 {
-    MEDIA_LOG_I("SetVideoScaleType " PUBLIC_LOG_D32, videoScaleType);
+    MEDIA_LOG_D_SHORT("SetVideoScaleType " PUBLIC_LOG_D32, videoScaleType);
 #ifdef SUPPORT_VIDEO
     auto meta = std::make_shared<Meta>();
     meta->Set<Tag::VIDEO_SCALE_TYPE>(static_cast<int32_t>(videoScaleType));
@@ -2054,7 +2054,7 @@ int32_t HiPlayerImpl::SetAudioInterruptMode(const int32_t interruptMode)
 
 void HiPlayerImpl::OnEvent(const Event &event)
 {
-    MEDIA_LOG_I("OnEvent %{public}d", event.type);
+    MEDIA_LOG_D("OnEvent %{public}d", event.type);
     switch (event.type) {
         case EventType::EVENT_IS_LIVE_STREAM: {
             HandleIsLiveStreamEvent(AnyCast<bool>(event.param));
@@ -2087,7 +2087,7 @@ void HiPlayerImpl::OnEvent(const Event &event)
             break;
         }
         case EventType::EVENT_VIDEO_RENDERING_START: {
-            MEDIA_LOG_I("video first frame reneder received");
+            MEDIA_LOG_D_SHORT("video first frame reneder received");
             if (IsAppEnableRenderFirstFrame(appUid_)) {
                 // if app enable render first frame, notify first frame render event at once
                 Format format;
@@ -2097,7 +2097,7 @@ void HiPlayerImpl::OnEvent(const Event &event)
             break;
         }
         case EventType::EVENT_RESOLUTION_CHANGE: {
-            MEDIA_LOG_I("resolution change event received");
+            MEDIA_LOG_D_SHORT("resolution change event received");
             HandleResolutionChangeEvent(event);
             break;
         }
@@ -2485,7 +2485,7 @@ void HiPlayerImpl::UpdateStateNoLock(PlayerStates newState, bool notifyUpward, b
     }
     pipelineStates_ = newState;
     if (pipelineStates_ == PlayerStates::PLAYER_IDLE || pipelineStates_ == PlayerStates::PLAYER_PREPARING) {
-        MEDIA_LOG_W("do not report idle and preparing since av player doesn't need report idle and preparing");
+        MEDIA_LOG_D_SHORT("do not report idle and preparing since av player doesn't need report idle and preparing");
         return;
     }
     if (notifyUpward) {
@@ -2777,7 +2777,7 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
 
 Status HiPlayerImpl::OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd, StreamType outType)
 {
-    MEDIA_LOG_I("HiPlayerImpl::OnCallback filter, outType: %{public}d", outType);
+    MEDIA_LOG_D_SHORT("HiPlayerImpl::OnCallback filter, outType: %{public}d", outType);
     if (cmd == FilterCallBackCommand::NEXT_FILTER_NEEDED) {
         switch (outType) {
             case StreamType::STREAMTYPE_SUBTITLE:
