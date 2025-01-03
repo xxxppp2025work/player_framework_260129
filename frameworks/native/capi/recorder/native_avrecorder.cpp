@@ -14,6 +14,7 @@
  */
 
 #include "avrecorder.h"
+#include "avrecorder_extension.h"
 
 #include <mutex>
 #include <shared_mutex>
@@ -25,6 +26,7 @@
 #include "media_errors.h"
 #include "surface_utils.h"
 #include "native_window.h"
+#include "media_asset_helper.h"
 #include "native_player_magic.h"
 
 namespace {
@@ -35,28 +37,6 @@ using namespace OHOS;
 using namespace OHOS::Media;
 
 class NativeRecorderCallback;
-
-/**
-Enumerates the video rotation.
-*/
-enum RotationAngle {
-    /**
-    * Video without rotation
-    */
-    ROTATION_0 = 0,
-    /**
-    * Video rotated 90 degrees
-    */
-    ROTATION_90 = 90,
-    /**
-    * Video rotated 180 degrees
-    */
-    ROTATION_180 = 180,
-    /**
-    * Video rotated 270 degrees
-    */
-    ROTATION_270 = 270
-};
 
 struct RecorderObject : public OH_AVRecorder {
     explicit RecorderObject(const std::shared_ptr<Recorder>& recorder)
@@ -119,7 +99,7 @@ public:
         OH_AVRecorder_StateChangeReason reason)
     {
         CHECK_AND_RETURN(recorder != nullptr && callback_ != nullptr);
-        callback_(recorder, static_cast<OH_AVRecorder_State>(state), reason, userData_);
+        callback_(recorder, state, reason, userData_);
     }
 
 private:
@@ -201,7 +181,7 @@ public:
 
     void OnPhotoAssertAvailable(const std::string &uri) override
     {
-        MEDIA_LOGE("OnPhotoAssertAvailable() is called, uri: %{public}s", uri.c_str());
+        MEDIA_LOGI("OnPhotoAssertAvailable() is called, uri: %{public}s", uri.c_str());
         std::shared_lock<std::shared_mutex> lock(mutex_);
         CHECK_AND_RETURN(recorder_ != nullptr);
  
@@ -251,7 +231,7 @@ OH_AVRecorder *OH_AVRecorder_Create(void)
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, nullptr, "failed to create recorder in RecorderFactory.");
     struct RecorderObject *recorderObj = new (std::nothrow) RecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, nullptr, "failed to new RecorderObject");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_Recorder_Create", FAKE_POINTER(recorderObj));
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Create", FAKE_POINTER(recorderObj));
     return recorderObj;
 }
 
@@ -272,8 +252,8 @@ OH_AVErrCode SetProfile(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
     ret = recorderObj->recorder_->SetAudioChannels(recorderObj->audioSourceId_, config->profile.audioChannels);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "Set audio channels failed!");
 
-    AudioCodecFormat audioCodec_ = static_cast<AudioCodecFormat>(config->profile.audioCodec);
-    ret = recorderObj->recorder_->SetAudioEncoder(recorderObj->audioSourceId_, audioCodec_);
+    AudioCodecFormat audioCodec = static_cast<AudioCodecFormat>(config->profile.audioCodec);
+    ret = recorderObj->recorder_->SetAudioEncoder(recorderObj->audioSourceId_, audioCodec);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "Set audio encoder failed!");
 
     ret = recorderObj->recorder_->SetAudioSampleRate(recorderObj->audioSourceId_, config->profile.audioSampleRate);
@@ -282,8 +262,8 @@ OH_AVErrCode SetProfile(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
     ret = recorderObj->recorder_->SetVideoEncodingBitRate(recorderObj->videoSourceId_, config->profile.videoBitrate);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "Set video encoding bitrate failed!");
 
-    VideoCodecFormat videoCodec_ = static_cast<VideoCodecFormat>(config->profile.videoCodec);
-    ret = recorderObj->recorder_->SetVideoEncoder(recorderObj->videoSourceId_, videoCodec_);
+    VideoCodecFormat videoCodec = static_cast<VideoCodecFormat>(config->profile.videoCodec);
+    ret = recorderObj->recorder_->SetVideoEncoder(recorderObj->videoSourceId_, videoCodec);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "Set video encoder failed!");
 
     ret = recorderObj->recorder_->SetVideoSize(recorderObj->videoSourceId_, config->profile.videoFrameWidth,
@@ -293,11 +273,15 @@ OH_AVErrCode SetProfile(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
     ret = recorderObj->recorder_->SetVideoFrameRate(recorderObj->videoSourceId_, config->profile.videoFrameRate);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "Set video frame rate failed!");
 
-    config->profile.isHdr = false;
+    if (config->profile.isHdr != true) {
+        config->profile.isHdr = false;
+    }
     ret = recorderObj->recorder_->SetVideoIsHdr(recorderObj->videoSourceId_, config->profile.isHdr);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "Set video IsHdr failed!");
 
-    config->profile.enableTemporalScale = false;
+    if (config->profile.enableTemporalScale != true) {
+        config->profile.enableTemporalScale = false;
+    }
     ret = recorderObj->recorder_->SetVideoEnableTemporalScale(recorderObj->videoSourceId_,
         config->profile.enableTemporalScale);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetVideoEnableTemporalScale failed!");
@@ -313,18 +297,23 @@ OH_AVErrCode ConfigureUrl(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
     int32_t ret;
+    if (!config->fileGenerationMode) {
+        config->fileGenerationMode = OH_AVRecorder_FileGenerationMode::APP_CREATE;
+    }
     FileGenerationMode fileGenerationMode = static_cast<FileGenerationMode>(config->fileGenerationMode);
-    std::string url = std::string(config->url);
     if (fileGenerationMode == FileGenerationMode::AUTO_CREATE_CAMERA_SCENE) {
         ret = recorderObj->recorder_->SetFileGenerationMode(fileGenerationMode);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetFileGenerationMode failed!");
     } else {
         ret = MSERR_PARAMETER_VERIFICATION_FAILED;
+        CHECK_AND_RETURN_RET_LOG(config->url != nullptr && config->url[0] != '\0', AV_ERR_INVALID_VAL,
+            "config->url is null or empty!");
+        std::string url = std::string(config->url);
         const std::string fdHead = "fd://";
         CHECK_AND_RETURN_RET_LOG(url.find(fdHead) != std::string::npos, AV_ERR_INVALID_VAL,
             "url wrong: missing 'fd://' prefix!");
 
-        int32_t fd = -1;
+        int32_t fd = -1; // -1 invalid value
         std::string inputFd = url.substr(fdHead.size());
         CHECK_AND_RETURN_RET_LOG(StrToInt(inputFd, fd) == true && fd >= 0, AV_ERR_INVALID_VAL,
             "url wrong: invalid file descriptor in url!");
@@ -334,6 +323,29 @@ OH_AVErrCode ConfigureUrl(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
     }
 
     return AV_ERR_OK;
+}
+
+int32_t GetVideoOrientation(const char* videoOrientation)
+{
+    std::unordered_map<std::string, int32_t> validOrientations = {
+        {"0", 0},       // videoOrientation set to 0 degree
+        {"90", 90},     // videoOrientation set to 90 degrees
+        {"180", 180},   // videoOrientation set to 180 degrees
+        {"270", 270}    // videoOrientation set to 270 degrees
+    };
+
+    if (videoOrientation == nullptr || videoOrientation[0] == '\0') {
+        return 0; // 0 default value
+    }
+
+    auto it = validOrientations.find(videoOrientation);
+    if (it != validOrientations.end()) {
+        return it->second;
+    } else {
+        MEDIA_LOGE("Invalid videoOrientation value: %{public}s. Must be 0, 90, 180, or 270.",
+                   videoOrientation);
+        return -1; // -1 invalid value
+    }
 }
 
 OH_AVErrCode Configure(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
@@ -348,22 +360,37 @@ OH_AVErrCode Configure(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
         return AV_ERR_OK;
     }
 
-    AudioSourceType audioSourceType_ = static_cast<AudioSourceType>(config->audioSourceType);
-    int32_t ret = recorderObj->recorder_->SetAudioSource(audioSourceType_, recorderObj->audioSourceId_);
+    AudioSourceType audioSourceType = static_cast<AudioSourceType>(config->audioSourceType);
+    int32_t ret = recorderObj->recorder_->SetAudioSource(audioSourceType, recorderObj->audioSourceId_);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL,
         "The audio parameter is not supported. Please check the type and range.");
 
-    VideoSourceType videoSourceType_ = static_cast<VideoSourceType>(config->videoSourceType);
-    ret = recorderObj->recorder_->SetVideoSource(videoSourceType_, recorderObj->videoSourceId_);
+    VideoSourceType videoSourceType = static_cast<VideoSourceType>(config->videoSourceType);
+    ret = recorderObj->recorder_->SetVideoSource(videoSourceType, recorderObj->videoSourceId_);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL,
         "The video parameter is not supported. Please check the type and range.");
 
     OH_AVErrCode err = SetProfile(recorder, config);
     CHECK_AND_RETURN_RET_LOG(err == AV_ERR_OK, AV_ERR_INVALID_VAL, "SetProfile failed!");
 
-    int32_t videoOrientation = static_cast<int32_t>(std::stoi(config->metadata.videoOrientation));
+    int32_t videoOrientation = GetVideoOrientation(config->metadata.videoOrientation);
+    if (videoOrientation == -1) { // -1 invalid value
+        return AV_ERR_INVALID_VAL;
+    }
     recorderObj->recorder_->SetOrientationHint(videoOrientation);
+
+    CHECK_AND_RETURN_RET_LOG(config->metadata.location.latitude >= MIN_LATITUDE &&
+        config->metadata.location.latitude <= MAX_LATITUDE && config->metadata.location.longitude >= MIN_LONGITUDE &&
+        config->metadata.location.longitude <= MAX_LONGITUDE, AV_ERR_INVALID_VAL,
+        "Invalid latitude or longitude! Latitude: %{public}.6f, Longitude: %{public}.6f",
+        config->metadata.location.latitude, config->metadata.location.longitude);
     recorderObj->recorder_->SetLocation(config->metadata.location.latitude, config->metadata.location.longitude);
+
+    if (config->metadata.genre != nullptr && config->metadata.genre[0] != '\0') {
+        std::string genre = config->metadata.genre;
+        ret = recorderObj->recorder_->SetGenre(genre);
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetGenre failed!");
+    }
 
     err = ConfigureUrl(recorder, config);
     CHECK_AND_RETURN_RET_LOG(err == AV_ERR_OK, AV_ERR_INVALID_VAL, "ConfigureUrl failed!");
@@ -598,6 +625,8 @@ OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder)
     
     recorderObj->hasConfigured_ = false;
     delete recorderObj;
+    recorderObj = nullptr;
+    recorder = nullptr;
     return AV_ERR_OK;
 }
 

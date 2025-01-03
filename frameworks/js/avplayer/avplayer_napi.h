@@ -335,6 +335,7 @@ private:
     void DeviceChangeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
     void DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
     int32_t GetJsApiVersion() override;
+    void GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, const AVPlayStrategyTmp &strategyTmp);
 
     std::condition_variable stopTaskQueCond_;
     bool taskQueStoped_ = false;
@@ -400,6 +401,7 @@ private:
     Format playbackInfo_;
     int32_t index_ = -1;
     int32_t mode_ = SWITCH_SMOOTH;
+    std::mutex syncMutex_;
 };
 } // namespace Media
 } // namespace OHOS

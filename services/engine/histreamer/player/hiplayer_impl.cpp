@@ -51,6 +51,7 @@ const double FRAME_RATE_DEFAULT = -1.0;
 const double FRAME_RATE_FOR_SEEK_PERFORMANCE = 2000.0;
 constexpr int32_t BUFFERING_LOG_FREQUENCY = 5;
 constexpr int32_t NOTIFY_BUFFERING_END_PARAM = 0;
+constexpr int64_t FIRST_FRAME_FRAME_REPORT_DELAY_MS = 50;
 static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_USAGE_SET = {
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_MEDIA,
@@ -174,6 +175,7 @@ void HiPlayerImpl::ReleaseInner()
     audioSink_.reset();
 #ifdef SUPPORT_VIDEO
     if (videoDecoder_) {
+        interruptMonitor_->DeregisterListener(videoDecoder_);
         videoDecoder_.reset();
     }
 #endif
@@ -192,13 +194,12 @@ Status HiPlayerImpl::Init()
     MEDIA_LOG_I_SHORT("Init start");
     auto playerEventReceiver = std::make_shared<PlayerEventReceiver>(this, playerId_);
     auto playerFilterCallback = std::make_shared<PlayerFilterCallback>(this);
-    FALSE_RETURN_V_MSG_E(playerEventReceiver != nullptr && playerFilterCallback != nullptr, Status::ERROR_NO_MEMORY,
-        "fail to allocate memory for PlayerEventReceiver or PlayerFilterCallback");
+    auto interruptMonitor = std::make_shared<InterruptMonitor>();
+    FALSE_RETURN_V_MSG_E(playerEventReceiver != nullptr && playerFilterCallback != nullptr &&
+        interruptMonitor != nullptr, Status::ERROR_NO_MEMORY, "fail to init hiplayImpl");
     playerEventReceiver_ = playerEventReceiver;
     playerFilterCallback_ = playerFilterCallback;
-    if (syncManager_ != nullptr) {
-        syncManager_->SetEventReceiver(playerEventReceiver_);
-    }
+    interruptMonitor_ = interruptMonitor;
     MEDIA_LOG_D_SHORT("pipeline init");
     pipeline_->Init(playerEventReceiver_, playerFilterCallback_, playerId_);
     MEDIA_LOG_D_SHORT("pipeline Init out");
@@ -457,9 +458,6 @@ void HiPlayerImpl::ResetIfSourceExisted()
 
     pipeline_ = std::make_shared<OHOS::Media::Pipeline::Pipeline>();
     syncManager_ = std::make_shared<MediaSyncManager>();
-    if (syncManager_ != nullptr) {
-        syncManager_->SetEventReceiver(playerEventReceiver_);
-    }
     MEDIA_LOG_I_SHORT("Reset the relatived objects end");
 }
 
@@ -592,6 +590,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         return errCode;
     }
     InitDuration();
+    UpdateMediaFirstPts();
     ret = DoSetPlayRange();
     FALSE_RETURN_V_MSG_E(ret == Status::OK, TransStatus(ret), "DoSetPlayRange failed");
     if (demuxer_ != nullptr && demuxer_->IsRenderNextVideoFrameSupported()
@@ -671,7 +670,6 @@ void HiPlayerImpl::UpdatePlayerStateAndNotify()
     NotifyResolutionChange();
     NotifyPositionUpdate();
     DoInitializeForHttp();
-    UpdateMediaFirstPts();
     OnStateChanged(PlayerStateId::READY);
 }
 
@@ -711,16 +709,10 @@ bool HiPlayerImpl::BreakIfInterruptted()
 
 void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
 {
-    MEDIA_LOG_I("SetInterrupt");
+    MEDIA_LOG_I("Hiplayer SetInterrupt %{public}d", isInterruptNeeded);
     isInterruptNeeded_ = isInterruptNeeded;
-    if (demuxer_ != nullptr) {
-        demuxer_->SetInterruptState(isInterruptNeeded);
-    }
-    if (seekAgent_ != nullptr) {
-        seekAgent_->SetInterruptState(isInterruptNeeded);
-    }
-    if (videoDecoder_ != nullptr) {
-        videoDecoder_->SetInterruptState(isInterruptNeeded);
+    if (interruptMonitor_) {
+        interruptMonitor_->SetInterruptState(isInterruptNeeded);
     }
 }
 
@@ -1271,6 +1263,7 @@ Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
         audioSink_->SetIsCancelStart(true);
     }
     seekAgent_ = std::make_shared<SeekAgent>(demuxer_, mediaStartPts_);
+    interruptMonitor_->RegisterListener(seekAgent_);
     SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
     bool timeout = false;
     auto res = seekAgent_->Seek(seekPos, timeout);
@@ -1290,6 +1283,7 @@ Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
     if (subtitleSink_ != nullptr) {
         subtitleSink_->NotifySeek();
     }
+    interruptMonitor_->DeregisterListener(seekAgent_);
     seekAgent_.reset();
     return res;
 }
@@ -2102,8 +2096,11 @@ void HiPlayerImpl::OnEvent(const Event &event)
         }
         case EventType::EVENT_VIDEO_RENDERING_START: {
             MEDIA_LOG_D_SHORT("video first frame reneder received");
-            Format format;
-            callbackLooper_.OnInfo(INFO_TYPE_MESSAGE, PlayerMessageType::PLAYER_INFO_VIDEO_RENDERING_START, format);
+            if (IsAppEnableRenderFirstFrame(appUid_)) {
+                // if app enable render first frame, notify first frame render event at once
+                Format format;
+                callbackLooper_.OnInfo(INFO_TYPE_MESSAGE, PlayerMessageType::PLAYER_INFO_VIDEO_RENDERING_START, format);
+            }
             HandleInitialPlayingStateChange(event.type);
             break;
         }
@@ -2209,6 +2206,12 @@ void HiPlayerImpl::HandleInitialPlayingStateChange(const EventType& eventType)
     MEDIA_LOG_D_SHORT("av first frame reneder all received");
 
     isInitialPlay_ = false;
+    if (!IsAppEnableRenderFirstFrame(appUid_)) {
+        // if app not enable render first frame, notify first frame render event when notify playing state
+        Format format;
+        callbackLooper_.OnInfoDelay(INFO_TYPE_MESSAGE, PlayerMessageType::PLAYER_INFO_VIDEO_RENDERING_START, format,
+            FIRST_FRAME_FRAME_REPORT_DELAY_MS);
+    }
     OnStateChanged(PlayerStateId::PLAYING);
 
     int64_t nowTimeMs = GetCurrentMillisecond();
@@ -2241,7 +2244,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
         return Status::ERROR_NULL_POINTER;
     }
     pipeline_->AddHeadFilters({demuxer_});
-    demuxer_->Init(playerEventReceiver_, playerFilterCallback_);
+    demuxer_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     DoSetPlayStrategy(source);
     if (!mimeType_.empty()) {
         source->SetMimeType(mimeType_);
@@ -2907,6 +2910,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
             FilterType::FILTERTYPE_VDEC);
         FALSE_RETURN_V(videoDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
         videoDecoder_->Init(playerEventReceiver_, playerFilterCallback_);
+        interruptMonitor_->RegisterListener(videoDecoder_);
         videoDecoder_->SetSyncCenter(syncManager_);
         videoDecoder_->SetCallingInfo(appUid_, appPid_, bundleName_, instanceId_);
         if (surface_ != nullptr) {
@@ -3036,9 +3040,11 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
     syncManager_->Seek(seekTimeUs, true);
     if (align) {
         seekAgent_ = std::make_shared<SeekAgent>(demuxer_);
+        interruptMonitor_->RegisterListener(seekAgent_);
         auto res = seekAgent_->AlignAudioPosition(lastSeekContinousPos_);
         FALSE_LOG_MSG(res == Status::OK, "AlignAudioPosition failed");
         MEDIA_LOG_I_SHORT("seekAgent_ AlignAudioPosition end");
+        interruptMonitor_->DeregisterListener(seekAgent_);
         seekAgent_.reset();
     }
     return TransStatus(Status::OK);
@@ -3060,6 +3066,7 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     preferedHeight_ = playbackStrategy.preferredHeight;
     bufferDuration_ = playbackStrategy.preferredBufferDuration;
     preferHDR_ = playbackStrategy.preferredHdr;
+    renderFirstFrame_ = playbackStrategy.showFirstFrameOnPrepare;
     return MSERR_OK;
 }
 

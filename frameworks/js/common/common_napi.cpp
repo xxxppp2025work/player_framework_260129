@@ -259,6 +259,9 @@ bool CommonNapi::GetPlayStrategy(napi_env env, napi_value value, AVPlayStrategyT
     if (!GetPropertyBool(env, value, "preferredHdr", playStrategy.preferredHdr)) {
         playStrategy.preferredHdr = 0; // use default value
     }
+    if (!GetPropertyBool(env, value, "showFirstFrameOnPrepare", playStrategy.showFirstFrameOnPrepare)) {
+        playStrategy.showFirstFrameOnPrepare = false; // use default value
+    }
     if (!GetPropertyInt32(env, value, "mutedMediaType", playStrategy.mutedMediaType)) {
         playStrategy.mutedMediaType = MediaType::MEDIA_TYPE_MAX_COUNT; // use default value
     }
@@ -833,6 +836,45 @@ void MediaAsyncContext::CheckCtorResult(napi_env env, napi_value &result, MediaA
             args = result;
         }
     }
+}
+
+napi_status MediaAsyncContext::SendCompleteEvent(napi_env env, MediaAsyncContext *asyncContext,
+                                                 napi_event_priority prio)
+{
+    auto task = [env, asyncContext]() {
+        MEDIA_LOGD("CompleteCallback In");
+        CHECK_AND_RETURN_LOG(asyncContext != nullptr, "asyncContext is nullptr!");
+        
+        std::string memoryTag = asyncContext->memoryTagHead + asyncContext->memoryTagTail;
+        MEDIA_LOGD("MediaAsyncContext 0x%{public}06" PRIXPTR " memoryTag = %{public}s",
+            FAKE_POINTER(asyncContext), memoryTag.c_str());
+
+        napi_value result = nullptr;
+        napi_get_undefined(env, &result);
+        napi_value args[2] = { nullptr };
+        napi_get_undefined(env, &args[0]);
+        napi_get_undefined(env, &args[1]);
+        if (asyncContext->errFlag) {
+            MEDIA_LOGD("async callback failed");
+            (void)CommonNapi::CreateError(env, asyncContext->errCode, asyncContext->errMessage, result);
+            args[0] = result;
+        } else {
+            MEDIA_LOGD("async callback success");
+            if (asyncContext->JsResult != nullptr) {
+                asyncContext->JsResult->GetJsResult(env, result);
+                CheckCtorResult(env, result, asyncContext, args[0]);
+            }
+            if (!asyncContext->errFlag) {
+                args[1] = result;
+            }
+        }
+
+        Callback(env, asyncContext, args);
+        if (asyncContext->delFlag) {
+            delete asyncContext;
+        }
+    };
+    return napi_send_event(env, task, prio);
 }
 
 bool CommonNapi::AddStringProperty(napi_env env, napi_value obj, const std::string &key, const std::string &value)
