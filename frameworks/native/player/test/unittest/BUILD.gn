@@ -43,7 +43,7 @@ ohos_unittest("player_unit_test") {
     ]
   }
 
-  if (target_cpu = "arm64) {
+  if (target_cpu = "arm64") {
     av_codec_path = "\"/system/lib64\""
   } else {
     av_codec_path = "\"/system/lib\""
