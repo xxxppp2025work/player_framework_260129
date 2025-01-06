@@ -87,6 +87,9 @@ config("screen_capture_test_config") {
 
   defines = []
   defines += player_framework_defines
+  if (player_framework_support_screen_capture_stopbycall) {
+    defines += [ "SUPPORT_CALL" ]
+  }
 
   if (target_cpu == "arm") {
     cflags += [ "-DBINDER_IPC_32BIT" ]

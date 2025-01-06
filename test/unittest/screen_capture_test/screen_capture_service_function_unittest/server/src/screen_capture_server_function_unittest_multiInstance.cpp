@@ -508,6 +508,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StopScreenCaptureByEvent_001, TestSize
         SCREEN_CAPTURE_STATE_STOPPED_BY_USER), MSERR_OK);
 }
 
+#ifdef SUPPORT_CALL
 /**
 * @tc.name: StopScreenCapture_001
 * @tc.desc: StopScreenCapture_001
@@ -531,6 +532,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyStopAndRelease_001, TestSize.Lev
         ASSERT_EQ(obcb->NotifyStopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER), true);
     }
 }
+#endif
 
 } // Media
 } // OHOS
