@@ -1411,13 +1411,12 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
     } else {
         AVPlayStrategyTmp strategyTmp;
         (void)CommonNapi::GetPlayStrategy(env, args[0], strategyTmp);
-        if (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD &&
-            strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_MAX_COUNT) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
-        } else {
+        if (strategyTmp.showFirstFrameOnPrepare || strategyTmp.mutedMediaType == MediaType::MEDIA_TYPE_AUD) {
             AVPlayStrategy strategy;
             jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
             promiseCtx->asyncTask = jsPlayer->SetPlaybackStrategyTask(strategy);
+        } else {
+            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
         }
     }
     napi_value resource = nullptr;
@@ -1656,6 +1655,7 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     strategy.preferredHeight = strategyTmp.preferredHeight;
     strategy.preferredWidth = strategyTmp.preferredWidth;
     strategy.preferredHdr = strategyTmp.preferredHdr;
+    strategy.showFirstFrameOnPrepare = strategyTmp.showFirstFrameOnPrepare;
     strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
     strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, mediaSource, strategy]() {
