@@ -90,7 +90,7 @@ std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(c
 
     rendererFlags_ = audioRendererInfo.rendererFlags;
     rendererOptions.rendererInfo.rendererFlags = rendererFlags_;
-    SoundPoolXCollie soundPoolXCollie("AudioRenderer::Create time out", timeOutSecondsSix,
+    SoundPoolXCollie soundPoolXCollie("AudioRenderer::Create time out", timeOutSecondsCreateRelease,
         [](void *) {
             MEDIA_LOGI("AudioRenderer::Create time out");
         }, nullptr);
@@ -161,7 +161,7 @@ int32_t CacheBuffer::DoPlay(const int32_t streamID)
     cacheDataFrameIndex_ = 0;
     havePlayedCount_ = 0;
     isRunning_.store(true);
-    SoundPoolXCollie soundPoolXCollie("audioRenderer::Start time out", timeOutSecondsThree,
+    SoundPoolXCollie soundPoolXCollie("audioRenderer::Start time out", timeOutSecondsStartStop,
         [](void *) {
             MEDIA_LOGI("audioRenderer::Start time out");
         }, nullptr);
@@ -373,7 +373,7 @@ int32_t CacheBuffer::Stop(const int32_t streamID)
     MEDIA_LOGI("CacheBuffer::Stop streamID:%{public}d", streamID_);
     if (audioRenderer_ != nullptr && isRunning_.load()) {
         isRunning_.store(false);
-        SoundPoolXCollie soundPoolXCollie("audioRenderer::Pause or Stop time out", timeOutSecondsThree,
+        SoundPoolXCollie soundPoolXCollie("audioRenderer::Pause or Stop time out", timeOutSecondsStartStop,
             [](void *) {
                 MEDIA_LOGI("audioRenderer::Pause or Stop time out");
             }, nullptr);
@@ -473,7 +473,7 @@ int32_t CacheBuffer::Release()
     MEDIA_LOGI("CacheBuffer::Release start, streamID:%{public}d", streamID_);
     // Use audioRenderer to release and don't lock, so it will not cause dead lock. if here locked, audioRenderer
     // will wait callback thread stop, and the callback thread can't get the lock, it will cause dead lock
-    SoundPoolXCollie soundPoolXCollie("audioRenderer::Stop or Release time out", timeOutSecondsSix,
+    SoundPoolXCollie soundPoolXCollie("audioRenderer::Stop or Release time out", timeOutSecondsCreateRelease,
         [](void *) {
             MEDIA_LOGI("audioRenderer::Stop or Release time out");
         }, nullptr);

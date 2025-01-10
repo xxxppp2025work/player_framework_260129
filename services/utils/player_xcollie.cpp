@@ -136,7 +136,6 @@ SoundPoolXCollie::SoundPoolXCollie(const std::string &tag, uint32_t timeoutSecon
 {
     id_ = HiviewDFX::XCollie::GetInstance().SetTimer(tag, timeoutSeconds, func, arg, flag);
     tag_ = tag;
-    isCanceled_ = false;
 }
 
 SoundPoolXCollie::~SoundPoolXCollie()

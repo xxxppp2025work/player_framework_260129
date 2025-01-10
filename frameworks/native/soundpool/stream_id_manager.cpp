@@ -134,7 +134,7 @@ int32_t StreamIDManager::Play(std::shared_ptr<SoundParser> soundParser, PlayPara
     }
     MEDIA_LOGI("StreamIDManager::SetPlay start soundID:%{public}d, streamID:%{public}d", soundID, streamID);
     int32_t result = SetPlay(soundID, streamID, playParameters);
-    CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, -1, "Invalid SetPlay");
+    CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, errorStreamId, "Invalid SetPlay");
     return streamID;
 }
 
