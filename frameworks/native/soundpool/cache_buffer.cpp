@@ -90,6 +90,8 @@ std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(c
 
     rendererFlags_ = audioRendererInfo.rendererFlags;
     rendererOptions.rendererInfo.rendererFlags = rendererFlags_;
+    AudioXCollie audioXCollie("AudioRenderer::Create time out", 5, [](void *) {
+        MEDIA_LOGI("AudioRenderer::Create time out");}, nullptr);
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer =
         AudioStandard::AudioRenderer::Create(cacheDir, rendererOptions);
 
@@ -99,6 +101,7 @@ std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(c
         rendererOptions.rendererInfo.rendererFlags = rendererFlags_;
         audioRenderer = AudioStandard::AudioRenderer::Create(cacheDir, rendererOptions);
     }
+    audioXCollie.CancelXCollieTimer();
 
     CHECK_AND_RETURN_RET_LOG(audioRenderer != nullptr, nullptr, "Invalid audioRenderer.");
     PrepareAudioRenderer(audioRenderer);
@@ -130,12 +133,15 @@ int32_t CacheBuffer::PreparePlay(const int32_t streamID, const AudioStandard::Au
         MEDIA_LOGI("CacheBuffer::PreparePlay CreateAudioRenderer start streamID:%{public}d", streamID);
         audioRenderer_ = CreateAudioRenderer(streamID, audioRendererInfo, playParams);
         MEDIA_LOGI("CacheBuffer::PreparePlay CreateAudioRenderer end streamID:%{public}d", streamID);
-        ReCombineCacheData();
+        CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL, "Invalid CreateAudioRenderer");
+        int32_t ret = ReCombineCacheData();
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_VAL, "Invalid ReCombineCacheData");
     } else {
         MEDIA_LOGI("CacheBuffer::PreparePlay audioRenderer inited, streamID:%{public}d", streamID);
     }
     // deal play params
-    DealPlayParamsBeforePlay(streamID, playParams);
+    int32_t result = DealPlayParamsBeforePlay(streamID, playParams);
+    CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, MSERR_INVALID_VAL, "Invalid DealPlayParamsBeforePlay");
     return MSERR_OK;
 }
 
@@ -153,7 +159,10 @@ int32_t CacheBuffer::DoPlay(const int32_t streamID)
     cacheDataFrameIndex_ = 0;
     havePlayedCount_ = 0;
     isRunning_.store(true);
+    AudioXCollie audioXCollie("audioRenderer::Start time out", 3, [](void *) {
+        MEDIA_LOGI("audioRenderer::Start time out");}, nullptr);
     if (!audioRenderer_->Start()) {
+        audioXCollie.CancelXCollieTimer();
         OHOS::AudioStandard::RendererState state = audioRenderer_->GetStatus();
         if (state == OHOS::AudioStandard::RendererState::RENDERER_RUNNING) {
             MEDIA_LOGI("CacheBuffer::DoPlay audioRenderer has started, streamID:%{public}d", streamID);
@@ -173,6 +182,8 @@ int32_t CacheBuffer::DoPlay(const int32_t streamID)
             if (cacheBufferCallback_ != nullptr) cacheBufferCallback_->OnError(MSERR_INVALID_VAL);
             return MSERR_INVALID_VAL;
         }
+    } else {
+        audioXCollie.CancelXCollieTimer();
     }
     MEDIA_LOGI("CacheBuffer::DoPlay success, streamID:%{public}d", streamID);
     return MSERR_OK;
@@ -360,11 +371,17 @@ int32_t CacheBuffer::Stop(const int32_t streamID)
             isRunning_.store(false);
             if (audioRenderer_->IsFastRenderer()) {
                 MEDIA_LOGI("audioRenderer fast renderer pause.");
+                AudioXCollie audioXCollie("stop audioRenderer::Pause time out", 3, [](void *) {
+                    MEDIA_LOGE("stop audioRenderer::Pause time out");}, nullptr);
                 audioRenderer_->Pause();
                 audioRenderer_->Flush();
+                audioXCollie.CancelXCollieTimer();
             } else {
                 MEDIA_LOGI("audioRenderer normal stop.");
+                AudioXCollie audioXCollie("stop audioRenderer::Stop time out", 3, [](void *) {
+                    MEDIA_LOGE("stop audioRenderer::Stop time out");}, nullptr);
                 audioRenderer_->Stop();
+                audioXCollie.CancelXCollieTimer();
             }
             cacheDataFrameIndex_ = 0;
             havePlayedCount_ = 0;
@@ -456,9 +473,15 @@ int32_t CacheBuffer::Release()
     // Use audioRenderer to release and don't lock, so it will not cause dead lock. if here locked, audioRenderer
     // will wait callback thread stop, and the callback thread can't get the lock, it will cause dead lock
     if (audioRenderer != nullptr) {
+        AudioXCollie audioXCollieStop("release audioRenderer::Stop time out", 3, [](void *) {
+            MEDIA_LOGE("release audioRenderer::Stop time out");}, nullptr);
         audioRenderer->Stop();
+        audioXCollieStop.CancelXCollieTimer();
+        AudioXCollie audioXCollieRelease("release audioRenderer::Release time out", 3, [](void *) {
+            MEDIA_LOGE("release audioRenderer::Release time out");}, nullptr);
         audioRenderer->Release();
         audioRenderer = nullptr;
+        audioXCollieRelease.CancelXCollieTimer();
     }
 
     std::lock_guard lock(cacheBufferLock_);

@@ -130,5 +130,27 @@ void PlayerXCollie::CancelTimer(int32_t id)
     return;
 #endif
 }
+
+AudioXCollie::AudioXCollie(const std::string &tag, uint32_t timeoutSeconds,
+    std::function<void(void *)> func, void *arg, uint32_t flag)
+{
+    id_ = HiviewDFX::XCollie::GetInstance().SetTimer(tag, timeoutSeconds, func, arg, flag);
+    tag_ = tag;
+    isCanceled_ = false;
+}
+
+AudioXCollie::~AudioXCollie()
+{
+    CancelXCollieTimer();
+}
+
+void AudioXCollie::CancelXCollieTimer()
+{
+    if (!isCanceled_) {
+        HiviewDFX::XCollie::GetInstance().CancelTimer(id_);
+        isCanceled_ = true;
+    }
+}
+
 } // namespace Media
 } // namespace OHOS
