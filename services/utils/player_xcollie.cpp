@@ -131,7 +131,7 @@ void PlayerXCollie::CancelTimer(int32_t id)
 #endif
 }
 
-AudioXCollie::AudioXCollie(const std::string &tag, uint32_t timeoutSeconds,
+SoundPoolXCollie::SoundPoolXCollie(const std::string &tag, uint32_t timeoutSeconds,
     std::function<void(void *)> func, void *arg, uint32_t flag)
 {
     id_ = HiviewDFX::XCollie::GetInstance().SetTimer(tag, timeoutSeconds, func, arg, flag);
@@ -139,12 +139,12 @@ AudioXCollie::AudioXCollie(const std::string &tag, uint32_t timeoutSeconds,
     isCanceled_ = false;
 }
 
-AudioXCollie::~AudioXCollie()
+SoundPoolXCollie::~SoundPoolXCollie()
 {
     CancelXCollieTimer();
 }
 
-void AudioXCollie::CancelXCollieTimer()
+void SoundPoolXCollie::CancelXCollieTimer()
 {
     if (!isCanceled_) {
         HiviewDFX::XCollie::GetInstance().CancelTimer(id_);

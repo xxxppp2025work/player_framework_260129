@@ -62,11 +62,11 @@ private:
 
 #define LISTENER(statement, args...) { OHOS::Media::XcollieTimer xCollie(args); statement; }
 
-class AudioXCollie {
+class SoundPoolXCollie {
 public:
-    AudioXCollie(const std::string &tag, uint32_t timeoutSeconds,
+    SoundPoolXCollie(const std::string &tag, uint32_t timeoutSeconds,
         std::function<void(void *)> func = nullptr, void *arg = nullptr, uint32_t flag = 1);
-    ~AudioXCollie();
+    ~SoundPoolXCollie();
     void CancelXCollieTimer();
 private:
     int32_t id_;
