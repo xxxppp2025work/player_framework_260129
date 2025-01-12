@@ -61,6 +61,21 @@ private:
 };
 
 #define LISTENER(statement, args...) { OHOS::Media::XcollieTimer xCollie(args); statement; }
+
+static constexpr unsigned int soundPoolXCollieFlagLog = (1 << 0);
+
+class SoundPoolXCollie {
+public:
+    SoundPoolXCollie(const std::string &tag, uint32_t timeoutSeconds,
+        std::function<void(void *)> func = nullptr, void *arg = nullptr, uint32_t flag = soundPoolXCollieFlagLog);
+    ~SoundPoolXCollie();
+    void CancelXCollieTimer();
+private:
+    int32_t id_ = 0;
+    std::string tag_ = "";
+    bool isCanceled_ = false;
+};
+
 } // namespace Media
 } // namespace OHOS
 #endif
