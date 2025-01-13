@@ -184,7 +184,6 @@ public:
 private:
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
 };
-#endif
 
 class AudioDataSource : public IAudioDataSource {
 public:
