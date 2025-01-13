@@ -1453,7 +1453,6 @@ bool ScreenCaptureServer::IsTelInCallSkipList()
     return false;
 }
 
-#ifdef SUPPORT_CALL
 int32_t ScreenCaptureServer::RegisterServerCallbacks()
 {
     std::weak_ptr<ScreenCaptureServer> wpScreenCaptureServer(shared_from_this());
