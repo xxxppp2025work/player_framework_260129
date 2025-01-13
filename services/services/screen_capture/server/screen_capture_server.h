@@ -49,7 +49,9 @@
 #include "notification_request.h"
 #include "notification_constant.h"
 #include "notification_slot.h"
+#ifdef SUPPORT_CALL
 #include "incall_observer.h"
+#endif
 #include "account_observer.h"
 #include "media_data_source.h"
 #include "meta/meta.h"
@@ -181,7 +183,11 @@ private:
     static constexpr uint32_t OPERATION_TIMEOUT_IN_MS = 1000; // 1000ms
 };
 
+#ifdef SUPPORT_CALL
 class ScreenCaptureObserverCallBack : public InCallObserverCallBack, public AccountObserverCallBack {
+#else
+class ScreenCaptureObserverCallBack : public AccountObserverCallBack {
+#endif
 public:
     explicit ScreenCaptureObserverCallBack(std::weak_ptr<ScreenCaptureServer> screenCaptureServer);
     ~ScreenCaptureObserverCallBack() = default;
