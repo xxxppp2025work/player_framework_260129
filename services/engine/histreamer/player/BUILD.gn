@@ -79,8 +79,9 @@ ohos_static_library("media_engine_histreamer_player") {
   ]
 
   external_deps = [
-    "audio_framework:audio_client",
+    "audio_framework:audio_device_util",
     "audio_framework:audio_renderer",
+    "audio_framework:audio_stream_util",
     "av_codec:av_codec_client",
     "av_codec:av_codec_media_engine_filters",
     "av_codec:av_codec_media_engine_modules",

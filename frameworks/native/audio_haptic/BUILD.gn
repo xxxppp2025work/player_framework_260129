@@ -53,7 +53,8 @@ ohos_shared_library("audio_haptic") {
   ]
 
   external_deps = [
-    "audio_framework:audio_client",
+    "audio_framework:audio_device_util",
+    "audio_framework:audio_stream_util",
     "c_utils:utils",
     "graphic_surface:surface",
     "hilog:libhilog",
