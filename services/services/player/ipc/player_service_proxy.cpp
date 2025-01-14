@@ -26,6 +26,53 @@
 #include "av_common.h"
 #include "player_xcollie.h"
 
+
+
+
+
+/**
+ * @tc.name  : Test Player StrToInt API
+ * @tc.number: Player_StrToInt_001
+ * @tc.desc  : Test Player StrToInt interface
+ */
+HWTEST_F(PlayerServerUnitTest, Player_StrToInt_001, TestSize.Level0)
+{
+    std::string str = "123";
+    int32_t fd = -1;
+    int32_t num = 123;
+    auto res = StrToInt(str, fd);
+    EXPECT_EQ(res, true);
+    EXPECT_EQ(fd, num);
+}
+
+/**
+ * @tc.name  : Test Player StrToInt API
+ * @tc.number: Player_StrToInt_002
+ * @tc.desc  : Test Player StrToInt interface
+ */
+HWTEST_F(PlayerServerUnitTest, Player_StrToInt_002, TestSize.Level0)
+{
+    std::string str = "12a3";
+    int32_t fd = -1;
+    auto res = StrToInt(str, fd);
+    EXPECT_EQ(res, false);
+}
+
+/**
+ * @tc.name  : Test Player StrToInt API
+ * @tc.number: Player_StrToInt_003
+ * @tc.desc  : Test Player StrToInt interface
+ */
+HWTEST_F(PlayerServerUnitTest, Player_StrToInt_003, TestSize.Level0)
+{
+    std::string str = "100000000000000";
+    int32_t fd = -1;
+    auto res = StrToInt(str, fd);
+    EXPECT_EQ(res, false);
+}
+
+
+
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "PlayerServiceProxy"};
 }
@@ -34,6 +81,29 @@ namespace OHOS {
 namespace Media {
 namespace {
     constexpr int MAX_TRACKCNT = 1000;
+}
+
+template<typename T, typename = std::enable_if_t<std::is_same_v<int64_t, T> || std::is_same_v<int32_t, T>>>
+bool StrToInt(const std::string_view& str, T& value)
+{
+    CHECK_AND_RETURN_RET(!str.empty() && (isdigit(str.front()) || (str.front() == '-')), false);
+    std::string valStr(str);
+    char* end = nullptr;
+    errno = 0;
+    const char* addr = valStr.c_str();
+    long long result = strtoll(addr, &end, 10); /* 10 means decimal */
+    CHECK_AND_RETURN_RET_LOG(result >= LLONG_MIN && result <= LLONG_MAX, false,
+        "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
+    CHECK_AND_RETURN_RET_LOG(end != addr && end[0] == '\0' && errno != ERANGE, false,
+        "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
+    if constexpr (std::is_same<int32_t, T>::value) {
+        CHECK_AND_RETURN_RET_LOG(result >= INT_MIN && result <= INT_MAX, false,
+            "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
+        value = static_cast<int32_t>(result);
+        return true;
+    }
+    value = result;
+    return true;
 }
 
 PlayerServiceProxy::PlayerServiceProxy(const sptr<IRemoteObject> &impl)
@@ -658,8 +728,10 @@ int32_t PlayerServiceProxy::SetMediaSource(const std::shared_ptr<AVMediaSource> 
     size_t fdTailPos = uri.find("?");
     if (mimeType == AVMimeType::APPLICATION_M3U8 && fdHeadPos != std::string::npos &&
         fdTailPos != std::string::npos) {
+        CHECK_AND_RETURN_RET_LOG(fdHeadPos < fdTailPos, MSERR_INVALID_VAL, "Failed to read fd.");
         std::string fdStr = uri.substr(strlen("fd://"), fdTailPos - strlen("fd://"));
-        fd = stoi(fdStr);
+        CHECK_AND_RETURN_RET_LOG(StrToInt(fdStr, fd), MSERR_INVALID_VAL, "Failed to read fd.");
+
         (void)data.WriteFileDescriptor(fd);
         MEDIA_LOGI("fd : %d", fd);
     }
