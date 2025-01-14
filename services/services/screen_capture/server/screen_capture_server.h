@@ -306,6 +306,18 @@ private:
     std::string appName_;
 };
 
+class ScreenConnectListenerForSC : public Rosen::ScreenManager::IScreenListener {
+public:
+    explicit ScreenConnectListenerForSC(uint64_t screenId, std::weak_ptr<ScreenCaptureServer> screenCaptureServer)
+        : screenId_(screenId), screenCaptureServer_(screenCaptureServer) {}
+    void OnConnect(Rosen::ScreenId screenId);
+    void OnDisconnect(Rosen::ScreenId screenId);
+    void OnChange(Rosen::ScreenId screenId);
+private:
+    uint64_t screenId_ = SCREEN_ID_INVALID;
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
+};
+
 class ScreenCaptureServer : public std::enable_shared_from_this<ScreenCaptureServer>,
         public IScreenCaptureService, public NoCopyable {
 public:
@@ -387,6 +399,7 @@ public:
     bool IsTelInCallSkipList();
     int32_t GetAppPid();
     int32_t GetAppUid();
+    void NotifyStateChange(AVScreenCaptureStateCode stateCode);
     void SetMouseChangeListener(std::shared_ptr<MouseChangeListener> listener);
     std::shared_ptr<MouseChangeListener> GetMouseChangeListener();
 
@@ -430,9 +443,14 @@ private:
     void GetDumpFlag();
     int32_t SetMicrophoneOn();
     int32_t SetMicrophoneOff();
-
     VirtualScreenOption InitVirtualScreenOption(const std::string &name, sptr<OHOS::Surface> consumer);
     int32_t GetMissionIds(std::vector<uint64_t> &missionIds);
+    int32_t MakeVirtualScreenMirrorForWindow(sptr<Rosen::Display> defaultDisplay,
+        std::vector<ScreenId> mirrorIds);
+    int32_t MakeVirtualScreenMirrorForHomeScreen(sptr<Rosen::Display> defaultDisplay,
+         std::vector<ScreenId> mirrorIds);
+    int32_t MakeVirtualScreenMirrorForSpecifiedScreen(sptr<Rosen::Display> defaultDisplay,
+        std::vector<ScreenId> mirrorIds);
     int32_t MakeVirtualScreenMirror();
     int32_t CreateVirtualScreen(const std::string &name, sptr<OHOS::Surface> consumer);
     int32_t PrepareVirtualScreenMirror();
@@ -463,6 +481,7 @@ private:
     void SetErrorInfo(int32_t errCode, const std::string &errMsg, StopReason stopReason, bool userAgree);
     int32_t ReStartMicForVoIPStatusSwitch();
     void RegisterPrivateWindowListener();
+    void RegisterScreenConnectListener();
     bool RegisterMMISystemAbilityListener();
     bool UnRegisterMMISystemAbilityListener();
     int32_t RegisterMouseChangeListener(std::string type);
@@ -502,7 +521,8 @@ private:
     sptr<OHOS::Surface> consumer_ = nullptr;
     bool isConsumerStart_ = false;
     bool isDump_ = false;
-    ScreenId screenId_ = SCREEN_ID_INVALID;
+    ScreenId virtualScreenId_ = SCREEN_ID_INVALID;
+    ScreenId displayScreenId_ = SCREEN_ID_INVALID;
     std::vector<uint64_t> missionIds_;
     ScreenCaptureContentFilter contentFilter_;
     AVScreenCaptureState captureState_ = AVScreenCaptureState::CREATED;
@@ -534,6 +554,7 @@ private:
     bool isCalledBySystemApp_ = false;
     Global::Resource::ResourceManager *resourceManager_ = nullptr;
     Global::Resource::ResConfig *resConfig_ = nullptr;
+    OHOS::sptr<Rosen::ScreenManager::IScreenListener> screenConnectListener_ = nullptr;
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);

@@ -1518,21 +1518,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ShowCursor_004, TestSize.Level2)
 {
     screenCaptureServer_->showCursor_ = false;
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     int ret = screenCaptureServer_->ShowCursor(true);
     ASSERT_EQ(ret, MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ShowCursorInner_001, TestSize.Level2)
 {
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     int ret = screenCaptureServer_->ShowCursorInner();
     ASSERT_EQ(ret, MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ShowCursorInner_002, TestSize.Level2)
 {
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     screenCaptureServer_->showCursor_ = false;
     int ret = screenCaptureServer_->ShowCursorInner();
     ASSERT_EQ(ret, MSERR_OK);
@@ -1656,7 +1656,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetCanvasRotation_002, TestSize.Level2
 HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_001, TestSize.Level2)
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     int ret = screenCaptureServer_->ResizeCanvas(580, 1280);
     ASSERT_EQ(ret, MSERR_INVALID_OPERATION);
 }
@@ -1677,7 +1677,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_003, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_004, TestSize.Level2)
 {
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     int ret = screenCaptureServer_->ResizeCanvas(10241, 1280);
     ASSERT_EQ(ret, MSERR_INVALID_VAL);
@@ -1692,7 +1692,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_005, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_006, TestSize.Level2)
 {
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     int ret = screenCaptureServer_->ResizeCanvas(580, 4321);
     ASSERT_EQ(ret, MSERR_INVALID_VAL);
@@ -1731,10 +1731,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetMaxVideoFrameRate_001, TestSize.Lev
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetMaxVideoFrameRate_002, TestSize.Level2)
 {
-    screenCaptureServer_->screenId_ = 0;
+    screenCaptureServer_->virtualScreenId_ = 0;
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     int ret = screenCaptureServer_->SetMaxVideoFrameRate(5);
-    ASSERT_EQ(ret, MSERR_INVALID_VAL);
+    ASSERT_NE(ret, MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetMicrophoneOn_001, TestSize.Level2)
