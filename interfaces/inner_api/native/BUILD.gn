@@ -175,7 +175,8 @@ ohos_shared_library("media_client") {
   deps = [ "$MEDIA_ROOT_DIR/services/utils:media_service_utils" ]
 
   external_deps = [
-    "audio_framework:audio_client",
+    "audio_framework:audio_device_util",
+    "audio_framework:audio_stream_util",
     "av_codec:av_codec_client",
     "c_utils:utils",
     "drivers_interface_display:display_commontype_idl_headers",
