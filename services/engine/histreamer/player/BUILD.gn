@@ -93,6 +93,7 @@ ohos_static_library("media_engine_histreamer_player") {
     "init:libbegetutil",
     "ipc:ipc_single",
     "media_foundation:media_foundation",
+    "qos_manager:qos",
     "safwk:system_ability_fwk",
   ]
 
