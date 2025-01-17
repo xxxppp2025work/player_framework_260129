@@ -37,10 +37,7 @@
 #include "meta_utils.h"
 #include "meta/media_types.h"
 #include "param_wrapper.h"
-
-#ifdef IFDESUPPORT_START_STOP_ON_DEMAND
 #include "qos.h"
-#endif
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiPlayer" };
@@ -64,7 +61,9 @@ static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_US
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_GAME,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_AUDIOBOOK,
 };
+#ifdef IFDESUPPORT_START_STOP_ON_DEMAND
 OHOS::QOS::QosLevel qoslevel_ = OHOS::QOS::QosLevel::QOS_DEFAULT;
+#endif
 }
 
 namespace OHOS {
