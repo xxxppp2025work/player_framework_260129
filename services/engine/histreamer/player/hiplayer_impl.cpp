@@ -2048,7 +2048,7 @@ int32_t HiPlayerImpl::SetAudioRendererInfo(const int32_t contentType, const int3
         ", rendererFlag: " PUBLIC_LOG_D32, contentType, streamUsage, rendererFlag);
 #ifdef IFDESUPPORT_START_STOP_ON_DEMAND
     OHOS::QOS::GetThreadQos(qoslevel_);
-    if (qoslevel != OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE) {
+    if (qoslevel_ != OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE) {
         OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
     }
 #endif
