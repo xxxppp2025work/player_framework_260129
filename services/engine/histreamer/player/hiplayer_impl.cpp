@@ -37,6 +37,7 @@
 #include "meta_utils.h"
 #include "meta/media_types.h"
 #include "param_wrapper.h"
+#include "qos.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiPlayer" };
@@ -60,6 +61,9 @@ static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_US
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_GAME,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_AUDIOBOOK,
 };
+#ifdef IFDESUPPORT_START_STOP_ON_DEMAND
+OHOS::QOS::QosLevel qoslevel_ = OHOS::QOS::QosLevel::QOS_DEFAULT;
+#endif
 }
 
 namespace OHOS {
@@ -2041,6 +2045,12 @@ int32_t HiPlayerImpl::SetAudioRendererInfo(const int32_t contentType, const int3
 {
     MEDIA_LOG_I("SetAudioRendererInfo in, coutentType: " PUBLIC_LOG_D32 ", streamUsage: " PUBLIC_LOG_D32
         ", rendererFlag: " PUBLIC_LOG_D32, contentType, streamUsage, rendererFlag);
+#ifdef IFDESUPPORT_START_STOP_ON_DEMAND
+    OHOS::QOS::GetThreadQos(qoslevel_);
+    if (qoslevel_ != OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE) {
+        OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
+    }
+#endif
     Plugins::AudioRenderInfo audioRenderInfo {contentType, streamUsage, rendererFlag};
     if (audioRenderInfo_ == nullptr) {
         audioRenderInfo_ = std::make_shared<Meta>();
