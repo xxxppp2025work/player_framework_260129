@@ -275,6 +275,7 @@ ohos_unittest("screen_capture_server_function_unit_test") {
     "access_token:libprivacy_sdk",
     "access_token:libtokensetproc_shared",
     "audio_framework:audio_client",
+    "audio_framework:audio_foundation",
     "av_codec:av_codec_client",
     "c_utils:utils",
     "call_manager:tel_call_manager_api",
