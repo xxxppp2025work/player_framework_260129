@@ -120,6 +120,7 @@
           "os_account",
           "i18n",
           "skia",
+          "oboe",
           "camera_framework",
           "drivers_interface_camera",
           "image_effect",
