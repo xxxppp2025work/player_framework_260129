@@ -41,4 +41,9 @@ struct OH_AVRecorder : public OHOS::RefBase {
     OH_AVRecorder() = default;
     virtual ~OH_AVRecorder() = default;
 };
+
+struct OH_AVMetadataExtractor : public OHOS::RefBase {
+    OH_AVMetadataExtractor() = default;
+    virtual ~OH_AVMetadataExtractor() = default;
+};
 #endif // NATIVE_SCREEN_CAPTURE_MAGIC_H
