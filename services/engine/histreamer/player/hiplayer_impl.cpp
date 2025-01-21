@@ -1284,6 +1284,19 @@ Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
     return res;
 }
 
+int32_t HiPlayerImpl::SetVolumeMode(int32_t mode)
+{
+    MEDIA_LOG_D("SetVolumeMode in");
+    Status ret = Status::OK;
+    if (audioSink_ != nullptr) {
+        ret = audioSink_->SetVolumeMode(mode);
+    } 
+    if (ret != Status::OK) {
+        MEDIA_LOG_E("SetVolume failed with error " PUBLIC_LOG_D32, static_cast<int>(ret));
+    }
+    return TransStatus(ret);
+}
+
 int32_t HiPlayerImpl::SetVolume(float leftVolume, float rightVolume)
 {
     MEDIA_LOG_D("SetVolume in");
@@ -1372,9 +1385,11 @@ int32_t HiPlayerImpl::SetParameter(const Format& params)
         int32_t contentType;
         int32_t streamUsage;
         int32_t rendererFlag;
+        int32_t volumeMode;
         params.GetIntValue(PlayerKeys::CONTENT_TYPE, contentType);
         params.GetIntValue(PlayerKeys::STREAM_USAGE, streamUsage);
         params.GetIntValue(PlayerKeys::RENDERER_FLAG, rendererFlag);
+        params.GetIntValue(PlayerKeys::VOLUME_MODE, volumeMode);
         return SetAudioRendererInfo(contentType, streamUsage, rendererFlag);
     }
     if (params.ContainKey(PlayerKeys::AUDIO_INTERRUPT_MODE)) {
