@@ -1372,9 +1372,11 @@ int32_t HiPlayerImpl::SetParameter(const Format& params)
         int32_t contentType;
         int32_t streamUsage;
         int32_t rendererFlag;
+        int32_t volumeMode;
         params.GetIntValue(PlayerKeys::CONTENT_TYPE, contentType);
         params.GetIntValue(PlayerKeys::STREAM_USAGE, streamUsage);
         params.GetIntValue(PlayerKeys::RENDERER_FLAG, rendererFlag);
+        params.GetIntValue(PlayerKeys::VOLUME_MODE, volumeMode);
         return SetAudioRendererInfo(contentType, streamUsage, rendererFlag);
     }
     if (params.ContainKey(PlayerKeys::AUDIO_INTERRUPT_MODE)) {

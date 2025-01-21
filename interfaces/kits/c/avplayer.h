@@ -207,6 +207,8 @@ OH_AVErrCode OH_AVPlayer_ReleaseSync(OH_AVPlayer *player);
  */
 OH_AVErrCode OH_AVPlayer_SetVolume(OH_AVPlayer *player, float leftVolume, float rightVolume);
 
+OH_AVErrCode OH_AVPlayer_SetVolumeMode(OH_AVPlayer *player, AudioVolumeMode mode);
+
 /**
  * @brief Changes the playback position.
  *
