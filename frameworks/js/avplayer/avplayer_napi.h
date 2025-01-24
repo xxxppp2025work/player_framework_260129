@@ -351,6 +351,7 @@ private:
         AVPlayerNapi *jsPlayer, std::string &callbackName, const std::vector<int32_t> &payloadTypes);
     int32_t GetJsApiVersion() override;
     void GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, const AVPlayStrategyTmp &strategyTmp);
+    bool IsPalyingDurationValid(const AVPlayStrategyTmp &strategyTmp);
 
     std::condition_variable stopTaskQueCond_;
     bool taskQueStoped_ = false;
