@@ -1,0 +1,1046 @@
+diff --git a/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp b/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp
+index f014f303..cf07ca6d 100644
+--- a/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp
++++ b/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp
+@@ -325,6 +325,10 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapYuv(const std::sha
+     pixelMapInfo.rotation = static_cast<int32_t>(rotation);
+     bufferMeta->Get<Tag::VIDEO_IS_HDR_VIVID>(pixelMapInfo.isHdr);
+ 
++    if (pixelMapInfo.pixelFormat == PixelFormat::UNKNOWN) {
++        pixelMapInfo.pixelFormat = pixelMapInfo.isHdr ? PixelFormat::YCBCR_P010 : PixelFormat::NV12;
++    }
++
+     if (frameBuffer->memory_->GetSize() != 0 && frameBuffer->memory_->GetSurfaceBuffer() == nullptr) {
+         InitializationOptions options = { .size = { .width = width, .height = height },
+                                           .pixelFormat = PixelFormat::NV12 };
+diff --git a/frameworks/native/capi/avmetadatahelper/native_avimage_generator.cpp b/frameworks/native/capi/avmetadatahelper/native_avimage_generator.cpp
+new file mode 100644
+index 00000000..cac6eb3e
+--- /dev/null
++++ b/frameworks/native/capi/avmetadatahelper/native_avimage_generator.cpp
+@@ -0,0 +1,107 @@
++/*
++ * Copyright (C) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "media_log.h"
++#include "media_errors.h"
++#include "native_mfmagic.h"
++#include "native_player_magic.h"
++#include "avimage_generator.h"
++#include "pixelmap_native.h"
++#include "pixelmap_native_impl.h"
++
++namespace {
++    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_METADATA, "NativeAVImageGenerator" };
++    constexpr int32_t DEFAULT_WIDTH = -1;
++    constexpr int32_t DEFAULT_HEIGHT = -1;
++}
++
++using namespace OHOS::Media;
++
++struct AVImageGeneratorObject : public OH_AVImageGenerator {
++    explicit AVImageGeneratorObject(const std::shared_ptr<AVMetadataHelper> &aVMetadataHelper)
++        : aVMetadataHelper_(aVMetadataHelper) {}
++    ~AVImageGeneratorObject() = default;
++
++    const std::shared_ptr<AVMetadataHelper> aVMetadataHelper_ = nullptr;
++    std::atomic<HelperState> state_ = HelperState::HELPER_STATE_IDLE;
++};
++
++OH_AVImageGenerator* OH_AVImageGenerator_Create(void)
++{
++    std::shared_ptr<AVMetadataHelper> aVMetadataHelper =  AVMetadataHelperFactory::CreateAVMetadataHelper();
++    CHECK_AND_RETURN_RET_LOG(aVMetadataHelper != nullptr, nullptr,
++                             "failed to AVMetadataHelperFactory::CreateAVMetadataHelper");
++
++    struct AVImageGeneratorObject *object = new(std::nothrow) AVImageGeneratorObject(aVMetadataHelper);
++    CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new AVImageGeneratorObject");
++    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVImageGenerator_Create", FAKE_POINTER(object));
++
++    return object;
++}
++
++OH_AVErrCode OH_AVImageGenerator_SetFDSource(OH_AVImageGenerator* generator, int32_t fd, int64_t offset, int64_t size)
++{
++    CHECK_AND_RETURN_RET_LOG(generator != nullptr, AV_ERR_INVALID_VAL, "input aVImageGenerator is nullptr");
++    struct AVImageGeneratorObject *generatorObj = reinterpret_cast<AVImageGeneratorObject *>(generator);
++    CHECK_AND_RETURN_RET_LOG(generatorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++    
++    CHECK_AND_RETURN_RET_LOG(fd >= 0, AV_ERR_INVALID_VAL, "fd is invalid");
++
++    CHECK_AND_RETURN_RET_LOG(generatorObj->state_ == HelperState::HELPER_STATE_IDLE,
++                             AV_ERR_INVALID_STATE, "Has set source once, unsupport set again");
++    
++    int32_t ret = generatorObj->aVMetadataHelper_->SetSource(fd, offset, size);
++    generatorObj->state_ = ret == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
++    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "aVImageGenerator setFdSource failed");
++    return AV_ERR_OK;
++}
++
++OH_AVErrCode OH_AVImageGenerator_FetchFrameByTime(OH_AVImageGenerator* generator,
++    int64_t timeUs, OH_AVImageGenerator_QueryOptions options, OH_PixelmapNative** pixelMap)
++{
++    CHECK_AND_RETURN_RET_LOG(generator != nullptr, AV_ERR_INVALID_VAL, "input aVImageGenerator is nullptr");
++    struct AVImageGeneratorObject *generatorObj = reinterpret_cast<AVImageGeneratorObject *>(generator);
++    CHECK_AND_RETURN_RET_LOG(generatorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++
++    CHECK_AND_RETURN_RET_LOG(generatorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
++                             AV_ERR_INVALID_STATE, "Current state is not runnable, can't fetchFrame.");
++    
++    PixelMapParams param = {
++        .dstWidth = DEFAULT_WIDTH,
++        .dstHeight = DEFAULT_HEIGHT,
++        .colorFormat = PixelFormat::UNKNOWN,
++    };
++    auto pixelMapInner = generatorObj->aVMetadataHelper_->FetchFrameYuv(timeUs, static_cast<int32_t>(options), param);
++    CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNKNOWN, "aVImageGenerator FetchFrame failed");
++
++    *pixelMap = new OH_PixelmapNative(pixelMapInner);
++    CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
++    return AV_ERR_OK;
++}
++
++OH_AVErrCode OH_AVImageGenerator_Release(OH_AVImageGenerator* generator)
++{
++    CHECK_AND_RETURN_RET_LOG(generator != nullptr, AV_ERR_INVALID_VAL, "input aVImageGenerator is nullptr");
++    struct AVImageGeneratorObject *generatorObj = reinterpret_cast<AVImageGeneratorObject *>(generator);
++    CHECK_AND_RETURN_RET_LOG(generatorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++    generatorObj->aVMetadataHelper_->Release();
++    delete generatorObj;
++    generatorObj = nullptr;
++    generator = nullptr;
++    return AV_ERR_OK;
++}
+\ No newline at end of file
+diff --git a/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
+new file mode 100644
+index 00000000..3c4698ee
+--- /dev/null
++++ b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
+@@ -0,0 +1,163 @@
++/*
++ * Copyright (C) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "media_log.h"
++#include "media_errors.h"
++#include "native_mfmagic.h"
++#include "image_source.h"
++#include "native_player_magic.h"
++#include "avmetadata_extractor.h"
++#include "avmetadatahelper.h"
++#include "pixelmap_native_impl.h"
++
++namespace {
++    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "NativeAVMetadataExtractor"};
++    const std::string AV_KEY_STR_CUSTOMINFO = "customInfo";
++}
++
++using namespace OHOS::Media;
++
++struct AVMetadataExtractorObject : public OH_AVMetadataExtractor {
++    explicit AVMetadataExtractorObject(const std::shared_ptr<AVMetadataHelper> &aVMetadataHelper)
++        : aVMetadataHelper_(aVMetadataHelper) {}
++    ~AVMetadataExtractorObject() = default;
++
++    const std::shared_ptr<AVMetadataHelper> aVMetadataHelper_ = nullptr;
++    std::atomic<HelperState> state_ = HelperState::HELPER_STATE_IDLE;
++};
++
++static std::unique_ptr<PixelMap> ConvertMemToPixelMap(std::shared_ptr<AVSharedMemory> sharedMemory)
++{
++    CHECK_AND_RETURN_RET_LOG(sharedMemory != nullptr, nullptr, "SharedMem is nullptr");
++    MEDIA_LOGI("FetchArtPicture size: %{public}d", sharedMemory->GetSize());
++    SourceOptions sourceOptions;
++    uint32_t errorCode = 0;
++    std::unique_ptr<ImageSource> imageSource =
++        ImageSource::CreateImageSource(sharedMemory->GetBase(), sharedMemory->GetSize(), sourceOptions, errorCode);
++    CHECK_AND_RETURN_RET_LOG(imageSource != nullptr, nullptr, "Failed to create imageSource.");
++    DecodeOptions decodeOptions;
++    std::unique_ptr<PixelMap> pixelMap = imageSource->CreatePixelMap(decodeOptions, errorCode);
++    CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Failed to decode imageSource");
++    return pixelMap;
++}
++
++OH_AVMetadataExtractor* OH_AVMetadataExtractor_Create(void)
++{
++    std::shared_ptr<AVMetadataHelper> aVMetadataHelper =  AVMetadataHelperFactory::CreateAVMetadataHelper();
++    CHECK_AND_RETURN_RET_LOG(aVMetadataHelper != nullptr, nullptr,
++                             "failed to AVMetadataHelperFactory::CreateAVMetadataHelper");
++
++    struct AVMetadataExtractorObject *object = new(std::nothrow) AVMetadataExtractorObject(aVMetadataHelper);
++    CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new AVMetadataExtractorObject");
++    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVMetadataExtractor", FAKE_POINTER(object));
++
++    return object;
++}
++
++OH_AVErrCode OH_AVMetadataExtractor_SetFDSource(OH_AVMetadataExtractor* extractor,
++    int32_t fd, int64_t offset, int64_t size)
++{
++    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
++    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
++    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++
++    CHECK_AND_RETURN_RET_LOG(fd >= 0, AV_ERR_INVALID_VAL, "fd is invalid");
++
++    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_IDLE,
++                             AV_ERR_INVALID_STATE, "Has set source once, unsupport set again");
++
++    int32_t ret = extractorObj->aVMetadataHelper_->SetSource(fd, offset, size);
++    extractorObj->state_ = ret == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
++    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "aVMetadataHelper_ setFdSource failed");
++    return AV_ERR_OK;
++}
++
++OH_AVErrCode OH_AVMetadataExtractor_FetchMetadata(OH_AVMetadataExtractor* extractor, OH_AVFormat* avMetadata)
++{
++    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
++    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
++    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++    
++    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
++                             AV_ERR_INVALID_STATE, "Current state is not runnable, can't fetchMetadata.");
++
++    std::shared_ptr<Meta> metaDataPtr = extractorObj->aVMetadataHelper_->GetAVMetadata();
++    CHECK_AND_RETURN_RET_LOG(metaDataPtr != nullptr, AV_ERR_UNKNOWN, "Metadata get failed");
++
++    metaDataPtr->Remove(AV_KEY_STR_CUSTOMINFO);
++
++    auto ret = avMetadata->format_.SetMeta(metaDataPtr);
++    CHECK_AND_RETURN_RET_LOG(ret, AV_ERR_UNKNOWN, "AvMetadata set failed");
++    return AV_ERR_OK;
++}
++
++OH_AVErrCode OH_AVMetadataExtractor_FetchCustomInfo(OH_AVMetadataExtractor* extractor, OH_AVFormat* customInfo)
++{
++    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
++    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
++    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++    
++    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
++                             AV_ERR_INVALID_STATE, "Current state is not runnable, can't fetchCustomInfo.");
++
++    std::shared_ptr<Meta> metaDataPtr = extractorObj->aVMetadataHelper_->GetAVMetadata();
++    CHECK_AND_RETURN_RET_LOG(metaDataPtr != nullptr, AV_ERR_UNKNOWN, "Metadata get failed");
++
++    std::shared_ptr<Meta> customInfoData;
++    bool ret = metaDataPtr->GetData(AV_KEY_STR_CUSTOMINFO, customInfoData);
++    CHECK_AND_RETURN_RET_LOG(ret, AV_ERR_UNKNOWN, "CustomInfo get failed");
++    CHECK_AND_RETURN_RET_LOG(customInfoData != nullptr, AV_ERR_UNKNOWN, "CustomInfo is nullptr");
++
++    ret = customInfo->format_.SetMeta(customInfoData);
++    CHECK_AND_RETURN_RET_LOG(ret, AV_ERR_UNKNOWN, "CustomInfo set failed");
++    return AV_ERR_OK;
++}
++
++OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extractor, OH_PixelmapNative** pixelMap)
++{
++    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
++    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
++    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++
++    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
++                             AV_ERR_INVALID_STATE, "Current state is not runnable, can't fetchAlbumCover.");
++
++    std::shared_ptr<AVSharedMemory> sharedMemPtr = extractorObj->aVMetadataHelper_->FetchArtPicture();
++    CHECK_AND_RETURN_RET_LOG(sharedMemPtr != nullptr, AV_ERR_UNKNOWN, "Album cover fetch failed");
++
++    std::shared_ptr<PixelMap> pixelMapInner = ConvertMemToPixelMap(sharedMemPtr);
++    CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNKNOWN, "ConvertMemToPixelMap failed");
++
++    *pixelMap = new OH_PixelmapNative(pixelMapInner);
++    CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
++    return AV_ERR_OK;
++}
++
++OH_AVErrCode OH_AVMetadataExtractor_Release(OH_AVMetadataExtractor* extractor)
++{
++    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
++    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
++    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
++                             "aVMetadataHelper_ is nullptr");
++    extractorObj->aVMetadataHelper_->Release();
++    delete extractorObj;
++    extractorObj = nullptr;
++    extractor = nullptr;
++    return AV_ERR_OK;
++}
+\ No newline at end of file
+diff --git a/frameworks/native/capi/common/native_player_magic.h b/frameworks/native/capi/common/native_player_magic.h
+index 1bdbef61..73740ba0 100644
+--- a/frameworks/native/capi/common/native_player_magic.h
++++ b/frameworks/native/capi/common/native_player_magic.h
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (C) 2023-2024 Huawei Device Co., Ltd.
++ * Copyright (C) 2023-2025 Huawei Device Co., Ltd.
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+  * You may obtain a copy of the License at
+@@ -20,6 +20,7 @@
+ #include "screen_capture.h"
+ #include "player.h"
+ #include "recorder.h"
++#include "avmetadatahelper.h"
+ 
+ struct OH_AVScreenCapture : public OHOS::RefBase {
+     OH_AVScreenCapture() = default;
+@@ -41,4 +42,14 @@ struct OH_AVRecorder : public OHOS::RefBase {
+     OH_AVRecorder() = default;
+     virtual ~OH_AVRecorder() = default;
+ };
++
++struct OH_AVImageGenerator : public OHOS::RefBase {
++    OH_AVImageGenerator() = default;
++    virtual ~OH_AVImageGenerator() = default;
++};
++
++struct OH_AVMetadataExtractor : public OHOS::RefBase {
++    OH_AVMetadataExtractor() = default;
++    virtual ~OH_AVMetadataExtractor() = default;
++};
+ #endif // NATIVE_SCREEN_CAPTURE_MAGIC_H
+\ No newline at end of file
+diff --git a/interfaces/kits/c/BUILD.gn b/interfaces/kits/c/BUILD.gn
+index f396a2ab..8c6f0eca 100644
+--- a/interfaces/kits/c/BUILD.gn
++++ b/interfaces/kits/c/BUILD.gn
+@@ -18,6 +18,8 @@ group("capi_packages") {
+   deps = []
+   if (player_framework_support_capi) {
+     deps += [
++      "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c:avimage_generator",
++      "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c:avmetadata_extractor",
+       "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c:avplayer",
+       "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c:avrecorder",
+       "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c:native_avscreen_capture",
+@@ -187,3 +189,109 @@ ohos_shared_library("avrecorder") {
+   subsystem_name = "multimedia"
+   part_name = "player_framework"
+ }
++
++ohos_shared_library("avimage_generator") {
++  stack_protector_ret = true
++  install_enable = true
++
++  sanitize = {
++    integer_overflow = true
++    ubsan = true
++    boundary_sanitize = true
++    cfi = true
++    cfi_cross_dso = true
++    debug = false
++  }
++
++  cflags = [ "--coverage" ]
++  ldflags = [ "--coverage" ]
++
++  sources = [ "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/avmetadatahelper/native_avimage_generator.cpp" ]
++
++  configs = [ ":media_capi_config" ]
++
++  public_configs = [ ":media_capi_public_config" ]
++
++  deps = [ "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client" ]
++
++  external_deps = [
++    "audio_framework:audio_capturer",
++    "av_codec:av_codec_client",
++    "c_utils:utils",
++    "graphic_surface:surface",
++    "hilog:libhilog",
++    "hisysevent:libhisysevent",
++    "image_framework:ohimage",
++    "image_framework:pixelmap",
++    "ipc:ipc_core",
++    "media_foundation:media_foundation",
++    "qos_manager:qos",
++    "samgr:samgr_proxy",
++    "window_manager:libdm",
++  ]
++
++  innerapi_tags = [ "ndk" ]
++
++  output_extension = "so"
++  subsystem_name = "multimedia"
++  part_name = "player_framework"
++}
++
++ohos_shared_library("avmetadata_extractor") {
++  stack_protector_ret = true
++  install_enable = true
++
++  sanitize = {
++    integer_overflow = true
++    ubsan = true
++    boundary_sanitize = true
++    cfi = true
++    cfi_cross_dso = true
++    debug = false
++  }
++
++  configs = [ ":media_capi_config" ]
++
++  public_configs = [ ":media_capi_public_config" ]
++
++  cflags_cc = [ "--coverage" ]
++  cflags = [ "--coverage" ]
++  ldflags = [ "--coverage" ]
++
++  sources = [
++    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp",
++  ]
++
++  deps = [ "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client" ]
++
++  external_deps = [
++    "audio_framework:audio_capturer",
++    "av_codec:av_codec_client",
++    "c_utils:utils",
++    "graphic_surface:surface",
++    "hilog:libhilog",
++    "hisysevent:libhisysevent",
++    "ipc:ipc_core",
++    "media_foundation:media_foundation",
++    "samgr:samgr_proxy",
++    "window_manager:libdm",
++    "image_framework:pixelmap",
++    "image_framework:image_native",
++    "image_framework:ohimage",
++  ]
++  if (player_framework_support_drm) {
++    public_external_deps = [
++      "drm_framework:drm_framework",
++      "drm_framework:native_drm",
++    ]
++  }
++
++  defines = []
++  defines += player_framework_defines
++
++  innerapi_tags = [ "ndk" ]
++
++  output_extension = "so"
++  subsystem_name = "multimedia"
++  part_name = "player_framework"
++}
+diff --git a/interfaces/kits/c/avimage_generator.h b/interfaces/kits/c/avimage_generator.h
+new file mode 100644
+index 00000000..d0858366
+--- /dev/null
++++ b/interfaces/kits/c/avimage_generator.h
+@@ -0,0 +1,115 @@
++/*
++ * Copyright (C) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++/**
++ * @addtogroup AVImageGenerator
++ * @{
++ *
++ * @brief Provides APIs for generating an image at the specific time from a video resource.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @since 16
++ */
++
++/**
++ * @file avimage_generator.h
++ *
++ * @brief Defines the avimage generator APIs. Uses the Native APIs provided by Media AVImageGenerator
++ *        to get an image at the specific time from a video resource.
++ *
++ * @kit MediaKit
++ * @library libavimage_generator.so
++ * @since 16
++ */
++
++#ifndef MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVIMAGE_GENERATOR_H
++#define MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVIMAGE_GENERATOR_H
++
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include "native_averrors.h"
++#include "avimage_generator_base.h"
++#include "pixelmap_native.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/**
++ * @brief Create an image generator.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @return Returns a pointer to an OH_AVImageGenerator instance for success, nullptr for failure.
++ *         Possible failure causes: HstEngineFactory failed to CreateAVMetadataHelperEngine.
++ * @since 16
++ */
++OH_AVImageGenerator* OH_AVImageGenerator_Create(void);
++
++/**
++ * @brief Sets the media file descriptor source for the image generator.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @param generator Pointer to an OH_AVImageGenerator instance.
++ * @param fd Indicates the file descriptor of media source.
++ * @param offset Indicates the offset of media source in file descriptor.
++ * @param size Indicates the size of media source.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input generator is nullptr or input param is invalid.
++ * @since 16
++ */
++OH_AVErrCode OH_AVImageGenerator_SetFDSource(OH_AVImageGenerator* generator,
++    int32_t fd, int64_t offset, int64_t size);
++
++/**
++ * @brief Fetch an image at the specific time from a video resource.
++ *
++ * This function must be called after {@link SetFDSource}.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @param generator Pointer to an OH_AVImageGenerator instance.
++ * @param timeUs The time expected to fetch picture from the video resource. The unit is microsecond(us).
++ * @param options The time options about the relationship between the given timeUs and a key frame,
++ *                see {@link OH_AVImageGenerator_QueryOptions}.
++ * @param pixelMap The fetched output image from the video source. For details, see {@link OH_PixelmapNative}.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input generator is nullptr or input param is invalid.
++ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
++ *         {@link AV_ERR_UNSUPPORT_FORMAT} if format is unsupported.
++ * @since 16
++ */
++OH_AVErrCode OH_AVImageGenerator_FetchFrameByTime(OH_AVImageGenerator* generator,
++    int64_t timeUs, OH_AVImageGenerator_QueryOptions options, OH_PixelmapNative** pixelMap);
++
++/**
++ * @brief Release the resource used for AVImageGenerator.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @param extractor Pointer to an OH_AVImageGenerator instance.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input generator is nullptr or input param is invalid.
++ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
++ * @since 16
++ */
++OH_AVErrCode OH_AVImageGenerator_Release(OH_AVImageGenerator* generator);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif // MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVIMAGE_GENERATOR_H
+\ No newline at end of file
+diff --git a/interfaces/kits/c/avimage_generator_base.h b/interfaces/kits/c/avimage_generator_base.h
+new file mode 100644
+index 00000000..fd75b6be
+--- /dev/null
++++ b/interfaces/kits/c/avimage_generator_base.h
+@@ -0,0 +1,79 @@
++/*
++ * Copyright (C) 2024 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++/**
++ * @addtogroup AVImageGenerator
++ * @{
++ *
++ * @brief Provides APIs for generating an image at the specific time from a video resource.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @since 16
++ */
++
++/**
++ * @file avimage_generator_base.h
++ *
++ * @brief Defines the structure and enumeration for AVImageGenerator.
++ *
++ * @kit MediaKit
++ * @library libavimage_generator.so
++ * @since 16
++ */
++
++#ifndef MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVIMAGE_GENERATOR_BASE_H
++#define MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVIMAGE_GENERATOR_BASE_H
++
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/**
++ * @brief Enumerates the image query options about the relationship between the given timeUs and a key frame.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVImageGenerator
++ * @since 16
++ */
++typedef struct OH_AVImageGenerator OH_AVImageGenerator;
++
++typedef enum OH_AVImageGenerator_QueryOptions {
++    /**
++     * This option is used to fetch a key frame from the given media
++     * resource that is located right after or at the given time.
++     */
++    OH_AVIMAGE_GENERATOR_QUERY_NEXT_SYNC = 0,
++    /**
++     * This option is used to fetch a key frame from the given media
++     * resource that is located right before or at the given time.
++     */
++    OH_AVIMAGE_GENERATOR_QUERY_PREVIOUS_SYNC = 1,
++    /**
++     * This option is used to fetch a key frame from the given media
++     * resource that is located closest to or at the given time.
++     */
++    OH_AVIMAGE_GENERATOR_QUERY_CLOSEST_SYNC = 2,
++    /**
++     * This option is used to fetch a frame (maybe not keyframe) from
++     * the given media resource that is located closest to or at the given time.
++     */
++    OH_AVIMAGE_GENERATOR_QUERY_CLOSEST = 3,
++} OH_AVImageGenerator_QueryOptions;
++
++#ifdef __cplusplus
++}
++#endif
++#endif // MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_BASE_H
+\ No newline at end of file
+diff --git a/interfaces/kits/c/avmetadata_extractor.h b/interfaces/kits/c/avmetadata_extractor.h
+new file mode 100644
+index 00000000..e32fdb6a
+--- /dev/null
++++ b/interfaces/kits/c/avmetadata_extractor.h
+@@ -0,0 +1,145 @@
++/*
++ * Copyright (C) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++/**
++ * @addtogroup AVMetadataExtractor
++ * @{
++ *
++ * @brief Provides APIs of metadata capability for Media Source.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++
++/**
++ * @file avmetadata_extractor.h
++ *
++ * @brief Defines the avmetadata extractor APIs. Uses the Native APIs provided by Media AVMetadataExtractor
++ *        to get metadata from the media source.
++ *
++ * @kit MediaKit
++ * @library libavmetadata_extractor.so
++ * @since 16
++ */
++
++#ifndef MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_H
++#define MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_H
++
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include "native_averrors.h"
++#include "avmetadata_extractor_base.h"
++#include "native_avcodec_base.h"
++#include "native_avformat.h"
++#include "pixelmap_native.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/**
++ * @brief Create a metadata extractor.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @return Returns a pointer to an OH_AVMetadataExtractor instance for success, nullptr for failure
++ * Possible failure causes: failed to HstEngineFactory::CreateAVMetadataHelperEngine.
++ * @since 16
++ */
++OH_AVMetadataExtractor* OH_AVMetadataExtractor_Create(void);
++
++/**
++ * @brief Sets the media file descriptor source for the metadata extractor.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
++ * @param fd Indicates the file descriptor of media source.
++ * @param offset Indicates the offset of media source in file descriptor.
++ * @param size Indicates the size of media source.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input extractor is nullptr or input param is invalid.
++ * @since 16
++ */
++OH_AVErrCode OH_AVMetadataExtractor_SetFDSource(OH_AVMetadataExtractor* extractor,
++    int32_t fd, int64_t offset, int64_t size);
++
++/**
++ * @brief Extract metadata info from the media source.
++ *        This function must be called after {@link SetFDSource}.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
++ * @param avMetadata Pointer to an {@link OH_AVFormat} instance, its content contains the fetched metadata info.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input extractor is nullptr or input param is invalid.
++ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
++ *         {@link AV_ERR_UNSUPPORT_FORMAT} if format is unsupported.
++ * @since 16
++ */
++OH_AVErrCode OH_AVMetadataExtractor_FetchMetadata(OH_AVMetadataExtractor* extractor, OH_AVFormat* avMetadata);
++
++/**
++ * @brief Extract the customed parameters with key-value pairs from moov.meta.list.
++ *        This function must be called after {@link SetFDSource}.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
++ * @param customInfo The customed parameters muxered when the media source is created.
++ *                   For getting the keys and values from the custom info, see {@link OH_AVFormat}.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input extractor is nullptr or input param is invalid.
++ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
++ *         {@link AV_ERR_UNSUPPORT_FORMAT} if format is unsupported.
++ * @since 16
++ */
++OH_AVErrCode OH_AVMetadataExtractor_FetchCustomInfo(OH_AVMetadataExtractor* extractor, OH_AVFormat* customInfo);
++
++/**
++ * @brief Fetch album cover from the audio source.
++ *        This function must be called after {@link SetFDSource}.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
++ * @param pixelMap The fetched album cover from the audio source. For details, see {@link OH_PixelmapNative}.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input extractor is nullptr or input param is invalid.
++ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
++ *         {@link AV_ERR_UNSUPPORT_FORMAT} if format is unsupported.
++ * @since 16
++ */
++OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extractor, OH_PixelmapNative** pixelMap);
++
++/**
++ * @brief Release the resource used for AVMetadataExtractor.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
++ * @return Function result code.
++ *         {@link AV_ERR_OK} if the execution is successful.
++ *         {@link AV_ERR_INPUT_DATA_ERROR} if input extractor is nullptr or input param is invalid.
++ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
++ * @since 16
++ */
++OH_AVErrCode OH_AVMetadataExtractor_Release(OH_AVMetadataExtractor* extractor);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif // MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_H
+\ No newline at end of file
+diff --git a/interfaces/kits/c/avmetadata_extractor_base.h b/interfaces/kits/c/avmetadata_extractor_base.h
+new file mode 100644
+index 00000000..1c996568
+--- /dev/null
++++ b/interfaces/kits/c/avmetadata_extractor_base.h
+@@ -0,0 +1,222 @@
++/*
++ * Copyright (C) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++/**
++ * @addtogroup AVMetadataExtractor
++ * @{
++ *
++ * @brief Provides APIs of metadata capability for Media Source.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++
++/**
++ * @file avmetadata_extractor_base.h
++ *
++ * @brief Defines the structure and enumeration for AVMetadataExtractor.
++ *
++ * @kit MediaKit
++ * @library libavmetadata_extractor.so
++ * @since 16
++ */
++
++#ifndef MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_BASE_H
++#define MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_BASE_H
++
++#include <stdint.h>
++
++#include "native_avformat.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/**
++ * @brief Key to get the album title of the media source, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_ALBUM = "album";
++
++/**
++ * @brief Key to get the album performer or artist associated, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_ALBUM_ARTIST = "albumArtist";
++
++/**
++ * @brief Key to get the artist name, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_ARTIST = "artist";
++
++/**
++ * @brief Key to get the author name, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_AUTHOR = "author";
++
++/**
++ * @brief Key to get the created time of the media source, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_DATE_TIME = "dateTime";
++
++/**
++ * @brief Key to get the created or modified time with the specific date format, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_DATE_TIME_FORMAT = "dateTimeFormat";
++
++/**
++ * @brief Key to get the composer of the media source, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_COMPOSER = "composer";
++
++/**
++ * @brief Key to get the playback duration of the media source, value type is int64_t.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_DURATION = "duration";
++
++/**
++ * @brief Key to get the content type or genre, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_GENRE = "genre";
++
++/**
++ * @brief Key to get the value whether the media resource contains audio content,
++ *        value type is int32_t. 1 means true and 0 means false.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_HAS_AUDIO = "hasAudio";
++
++/**
++ * @brief Key to get the value whether the media resource contains video content,
++ *        value type is int32_t. 1 means true and 0 means false.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_HAS_VIDEO = "hasVideo";
++
++/**
++ * @brief Key to get the mime type of the media source, value type is const char*.
++ *        Some example mime types include: "video/mp4", "audio/mp4", "audio/amr-wb".
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_MIME_TYPE = "mimeType";
++
++/**
++ * @brief Key to get the number of tracks, value type is int32_t.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_NUM_TRACKS = "trackCount";
++
++/**
++ * @brief Key to get the audio sample rate, value type is int32_t.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_SAMPLE_RATE = "sampleRate";
++
++/**
++ * @brief Key to get the media source title, value type is const char*.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_TITLE = "title";
++
++/**
++ * @brief Key to get the video height if the media contains video, value type is int32_t.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_VIDEO_HEIGHT = "videoHeight";
++
++/**
++ * @brief Key to get the video width if the media contains video, value type is int32_t.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_VIDEO_WIDTH = "videoWidth";
++
++/**
++ * @brief Key to get the video rotation angle, value type is int32_t.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_VIDEO_ORIENTATION = "videoOrientation";
++
++/**
++ * @brief Key to get the information whether the video is HDR video, value type is int32_t.
++ *        For details of the value, see {@link OH_Core_HdrType} defined in {@link media_types.h}.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_VIDEO_IS_HDR_VIVID = "hdrType";
++
++/**
++ * @brief Key to get the longitude value in the geographical location, value type is float.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LONGITUDE = "latitude";
++
++/**
++ * @brief Key to get the latitude value in the geographical location, value type is float.
++ *
++ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
++ * @since 16
++ */
++static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LATITUDE = "longitude";
++
++#ifdef __cplusplus
++}
++#endif
++#endif // MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETADATA_EXTRACTOR_BASE_H
+\ No newline at end of file
