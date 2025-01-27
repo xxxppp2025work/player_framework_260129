@@ -264,6 +264,7 @@ private:
     int32_t GetSarVideoHeight(std::shared_ptr<Meta> trackInfo);
     int32_t HandleEosPlay() override;
     bool IsLiveStream();
+    Status SetSeiMessageListener();
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
