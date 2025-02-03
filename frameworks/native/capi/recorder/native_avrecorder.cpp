@@ -310,7 +310,7 @@ OH_AVErrCode ConfigureUrl(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
         config->fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
     }
     FileGenerationMode fileGenerationMode = static_cast<FileGenerationMode>(config->fileGenerationMode);
-    if (fileGenerationMode == FileGenerationMode::AUTO_CREATE_CAMERA_SCENE) {
+    if (fileGenerationMode == FileGenerationMode::AVRECORDER_AUTO_CREATE_CAMERA_SCENE) {
         ret = recorderObj->recorder_->SetFileGenerationMode(fileGenerationMode);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetFileGenerationMode failed!");
     } else {
