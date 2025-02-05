@@ -2916,7 +2916,6 @@ napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info
     size_t argCount = 3;
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
-
     if (jsPlayer->GetCurrentState() == AVPlayerState::STATE_RELEASED) {
         return result;
     }
@@ -2940,17 +2939,22 @@ napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
         return result;
     }
-    
-    std::vector<int32_t> payloadTypes;
-    if (CommonNapi::GetIntArrayArgument(env, args[1], payloadTypes)) {
-        jsPlayer->SeiMessageCallbackOff(jsPlayer, callbackName, payloadTypes);
-    } else {
+
+    napi_valuetype valueType1 = napi_undefined;
+    if (napi_typeof(env, args[1], &valueType1) != napi_ok || valueType1 != napi_object) {
         MEDIA_LOGD("No payloadTypes provided or invalid argument.");
         jsPlayer->SeiMessageCallbackOff(jsPlayer, callbackName, {});
         jsPlayer->ClearCallbackReference(callbackName);
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
+        return result;
     }
-    
+    std::vector<int32_t> payloadTypes = {};
+    if (CommonNapi::GetIntArrayArgument(env, args[1], payloadTypes)) {
+        jsPlayer->SeiMessageCallbackOff(jsPlayer, callbackName, payloadTypes);
+    } else {
+        MEDIA_LOGD("The array is empty, no processing is performed.");
+        jsPlayer->SeiMessageCallbackOff(jsPlayer, callbackName, {});
+    }
     return result;
 }
 
