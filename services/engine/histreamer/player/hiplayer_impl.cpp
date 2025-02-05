@@ -719,13 +719,16 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
     MEDIA_LOG_I("SetInterrupt");
     isInterruptNeeded_ = isInterruptNeeded;
     if (demuxer_ != nullptr) {
-        demuxer_->SetInterruptState(isInterruptNeeded);
+        auto demuxer = demuxer_;
+        demuxer->SetInterruptState(isInterruptNeeded);
     }
     if (seekAgent_ != nullptr) {
-        seekAgent_->SetInterruptState(isInterruptNeeded);
+        auto seekAgent = seekAgent_;
+        seekAgent->SetInterruptState(isInterruptNeeded);
     }
     if (videoDecoder_ != nullptr) {
-        videoDecoder_->SetInterruptState(isInterruptNeeded);
+        auto videoDecoder = videoDecoder_;
+        videoDecoder->SetInterruptState(isInterruptNeeded);
     }
 }
 
