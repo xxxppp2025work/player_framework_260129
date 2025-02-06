@@ -21,6 +21,7 @@
 #include <queue>
 #include <chrono>
 
+#include "audio_info.h"
 #include "audio_decoder_filter.h"
 #include "audio_sink_filter.h"
 #include "common/status.h"
@@ -269,6 +270,7 @@ private:
     Status SetSeiMessageListener();
     void UpdatePlayTotalDuration();
     inline bool IsStatisticalInfoValid();
+    void NotifyInterruptEnd();
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
@@ -386,6 +388,8 @@ private:
     bool seiMessageCbStatus_ {false};
     std::vector<int32_t> payloadTypes_{};
     bool isPerfRecEnabled_ { false };
+    bool interruptNotifyPlay_ {false};
+    OHOS::AudioStandard::InterruptEvent interruptEvent_;
 };
 } // namespace Media
 } // namespace OHOS
