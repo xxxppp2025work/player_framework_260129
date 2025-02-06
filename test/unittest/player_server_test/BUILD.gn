@@ -90,7 +90,10 @@ ohos_unittest("player_server_unit_test") {
     "state_registry:tel_state_registry_api",
     "window_manager:libwm",
   ]
-
+  
+  if (defined(global_parts_info) && defined(global_parts_info.multimedia_histreamer_ext)) {
+    defines = [ "SUBSCRIBE_HISTREAMER_EXT" ]
+  }
   resource_config_file =
       "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
 }

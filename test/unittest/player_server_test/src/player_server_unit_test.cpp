@@ -961,7 +961,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_015, TestSize.Level2)
     }
 }
 
-#ifdef CROSS_PLATFORM
+#ifdef SUBSCRIBE_HISTREAMER_EXT
 /**
  * @tc.name  : Test Player Local
  * @tc.number: Player_Local_016
