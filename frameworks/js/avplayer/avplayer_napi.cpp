@@ -38,7 +38,6 @@
 #include "tokenid_kit.h"
 #endif
 
-
 using namespace OHOS::AudioStandard;
 
 namespace {
