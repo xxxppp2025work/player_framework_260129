@@ -350,6 +350,7 @@ private:
     std::string subtitleLanguage_;
     std::string playerId_;
     std::string mimeType_;
+    uint32_t startPlayTimeWaterLine_ = 0;
     int32_t currentAudioTrackId_ = -1;
     int32_t defaultAudioTrackId_ = -1;
     int32_t currentVideoTrackId_ = -1;
