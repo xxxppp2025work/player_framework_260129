@@ -208,29 +208,6 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchMetadata(OH_AVMetadataExtractor* extrac
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVMetadataExtractor_FetchCustomInfo(OH_AVMetadataExtractor* extractor, OH_AVFormat* customInfo)
-{
-    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
-    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
-    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
-                             "aVMetadataHelper_ is nullptr");
-    
-    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
-                             AV_ERR_INVALID_STATE, "Current state is not runnable, can't fetchCustomInfo.");
-
-    std::shared_ptr<Meta> metaDataPtr = extractorObj->aVMetadataHelper_->GetAVMetadata();
-    CHECK_AND_RETURN_RET_LOG(metaDataPtr != nullptr, AV_ERR_UNKNOWN, "Metadata get failed");
-
-    std::shared_ptr<Meta> customInfoData;
-    bool ret = metaDataPtr->GetData(AV_KEY_STR_CUSTOMINFO, customInfoData);
-    CHECK_AND_RETURN_RET_LOG(ret, AV_ERR_UNKNOWN, "CustomInfo get failed");
-    CHECK_AND_RETURN_RET_LOG(customInfoData != nullptr, AV_ERR_UNKNOWN, "CustomInfo is nullptr");
-
-    ret = customInfo->format_.SetMeta(customInfoData);
-    CHECK_AND_RETURN_RET_LOG(ret, AV_ERR_UNKNOWN, "CustomInfo set failed");
-    return AV_ERR_OK;
-}
-
 OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extractor, OH_PixelmapNative** pixelMap)
 {
     CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input extractor is nullptr");
