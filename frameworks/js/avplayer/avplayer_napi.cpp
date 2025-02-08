@@ -1403,6 +1403,19 @@ void AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, co
     strategy.mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType);
     strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
     strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
+    strategy.preferredBufferDurationForPlaying = strategyTmp.preferredBufferDurationForPlaying;
+}
+
+bool AVPlayerNapi::IsPalyingDurationValid(const AVPlayStrategyTmp &strategyTmp, AVPlayerNapi *jsPlayer)
+{
+    if ((strategyTmp.preferredBufferDuration > 0 && strategyTmp.preferredBufferDurationForPlaying > 0 &&
+                   strategyTmp.preferredBufferDurationForPlaying > strategyTmp.preferredBufferDuration) ||
+                   strategyTmp.preferredBufferDurationForPlaying < 0) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+                            "playing duration is above buffer duration or below zero");
+        return false;
+    }
+    return true;
 }
 
 napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info info)
@@ -1432,6 +1445,8 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
         if ((jsPlayer->GetJsApiVersion() < API_VERSION_16) &&
             (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD)) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
+        } else if (!jsPlayer->IsPalyingDurationValid(strategyTmp, jsPlayer)) {
+            MEDIA_LOGE("playing duration invalid.");
         } else {
             AVPlayStrategy strategy;
             jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
@@ -1668,6 +1683,9 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     struct AVPlayStrategy strategy;
     if (!CommonNapi::GetPlayStrategy(env, args[1], strategyTmp)) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "strategy type should be PlaybackStrategy.");
+        return result;
+    }
+    if (!jsPlayer->IsPalyingDurationValid(strategyTmp, jsPlayer)) {
         return result;
     }
     jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
