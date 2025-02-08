@@ -260,9 +260,7 @@ ohos_shared_library("avmetadata_extractor") {
   cflags = [ "--coverage" ]
   ldflags = [ "--coverage" ]
 
-  sources = [
-    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp",
-  ]
+  sources = [ "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp" ]
 
   deps = [ "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client" ]
 
@@ -273,13 +271,13 @@ ohos_shared_library("avmetadata_extractor") {
     "graphic_surface:surface",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
+    "image_framework:pixelmap",
+    "image_framework:image_native",
+    "image_framework:ohimage",
     "ipc:ipc_core",
     "media_foundation:media_foundation",
     "samgr:samgr_proxy",
     "window_manager:libdm",
-    "image_framework:pixelmap",
-    "image_framework:image_native",
-    "image_framework:ohimage",
   ]
   if (player_framework_support_drm) {
     public_external_deps = [
