@@ -136,6 +136,7 @@
         "group_type": {
           "base_group": [],
           "fwk_group": [
+            "//foundation/multimedia/player_framework/frameworks/cj:ffi_packages",
             "//foundation/multimedia/player_framework/interfaces/kits/js:napi_packages",
             "//foundation/multimedia/player_framework/interfaces/kits/c:capi_packages",
             "//foundation/multimedia/player_framework/interfaces/inner_api/native:media_client"
@@ -209,6 +210,14 @@
                 "audio_haptic_player.h"
               ],
               "header_base": "//foundation/multimedia/player_framework/interfaces/inner_api/native/audio_haptic/include"
+            }
+          },
+          {
+            "type": "none",
+            "name": "//foundation/multimedia/player_framework/frameworks/cj:ffi_packages",
+            "header": {
+              "header_files": [],
+              "header_base": "//foundation/multimedia/player_framework/frameworks/cj/avrecorder"
             }
           }
         ],
