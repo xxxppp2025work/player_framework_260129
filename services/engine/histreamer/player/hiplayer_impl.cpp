@@ -836,9 +836,10 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
 
 void HiPlayerImpl::NotifyInterruptEnd()
 {
-    FALSE_RETURN(interruptNotifyPlay_);
+    AutoLock lock(interruptMutex_);
+    FALSE_RETURN(interruptNotifyPlay_.load());
     MEDIA_LOG_I("alreay receive an interrupt end event");
-    interruptNotifyPlay_ = false;
+    interruptNotifyPlay_.store(false);
     Format format;
     int32_t hintType = interruptEvent_.hintType;
     int32_t forceType = interruptEvent_.forceType;
@@ -2643,7 +2644,8 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
     if (pipelineStates_ != PlayerStates::PLAYER_PAUSED && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
         && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
         && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
-        interruptNotifyPlay_ = true;
+        AutoLock lock(interruptMutex_);
+        interruptNotifyPlay_.store(true);
         interruptEvent_ = interruptEvent;
         return;
     }

@@ -388,7 +388,8 @@ private:
     bool seiMessageCbStatus_ {false};
     std::vector<int32_t> payloadTypes_{};
     bool isPerfRecEnabled_ { false };
-    bool interruptNotifyPlay_ {false};
+    OHOS::Media::Mutex interruptMutex_{};
+    std::atomic<bool> interruptNotifyPlay_ {false};
     OHOS::AudioStandard::InterruptEvent interruptEvent_;
 };
 } // namespace Media
