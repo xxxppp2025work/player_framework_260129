@@ -826,7 +826,10 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
     callbackLooper_.StopReportMediaProgress();
     callbackLooper_.StopCollectMaxAmplitude();
     callbackLooper_.ManualReportMediaProgressOnce();
-    OnStateChanged(PlayerStateId::PAUSE, isSystemOperation);
+    {
+        AutoLock lock(interruptMutex_);
+        OnStateChanged(PlayerStateId::PAUSE, isSystemOperation);
+    }
     UpdatePlayTotalDuration();
     if (isSystemOperation) {
         NotifyInterruptEnd();
@@ -836,7 +839,6 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
 
 void HiPlayerImpl::NotifyInterruptEnd()
 {
-    AutoLock lock(interruptMutex_);
     FALSE_RETURN(interruptNotifyPlay_.load());
     MEDIA_LOG_I("alreay receive an interrupt end event");
     interruptNotifyPlay_.store(false);
@@ -2641,13 +2643,16 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
             callbackLooper_.StopCollectMaxAmplitude();
         }
     }
-    if (pipelineStates_ != PlayerStates::PLAYER_PAUSED && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
-        && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
-        && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
+    {
         AutoLock lock(interruptMutex_);
-        interruptNotifyPlay_.store(true);
-        interruptEvent_ = interruptEvent;
-        return;
+        if (pipelineStates_ != PlayerStates::PLAYER_PAUSED
+            && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
+            && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
+            && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
+            interruptNotifyPlay_.store(true);
+            interruptEvent_ = interruptEvent;
+            return;
+        }
     }
     (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_TYPE, eventType);
     (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_FORCE, forceType);
