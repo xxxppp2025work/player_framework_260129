@@ -17,5 +17,6 @@ group("ffi_packages") {
   deps = [
     "avplayer:cj_avplayer_ffi",
     "soundpool:cj_soundpool_ffi",
+    "metadatahelper:cj_metadatahelper_ffi",
   ]
 }

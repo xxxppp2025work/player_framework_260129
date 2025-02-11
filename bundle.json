@@ -231,6 +231,20 @@
               ],
               "header_base": "//foundation/multimedia/player_framework/frameworks/cj/soundpool/include"
             }
+          },
+          {
+            "type": "so",
+            "name": "//foundation/multimedia/player_framework/frameworks/cj/metadatahelper:cj_metadatahelper_ffi",
+            "header": {
+              "header_files": [
+                "cj_avimagegenerator.h",
+                "cj_avmetadataextractor.h",
+                "cj_helperdatasourcecallback.h",
+                "metadatahelper_ffi.h",
+                "metadatahelper_util.h"
+              ],
+              "header_base": "//foundation/multimedia/player_framework/frameworks/cj/metadatahelper/include"
+            }
           }
         ],
         "test": [
