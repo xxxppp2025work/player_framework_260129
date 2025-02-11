@@ -390,6 +390,7 @@ private:
     bool isPerfRecEnabled_ { false };
     OHOS::Media::Mutex interruptMutex_{};
     std::atomic<bool> interruptNotifyPlay_ {false};
+    std::atomic<bool> isNeedSaveInterruptEvent_ {true};
     OHOS::AudioStandard::InterruptEvent interruptEvent_;
 };
 } // namespace Media
