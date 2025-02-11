@@ -32,6 +32,8 @@ class RingtonePlayerImpl : public RingtonePlayer {
 public:
     RingtonePlayerImpl(const std::shared_ptr<AbilityRuntime::Context> &context,
         SystemSoundManagerImpl &sysSoundMgr, RingtoneType type);
+    RingtonePlayerImpl(const std::shared_ptr<AbilityRuntime::Context> &context,
+        SystemSoundManagerImpl &sysSoundMgr, const RingtoneType type, std::string &ringtoneUri);
     ~RingtonePlayerImpl();
     void NotifyEndofStreamEvent();
     void NotifyInterruptEvent(const AudioStandard::InterruptEvent &interruptEvent);

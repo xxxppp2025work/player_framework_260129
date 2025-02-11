@@ -62,6 +62,25 @@ RingtonePlayerImpl::RingtonePlayerImpl(const shared_ptr<Context> &context,
     }
 }
 
+RingtonePlayerImpl::RingtonePlayerImpl(const shared_ptr<Context> &context,
+    SystemSoundManagerImpl &sysSoundMgr, const RingtoneType type, string &ringtoneUri)
+    : volume_(HIGH_VOL),
+      loop_(false),
+      context_(context),
+      systemSoundMgr_(sysSoundMgr),
+      type_(type)
+{
+    audioHapticManager_ = AudioHapticManagerFactory::CreateAudioHapticManager();
+    CHECK_AND_RETURN_LOG(audioHapticManager_ != nullptr, "Failed to get audio haptic manager");
+
+    if (InitDataShareHelper()) {
+        AudioHapticPlayerOptions options = {false, false};
+        ToneHapticsSettings settings = GetHapticSettings(ringtoneUri, options.muteHaptics);
+        InitPlayer(ringtoneUri, settings, options);
+        ReleaseDataShareHelper();
+    }
+}
+
 RingtonePlayerImpl::~RingtonePlayerImpl()
 {
     if (player_ != nullptr) {
