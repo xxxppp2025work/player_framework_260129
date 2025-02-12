@@ -391,6 +391,7 @@ private:
     std::vector<int32_t> payloadTypes_{};
     bool isPerfRecEnabled_ { false };
     OHOS::Media::Mutex interruptMutex_{};
+    bool isReceiveHintPauseBeforeHintResume_ { false };
     std::atomic<bool> interruptNotifyPlay_ {false};
     std::atomic<bool> isNeedSaveInterruptEvent_ {true};
     OHOS::AudioStandard::InterruptEvent interruptEvent_;

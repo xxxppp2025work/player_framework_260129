@@ -2642,6 +2642,7 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
     if (forceType == OHOS::AudioStandard::INTERRUPT_FORCE) {
         if (hintType == OHOS::AudioStandard::INTERRUPT_HINT_PAUSE
             || hintType == OHOS::AudioStandard::INTERRUPT_HINT_STOP) {
+            isReceiveHintPauseBeforeHintResume_ = true;
             Status ret = Status::OK;
             ret = pipeline_->Pause();
             syncManager_->Pause();
@@ -2657,7 +2658,8 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
     }
     {
         AutoLock lock(interruptMutex_);
-        if (isNeedSaveInterruptEvent_.load() && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
+        if (isNeedSaveInterruptEvent_.load() && isReceiveHintPauseBeforeHintResume_
+            && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
             && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
             && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
             interruptNotifyPlay_.store(true);
