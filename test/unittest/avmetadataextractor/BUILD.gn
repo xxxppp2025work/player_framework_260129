@@ -1,0 +1,80 @@
+# Copyright (c) 2022 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/multimedia/player_framework/config.gni")
+
+module_output_path = "player_framework/avmetadata"
+
+ohos_unittest("avmetadataextractor_unit_test") {
+  module_out_path = module_output_path
+  include_dirs = [
+    "../../../common",
+    "./include",
+    "src/data_source",
+    "//foundation/multimedia/player_framework/interfaces/inner_api/native",
+    "//foundation/multimedia/player_framework/services/utils/include",
+    "//foundation/multimedia/player_framework/frameworks/native/player",
+    "//foundation/multimedia/player_framework/test/unittest/common/include",
+    "//foundation/multimedia/player_framework/interfaces/kits/c",
+    "//foundation/multimedia/player_framework/frameworks/native/capi/avmetadatahelper",
+    "//foundation/multimedia/player_framework/frameworks/native/capi/common",
+  ]
+
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-Wno-deprecated-declarations",
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  if (player_framework_support_metadata) {
+    sources = [
+      "src/avmetadataextractor_unit_test.cpp",
+    ]
+  }
+  public_deps = [ "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c:avmetadata_extractor" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "graphic_surface:surface",
+    "graphic_surface:sync_fence",
+    "hilog:libhilog",
+    "init:libbegetutil",
+    "qos_manager:qos",
+    "media_foundation:media_foundation",
+    "media_foundation:native_media_core",
+    "audio_framework:audio_client",
+    "av_codec:av_codec_client",
+    "audio_framework:audio_capturer",
+    "hisysevent:libhisysevent",
+    "ipc:ipc_core",
+    "samgr:samgr_proxy",
+    "window_manager:libdm",
+    "media_foundation:media_monitor_common",
+    "media_foundation:media_monitor_buffer",
+    "media_foundation:media_monitor_client",
+    "image_framework:image_receiver_ndk",
+    "image_framework:pixelmap",
+    "image_framework:image_native",
+  ]
+
+  resource_config_file = "//foundation/multimedia/player_framework/test/unittest/resources/ohos_test.xml"
+}

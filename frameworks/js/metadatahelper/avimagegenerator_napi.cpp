@@ -189,11 +189,11 @@ int32_t AVImageGeneratorNapi::GetFetchFrameArgs(std::unique_ptr<AVImageGenerator
     int32_t formatVal = 3;
     CommonNapi::GetPropertyInt32(env, params, "colorFormat", formatVal);
     colorFormat = static_cast<PixelFormat>(formatVal);
-    if (colorFormat != PixelFormat::RGB_565 && colorFormat != PixelFormat::RGB_888 &&
-        colorFormat != PixelFormat::RGBA_8888) {
-        asyncCtx->SignError(MSERR_INVALID_VAL, "formatVal is invalid");
-        return MSERR_INVALID_VAL;
-    }
+    // if (colorFormat != PixelFormat::RGB_565 && colorFormat != PixelFormat::RGB_888 &&
+    //     colorFormat != PixelFormat::RGBA_8888) {
+    //     asyncCtx->SignError(MSERR_INVALID_VAL, "formatVal is invalid");
+    //     return MSERR_INVALID_VAL;
+    // }
 
     asyncCtx->param_.dstWidth = width;
     asyncCtx->param_.dstHeight = height;
@@ -212,7 +212,7 @@ napi_value AVImageGeneratorNapi::JsFetchFrameAtTime(napi_env env, napi_callback_
     napi_value args[maxArgs] = { nullptr };
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-    
+
     AVImageGeneratorNapi *napi = AVImageGeneratorNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(napi != nullptr, result, "failed to GetJsInstance");
 
