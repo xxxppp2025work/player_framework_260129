@@ -2175,6 +2175,8 @@ RetInfo AVRecorderNapi::ConfigureUrl(std::shared_ptr<AVRecorderConfig> config)
 {
     int32_t ret;
     if (config->fileGenerationMode == FileGenerationMode::AUTO_CREATE_CAMERA_SCENE) {
+        int32_t fd = -1;
+        recorder_->SetOutputFile(fd);
         ret = recorder_->SetFileGenerationMode(config->fileGenerationMode);
         CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetFileGenerationMode", "fileGenerationMode"));
     } else {
