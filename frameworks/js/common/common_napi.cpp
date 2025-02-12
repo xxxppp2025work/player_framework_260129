@@ -296,6 +296,9 @@ bool CommonNapi::GetPlayStrategy(napi_env env, napi_value value, AVPlayStrategyT
     }
     playStrategy.preferredAudioLanguage = GetPropertyString(env, value, "preferredAudioLanguage");
     playStrategy.preferredSubtitleLanguage = GetPropertyString(env, value, "preferredSubtitleLanguage");
+    if (!GetPropertyUint32(env, value, "preferredStartPlayTimeWaterLine", playStrategy.preferredStartPlayTimeWaterLine)) {
+        playStrategy.preferredStartPlayTimeWaterLine = 0; // use default value
+    }
     return true;
 }
 
