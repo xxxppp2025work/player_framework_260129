@@ -2662,6 +2662,7 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
             && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
             && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
             && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
+            isReceiveHintPauseBeforeHintResume_ = false;
             interruptNotifyPlay_.store(true);
             interruptEvent_ = interruptEvent;
             return;
