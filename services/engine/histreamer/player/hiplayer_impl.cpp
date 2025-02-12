@@ -20,7 +20,6 @@
 #include <chrono>
 #include <shared_mutex>
 
-#include "audio_info.h"
 #include "audio_device_descriptor.h"
 #include "common/log.h"
 #include "common/media_source.h"
@@ -834,9 +833,33 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
     callbackLooper_.StopReportMediaProgress();
     callbackLooper_.StopCollectMaxAmplitude();
     callbackLooper_.ManualReportMediaProgressOnce();
-    OnStateChanged(PlayerStateId::PAUSE, isSystemOperation);
+    {
+        AutoLock lock(interruptMutex_);
+        OnStateChanged(PlayerStateId::PAUSE, isSystemOperation);
+        if (isSystemOperation) {
+            NotifyInterruptEnd();
+        }
+    }
     UpdatePlayTotalDuration();
     return TransStatus(ret);
+}
+
+void HiPlayerImpl::NotifyInterruptEnd()
+{
+    if (!interruptNotifyPlay_.load()) {
+        isNeedSaveInterruptEvent_.store(false);
+        return;
+    }
+    MEDIA_LOG_I("alreay receive an interrupt end event");
+    interruptNotifyPlay_.store(false);
+    Format format;
+    int32_t hintType = interruptEvent_.hintType;
+    int32_t forceType = interruptEvent_.forceType;
+    int32_t eventType = interruptEvent_.eventType;
+    (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_TYPE, eventType);
+    (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_FORCE, forceType);
+    (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_HINT, hintType);
+    callbackLooper_.OnInfo(INFO_TYPE_INTERRUPT_EVENT, hintType, format);
 }
 
 int32_t HiPlayerImpl::PauseDemuxer()
@@ -2631,6 +2654,17 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
             callbackLooper_.StopReportMediaProgress();
             callbackLooper_.StopCollectMaxAmplitude();
         }
+    }
+    {
+        AutoLock lock(interruptMutex_);
+        if (isNeedSaveInterruptEvent_.load() && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
+            && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
+            && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
+            interruptNotifyPlay_.store(true);
+            interruptEvent_ = interruptEvent;
+            return;
+        }
+        isNeedSaveInterruptEvent_.store(true);
     }
     (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_TYPE, eventType);
     (void)format.PutIntValue(PlayerKeys::AUDIO_INTERRUPT_FORCE, forceType);
