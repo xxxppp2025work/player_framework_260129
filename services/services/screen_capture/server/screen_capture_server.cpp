@@ -850,7 +850,7 @@ void ScreenCaptureServer::SetErrorInfo(int32_t errCode, const std::string &errMs
     statisticalEventInfo_.userAgree = userAgree;
 }
 
-int32_t ScreenCaptureServer::CheckPrivacyWindowSkipPermission()
+bool ScreenCaptureServer::CheckPrivacyWindowSkipPermission()
 {
     MEDIA_LOGI("ScreenCaptureServer::CheckPrivacyWindowSkipPermission() START.");
     int result = Security::AccessToken::AccessTokenKit::VerifyAccessToken(appInfo_.appTokenId,
