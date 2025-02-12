@@ -837,14 +837,14 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
         AutoLock lock(interruptMutex_);
         OnStateChanged(PlayerStateId::PAUSE, isSystemOperation);
         if (isSystemOperation) {
-            NotifyInterruptEnd();
+            CheckIsNeedReportInterruptEvent();
         }
     }
     UpdatePlayTotalDuration();
     return TransStatus(ret);
 }
 
-void HiPlayerImpl::NotifyInterruptEnd()
+void HiPlayerImpl::CheckIsNeedReportInterruptEvent()
 {
     if (!interruptNotifyPlay_.load()) {
         isNeedSaveInterruptEvent_.store(false);
@@ -2633,16 +2633,17 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
 
 void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
 {
-    MEDIA_LOG_I("NotifyAudioInterrupt");
     Format format;
     auto interruptEvent = AnyCast<AudioStandard::InterruptEvent>(event.param);
     int32_t hintType = interruptEvent.hintType;
     int32_t forceType = interruptEvent.forceType;
     int32_t eventType = interruptEvent.eventType;
+    MEDIA_LOG_I("NotifyAudioInterrupt eventType: %{public}d, hintType: %{public}d, forceType: %{public}d",
+        eventType, hintType, forceType);
     if (forceType == OHOS::AudioStandard::INTERRUPT_FORCE) {
         if (hintType == OHOS::AudioStandard::INTERRUPT_HINT_PAUSE
             || hintType == OHOS::AudioStandard::INTERRUPT_HINT_STOP) {
-            isReceiveHintPauseBeforeHintResume_ = true;
+            isReceivedHintPause_ = true;
             Status ret = Status::OK;
             ret = pipeline_->Pause();
             syncManager_->Pause();
@@ -2658,11 +2659,11 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
     }
     {
         AutoLock lock(interruptMutex_);
-        if (isNeedSaveInterruptEvent_.load() && isReceiveHintPauseBeforeHintResume_
+        if (isNeedSaveInterruptEvent_.load() && isReceivedHintPause_
             && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
             && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
             && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
-            isReceiveHintPauseBeforeHintResume_ = false;
+            isReceivedHintPause_ = false;
             interruptNotifyPlay_.store(true);
             interruptEvent_ = interruptEvent;
             return;
