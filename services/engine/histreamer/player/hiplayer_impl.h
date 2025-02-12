@@ -271,7 +271,7 @@ private:
     Status SetSeiMessageListener();
     void UpdatePlayTotalDuration();
     inline bool IsStatisticalInfoValid();
-    void CheckIsNeedReportInterruptEvent();
+    void IsReportInterruptEventNeeded();
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
@@ -391,9 +391,9 @@ private:
     std::vector<int32_t> payloadTypes_{};
     bool isPerfRecEnabled_ { false };
     OHOS::Media::Mutex interruptMutex_{};
-    bool isReceivedHintPause_ { false };
+    bool isHintPauseReceived_ { false };
     std::atomic<bool> interruptNotifyPlay_ {false};
-    std::atomic<bool> isNeedSaveInterruptEvent_ {true};
+    std::atomic<bool> isSaveInterruptEventNeeded_ {true};
     OHOS::AudioStandard::InterruptEvent interruptEvent_;
 };
 } // namespace Media
