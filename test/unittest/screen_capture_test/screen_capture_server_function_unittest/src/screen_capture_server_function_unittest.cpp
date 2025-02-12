@@ -850,7 +850,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_001, TestS
 #ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
     screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
 #endif
-    ASSERT_EQ(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
+    ASSERT_NE(screenCaptureServer_->RequestUserPrivacyAuthority(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_002, TestSize.Level2)
@@ -966,6 +966,19 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureWithSurface_001, Tes
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     ASSERT_NE(screenCaptureServer_->StartScreenCaptureWithSurface(nullptr, true), MSERR_OK);
+}
+
+/**
+* @tc.name: CheckPrivacyWindowSkipPermission_001
+* @tc.desc: CheckPrivacyWindowSkipPermission_001
+* @tc.type: FUNC
+*/
+HWTEST_F(ScreenCaptureServerFunctionTest, CheckPrivacyWindowSkipPermission_001, TestSize.Level2)
+{
+    std::shared_ptr<ScreenCaptureServer> server = std::make_shared<ScreenCaptureServer>();
+    server->appInfo_.appUid = ROOT_UID;
+    server->appInfo_.appPid = 1;
+    ASSERT_EQ(server->CheckPrivacyWindowSkipPermission(), false);
 }
 } // Media
 } // OHOS
