@@ -42,6 +42,7 @@
 #include <unordered_map>
 #include <algorithm>
 #include <set>
+#include <parameters.h>
 
 using OHOS::Rosen::DMError;
 
@@ -2398,12 +2399,28 @@ uint64_t ScreenCaptureServer::GetDisplayIdOfWindows(uint64_t displayId)
     return defaultDisplayIdValue;
 }
 
+bool ScreenCaptureServer::IsHopper()
+{
+    std::string foldScreenFlag = system::GetParameter("const.window.foldscreen.type", "0,0,0,0");
+    if (foldScreenFlag.empty()) {
+        MEDIA_LOGI("ScreenCaptureServer::IsHopper foldscreen type is empty.");
+        return false;
+    }
+    MEDIA_LOGI("foldscreen type is %{public}s", foldScreenFlag.c_str());
+    return foldScreenFlag[0] == '5';
+}
+
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindow(sptr<Rosen::Display> defaultDisplay,
     std::vector<ScreenId> mirrorIds)
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     uint64_t defaultDisplayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
-    DMError ret = ScreenManager::GetInstance().MakeMirror(defaultDisplayId, mirrorIds, mirrorGroup);
+    DMError ret;
+    if (IsHopper()) {
+        ret = ScreenManager::GetInstance().MakeMirrorForRecord(defaultDisplayId, mirrorIds, mirrorGroup);
+    } else {
+        ret = ScreenManager::GetInstance().MakeMirror(defaultDisplayId, mirrorIds, mirrorGroup);
+    }
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
     MEDIA_LOGI("MakeVirtualScreenMirror window screen success, screenId:%{public}" PRIu64, defaultDisplayId);
@@ -2416,7 +2433,12 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreen(sptr<Rosen::Di
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     MEDIA_LOGI("MakeVirtualScreenMirror DefaultDisplay, screenId:%{public}" PRIu64, mirrorGroup);
-    DMError ret = ScreenManager::GetInstance().MakeMirror(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup);
+    DMError ret;
+    if (IsHopper()) {
+        ret = ScreenManager::GetInstance().MakeMirrorForRecord(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup);
+    } else {
+        ret = ScreenManager::GetInstance().MakeMirror(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup);
+    }
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
     displayScreenId_ = defaultDisplay->GetScreenId();
@@ -2435,7 +2457,11 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreen(sptr<Rose
     for (uint32_t i = 0; i < screens.size() ; i++) {
         if (screens[i]->GetId() == captureConfig_.videoInfo.videoCapInfo.displayId) {
             ScreenId mirrorGroup = defaultDisplay->GetScreenId();
-            ret = ScreenManager::GetInstance().MakeMirror(screens[i]->GetId(), mirrorIds, mirrorGroup);
+            if (IsHopper()) {
+                ret = ScreenManager::GetInstance().MakeMirrorForRecord(screens[i]->GetId(), mirrorIds, mirrorGroup);
+            } else {
+                ret = ScreenManager::GetInstance().MakeMirror(screens[i]->GetId(), mirrorIds, mirrorGroup);
+            }
             CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
                 "MakeVirtualScreenMirror failed to MakeMirror for CAPTURE_SPECIFIED_SCREEN, ret:%{public}d", ret);
             displayScreenId_ = screens[i]->GetId();

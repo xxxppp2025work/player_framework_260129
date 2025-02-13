@@ -118,6 +118,7 @@ public:
     int32_t SetAndCheckAppInfo(OHOS::AudioStandard::AppInfo &appInfo);
     void SetSCServerSaUid(int32_t saUid);
     int32_t GetSCServerSaUid();
+    bool IsHopper();
 
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
