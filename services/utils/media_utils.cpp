@@ -65,7 +65,7 @@ std::mutex readSysParaMapMtx_;
 static std::unordered_map<std::string, std::string> g_readSysParaMap;
 static int32_t FAULT_API_VERSION = -1;
 static int32_t ROUND_VERSION_NUMBER = 100;
-static int32_t g_decimal = 10;
+constexpr int32_t g_decimal = 10;
 }  // namespace
 
 std::string __attribute__((visibility("default"))) GetClientBundleName(int32_t uid)
