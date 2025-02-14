@@ -15,6 +15,9 @@
 
 #ifndef RINGTONE_PLAYER_IMPL_H
 #define RINGTONE_PLAYER_IMPL_H
+#include "audio_stream_info.h"
+#include "audio_info.h"
+#include "audio_renderer.h"
 
 #include "audio_haptic_manager.h"
 #include "player.h"
@@ -82,6 +85,8 @@ private:
     RingtoneState ringtoneState_ = STATE_NEW;
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper_ = nullptr;
     std::string specifyRingtoneUri_ = "";
+    std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer =
+        AudioStandard::AudioRenderer::Create(AudioStandard::AudioStreamType::STREAM_VOICE_RING);
 
     std::mutex playerMutex_;
 };

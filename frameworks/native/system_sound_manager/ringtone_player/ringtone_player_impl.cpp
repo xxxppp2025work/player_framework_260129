@@ -430,6 +430,10 @@ int32_t RingtonePlayerImpl::Start()
         MEDIA_LOGI("settings.hapticsUri: %{public}s, ", settings.hapticsUri.c_str());
         InitPlayer(ringtoneUri, settings, options);
         std::string hapticUri = settings.hapticsUri;
+        CHECK_AND_RETURN_RET_LOG(audioRenderer != nullptr, MSERR_INVALID_VAL, "no audioRenderer");
+        bool isStarted = audioRenderer->Start();
+        MEDIA_LOGI("isStarted : %{public}d", isStarted);
+        ringtoneState_ = STATE_RUNNING;
         return SystemSoundVibrator::StartVibratorForSystemTone(hapticUri);
     }
 
@@ -455,8 +459,10 @@ int32_t RingtonePlayerImpl::Stop()
     CHECK_AND_RETURN_RET_LOG(ringtoneState_ != STATE_STOPPED, MSERR_INVALID_OPERATION,
         "ringtone player has been stopped");
     CHECK_AND_RETURN_RET_LOG(player_ != nullptr && ringtoneState_ != STATE_INVALID, MSERR_INVALID_VAL, "no player_");
-
+    CHECK_AND_RETURN_RET_LOG(audioRenderer != nullptr, MSERR_INVALID_VAL, "no audioRenderer");
     (void)player_->Stop();
+    bool isStoped = audioRenderer->Stop();
+    MEDIA_LOGI("isStoped : %{public}d", isStoped);
     ringtoneState_ = STATE_STOPPED;
 
     return MSERR_OK;
@@ -469,8 +475,11 @@ int32_t RingtonePlayerImpl::Release()
     CHECK_AND_RETURN_RET_LOG(ringtoneState_ != STATE_RELEASED, MSERR_INVALID_OPERATION,
         "ringtone player has been released");
     CHECK_AND_RETURN_RET_LOG(player_ != nullptr && ringtoneState_ != STATE_INVALID, MSERR_INVALID_VAL, "no player_");
+    CHECK_AND_RETURN_RET_LOG(audioRenderer != nullptr, MSERR_INVALID_VAL, "no audioRenderer");
 
     (void)player_->Release();
+    bool isReleaseed = audioRenderer->Release();
+    MEDIA_LOGI("isReleaseed : %{public}d", isReleaseed);
     player_ = nullptr;
     callback_ = nullptr;
 
