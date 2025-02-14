@@ -271,7 +271,7 @@ private:
     Status SetSeiMessageListener();
     void UpdatePlayTotalDuration();
     inline bool IsStatisticalInfoValid();
-    void IsReportInterruptEventNeeded();
+    void ReportAudioInterruptEvent();
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;

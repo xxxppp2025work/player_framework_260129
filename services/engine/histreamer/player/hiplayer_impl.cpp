@@ -837,15 +837,16 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
         AutoLock lock(interruptMutex_);
         OnStateChanged(PlayerStateId::PAUSE, isSystemOperation);
         if (isSystemOperation) {
-            IsReportInterruptEventNeeded();
+            ReportAudioInterruptEvent();
         }
     }
     UpdatePlayTotalDuration();
     return TransStatus(ret);
 }
 
-void HiPlayerImpl::IsReportInterruptEventNeeded()
+void HiPlayerImpl::ReportAudioInterruptEvent()
 {
+    isHintPauseReceived_ = false;
     if (!interruptNotifyPlay_.load()) {
         isSaveInterruptEventNeeded_.store(false);
         return;
@@ -2663,7 +2664,6 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
             && eventType == OHOS::AudioStandard::INTERRUPT_TYPE_END
             && forceType == OHOS::AudioStandard::INTERRUPT_SHARE
             && hintType == OHOS::AudioStandard::INTERRUPT_HINT_RESUME) {
-            isHintPauseReceived_ = false;
             interruptNotifyPlay_.store(true);
             interruptEvent_ = interruptEvent;
             return;
