@@ -161,7 +161,7 @@ int32_t FfiOHOSMediaAVRecorderOn(int64_t id, int32_t type, int64_t callback)
     auto Cb_ = std::static_pointer_cast<CJAVRecorderCallback>(cjAVRecorder->recorderCb_);
     if (!Cb_) {
         MEDIA_LOGE("FfiOHOSMediaAVRecorderOn - Cb_ is nullptr!");
-        return -1;       
+        return -1;
     }
     Cb_->Register(type, callback);
     return 0;
@@ -183,10 +183,10 @@ int32_t FfiOHOSMediaAVRecorderOff(int64_t id, int32_t type)
     auto Cb_ = std::static_pointer_cast<CJAVRecorderCallback>(cjAVRecorder->recorderCb_);
     if (!Cb_) {
         MEDIA_LOGE("FfiOHOSMediaAVRecorderOn - Cb_ is nullptr!");
-        return -1;       
+        return -1;
     }
     Cb_->UnRegister(type);
-    return 0;    
+    return 0;
 }
 
 CAudioCapturerChangeInfo FfiOHOSMediaAVRecorderGetCurrentAudioCapturerInfo(int64_t id, int32_t *errCode)

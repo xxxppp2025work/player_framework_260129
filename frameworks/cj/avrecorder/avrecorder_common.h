@@ -97,7 +97,7 @@ struct CRange {
 
 struct CEncoderInfo {
     char* mimeType;
-    char& type;
+    char* type;
     CRange bitRate;
     CRange frameRate;
     CRange width;
