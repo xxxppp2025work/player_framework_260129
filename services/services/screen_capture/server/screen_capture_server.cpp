@@ -1624,11 +1624,12 @@ bool ScreenCaptureServer::IsTelInCallSkipList()
 
 int32_t ScreenCaptureServer::RegisterServerCallbacks()
 {
+    std::weak_ptr<ScreenCaptureServer> wpScreenCaptureServer(shared_from_this());
+    screenCaptureObserverCb_ = std::make_shared<ScreenCaptureObserverCallBack>(wpScreenCaptureServer);
+#ifdef SUPPORT_CALL
     uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
     isCalledBySystemApp_ = OHOS::Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
     MEDIA_LOGI("ScreenCaptureServer::RegisterServerCallbacks isCalledBySystemApp : %{public}d", isCalledBySystemApp_);
-    std::weak_ptr<ScreenCaptureServer> wpScreenCaptureServer(shared_from_this());
-    screenCaptureObserverCb_ = std::make_shared<ScreenCaptureObserverCallBack>(wpScreenCaptureServer);
     if (InCallObserver::GetInstance().IsInCall() && !IsTelInCallSkipList()) {
         MEDIA_LOGI("ScreenCaptureServer Start InCall Abort");
         screenCaptureCb_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
@@ -1639,6 +1640,7 @@ int32_t ScreenCaptureServer::RegisterServerCallbacks()
         MEDIA_LOGI("ScreenCaptureServer Start RegisterScreenCaptureCallBack");
         InCallObserver::GetInstance().RegisterInCallObserverCallBack(screenCaptureObserverCb_);
     }
+#endif
     AccountObserver::GetInstance().RegisterAccountObserverCallBack(screenCaptureObserverCb_);
     return MSERR_OK;
 }
