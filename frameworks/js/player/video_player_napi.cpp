@@ -18,7 +18,6 @@
 #include "video_callback_napi.h"
 #include "media_log.h"
 #include "media_errors.h"
-#include "media_utils.h"
 #include "surface_utils.h"
 #include "string_ex.h"
 #include "meta/video_types.h"
