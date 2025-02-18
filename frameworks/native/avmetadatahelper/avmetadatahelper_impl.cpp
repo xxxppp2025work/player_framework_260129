@@ -325,9 +325,14 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapYuv(const std::sha
     pixelMapInfo.rotation = static_cast<int32_t>(rotation);
     bufferMeta->Get<Tag::VIDEO_IS_HDR_VIVID>(pixelMapInfo.isHdr);
 
+    if (pixelMapInfo.pixelFormat == PixelFormat::UNKNOWN) {
+        pixelMapInfo.pixelFormat = pixelMapInfo.isHdr ? PixelFormat::YCBCR_P010 : PixelFormat::NV12;
+    }
+
     if (frameBuffer->memory_->GetSize() != 0 && frameBuffer->memory_->GetSurfaceBuffer() == nullptr) {
         InitializationOptions options = { .size = { .width = width, .height = height },
                                           .pixelFormat = PixelFormat::NV12 };
+        MEDIA_LOGI("pth111 use avsharedmemory");
         return CreatePixelMapFromAVShareMemory(frameBuffer, pixelMapInfo, options);
     }
 
@@ -338,6 +343,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapYuv(const std::sha
     bufferMeta->Get<Tag::VIDEO_SLICE_HEIGHT>(outputHeight);
     pixelMapInfo.outputHeight = outputHeight;
     MEDIA_LOGD("pixelMapInfo.outputHeight = %{public}d", pixelMapInfo.outputHeight);
+    MEDIA_LOGI("pth111 use SurfaceBuffer");
 
     return CreatePixelMapFromSurfaceBuffer(surfaceBuffer, pixelMapInfo);
 }
@@ -376,12 +382,14 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromSurfaceBuffer(
     bool isHdr = pixelMapInfo.isHdr;
     options.srcPixelFormat = isHdr ? PixelFormat::YCBCR_P010 : PixelFormat::NV12;
     options.pixelFormat = isHdr ? PixelFormat::YCBCR_P010 : PixelFormat::NV12;
-    options.useDMA = (isHdr || pixelMapInfo.pixelFormat == PixelFormat::NV12) ? true : false;
+    //options.useDMA = (isHdr || pixelMapInfo.pixelFormat == PixelFormat::NV12) ? true : false;
+    options.useDMA = (isHdr) ? true : false;
     int32_t colorLength = surfaceBuffer->GetWidth() * surfaceBuffer->GetHeight() * PIXEL_SIZE_HDR_YUV;
     colorLength = isHdr ? colorLength : colorLength / HDR_PIXEL_SIZE;
     std::shared_ptr<PixelMap> pixelMap;
 
     if (!options.useDMA) {
+        MEDIA_LOGI("pth111 not use DMA");
         pixelMap = PixelMap::Create(options);
         CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create pixelMap failed");
         auto ret = CopySurfaceBufferToPixelMap(surfaceBuffer, pixelMap, pixelMapInfo);
@@ -391,6 +399,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromSurfaceBuffer(
                                     pixelMap->GetByteCount(), options);
         CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create non-DMA pixelMap failed");
     } else {
+        MEDIA_LOGI("pth111 use DMA");
         pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(surfaceBuffer->GetVirAddr()),
                                     static_cast<uint32_t>(colorLength), options);
         CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create DMA pixelMap failed");
@@ -404,7 +413,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromSurfaceBuffer(
         pixelMap->SetPixelsAddr(surfaceBuffer->GetVirAddr(), surfaceBuffer.GetRefPtr(), surfaceBuffer->GetSize(),
                                 AllocatorType::DMA_ALLOC, FreeSurfaceBuffer);
     }
-    
+
     SetPixelMapYuvInfo(surfaceBuffer, pixelMap, pixelMapInfo);
 
     return pixelMap;
@@ -429,9 +438,9 @@ int32_t AVMetadataHelperImpl::CopySurfaceBufferToPixelMap(sptr<SurfaceBuffer> &s
         srcPtr += stride;
         dstPtr += lineByteCount;
     }
- 
+
     srcPtr = static_cast<uint8_t *>(surfaceBuffer->GetVirAddr()) + stride * pixelMapInfo.outputHeight;
- 
+
     // copy src UV component to dst, height(UV) = height(Y) / 2
     for (int32_t uv = 0; uv < height / 2; uv++) {
         auto ret = memcpy_s(dstPtr, lineByteCount, srcPtr, lineByteCount);
@@ -467,7 +476,7 @@ void AVMetadataHelperImpl::SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer
         pixelMap->SetImageYUVInfo(yuvDataInfo);
         return;
     }
-    
+
     yuvDataInfo.yStride = planes->planes[PLANE_Y].columnStride / ratio;
     yuvDataInfo.uvStride = planes->planes[PLANE_U].columnStride / ratio;
     yuvDataInfo.yOffset = planes->planes[PLANE_Y].offset / ratio;
@@ -651,7 +660,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
     concurrentWorkCount_--;
 
     CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "pixelMap does not exist.");
- 
+
     const InitializationOptions opts = { .size = { .width = pixelMap->GetWidth(), .height = pixelMap->GetHeight() },
                                          .srcPixelFormat = PixelFormat::NV12 };
     pixelMap =
@@ -700,7 +709,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameYuv(int64_t timeUs, in
     auto frameBuffer = avMetadataHelperService_->FetchFrameYuv(timeUs, option, config);
     CHECK_AND_RETURN_RET(frameBuffer != nullptr && frameBuffer->memory_ != nullptr, nullptr);
     concurrentWorkCount_--;
-    
+
     DumpAVBuffer(isDump_, frameBuffer, DUMP_FILE_NAME_AVBUFFER);
 
     PixelMapInfo pixelMapInfo = { .pixelFormat = param.colorFormat };
