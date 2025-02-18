@@ -57,6 +57,26 @@ RingtonePlayerImpl::RingtonePlayerImpl(const shared_ptr<Context> &context,
     }
 }
 
+RingtonePlayerImpl::RingtonePlayerImpl(const shared_ptr<Context> &context,
+    SystemSoundManagerImpl &sysSoundMgr, const RingtoneType type, string &ringtoneUri)
+    : volume_(HIGH_VOL),
+      loop_(false),
+      context_(context),
+      systemSoundMgr_(sysSoundMgr),
+      type_(type),
+      specifyRingtoneUri_(ringtoneUri)
+{
+    audioHapticManager_ = AudioHapticManagerFactory::CreateAudioHapticManager();
+    CHECK_AND_RETURN_LOG(audioHapticManager_ != nullptr, "Failed to get audio haptic manager");
+
+    if (InitDataShareHelper()) {
+        AudioHapticPlayerOptions options = {false, false};
+        ToneHapticsSettings settings = GetHapticSettings(specifyRingtoneUri_, options.muteHaptics);
+        InitPlayer(specifyRingtoneUri_, settings, options);
+        ReleaseDataShareHelper();
+    }
+}
+
 RingtonePlayerImpl::~RingtonePlayerImpl()
 {
     if (player_ != nullptr) {
@@ -365,7 +385,14 @@ int32_t RingtonePlayerImpl::Start()
     if (!InitDataShareHelper()) {
         return ERRCODE_IOERROR;
     }
-    std::string ringtoneUri = systemSoundMgr_.GetRingtoneUri(context_, type_);
+    MEDIA_LOGI("ringtoneUri::specifyRingtoneUri_  %{public}s", specifyRingtoneUri_.c_str());
+    std::string ringtoneUri = "";
+    if (specifyRingtoneUri_ == "") {
+        ringtoneUri = systemSoundMgr_.GetRingtoneUri(context_, type_);
+        MEDIA_LOGI("ringtoneUri::Start  %{public}s", ringtoneUri.c_str());
+    } else {
+        ringtoneUri = specifyRingtoneUri_;
+    }
     AudioHapticPlayerOptions options = {false, false};
     ToneHapticsSettings settings = GetHapticSettings(ringtoneUri, options.muteHaptics);
     if (ringtoneUri != configuredUri_ || settings.hapticsUri != configuredHaptcisSettings_.hapticsUri ||
