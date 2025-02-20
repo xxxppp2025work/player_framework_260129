@@ -352,7 +352,6 @@ void RingtonePlayerImpl::InitPlayer(std::string &audioUri, ToneHapticsSettings &
         ringtoneState_ = RingtoneState::STATE_NEW;
         result = MSERR_OK;
     }
-
     CHECK_AND_RETURN_LOG(result == MSERR_OK, "Failed to load source for audio haptic manager");
     configuredUri_ = audioUri;
     configuredHaptcisSettings_ = settings;
@@ -419,8 +418,8 @@ int32_t RingtonePlayerImpl::Start()
         int32_t ret = audioRenderer_->SetParams(rendererParams_);
         bool isStarted = audioRenderer_->Start();
         ringtoneState_ = isStarted ? STATE_RUNNING : ringtoneState_;
-        MEDIA_LOGI(" isStarted : %{public}d, ret: %{public}d, ", isStarted, ret);
-        return SystemSoundVibrator::StartVibratorForSystemTone(hapticUri);
+        MEDIA_LOGI("isStarted : %{public}d, ret: %{public}d, ", isStarted, ret);
+        return SystemSoundVibrator::StartVibratorForRingtone(hapticUri);
     }
     AudioHapticPlayerOptions options = {false, false};
     ToneHapticsSettings settings = GetHapticSettings(ringtoneUri, options.muteHaptics);
@@ -447,8 +446,8 @@ int32_t RingtonePlayerImpl::Stop()
 
     (void)player_->Stop();
     if (audioRenderer_ != nullptr) {
-        bool isStoped = audioRenderer_->Stop();
-        if (isStoped) {
+        bool isStopped = audioRenderer_->Stop();
+        if (isStopped) {
             ringtoneState_ = STATE_STOPPED;
             MEDIA_LOGI("RingtonePlayerImpl::audioRenderer_::Stop()");
         }
