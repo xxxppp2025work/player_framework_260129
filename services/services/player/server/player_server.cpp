@@ -742,6 +742,17 @@ int32_t PlayerServer::Release()
     return MSERR_OK;
 }
 
+int32_t PlayerServer::SetVolumeMode(int32_t mode)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (lastOpStatus_ == PLAYER_STATE_ERROR) {
+        MEDIA_LOGE("Can not SetVolume, currentState is PLAYER_STATE_ERROR");
+        return MSERR_INVALID_OPERATION;
+    }
+    MEDIA_LOGD("PlayerServer SetVolumeMode in mode %{public}d", mode);
+    (void)playerEngine_->SetVolumeMode(config_.leftVolume, config_.rightVolume);
+    return MSERR_OK;
+
 int32_t PlayerServer::SetVolume(float leftVolume, float rightVolume)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -1396,8 +1407,8 @@ int32_t PlayerServer::SetParameter(const Format &param)
         CHECK_AND_RETURN_RET(param.GetIntValue(PlayerKeys::AUDIO_EFFECT_MODE, effectMode), MSERR_INVALID_VAL);
         return SetAudioEffectMode(effectMode);
     }
-
     int32_t ret = playerEngine_->SetParameter(param);
+
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetParameter Failed!");
 
     if (param.ContainKey(PlayerKeys::CONTENT_TYPE)) {
