@@ -732,6 +732,10 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
     if (videoDecoder_ != nullptr) {
         videoDecoder_->SetInterruptState(isInterruptNeeded);
     }
+    if (audioDecoder_ != nullptr) {
+        auto decoder = audioDecoder_;
+        decoder->SetInterruptState(isInterruptNeeded);
+    }
 }
 
 int32_t HiPlayerImpl::SelectBitRate(uint32_t bitRate)
@@ -2553,9 +2557,6 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
             Status ret = Status::OK;
             ret = pipeline_->Pause();
             syncManager_->Pause();
-            if (audioSink_ != nullptr) {
-                audioSink_->Pause();
-            }
             if (ret != Status::OK) {
                 UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
             }
