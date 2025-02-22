@@ -92,6 +92,7 @@ const int32_t ScreenCaptureServer::maxAppLimit_ = 4;
 UniqueIDGenerator ScreenCaptureServer::gIdGenerator_(ScreenCaptureServer::maxSessionId_);
 std::list<int32_t> ScreenCaptureServer::startedSessionIDList_;
 const int32_t ScreenCaptureServer::maxSessionPerUid_ = 2;
+int32_t ScreenCaptureServer::systemScreenRecorderPid_ = -1;
 
 std::shared_mutex ScreenCaptureServer::mutexServerMapRWGlobal_;
 std::shared_mutex ScreenCaptureServer::mutexListRWGlobal_;
@@ -338,6 +339,12 @@ std::list<int32_t> ScreenCaptureServer::GetAllStartedSessionIdList()
 {
     std::unique_lock<std::shared_mutex> lock(ScreenCaptureServer::mutexListRWGlobal_);
     return GetStartedScreenCaptureServerPidList();
+}
+
+bool ScreenCaptureServer::CheckPidIsScreenRecorder(int32_t pid)
+{
+    MEDIA_LOGI("CheckPidIsScreenRecorder ScreenRecorder pid(%{public}d), input pid(%{public}d)", systemScreenRecorderPid_, pid);
+    return pid == systemScreenRecorderPid_;
 }
 
 void ScreenCaptureServer::OnDMPrivateWindowChange(bool hasPrivate)
@@ -1535,6 +1542,12 @@ void ScreenCaptureServer::PostStartScreenCaptureSuccessAction()
     AddStartedSessionIdList(this->sessionId_);
     MEDIA_LOGI("sessionId: %{public}d is pushed, now the size of startedSessionIDList_ is: %{public}d",
         this->sessionId_, static_cast<uint32_t>(ScreenCaptureServer::startedSessionIDList_.size()));
+    if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
+                .compare(appName_) == 0) {
+            systemScreenRecorderPid_ = appInfo_.appPid;
+            MEDIA_LOGI("PostStartScreenCaptureSuccessAction ScreenRecorder pid: %{public}d", appInfo_.appPid);
+            ScreenCaptureMonitorServer::GetInstance()->SetSystemScreenRecorderStatus(true);
+    }
     ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureStarted(appInfo_.appPid);
     NotifyStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
     if (displayScreenId_ != SCREEN_ID_INVALID) {
@@ -3242,6 +3255,10 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     if (captureState_ == AVScreenCaptureState::CREATED || captureState_ == AVScreenCaptureState::POPUP_WINDOW ||
         captureState_ == AVScreenCaptureState::STARTING) {
         captureState_ = AVScreenCaptureState::STOPPED;
+        if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
+                .compare(appName_) == 0) {
+            ScreenCaptureMonitorServer::GetInstance()->SetSystemScreenRecorderStatus(false);
+        }
         ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureFinished(appInfo_.appPid);
         if (screenCaptureCb_ != nullptr && stateCode != AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID) {
             screenCaptureCb_->OnStateChange(stateCode);
@@ -3300,6 +3317,10 @@ void ScreenCaptureServer::PostStopScreenCapture(AVScreenCaptureStateCode stateCo
     MediaTrace trace("ScreenCaptureServer::PostStopScreenCapture");
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStopScreenCapture start, stateCode:%{public}d.",
         FAKE_POINTER(this), stateCode);
+    if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
+            .compare(appName_) == 0) {
+        ScreenCaptureMonitorServer::GetInstance()->SetSystemScreenRecorderStatus(false);
+    }
     ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureFinished(appInfo_.appPid);
     if (screenCaptureCb_ != nullptr && stateCode != AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID) {
         screenCaptureCb_->OnStateChange(stateCode);
