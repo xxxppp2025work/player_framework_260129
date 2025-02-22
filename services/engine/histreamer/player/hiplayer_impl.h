@@ -262,6 +262,7 @@ private:
     bool IsInValidSeekTime(int32_t seekPos);
     int64_t GetPlayStartTime();
     Status StartSeekContinous();
+    void FlushVideoEOS();
     int32_t InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode);
     bool NeedSeekClosest();
     void HandleEosFlagState(const Event& event);
@@ -273,6 +274,7 @@ private:
     void UpdatePlayTotalDuration();
     inline bool IsStatisticalInfoValid();
     void ReportAudioInterruptEvent();
+    int32_t AdjustCachedDuration(int32_t cachedDuration);
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;

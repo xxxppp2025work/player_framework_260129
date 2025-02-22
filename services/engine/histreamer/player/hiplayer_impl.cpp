@@ -734,6 +734,13 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
     if (interruptMonitor_) {
         interruptMonitor_->SetInterruptState(isInterruptNeeded);
     }
+    if (isDrmProtected_) {
+        std::unique_lock<std::mutex> drmLock(drmMutex_);
+        stopWaitingDrmConfig_ = true;
+        drmConfigCond_.notify_all();
+    }
+    std::unique_lock<std::mutex> lock(seekMutex_);
+    syncManager_->seekCond_.notify_all();
 }
 
 int32_t HiPlayerImpl::SelectBitRate(uint32_t bitRate)
@@ -904,12 +911,6 @@ int32_t HiPlayerImpl::Stop()
     MediaTrace trace("HiPlayerImpl::Stop");
     MEDIA_LOG_I("Stop entered.");
 
-    // triger drm waiting condition
-    if (isDrmProtected_) {
-        std::unique_lock<std::mutex> drmLock(drmMutex_);
-        stopWaitingDrmConfig_ = true;
-        drmConfigCond_.notify_all();
-    }
     AutoLock lock(handleCompleteMutex_);
     UpdatePlayStatistics();
     callbackLooper_.StopReportMediaProgress();
@@ -2232,7 +2233,8 @@ void HiPlayerImpl::OnEventSub(const Event &event)
             break;
         }
         case EventType::EVENT_CACHED_DURATION: {
-            NotifyCachedDuration(AnyCast<int32_t>(event.param));
+            int32_t cachedDuration = AnyCast<int32_t>(event.param);
+            NotifyCachedDuration(AdjustCachedDuration(cachedDuration));
             break;
         }
         case EventType::EVENT_BUFFER_PROGRESS: {
@@ -2263,6 +2265,22 @@ void HiPlayerImpl::OnEventSubTrackChange(const Event &event)
         default:
             break;
     }
+}
+
+int32_t HiPlayerImpl::AdjustCachedDuration(int32_t cachedDuration)
+{
+    int32_t durationMs = durationMs_.load();
+    FALSE_RETURN_V_NOLOG(durationMs > 0, cachedDuration);
+    int32_t currentTime = 0;
+    int32_t res = GetCurrentTime(currentTime);
+    FALSE_RETURN_V_NOLOG(res == MSERR_OK && currentTime > 0, std::min(cachedDuration, durationMs));
+    int64_t remaining  = static_cast<int64_t>(durationMs) - static_cast<int64_t>(currentTime);
+    int32_t safeRemaining = static_cast<int32_t>(std::clamp(
+        remaining,
+        static_cast<int64_t>(0),
+        static_cast<int64_t>(durationMs)
+    ));
+    return std::min(cachedDuration, safeRemaining);
 }
 
 void HiPlayerImpl::HandleInitialPlayingStateChange(const EventType& eventType)
@@ -2623,7 +2641,7 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
             lock,
             std::chrono::milliseconds(PLAYING_SEEK_WAIT_TIME),
             [this]() {
-                return !syncManager_->InSeeking();
+                return !syncManager_->InSeeking() || isInterruptNeeded_.load();
             });
     }
     auto startTime = std::chrono::steady_clock::now();
@@ -2963,7 +2981,7 @@ Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilte
     audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
         FilterType::FILTERTYPE_ASINK);
     FALSE_RETURN_V(audioSink_ != nullptr, Status::ERROR_NULL_POINTER);
-    audioSink_->Init(playerEventReceiver_, playerFilterCallback_);
+    audioSink_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     audioSink_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     audioSink_->SetPerfRecEnabled(isPerfRecEnabled_);
     audioSink_->SetIsCalledBySystemApp(isCalledBySystemApp_);
@@ -3088,7 +3106,7 @@ Status HiPlayerImpl::LinkSubtitleSinkFilter(const std::shared_ptr<Filter>& preFi
     subtitleSink_ = FilterFactory::Instance().CreateFilter<SubtitleSinkFilter>("player.subtitlesink",
         FilterType::FILTERTYPE_SSINK);
     FALSE_RETURN_V(subtitleSink_ != nullptr, Status::ERROR_NULL_POINTER);
-    subtitleSink_->Init(playerEventReceiver_, playerFilterCallback_);
+    subtitleSink_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     std::shared_ptr<Meta> globalMeta = std::make_shared<Meta>();
     if (demuxer_ != nullptr) {
         globalMeta = demuxer_->GetGlobalMetaInfo();
@@ -3149,8 +3167,25 @@ Status HiPlayerImpl::StartSeekContinous()
 {
     FALSE_RETURN_V(!draggingPlayerAgent_, Status::OK);
     FALSE_RETURN_V(demuxer_ && videoDecoder_, Status::OK);
-    draggingPlayerAgent_ = DraggingPlayerAgent::Create();
+    draggingPlayerAgent_ = DraggingPlayerAgent::Create(pipeline_, demuxer_, videoDecoder_, playerId_);
     FALSE_RETURN_V_MSG_E(draggingPlayerAgent_ != nullptr, Status::ERROR_INVALID_OPERATION, "failed to create agent");
+    Status res = draggingPlayerAgent_->Init();
+    if (res != Status::OK) {
+        draggingPlayerAgent_ = nullptr;
+        return res;
+    }
+    if (draggingPlayerAgent_->GetDraggingMode() == DraggingMode::DRAGGING_CONTINUOUS) {
+        FlushVideoEOS();
+        // Drive the head node to start the video channel.
+        res = demuxer_->ResumeDragging();
+        FALSE_LOG_MSG(res == Status::OK, "ResumeDragging failed");
+    }
+    SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
+    return res;
+}
+
+void HiPlayerImpl::FlushVideoEOS()
+{
     bool demuxerEOS = demuxer_->HasEosTrack();
     bool decoderEOS = false;
     for (std::pair<std::string, bool>& item: completeState_) {
@@ -3169,16 +3204,6 @@ Status HiPlayerImpl::StartSeekContinous()
             item.second = false;
         }
     }
-    Status res = draggingPlayerAgent_->Init(demuxer_, videoDecoder_, playerId_);
-    if (res != Status::OK) {
-        draggingPlayerAgent_ = nullptr;
-        return res;
-    }
-    SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
-    // Drive the head node to start the video channel.
-    res = demuxer_->ResumeDragging();
-    FALSE_LOG_MSG(res == Status::OK, "ResumeDragging failed");
-    return res;
 }
 
 int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo)
@@ -3187,12 +3212,7 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
     FALSE_RETURN_V(demuxer_ && videoDecoder_, TransStatus(Status::OK));
     FALSE_RETURN_V(!isNetWorkPlay_, TransStatus(Status::OK));
     seekContinousBatchNo_.store(seekContinousBatchNo);
-    if (draggingPlayerAgent_ == nullptr) {
-        if (align) {
-            Seek(lastSeekContinousPos_, PlayerSeekMode::SEEK_CLOSEST, false);
-        }
-        return TransStatus(Status::OK);
-    }
+    FALSE_RETURN_V(draggingPlayerAgent_ != nullptr, TransStatus(Status::OK));
     draggingPlayerAgent_->Release();
     draggingPlayerAgent_ = nullptr;
     SetFrameRateForSeekPerformance(FRAME_RATE_DEFAULT);
@@ -3203,6 +3223,7 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
     if (align) {
         seekAgent_ = std::make_shared<SeekAgent>(demuxer_);
         interruptMonitor_->RegisterListener(seekAgent_);
+        audioSink_->Flush();
         auto res = seekAgent_->AlignAudioPosition(lastSeekContinousPos_);
         FALSE_LOG_MSG(res == Status::OK, "AlignAudioPosition failed");
         MEDIA_LOG_I_SHORT("seekAgent_ AlignAudioPosition end");
@@ -3231,6 +3252,8 @@ int32_t HiPlayerImpl::IsSeekContinuousSupported(bool &isSeekContinuousSupported)
 {
     FALSE_RETURN_V_MSG_E(demuxer_ != nullptr && videoDecoder_ != nullptr, TransStatus(Status::ERROR_WRONG_STATE),
         "demuxer or decoder is null");
+    FALSE_RETURN_V_MSG_E(pipelineStates_ != PlayerStates::PLAYER_STOPPED, TransStatus(Status::ERROR_WRONG_STATE),
+        "call IsSeekContinuousSupported in stopped state");
     isSeekContinuousSupported = DraggingPlayerAgent::IsDraggingSupported(demuxer_, videoDecoder_);
     return TransStatus(Status::OK);
 }
