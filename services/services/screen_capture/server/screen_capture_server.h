@@ -215,6 +215,7 @@ private:
     std::string GetStringByResourceName(const char* name);
     void RefreshResConfig();
     void InitResourceManager();
+    void SetSystemScreenRecorderStatus(bool status);
 
 private:
     std::mutex mutex_;

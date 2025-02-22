@@ -67,22 +67,13 @@ private:
     static thread_local napi_ref constructor_;
     napi_env env_ = nullptr;
 
-    std::shared_ptr<ScreenCaptureMonitor> monitor_ = nullptr;
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> monitorCb_ = nullptr;
-    std::unique_ptr<TaskQueue> taskQue_;
     std::map<std::string, std::shared_ptr<AutoRef>> eventCbMap_;
 };
 
 struct ScreenCaptureMonitorAsyncContext : public MediaAsyncContext {
     explicit ScreenCaptureMonitorAsyncContext(napi_env env) : MediaAsyncContext(env) {}
     ~ScreenCaptureMonitorAsyncContext() = default;
-
-    void ScreenCaptureMonitorSignErr(int32_t errCode, const std::string &operate,
-        const std::string &param, const std::string &add = "");
-    
-    ScreenCaptureMonitorNapi *napi = nullptr;
-    std::string opt_ = "";
-    std::shared_ptr<TaskHandler<RetInfo>> task_ = nullptr;
 };
 
 } // Media

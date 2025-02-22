@@ -57,7 +57,8 @@ bool ScreenCaptureMonitor::IsSystemScreenRecorder(int32_t pid)
 
 bool ScreenCaptureMonitor::IsSystemScreenRecorderWorking()
 {
-    return static_cast<ScreenCaptureMonitorImpl *>(ScreenCaptureMonitor::GetInstance())->IsSystemScreenRecorderWorking();
+    return static_cast<ScreenCaptureMonitorImpl *>(ScreenCaptureMonitor::GetInstance())->
+        IsSystemScreenRecorderWorking();
 }
 
 int32_t ScreenCaptureMonitorImpl::Init()
@@ -107,7 +108,8 @@ bool ScreenCaptureMonitorImpl::IsSystemScreenRecorder(int32_t pid)
 
 bool ScreenCaptureMonitorImpl::IsSystemScreenRecorderWorking()
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " IsSystemScreenRecorderWorking in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " IsSystemScreenRecorderWorking in",
+        FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(screenCaptureMonitorService_ != nullptr, {},
         "screen capture monitor service does not exist.");
     return screenCaptureMonitorService_->IsSystemScreenRecorderWorking();

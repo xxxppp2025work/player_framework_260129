@@ -64,8 +64,10 @@ int32_t ScreenCaptureMonitorServiceStub::Init()
         &ScreenCaptureMonitorServiceStub::IsScreenCaptureWorking;
     screenCaptureMonitorStubFuncs_[DESTROY] = &ScreenCaptureMonitorServiceStub::DestroyStub;
     screenCaptureMonitorStubFuncs_[CLOSE_LISTENER_OBJ] = &ScreenCaptureMonitorServiceStub::CloseListenerObject;
-    screenCaptureMonitorStubFuncs_[IS_SYSTEM_SCREEN_RECORDER] = &ScreenCaptureMonitorServiceStub::IsSystemScreenRecorder;
-    screenCaptureMonitorStubFuncs_[IS_SYSTEM_SCREEN_RECORDER_WORKING] = &ScreenCaptureMonitorServiceStub::IsSystemScreenRecorderWorking;
+    screenCaptureMonitorStubFuncs_[IS_SYSTEM_SCREEN_RECORDER] =
+        &ScreenCaptureMonitorServiceStub::IsSystemScreenRecorder;
+    screenCaptureMonitorStubFuncs_[IS_SYSTEM_SCREEN_RECORDER_WORKING] =
+        &ScreenCaptureMonitorServiceStub::IsSystemScreenRecorderWorking;
 
     return MSERR_OK;
 }

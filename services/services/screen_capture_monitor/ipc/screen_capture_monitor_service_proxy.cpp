@@ -110,15 +110,16 @@ bool ScreenCaptureMonitorServiceProxy::IsSystemScreenRecorder(int32_t pid)
 {
     MessageParcel data;
     MessageParcel reply;
-    MessageOption option(MessageOption::TF_ASYNC);
+    MessageOption option;
 
     bool token = data.WriteInterfaceToken(ScreenCaptureMonitorServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
     token = data.WriteInt32(pid);
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write pid!");
 
-    int error = Remote()->SendRequest(ScreenCaptureMonitorServiceMsg::IS_SYSTEM_SCREEN_RECORDER, data, reply, option);
-    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION, "IsSystemScreenRecorder failed, error: %{public}d", error);
+    int error = Remote()->SendRequest(IS_SYSTEM_SCREEN_RECORDER, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK,
+        MSERR_INVALID_OPERATION, "IsSystemScreenRecorder failed, error: %{public}d", error);
 
     return reply.ReadBool();
 }
@@ -127,13 +128,14 @@ bool ScreenCaptureMonitorServiceProxy::IsSystemScreenRecorderWorking()
 {
     MessageParcel data;
     MessageParcel reply;
-    MessageOption option(MessageOption::TF_ASYNC);
+    MessageOption option;
 
     bool token = data.WriteInterfaceToken(ScreenCaptureMonitorServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
 
-    int error = Remote()->SendRequest(ScreenCaptureMonitorServiceMsg::IS_SYSTEM_SCREEN_RECORDER_WORKING, data, reply, option);
-    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION, "IsSystemScreenRecorderWorking failed, error: %{public}d", error);
+    int error = Remote()->SendRequest(IS_SYSTEM_SCREEN_RECORDER_WORKING, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK,
+        MSERR_INVALID_OPERATION, "IsSystemScreenRecorderWorking failed, error: %{public}d", error);
 
     return reply.ReadBool();
 }
