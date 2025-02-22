@@ -59,12 +59,19 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureStarted(int32_t pid)
         return;
     }
 
+    bool shouldSendCb = ScreenCaptureMonitor::GetInstance()->IsSystemScreenRecorder(pid);
+    if (!shouldSendCb) {
+        MEDIA_LOGW("pid not match, do not send callback!");
+        return;
+    }
+
     ScreenCaptureMonitorJsCallback *cb = new(std::nothrow) ScreenCaptureMonitorJsCallback();
     CHECK_AND_RETURN_LOG(cb != nullptr, "cb is nullptr");
     cb->autoRef = refMap_.at(EVENT_SYSTEM_SCREEN_RECORD);
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STARTED;
     MEDIA_LOGI("OnScreenCaptureStarted E");
+    return OnJsCaptureCallBack(cb);
 }
 
 void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
@@ -73,6 +80,12 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
     std::lock_guard<std::mutex> lock(mutex_);
     if (refMap_.find(EVENT_SYSTEM_SCREEN_RECORD) == refMap_.end()) {
         MEDIA_LOGW("can not find systemScreenRecorder callback!");
+        return;
+    }
+
+    bool shouldSendCb = ScreenCaptureMonitor::GetInstance()->IsSystemScreenRecorder(pid);
+    if (!shouldSendCb) {
+        MEDIA_LOGW("pid not match, do not send callback!");
         return;
     }
 

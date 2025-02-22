@@ -73,6 +73,18 @@ private:
     std::map<std::string, std::shared_ptr<AutoRef>> eventCbMap_;
 };
 
+struct ScreenCaptureMonitorAsyncContext : public MediaAsyncContext {
+    explicit ScreenCaptureMonitorAsyncContext(napi_env env) : MediaAsyncContext(env) {}
+    ~ScreenCaptureMonitorAsyncContext() = default;
+
+    void ScreenCaptureMonitorSignErr(int32_t errCode, const std::string &operate,
+        const std::string &param, const std::string &add = "");
+    
+    ScreenCaptureMonitorNapi *napi = nullptr;
+    std::string opt_ = "";
+    std::shared_ptr<TaskHandler<RetInfo>> task_ = nullptr;
+};
+
 } // Media
 } // OHOS
 #endif

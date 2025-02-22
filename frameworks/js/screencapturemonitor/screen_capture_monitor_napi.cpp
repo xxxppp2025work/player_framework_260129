@@ -47,7 +47,8 @@ napi_value ScreenCaptureMonitorNapi::Init(napi_env env, napi_value exports)
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_FUNCTION("on", JsSetEventCallback),
         DECLARE_NAPI_FUNCTION("off", JsCancelEventCallback),
-        DECLARE_NAPI_FUNCTION("isSystemScreenRecorderWorking", JsIsSystemScreenRecorderWorking),
+
+        DECLARE_NAPI_GETTER("isSystemScreenRecorderWorking", JsIsSystemScreenRecorderWorking),
     };
 
     napi_value constructor = nullptr;
@@ -128,6 +129,39 @@ void ScreenCaptureMonitorNapi::Destructor(napi_env env, void *nativeObject, void
     MEDIA_LOGI("Js Destructor End");
 }
 
+napi_value ScreenCaptureMonitorNapi::JsGetScreenCaptureMonitor(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("ScreenCaptureMonitorNapi::JsGetScreenCaptureMonitor");
+    MEDIA_LOGI("Js GetScreenCaptureMonitor Start");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+
+    // get args
+    napi_value jsThis = nullptr;
+    napi_value args[1] = { nullptr };
+    size_t argCount = 1;
+    napi_status status = napi_get_cb_info(env, info, &argCount, args, &jsThis, nullptr);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to napi_get_cb_info");
+
+    std::unique_ptr<ScreenCaptureMonitorAsyncContext> asyncCtx = std::make_unique<ScreenCaptureMonitorAsyncContext>(env);
+    CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, result, "failed to get AsyncContext");
+
+    asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
+    asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
+    asyncCtx->JsResult = std::make_unique<MediaJsResultInstance>(constructor_);
+    asyncCtx->ctorFlag = true;
+
+    auto ret = MediaAsyncContext::SendCompleteEvent(env, asyncCtx.get(), napi_eprio_immediate);
+    if (ret != napi_status::napi_ok) {
+        MEDIA_LOGE("failed to SendEvent, ret = %{public}d", ret);
+    }
+    asyncCtx.release();
+
+    MEDIA_LOGI("Js JsGetScreenCaptureMonitor End");
+    
+    return result;
+}
+
 napi_value ScreenCaptureMonitorNapi::JsSetEventCallback(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("ScreenCaptureMonitorNapi::JsSetEventCallback");
@@ -206,6 +240,28 @@ napi_value ScreenCaptureMonitorNapi::JsCancelEventCallback(napi_env env, napi_ca
     return result;
 }
 
+napi_value ScreenCaptureMonitorNapi::JsIsSystemScreenRecorderWorking(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("ScreenCaptureMonitorNapi::JsIsSystemScreenRecorderWorking");
+    MEDIA_LOGI("JsIsSystemScreenRecorderWorking Start");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+
+    napi_value args[1] = { nullptr };
+    size_t argCount = 1;
+    bool isSystemScreenRecorderWorking = false;
+    napi_status status = napi_get_boolean(env, isSystemScreenRecorderWorking, &result);
+
+    ScreenCaptureMonitorNapi *monitorNapi = ScreenCaptureMonitorNapi::GetJsInstanceAndArgs(env, info, argCount, args);
+    CHECK_AND_RETURN_RET_LOG(monitorNapi != nullptr, result, "Failed to retrieve instance");
+
+    isSystemScreenRecorderWorking = ScreenCaptureMonitor::GetInstance()->IsSystemScreenRecorderWorking();
+    status = napi_get_boolean(env, isSystemScreenRecorderWorking, &result);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_get_boolean failed");
+
+    return result;
+}
+
 ScreenCaptureMonitorNapi *ScreenCaptureMonitorNapi::GetJsInstanceAndArgs(
     napi_env env, napi_callback_info info, size_t &argCount, napi_value *args)
 {
@@ -236,6 +292,5 @@ void ScreenCaptureMonitorNapi::CancelCallbackReference(const std::string &callba
     napiCb->CancelCallbackReference(callbackName);
     eventCbMap_[callbackName] = nullptr;
 }
-
 } // Media
 } // OHOS
