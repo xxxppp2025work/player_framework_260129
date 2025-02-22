@@ -16,6 +16,7 @@
 #include "media_log.h"
 #include "video_editor_impl.h"
 #include "video_editor_manager.h"
+#include "nlohmann/json.hpp"
 
 namespace OHOS {
 namespace Media {
