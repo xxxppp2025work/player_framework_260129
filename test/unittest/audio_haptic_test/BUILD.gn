@@ -20,6 +20,7 @@ ohos_unittest("audio_haptic_unit_test") {
   module_out_path = module_output_path
   include_dirs = [
     "./",
+    "./../../../frameworks/native/audio_haptic",
     "./../../../interfaces/inner_api/native",
     "./../../../interfaces/inner_api/native/audio_haptic/include",
   ]
@@ -29,7 +30,10 @@ ohos_unittest("audio_haptic_unit_test") {
     "-Werror",
   ]
 
-  sources = [ "audio_haptic_unit_test.cpp" ]
+  sources = [
+    "audio_haptic_manager_impl_unit_test.cpp",
+    "audio_haptic_unit_test.cpp",
+  ]
 
   deps = [
     "./../../../frameworks/native/audio_haptic:audio_haptic",
