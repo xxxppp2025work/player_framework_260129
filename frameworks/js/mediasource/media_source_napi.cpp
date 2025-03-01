@@ -201,7 +201,7 @@ napi_value MediaSourceNapi::JsCreateMediaSourceWithStreamData(napi_env env, napi
             mediaStream.width,
             mediaStream.height,
             mediaStream.bitrate);
-        mediaSource->addAVPlayMediaStreamTmp(mediaStream);
+        mediaSource->AddAVPlayMediaStreamTmp(mediaStream);
     }
     MEDIA_LOGD("JsCreateMediaSourceWithStreamData get mediaStreamVec length=%{public}u", length);
     return jsMediaSource;
