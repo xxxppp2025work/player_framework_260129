@@ -146,9 +146,9 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
     }
     for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
         auto callbackPtr = (*iter).lock();
-        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
+        MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
         if (callbackPtr) {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyTelCallStateUpdated start",
+            MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyTelCallStateUpdated start",
                 FAKE_POINTER(callbackPtr.get()));
             ret &= callbackPtr->NotifyTelCallStateUpdated(inCall);
             MEDIA_LOGD("OnCallStateUpdated NotifyTelCallStateUpdated ret: %{public}d.", ret);
