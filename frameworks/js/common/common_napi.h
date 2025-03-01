@@ -364,7 +364,7 @@ public:
         return mimeType_;
     }
 
-    void addAVPlayMediaStreamTmp(const AVPlayMediaStreamTmp& avPlayMediaStreamTmp)
+    void AddAVPlayMediaStreamTmp(const AVPlayMediaStreamTmp& avPlayMediaStreamTmp)
     {
         mediaStreamVec_.push_back(avPlayMediaStreamTmp);
     }
