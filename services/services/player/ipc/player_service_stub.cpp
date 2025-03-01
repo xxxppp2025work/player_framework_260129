@@ -981,16 +981,7 @@ int32_t PlayerServiceStub::SetMediaSource(MessageParcel &data, MessageParcel &re
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "ReadMediaStreamListFromMessageParcel failed");
 
     struct AVPlayStrategy strategy;
-    strategy.preferredWidth = data.ReadUint32();
-    strategy.preferredHeight = data.ReadUint32();
-    strategy.preferredBufferDuration = data.ReadUint32();
-    strategy.preferredBufferDurationForPlaying = data.ReadDouble();
-    strategy.preferredHdr = data.ReadBool();
-    strategy.showFirstFrameOnPrepare = data.ReadBool();
-    strategy.enableSuperResolution = data.ReadBool();
-    strategy.mutedMediaType = static_cast<OHOS::Media::MediaType>(data.ReadInt32());
-    strategy.preferredAudioLanguage = data.ReadString();
-    strategy.preferredSubtitleLanguage = data.ReadString();
+    ReadPlayStrategyFromMessageParcel(data, strategy);
     reply.WriteInt32(SetMediaSource(mediaSource, strategy));
     if (mimeType == AVMimeType::APPLICATION_M3U8) {
         (void)::close(fd);
@@ -1015,6 +1006,20 @@ int32_t PlayerServiceStub::ReadMediaStreamListFromMessageParcel(
         mediaSource->AddMediaStream(mediaStream);
     }
     return MSERR_OK;
+}
+
+void PlayerServiceStub::ReadPlayStrategyFromMessageParcel(MessageParcel &data, AVPlayStrategy &strategy)
+{
+    strategy.preferredWidth = data.ReadUint32();
+    strategy.preferredHeight = data.ReadUint32();
+    strategy.preferredBufferDuration = data.ReadUint32();
+    strategy.preferredBufferDurationForPlaying = data.ReadDouble();
+    strategy.preferredHdr = data.ReadBool();
+    strategy.showFirstFrameOnPrepare = data.ReadBool();
+    strategy.enableSuperResolution = data.ReadBool();
+    strategy.mutedMediaType = static_cast<OHOS::Media::MediaType>(data.ReadInt32());
+    strategy.preferredAudioLanguage = data.ReadString();
+    strategy.preferredSubtitleLanguage = data.ReadString();
 }
 
 int32_t PlayerServiceStub::GetPlaybackSpeed(MessageParcel &data, MessageParcel &reply)
