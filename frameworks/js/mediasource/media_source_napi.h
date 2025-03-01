@@ -36,6 +36,10 @@ private:
      */
     static napi_value JsCreateMediaSourceWithUrl(napi_env env, napi_callback_info info);
     /**
+     * function createMediaSourceWithStreamData(streams: Array<MediaStream>): MediaSource;
+     */
+    static napi_value JsCreateMediaSourceWithStreamData(napi_env env, napi_callback_info info);
+    /**
      * function setMimeType(mimeType: AVMimeType): MediaSource
      */
     static napi_value JsSetMimeType(napi_env env, napi_callback_info info);
