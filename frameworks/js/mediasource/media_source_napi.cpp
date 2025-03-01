@@ -197,8 +197,6 @@ napi_value MediaSourceNapi::JsCreateMediaSourceWithStreamData(napi_env env, napi
             return nullptr;
         }
         MEDIA_LOGI("url=%{private}s width=%{public}d height=%{public}d bitrate=%{public}d",
-
-
             mediaStream.url.c_str(),
             mediaStream.width,
             mediaStream.height,

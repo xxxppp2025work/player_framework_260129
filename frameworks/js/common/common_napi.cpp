@@ -327,8 +327,6 @@ bool CommonNapi::GetPlayMediaStreamData(napi_env env, napi_value value, AVPlayMe
     GetPropertyUint32(env, value, "width", mediaStream.width);
     GetPropertyUint32(env, value, "height", mediaStream.height);
     GetPropertyUint32(env, value, "bitrate", mediaStream.bitrate);
-
-
     return true;
 }
 

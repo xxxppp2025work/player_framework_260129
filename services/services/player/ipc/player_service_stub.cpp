@@ -38,6 +38,7 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "PlayerServiceStub"};
     constexpr uint32_t MAX_MAP_SIZE = 100;
     constexpr size_t MAX_PAYLOAD_TYPES_SIZE = 100;
+    constexpr uint32_t MAX_MEDIA_STREAM_LIST_SIZE = 10;
 }
 
 namespace OHOS {
