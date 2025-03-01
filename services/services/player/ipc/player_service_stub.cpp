@@ -976,6 +976,9 @@ int32_t PlayerServiceStub::SetMediaSource(MessageParcel &data, MessageParcel &re
         mediaSource->url = newUrl;
     }
 
+    int32_t ret = ReadMediaStreamListFromMessageParcel(data, mediaSource);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "ReadMediaStreamListFromMessageParcel failed");
+
     struct AVPlayStrategy strategy;
     strategy.preferredWidth = data.ReadUint32();
     strategy.preferredHeight = data.ReadUint32();
@@ -990,6 +993,25 @@ int32_t PlayerServiceStub::SetMediaSource(MessageParcel &data, MessageParcel &re
     reply.WriteInt32(SetMediaSource(mediaSource, strategy));
     if (mimeType == AVMimeType::APPLICATION_M3U8) {
         (void)::close(fd);
+    }
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::ReadMediaStreamListFromMessageParcel(
+    MessageParcel &data, const std::shared_ptr<AVMediaSource> &mediaSource)
+{
+    uint32_t mediaStreamLength = data.ReadUint32();
+    if (mediaStreamLength > MAX_MEDIA_STREAM_LIST_SIZE) {
+        MEDIA_LOGW("Exceeded MAX_MEDIA_STREAM_LIST_SIZE limit");
+        return MSERR_INVALID_OPERATION;
+    }
+    for (uint32_t i = 0; i < mediaStreamLength; i++) {
+        struct AVPlayMediaStream mediaStream;
+        mediaStream.url = data.ReadString();
+        mediaStream.width = data.ReadUint32();
+        mediaStream.height = data.ReadUint32();
+        mediaStream.bitrate = data.ReadUint32();
+        mediaSource->AddMediaStream(mediaStream);
     }
     return MSERR_OK;
 }
