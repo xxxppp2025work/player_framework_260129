@@ -38,7 +38,7 @@ config("media_engine_histreamer_player_config") {
   ]
   defines = [ "MEDIA_OHOS" ]
 
-  if (target_cpu == "arm64" || is_emulator) {
+  if (target_cpu == "arm64" || is_emulator || target_cpu == "loongarch64") {
     dragging_player_path = "\"/system/lib64\""
   } else {
     dragging_player_path = "\"/system/lib\""
