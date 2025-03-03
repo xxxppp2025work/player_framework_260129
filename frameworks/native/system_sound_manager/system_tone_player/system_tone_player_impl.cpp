@@ -24,7 +24,11 @@
 #include "audio_info.h"
 #include "config_policy_utils.h"
 
+#include "audio_errors.h"
+#include "audio_routing_manager.h"
+#include "audio_system_manager.h"
 #include "media_errors.h"
+#include "media_monitor_manager.h"
 #include "system_sound_log.h"
 #include "system_sound_vibrator.h"
 
@@ -452,6 +456,7 @@ int32_t SystemTonePlayerImpl::Start(const SystemToneOptions &systemToneOptions)
             ReleaseDataShareHelper();
         }
         CreateCallbackThread(delayTime);
+        SendMessageZoneError(AudioStandard::ERR_INVALID_PARAM, actualMuteAudio, actualMuteHaptics);
         return streamId_;
     }
     result = CreatePlayerWithOptions({actualMuteAudio, actualMuteHaptics});
@@ -852,6 +857,35 @@ bool SystemTonePlayerImpl::IsExitCallbackThreadId(int32_t streamId)
     MEDIA_LOGI("Query streamId: %{public}d", streamId);
     std::lock_guard<std::mutex> lock(systemTonePlayerMutex_);
     return callbackThreadIdMap_.count(streamId) != 0 && callbackThreadIdMap_[streamId] == std::this_thread::get_id();
+}
+
+void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool muteState, bool vibrationState)
+{
+    AudioStandard::AudioRendererInfo rendererInfo = {};
+    std::vector<sptr<AudioStandard::AudioDeviceDescriptor>> desc = {};
+
+    int32_t ret = AudioStandard::AudioRoutingManager::GetInstance()->
+        GetPreferredOutputDeviceFotRendererInfo(rendererInfo, desc);
+    if (ret != AudioStandard::SUCCESS) {
+        MEDIA_LOGE("Get Output Device Failed");
+        return;
+    }
+
+    int32_t volumeLevel = AudioStandard::AudioSystemManager::GetInstance()->
+        GetVolume(AudioStandard::STREAM_NOTIFICATION);
+    
+    std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
+        Media::MediaMonitor::ModuleId::AUDIO, Media::MediaMonitor::EventId::MESSAGE_ZONE,
+        Media::MediaMonitor::EventType::MESSAGE_ZONE_EVENT);
+    bean->Add("IS_PLAYBACK", 0);
+    bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
+    bean->Add("DEVICE_TYPE", desc[0]->deviceTyped_);
+    bean->Add("ERROR_CODE", errorCode);
+    bean->Add("MUTE_STATE", mute_state);
+    bean->Add("STREAM_TYPE", AudioStandard::STREAM_NOTIFICATION);
+    bean->Add("VIBRATION_STATE", vibrationState);
+    bean->Add("VOLUME_LEVEL", volumeLevel);
+    Media::MediaMonitor::MediaMonitorManager::GetInstance().WriteLogMsg(bean);
 }
 } // namesapce AudioStandard
 } // namespace OHOS
