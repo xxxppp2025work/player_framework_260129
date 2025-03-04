@@ -470,7 +470,7 @@ int32_t SystemTonePlayerImpl::Start(const SystemToneOptions &systemToneOptions)
     CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, -1,
         "Failed to start audio haptic player: %{public}d", result);
     SendMessageZoneEvent(AudioStandard::ERR_INVALID_PARAM,
-            systemToneOptions.muteAudio, systemToneOptions.muteHaptics);
+        systemToneOptions.muteAudio, systemToneOptions.muteHaptics);
     return streamId_;
 }
 
