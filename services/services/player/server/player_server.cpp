@@ -194,7 +194,16 @@ int32_t PlayerServer::SetSource(int32_t fd, int64_t offset, int64_t size)
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetSource Failed!");
     } else {
         MEDIA_LOGI("UriHelper is nullptr, create a new instance.");
-        auto uriHelper = std::make_unique<UriHelper>(fd, offset, size);
+        int32_t reopenedFd = -1;
+        std::stringstream ss;
+        ss << "/proc/self/fd/" << fd;
+        std::string fdPathStr = ss.str();
+        reopenedFd = open(fdPathStr.c_str(), O_RDONLY);
+        if (reopenedFd == -1) {
+            MEDIA_LOGW("playerServer failed to reopen file with fd");
+            reopenedFd = fd;
+        }
+        auto uriHelper = std::make_unique<UriHelper>(reopenedFd, offset, size);
         CHECK_AND_RETURN_RET_LOG(uriHelper->AccessCheck(UriHelper::URI_READ),
             MSERR_INVALID_VAL, "Failed to read the fd");
         ret = InitPlayEngine(uriHelper->FormattedUri());
