@@ -30,6 +30,7 @@
 #include "media_errors.h"
 #include "media_monitor_manager.h"
 #include "system_sound_log.h"
+#include "system_sound_manager_impl.h"
 #include "system_sound_vibrator.h"
 
 using namespace std;
@@ -456,7 +457,8 @@ int32_t SystemTonePlayerImpl::Start(const SystemToneOptions &systemToneOptions)
             ReleaseDataShareHelper();
         }
         CreateCallbackThread(delayTime);
-        SendMessageZoneError(AudioStandard::ERR_INVALID_PARAM, actualMuteAudio, actualMuteHaptics);
+        SendMessageZoneEvent(AudioStandard::ERR_INVALID_PARAM,
+            systemToneOptions.muteAudio, systemToneOptions.muteHaptics);
         return streamId_;
     }
     result = CreatePlayerWithOptions({actualMuteAudio, actualMuteHaptics});
@@ -467,6 +469,8 @@ int32_t SystemTonePlayerImpl::Start(const SystemToneOptions &systemToneOptions)
     result = playerMap_[streamId_]->Start();
     CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, -1,
         "Failed to start audio haptic player: %{public}d", result);
+    SendMessageZoneEvent(AudioStandard::ERR_INVALID_PARAM,
+            systemToneOptions.muteAudio, systemToneOptions.muteHaptics);
     return streamId_;
 }
 
@@ -859,7 +863,7 @@ bool SystemTonePlayerImpl::IsExitCallbackThreadId(int32_t streamId)
     return callbackThreadIdMap_.count(streamId) != 0 && callbackThreadIdMap_[streamId] == std::this_thread::get_id();
 }
 
-void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool muteState, bool vibrationState)
+void SystemTonePlayerImpl::SendMessageZoneEventr(const int32_t &errorCode, bool muteAudio, bool muteHaptics)
 {
     AudioStandard::AudioRendererInfo rendererInfo = {};
     std::vector<std::shared_ptr<AudioStandard::AudioDeviceDescriptor>> desc = {};
@@ -871,6 +875,8 @@ void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool m
         return;
     }
 
+    AudioStandard::AudioRingerMode ringerMode = systemSoundMgr_.GetRingerMode();
+    bool vibrateStatus = systemSoundMgr_.CheckVibrateSwitchStatus();
     int32_t volumeLevel = AudioStandard::AudioSystemManager::GetInstance()->
         GetVolume(AudioStandard::STREAM_NOTIFICATION);
     
@@ -881,7 +887,9 @@ void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool m
     bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
     bean->Add("DEVICE_TYPE", desc[0]->deviceType_);
     bean->Add("ERROR_CODE", errorCode);
-    bean->Add("MUTE_STATE", muteState);
+    bean->Add("MUTE_STATE", muteAudio);
+    bean->Add("MUTE_HAPTICS", muteHaptics);
+    bean->Add("RING_MODE", ringerMode);
     bean->Add("STREAM_TYPE", AudioStandard::STREAM_NOTIFICATION);
     bean->Add("VIBRATION_STATE", vibrationState);
     bean->Add("VOLUME_LEVEL", volumeLevel);
