@@ -863,7 +863,7 @@ bool SystemTonePlayerImpl::IsExitCallbackThreadId(int32_t streamId)
     return callbackThreadIdMap_.count(streamId) != 0 && callbackThreadIdMap_[streamId] == std::this_thread::get_id();
 }
 
-void SystemTonePlayerImpl::SendMessageZoneEventr(const int32_t &errorCode, bool muteAudio, bool muteHaptics)
+void SystemTonePlayerImpl::SendMessageZoneEvent(const int32_t &errorCode, bool muteAudio, bool muteHaptics)
 {
     AudioStandard::AudioRendererInfo rendererInfo = {};
     std::vector<std::shared_ptr<AudioStandard::AudioDeviceDescriptor>> desc = {};
