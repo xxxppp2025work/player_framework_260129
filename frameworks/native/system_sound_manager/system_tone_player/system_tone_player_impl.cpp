@@ -865,7 +865,7 @@ void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool m
     std::vector<sptr<AudioStandard::AudioDeviceDescriptor>> desc = {};
 
     int32_t ret = AudioStandard::AudioRoutingManager::GetInstance()->
-        GetPreferredOutputDeviceFotRendererInfo(rendererInfo, desc);
+        GetPreferredOutputDeviceForRendererInfo(rendererInfo, desc);
     if (ret != AudioStandard::SUCCESS) {
         MEDIA_LOGE("Get Output Device Failed");
         return;
@@ -879,9 +879,9 @@ void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool m
         Media::MediaMonitor::EventType::MESSAGE_ZONE_EVENT);
     bean->Add("IS_PLAYBACK", 0);
     bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
-    bean->Add("DEVICE_TYPE", desc[0]->deviceTyped_);
+    bean->Add("DEVICE_TYPE", desc[0]->deviceType_);
     bean->Add("ERROR_CODE", errorCode);
-    bean->Add("MUTE_STATE", mute_state);
+    bean->Add("MUTE_STATE", muteState);
     bean->Add("STREAM_TYPE", AudioStandard::STREAM_NOTIFICATION);
     bean->Add("VIBRATION_STATE", vibrationState);
     bean->Add("VOLUME_LEVEL", volumeLevel);
