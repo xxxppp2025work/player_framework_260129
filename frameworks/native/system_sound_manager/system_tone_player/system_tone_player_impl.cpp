@@ -862,7 +862,7 @@ bool SystemTonePlayerImpl::IsExitCallbackThreadId(int32_t streamId)
 void SystemTonePlayerImpl::SendMessageZoneError(const int32_t &errorCode, bool muteState, bool vibrationState)
 {
     AudioStandard::AudioRendererInfo rendererInfo = {};
-    std::vector<sptr<AudioStandard::AudioDeviceDescriptor>> desc = {};
+    std::vector<std::shared_ptr<AudioStandard::AudioDeviceDescriptor>> desc = {};
 
     int32_t ret = AudioStandard::AudioRoutingManager::GetInstance()->
         GetPreferredOutputDeviceForRendererInfo(rendererInfo, desc);
