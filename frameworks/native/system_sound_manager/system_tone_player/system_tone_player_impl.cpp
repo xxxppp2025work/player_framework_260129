@@ -876,7 +876,7 @@ void SystemTonePlayerImpl::SendMessageZoneEventr(const int32_t &errorCode, bool 
     }
 
     AudioStandard::AudioRingerMode ringerMode = systemSoundMgr_.GetRingerMode();
-    bool vibrateStatus = systemSoundMgr_.CheckVibrateSwitchStatus();
+    bool vibrateState = systemSoundMgr_.CheckVibrateSwitchStatus();
     int32_t volumeLevel = AudioStandard::AudioSystemManager::GetInstance()->
         GetVolume(AudioStandard::STREAM_NOTIFICATION);
     
@@ -891,7 +891,7 @@ void SystemTonePlayerImpl::SendMessageZoneEventr(const int32_t &errorCode, bool 
     bean->Add("MUTE_HAPTICS", muteHaptics);
     bean->Add("RING_MODE", ringerMode);
     bean->Add("STREAM_TYPE", AudioStandard::STREAM_NOTIFICATION);
-    bean->Add("VIBRATION_STATE", vibrationState);
+    bean->Add("VIBRATION_STATE", vibrateState);
     bean->Add("VOLUME_LEVEL", volumeLevel);
     Media::MediaMonitor::MediaMonitorManager::GetInstance().WriteLogMsg(bean);
 }
