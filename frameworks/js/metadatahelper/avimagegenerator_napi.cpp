@@ -28,6 +28,7 @@
 #if !defined(CROSS_PLATFORM)
 #include "ipc_skeleton.h"
 #include "tokenid_kit.h"
+#include "fd_utils.h"
 #endif
 
 using namespace OHOS::AudioStandard;
