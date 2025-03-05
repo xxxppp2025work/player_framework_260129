@@ -14,7 +14,6 @@
  */
 
 #include "avplayer_napi.h"
-#include <sys/ioctl.h>
 #include "avplayer_callback.h"
 #include "media_errors.h"
 #include "common_napi.h"
@@ -38,6 +37,7 @@
 #ifndef CROSS_PLATFORM
 #include "ipc_skeleton.h"
 #include "tokenid_kit.h"
+#include "fd_utils.h"
 #endif
 
 using namespace OHOS::AudioStandard;
@@ -59,8 +59,6 @@ namespace {
     static int32_t g_apiVersion = -1;
     constexpr int32_t ARGS_TWO = 2;
     constexpr int32_t ARGS_THREE = 3;
-    constexpr unsigned int HMDFS_IOC = 0xf2;
-    constexpr int IOCTL_CLOUD = 2;
     constexpr int32_t SEEK_CONTINUOUS_TS_ENUM_NUM = 3;
 }
 
@@ -68,7 +66,6 @@ namespace OHOS {
 namespace Media {
 thread_local napi_ref AVPlayerNapi::constructor_ = nullptr;
 const std::string CLASS_NAME = "AVPlayer";
-#define HMDFS_IOC_GET_LOCATION _IOR(HMDFS_IOC, 7, __u32)
 
 AVPlayerNapi::AVPlayerNapi()
 {
@@ -1775,28 +1772,12 @@ napi_value AVPlayerNapi::JsSetAVFileDescriptor(napi_env env, napi_callback_info 
         MEDIA_LOGI("SetAVFileDescriptor Task");
         if (jsPlayer->player_ != nullptr) {
             auto playerFd = jsPlayer->fileDescriptor_;
-            int32_t fd = playerFd.fd;
-            int loc;  // 1本地 2云端
-            int ioResult = ioctl(fd, HMDFS_IOC_GET_LOCATION, &loc);
             FILE *reopenFile = nullptr;
-            if (ioResult != 0 || loc != IOCTL_CLOUD) {
-                std::stringstream ss;
-                ss << "/proc/self/fd/" << fd;
-                std::string fdPathStr = ss.str();
-                reopenFile = fopen(fdPathStr.c_str(), "r");
-                if (reopenFile == nullptr) {
-                    MEDIA_LOGW("failed to reopen file with fd");
-                } else {
-                    playerFd.fd = fileno(reopenFile);
-                    MEDIA_LOGI("success to reopen file with fd: %{public}d", playerFd.fd);
-                }
-            }
+            auto res = FdUtils::ReOpenFd(playerFd.fd, reopenFile);
+            playerFd.fd = res == MSERR_OK ? fileno(reopenFile) : playerFd.fd;
             MEDIA_LOGI("JsSetAVFileDescriptor fd: %{public}d, offset: %{public}"
                 PRId64 ", size: %{public}" PRId64, playerFd.fd, playerFd.offset, playerFd.length);
             if (jsPlayer->player_->SetSource(playerFd.fd, playerFd.offset, playerFd.length) != MSERR_OK) {
-                if (reopenFile != nullptr) {
-                    fclose(reopenFile);
-                }
                 jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "player SetSource FileDescriptor failed");
             }
             if (reopenFile != nullptr) {
