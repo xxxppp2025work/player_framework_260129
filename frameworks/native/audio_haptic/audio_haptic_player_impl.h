@@ -60,6 +60,7 @@ private:
     void StopVibrate();
     void ResetVibrateState();
     void ReleaseVibrator();
+    void SendHapticPlayerEvent(const int32_t &errorCode);
 
     // var for all
     AudioLatencyMode latencyMode_;
