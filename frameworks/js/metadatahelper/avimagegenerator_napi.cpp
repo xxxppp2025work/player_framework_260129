@@ -14,6 +14,7 @@
  */
 
 #include "avimagegenerator_napi.h"
+#include <sys/ioctl.h>
 #include "media_log.h"
 #include "media_errors.h"
 #include "common_napi.h"
@@ -39,12 +40,15 @@ constexpr uint8_t ARG_ONE = 1;
 constexpr uint8_t ARG_TWO = 2;
 constexpr uint8_t ARG_THREE = 3;
 constexpr uint8_t ARG_FOUR = 4;
+constexpr unsigned int HMDFS_IOC = 0xf2;
+constexpr int IOCTL_CLOUD = 2;
 }
 
 namespace OHOS {
 namespace Media {
 thread_local napi_ref AVImageGeneratorNapi::constructor_ = nullptr;
 const std::string CLASS_NAME = "AVImageGenerator";
+#define HMDFS_IOC_GET_LOCATION _IOR(HMDFS_IOC, 7, __u32)
 
 AVImageGeneratorNapi::AVImageGeneratorNapi()
 {
@@ -363,7 +367,26 @@ napi_value AVImageGeneratorNapi::JsSetAVFileDescriptor(napi_env env, napi_callba
     CHECK_AND_RETURN_RET_LOG(generator->helper_, result, "Invalid AVImageGeneratorNapi.");
 
     auto fileDescriptor = generator->fileDescriptor_;
+    int32_t fd = fileDescriptor.fd;
+    int loc;  // 1本地 2云端
+    int ioResult = ioctl(fd, HMDFS_IOC_GET_LOCATION, &loc);
+    FILE *reopenFile = nullptr;
+    if (ioResult != 0 || loc != IOCTL_CLOUD) {
+        std::stringstream ss;
+        ss << "/proc/self/fd/" << fd;
+        std::string fdPathStr = ss.str();
+        reopenFile = fopen(fdPathStr.c_str(), "r");
+        if (reopenFile == nullptr) {
+            MEDIA_LOGW("failed to reopen file with fd");
+        } else {
+            fileDescriptor.fd = fileno(reopenFile);
+            MEDIA_LOGI("success to reopen file with fd: %{public}d", fileDescriptor.fd);
+        }
+    }
     auto res = generator->helper_->SetSource(fileDescriptor.fd, fileDescriptor.offset, fileDescriptor.length);
+    if (reopenFile != nullptr) {
+        fclose(reopenFile);
+    }
     generator->state_ = res == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
     return result;
 }
