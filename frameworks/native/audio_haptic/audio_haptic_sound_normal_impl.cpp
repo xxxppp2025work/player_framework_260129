@@ -139,7 +139,7 @@ int32_t AudioHapticSoundNormalImpl::StartSound()
 
     if (playerState_ == AudioHapticPlayerState::STATE_RUNNING) {
         MEDIA_LOGE("The avplayer has been running. Cannot start again");
-        AudioHapticPlayerImpl::SendMessageZoneEvent(MSERR_START_FAILED, "AVPLAYER_STATE_RUNNING");
+        AudioHapticPlayerImpl::SendHapticPlayerEvent(MSERR_START_FAILED, "AVPLAYER_STATE_RUNNING");
         return MSERR_START_FAILED;
     }
 
@@ -148,7 +148,7 @@ int32_t AudioHapticSoundNormalImpl::StartSound()
         ResetAVPlayer();
     }
     auto ret = avPlayer_->Play();
-    AudioHapticPlayerImpl::SendMessageZoneEvent(ret, "AVPLAYER_START_FAILED");
+    AudioHapticPlayerImpl::SendHapticPlayerEvent(ret, "AVPLAYER_START_FAILED");
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_START_FAILED, "Start failed %{public}d", ret);
 
     playerState_ = AudioHapticPlayerState::STATE_RUNNING;
