@@ -20,6 +20,9 @@
 #include "i_avmetadatahelper_service.h"
 #include "surface_buffer.h"
 
+#include "color_space.h"
+#include "v1_0/cm_color_space.h"
+
 namespace OHOS {
 namespace Media {
 class AVMetadataHelperImpl : public AVMetadataHelper, public NoCopyable {
@@ -47,9 +50,15 @@ private:
         int32_t rotation = 0;
         PixelFormat pixelFormat = PixelFormat::NV12;
         bool isHdr = false;
+        uint8_t srcRange = 0;
+        ColorManager::ColorSpaceName colorSpaceName = ColorManager::ColorSpaceName::NONE;
     };
 
     std::mutex releaseMutex_;
+
+    void FormatColorSpaceInfo(OHOS::HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceInfo &colorSpaceInfo);
+    Status GetColorSpace(sptr<SurfaceBuffer> &surfaceBuffer, PixelMapInfo &pixelMapInfo);
+
     std::shared_ptr<IAVMetadataHelperService> avMetadataHelperService_ = nullptr;
     int32_t rotation_ = 0;
     static std::chrono::milliseconds cloneTimestamp;
