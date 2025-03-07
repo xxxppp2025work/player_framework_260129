@@ -23,8 +23,10 @@
 #include "ability_runtime/context/context.h"
 #include "uri.h"
 #include "want.h"
+#include "access_token.h"
 
 #include <iostream>
+#include "audio_utils.h"
 #include "system_ability_definition.h"
 #include "ringtone_db_const.h"
 #include "ringtone_type.h"
