@@ -25,7 +25,7 @@ namespace {
 
 namespace OHOS {
 namespace Media {
-CacheBuffer::CacheBuffer(const Format &trackFormat,const int32_t &soundID, const int32_t &streamID,
+CacheBuffer::CacheBuffer(const Format &trackFormat, const int32_t &soundID, const int32_t &streamID,
     std::shared_ptr<ThreadPool> cacheBufferStopThreadPool) : trackFormat_(trackFormat),
     soundID_(soundID), streamID_(streamID), cacheBufferStopThreadPool_(cacheBufferStopThreadPool),
     cacheDataFrameIndex_(0), havePlayedCount_(0)

@@ -390,7 +390,6 @@ void ParallelStreamManager::ReorderStream()
 
 void ParallelStreamManager::OnPlayFinished(int32_t streamID)
 {
-
     MediaTrace trace("ParallelStreamManager::OnPlayFinished");
     std::lock_guard lock(parallelStreamManagerLock_);
     MEDIA_LOGI("ParallelStreamManager::OnPlayFinished streamID:%{public}d", streamID);
@@ -407,7 +406,8 @@ void ParallelStreamManager::OnPlayFinished(int32_t streamID)
         bool playFlag = true;
         std::shared_ptr<Stream> waitFront = waitingStream_.front().second;
         ThreadPool::Task streamPlayTask = [this, waitFront, playFlag] {
-            this->PreparePlay(waitFront, playFlag); };
+            this->PreparePlay(waitFront, playFlag);
+        };
         waitPlayThreadPool_->AddTask(streamPlayTask);
     }
 }

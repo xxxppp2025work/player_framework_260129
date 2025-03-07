@@ -74,6 +74,7 @@ private:
     int32_t DealPlayParamsBeforePlay(const PlayParams playParams);
     static AudioStandard::AudioRendererRate CheckAndAlignRendererRate(const int32_t rate);
     void DealWriteData(size_t length);
+    void AddStopTask();
 
     Format trackFormat_;
     int32_t soundID_;

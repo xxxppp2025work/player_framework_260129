@@ -27,7 +27,7 @@ namespace {
 
 namespace OHOS {
 namespace Media {
-Stream::Stream(const Format &trackFormat,const int32_t &soundID, const int32_t &streamID,
+Stream::Stream(const Format &trackFormat, const int32_t &soundID, const int32_t &streamID,
     std::shared_ptr<ThreadPool> streamStopThreadPool) : trackFormat_(trackFormat),
     soundID_(soundID), streamID_(streamID), streamStopThreadPool_(streamStopThreadPool),
     cacheDataFrameIndex_(0), havePlayedCount_(0)
@@ -58,7 +58,7 @@ void Stream::PreparePlay()
 {
     MediaTrace trace("Stream::PreparePlay");
     bool result = true;
-    while(result) {
+    while (result) {
         int32_t globeId = ParallelStreamManager::GetGlobeId(soundID_);
         if (globeId > 0) {
             audioRenderer_ = AudioRendererManager::GetInstance().GetAudioRendererInstance(globeId);
@@ -332,19 +332,7 @@ void Stream::OnWriteData(size_t length)
             streamLock_.unlock();
             CHECK_AND_RETURN_LOG(startStopFlag_.load() == false,
                 "Stream::OnWriteData has start stop, streamID:%{public}d", streamID_);
-            if (auto ptr = streamStopThreadPool_.lock()) {
-                ThreadPool::Task streamStopTask = [weakThis = std::weak_ptr<Stream>(shared_from_this())] {
-                    if (auto thisPtr = weakThis.lock()) {
-                        thisPtr->Stop();
-                    } else {
-                        MEDIA_LOGI("Stream object has been destroyed, skipping Stop.");
-                    }
-                };
-                startStopFlag_.store(true);
-                ptr->AddTask(streamStopTask);
-            } else {
-                MEDIA_LOGI("streamStopThreadPool_ is not available.");
-            }
+            AddStopTask();
             return;
         }
         cacheDataFrameIndex_ = 0;
@@ -352,6 +340,23 @@ void Stream::OnWriteData(size_t length)
         streamLock_.unlock();
     }
     DealWriteData(length);
+}
+
+void Stream::AddStopTask()
+{
+    if (auto ptr = streamStopThreadPool_.lock()) {
+        ThreadPool::Task streamStopTask = [weakThis = std::weak_ptr<Stream>(shared_from_this())] {
+            if (auto thisPtr = weakThis.lock()) {
+                thisPtr->Stop();
+            } else {
+                MEDIA_LOGI("Stream object has been destroyed, skipping Stop.");
+            }
+        };
+        startStopFlag_.store(true);
+        ptr->AddTask(streamStopTask);
+    } else {
+        MEDIA_LOGI("streamStopThreadPool_ is not available.");
+    }
 }
 
 void Stream::DealWriteData(size_t length)
@@ -404,18 +409,7 @@ void Stream::OnInterrupt(const AudioStandard::InterruptEvent &interruptEvent)
     if (interruptEvent.hintType == AudioStandard::InterruptHint::INTERRUPT_HINT_PAUSE ||
         interruptEvent.hintType == AudioStandard::InterruptHint::INTERRUPT_HINT_STOP) {
         MEDIA_LOGI("Stream::OnInterrupt, interrupt Stream, streamID_:%{public}d", streamID_);
-        if (auto ptr = streamStopThreadPool_.lock()) {
-            ThreadPool::Task streamInterruptTask = [weakThis = std::weak_ptr<Stream>(shared_from_this())] {
-                if (auto thisPtr = weakThis.lock()) {
-                    thisPtr->Stop();
-                } else {
-                    MEDIA_LOGI("Stream object has been destroyed, skipping Stop.");
-                }
-            };
-            ptr->AddTask(streamInterruptTask);
-        } else {
-            MEDIA_LOGI("streamStopThreadPool_ is not available.");
-        }
+        AddStopTask();
     }
 }
 

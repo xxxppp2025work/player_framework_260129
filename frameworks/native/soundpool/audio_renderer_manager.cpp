@@ -17,7 +17,7 @@
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SOUNDPOOL, "AudioRendererManager"};
-    static const int32_t AUDIO_RENDERER_MAX_NUM =20;
+    static const int32_t AUDIO_RENDERER_MAX_NUM = 20;
 }
 
 namespace OHOS {
