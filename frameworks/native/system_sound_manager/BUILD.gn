@@ -53,6 +53,7 @@ ohos_shared_library("system_sound_client") {
   ]
 
   deps = [
+    "//foundation/multimedia/player_framework/frameworks/native/system_sound_manager:media_monitor_manager",
     "./../../../interfaces/inner_api/native:media_client",
     "./../audio_haptic:audio_haptic",
     "./../soundpool:soundpool_client",
@@ -79,7 +80,6 @@ ohos_shared_library("system_sound_client") {
     "hilog:libhilog",
     "init:libbegetutil",
     "ipc:ipc_core",
-    "media_foundation:media_foundation",
     "media_foundation:media_monitor_client",
     "media_foundation:media_monitor_common",
     "os_account:os_account_innerkits",
