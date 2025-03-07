@@ -78,6 +78,7 @@ int32_t SoundPool::Init(int maxStreams, AudioStandard::AudioRendererInfo audioRe
     std::lock_guard lock(soundPoolLock_);
     streamIdManager_ = std::make_shared<StreamIDManager>(maxStreams, audioRenderInfo);
     soundIDManager_ = std::make_shared<SoundIDManager>();
+    parallelStreamManager_ = std::make_shared<ParallelStreamManager>(maxStreams, audioRenderInfo);
     return MSERR_OK;
 }
 
@@ -131,7 +132,14 @@ int32_t SoundPool::Play(int32_t soundID, PlayParams playParameters)
         MEDIA_LOGE("sound load no completed. ");
         return -1;
     }
-    const int32_t streamID = streamIdManager_->Play(soundParser, playParameters);
+    int32_t streamID;
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        streamID = parallelStreamManager_->Play(soundParser, playParameters);
+    } else {
+        streamID = streamIdManager_->Play(soundParser, playParameters);
+    }
     MEDIA_LOGI("SoundPool::Play streamID::%{public}d", streamID);
     return streamID;
 }
@@ -142,8 +150,16 @@ int32_t SoundPool::Stop(int32_t streamID)
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::Stop streamID::%{public}d", streamID);
     CHECK_AND_RETURN_RET_LOG(streamIdManager_ != nullptr, MSERR_INVALID_VAL, "sound pool have released.");
-    if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
-        return cacheBuffer->Stop(streamID);
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        if (std::shared_ptr<Stream> stream = parallelStreamManager_->FindStreamLock(streamID)) {
+            return stream->Stop();
+        }
+    } else {
+        if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
+            return cacheBuffer->Stop(streamID);
+        }
     }
     return MSERR_INVALID_OPERATION;
 }
@@ -153,8 +169,16 @@ int32_t SoundPool::SetLoop(int32_t streamID, int32_t loop)
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::SetLoop streamID:%{public}d, loop:%{public}d", streamID, loop);
     CHECK_AND_RETURN_RET_LOG(streamIdManager_ != nullptr, MSERR_INVALID_VAL, "sound pool have released.");
-    if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
-        return cacheBuffer->SetLoop(streamID, loop);
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        if (std::shared_ptr<Stream> stream = parallelStreamManager_->FindStreamLock(streamID)) {
+            return stream->SetLoop(loop);
+        }
+    } else {
+        if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
+            return cacheBuffer->SetLoop(streamID, loop);
+        }
     }
     return MSERR_INVALID_OPERATION;
 }
@@ -164,15 +188,26 @@ int32_t SoundPool::SetPriority(int32_t streamID, int32_t priority)
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::SetPriority streamID::%{public}d ,priority::%{public}d", streamID, priority);
     CHECK_AND_RETURN_RET_LOG(streamIdManager_ != nullptr, MSERR_INVALID_VAL, "sound pool have released.");
-    if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
-        if (priority < MIN_STREAM_PRIORITY) {
-            MEDIA_LOGI("Invalid priority, align priority to min.");
-            priority = MIN_STREAM_PRIORITY;
-        }
-        int32_t ret = cacheBuffer->SetPriority(streamID, priority);
-        streamIdManager_->ReorderStream(streamID, priority);
-        return ret;
+    if (priority < MIN_STREAM_PRIORITY) {
+        MEDIA_LOGI("Invalid priority, align priority to min.");
+        priority = MIN_STREAM_PRIORITY;
     }
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        if (std::shared_ptr<Stream> stream = parallelStreamManager_->FindStreamLock(streamID)) {
+            int32_t ret = stream->SetPriority(priority);
+            parallelStreamManager_->ReorderStream();
+            return ret;
+        }
+    } else {
+        if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
+            int32_t ret = cacheBuffer->SetPriority(streamID, priority);
+            streamIdManager_->ReorderStream(streamID, priority);
+            return ret;
+        }
+    }
+
     return MSERR_INVALID_OPERATION;
 }
 
@@ -181,8 +216,16 @@ int32_t SoundPool::SetRate(int32_t streamID, AudioStandard::AudioRendererRate re
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::SetRate streamID:%{public}d, renderRate:%{public}d", streamID, renderRate);
     CHECK_AND_RETURN_RET_LOG(streamIdManager_ != nullptr, MSERR_INVALID_VAL, "sound pool have released.");
-    if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
-        return cacheBuffer->SetRate(streamID, renderRate);
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        if (std::shared_ptr<Stream> stream = parallelStreamManager_->FindStreamLock(streamID)) {
+            return stream->SetRate(renderRate);
+        }
+    } else {
+        if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
+            return cacheBuffer->SetRate(streamID, renderRate);
+        }
     }
     return MSERR_INVALID_OPERATION;
 }
@@ -196,8 +239,16 @@ int32_t SoundPool::SetVolume(int32_t streamID, float leftVolume, float rightVolu
         streamID, leftVolume, rightVolume);
     CHECK_AND_RETURN_RET_LOG(streamIdManager_ != nullptr, MSERR_INVALID_VAL, "sound pool have released.");
     std::lock_guard lock(soundPoolLock_);
-    if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
-        return cacheBuffer->SetVolume(streamID, leftVolume, rightVolume);
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        if (std::shared_ptr<Stream> stream = parallelStreamManager_->FindStreamLock(streamID)) {
+            return stream->SetVolume(leftVolume, rightVolume);
+        }
+    } else {
+        if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
+            return cacheBuffer->SetVolume(streamID, leftVolume, rightVolume);
+        }
     }
     return MSERR_INVALID_OPERATION;
 }
@@ -209,11 +260,17 @@ int32_t SoundPool::Unload(int32_t soundID)
     MEDIA_LOGI("SoundPool::Unload soundID::%{public}d", soundID);
     CHECK_AND_RETURN_RET_LOG(streamIdManager_ != nullptr, -1, "sound pool have released.");
     CHECK_AND_RETURN_RET_LOG(soundIDManager_ != nullptr, -1, "sound id manager have released.");
-    int32_t streamID = streamIdManager_->GetStreamIDBySoundID(soundID);
-    if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
-        cacheBuffer->Stop(streamID);
-        cacheBuffer->Release();
-        streamIdManager_->ClearStreamIDInDeque(streamID);
+    if (parallelStreamFlag_) {
+        CHECK_AND_RETURN_RET_LOG(parallelStreamManager_ != nullptr, MSERR_INVALID_VAL,
+            "parallelStreamManager_ have released.");
+        parallelStreamManager_->UnloadStream(soundID);
+    } else {
+        int32_t streamID = streamIdManager_->GetStreamIDBySoundID(soundID);
+        if (std::shared_ptr<CacheBuffer> cacheBuffer = streamIdManager_->FindCacheBuffer(streamID)) {
+            cacheBuffer->Stop(streamID);
+            cacheBuffer->Release();
+            streamIdManager_->ClearStreamIDInDeque(streamID);
+        }
     }
     return soundIDManager_->Unload(soundID);
 }
@@ -234,6 +291,9 @@ int32_t SoundPool::ReleaseInner()
     }
     if (soundIDManager_ != nullptr) {
         soundIDManager_.reset();
+    }
+    if (parallelStreamFlag_ && parallelStreamManager_ != nullptr) {
+        parallelStreamManager_.reset();
     }
     if (callback_ != nullptr) {
         callback_.reset();
@@ -257,8 +317,15 @@ int32_t SoundPool::ReleaseInner()
 int32_t SoundPool::SetSoundPoolCallback(const std::shared_ptr<ISoundPoolCallback> &soundPoolCallback)
 {
     MEDIA_LOGI("SoundPool::SetSoundPoolCallback");
-    if (soundIDManager_ != nullptr) soundIDManager_->SetCallback(soundPoolCallback);
-    if (streamIdManager_ != nullptr) streamIdManager_->SetCallback(soundPoolCallback);
+    if (soundIDManager_ != nullptr) {
+        soundIDManager_->SetCallback(soundPoolCallback);
+    }
+    if (streamIdManager_ != nullptr) {
+        streamIdManager_->SetCallback(soundPoolCallback);
+    }
+    if (parallelStreamManager_ != nullptr) {
+        parallelStreamManager_->SetCallback(soundPoolCallback);
+    }
     callback_ = soundPoolCallback;
     return MSERR_OK;
 }
@@ -267,7 +334,12 @@ int32_t SoundPool::SetSoundPoolFrameWriteCallback(
     const std::shared_ptr<ISoundPoolFrameWriteCallback> &frameWriteCallback)
 {
     MEDIA_LOGI("SoundPool::SetSoundPoolFrameWriteCallback");
-    if (streamIdManager_ != nullptr) streamIdManager_->SetFrameWriteCallback(frameWriteCallback);
+    if (streamIdManager_ != nullptr) {
+        streamIdManager_->SetFrameWriteCallback(frameWriteCallback);
+    }
+    if (parallelStreamManager_ != nullptr) {
+        parallelStreamManager_->SetFrameWriteCallback(frameWriteCallback);
+    }
     frameWriteCallback_ = frameWriteCallback;
     return MSERR_OK;
 }

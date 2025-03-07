@@ -51,12 +51,10 @@ class CacheBuffer :
     public AudioStandard::AudioRendererCallback,
     public std::enable_shared_from_this<CacheBuffer> {
 public:
-    CacheBuffer(const Format &trackFormat,
-        const std::deque<std::shared_ptr<AudioBufferEntry>> &cacheData,
-        const size_t &cacheDataTotalSize,
-        const int32_t &soundID, const int32_t &streamID,
+    CacheBuffer(const Format &trackFormat, const int32_t &soundID, const int32_t &streamID,
         std::shared_ptr<ThreadPool> cacheBufferStopThreadPool);
     ~CacheBuffer();
+    void SetSoundData(const std::shared_ptr<AudioBufferEntry> &cacheData, const size_t &cacheDataTotalSize);
     void OnWriteData(size_t length) override;
     void OnFirstFrameWriting(uint64_t latency) override;
     void OnInterrupt(const AudioStandard::InterruptEvent &interruptEvent) override;
