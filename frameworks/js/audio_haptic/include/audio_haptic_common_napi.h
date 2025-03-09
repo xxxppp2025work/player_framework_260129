@@ -17,6 +17,9 @@
 #define AUDIO_HAPTIC_COMMON_NAPI_H
 
 #include <string>
+#include
+#include
+#include <unordered_map>
 
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
@@ -53,6 +56,91 @@ struct AutoRef {
     napi_env env_;
     napi_ref cb_;
 };
+
+template
+class ObjectRefMap {
+public:
+static std::mutex allObjLock;
+static std::map<T*, uint32_t> refMap;
+static void Insert(T *obj);
+static void Erase(T *obj);
+static T *IncreaseRef(T *obj);
+static void DecreaseRef(T *obj);
+
+explicit ObjectRefMap(T *obj);
+~ObjectRefMap();
+T *GetPtr();
+private:
+T *obj_ = nullptr;
+};
+
+template
+std::mutex ObjectRefMap::allObjLock;
+
+template
+std::map<T *, uint32_t> ObjectRefMap::refMap;
+
+template
+void ObjectRefMap::Insert(T *obj)
+{
+std::lock_guardstd::mutex lock(allObjLock);
+refMap[obj] = 1;
+}
+
+template
+void ObjectRefMap::Erase(T *obj)
+{
+std::lock_guardstd::mutex lock(allObjLock);
+auto it = refMap.find(obj);
+if (it != refMap.end()) {
+refMap.erase(it);
+}
+}
+
+template
+T *ObjectRefMap::IncreaseRef(T *obj)
+{
+std::lock_guardstd::mutex lock(allObjLock);
+if (refMap.count(obj)) {
+refMap[obj]++;
+return obj;
+} else {
+return nullptr;
+}
+}
+
+template
+void ObjectRefMap::DecreaseRef(T *obj)
+{
+std::lock_guardstd::mutex lock(allObjLock);
+if (refMap.count(obj) && --refMap[obj] == 0) {
+refMap.erase(obj);
+delete obj;
+obj = nullptr;
+}
+}
+
+template
+ObjectRefMap::ObjectRefMap(T *obj)
+{
+if (obj != nullptr) {
+obj_ = ObjectRefMap::IncreaseRef(obj);
+}
+}
+
+template
+ObjectRefMap::~ObjectRefMap()
+{
+if (obj_ != nullptr) {
+ObjectRefMap::DecreaseRef(obj_);
+}
+}
+
+template
+T *ObjectRefMap::GetPtr()
+{
+return obj_;
+}
 } // namespace Media
 } // namespace OHOS
 #endif // AUDIO_HAPTIC_COMMON_NAPI_H
