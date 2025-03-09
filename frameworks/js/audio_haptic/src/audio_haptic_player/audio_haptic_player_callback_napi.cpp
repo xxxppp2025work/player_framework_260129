@@ -19,6 +19,7 @@
 
 #include "media_errors.h"
 #include "audio_haptic_log.h"
+#include "audio_haptic_tools.h"
 
 namespace {
 const std::string AUDIO_INTERRUPT_CALLBACK_NAME = "audioInterrupt";
@@ -121,7 +122,8 @@ void AudioHapticPlayerCallbackNapi::OnInterruptJsCallback(std::unique_ptr<AudioH
         delete work;
         return;
     }
-    work->data = reinterpret_cast<void *>(jsCb.get());
+    ObjectRefMap objectGuard(jsCb.get());
+    work->data = objectGuard.GetPtr();
 
     int ret = uv_queue_work(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *work, int status) {
         // Js Thread
@@ -194,7 +196,8 @@ void AudioHapticPlayerCallbackNapi::OnEndOfStreamJsCallback(std::unique_ptr<Audi
         delete work;
         return;
     }
-    work->data = reinterpret_cast<void *>(jsCb.get());
+    ObjectRefMap objectGuard(jsCb.get());
+    work->data = objectGuard.GetPtr();
 
     int ret = uv_queue_work(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *work, int status) {
         // Js Thread
