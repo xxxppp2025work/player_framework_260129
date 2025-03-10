@@ -769,7 +769,10 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
         drmConfigCond_.notify_all();
     }
     std::unique_lock<std::mutex> lock(seekMutex_);
-    syncManager_->seekCond_.notify_all();
+    if (syncManager_ != nullptr) {
+        auto syncManager = syncManager_;
+        syncManager->seekCond_.notify_all();
+    }
 }
 
 int32_t HiPlayerImpl::SelectBitRate(uint32_t bitRate)
