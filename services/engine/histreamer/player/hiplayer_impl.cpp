@@ -750,8 +750,8 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
     MEDIA_LOG_I("Hiplayer SetInterrupt %{public}d", isInterruptNeeded);
     {
         std::unique_lock<std::mutex> lock(seekMutex_);
-        syncManager_->seekCond_.notify_all();
         isInterruptNeeded_ = isInterruptNeeded;
+        syncManager_->seekCond_.notify_all();
     }
     if (interruptMonitor_) {
         interruptMonitor_->SetInterruptState(isInterruptNeeded);
