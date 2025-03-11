@@ -114,6 +114,7 @@ private:
     size_t cacheDataTotalSize_;
     int32_t soundID_;
     int32_t streamID_;
+    AudioStandard::AudioSampleFormat sampleFormat_ = AudioStandard::AudioSampleFormat::INVALID_WIDTH;
 
     // use for save audiobuffer
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer_;
