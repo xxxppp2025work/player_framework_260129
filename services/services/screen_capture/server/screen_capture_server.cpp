@@ -1806,6 +1806,7 @@ int32_t ScreenCaptureServer::CreateVirtualScreen(const std::string &name, sptr<O
     }
     screenId_ = ScreenManager::GetInstance().CreateVirtualScreen(virScrOption);
     CHECK_AND_RETURN_RET_LOG(screenId_ >= 0, MSERR_UNKNOWN, "CreateVirtualScreen failed, invalid screenId");
+
     if (captureConfig_.dataType == DataType::ORIGINAL_STREAM) {
         std::vector<ScreenId> screenIds;
         screenIds.push_back(virtualScreenId_);
