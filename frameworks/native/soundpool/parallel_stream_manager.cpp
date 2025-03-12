@@ -43,7 +43,6 @@ ParallelStreamManager::ParallelStreamManager(int32_t maxStreams,
     AudioStandard::AudioRendererInfo audioRenderInfo) : audioRendererInfo_(audioRenderInfo), maxStreams_(maxStreams)
 {
     MEDIA_LOGI("Construction ParallelStreamManager");
-    InitThreadPool();
 }
 
 ParallelStreamManager::~ParallelStreamManager()
@@ -94,17 +93,14 @@ int32_t ParallelStreamManager::InitThreadPool()
     streamPlayThreadPool_ = std::make_shared<ThreadPool>(THREAD_POOL_NAME);
     CHECK_AND_RETURN_RET_LOG(streamPlayThreadPool_ != nullptr, MSERR_INVALID_VAL, "Parallel playThreadPool fail");
     streamPlayThreadPool_->Start(maxStreams_);
-    streamPlayThreadPool_->SetMaxTaskNum(maxStreams_);
 
     streamStopThreadPool_ = std::make_shared<ThreadPool>(THREAD_POOL_NAME_STREAM);
     CHECK_AND_RETURN_RET_LOG(streamStopThreadPool_ != nullptr, MSERR_INVALID_VAL, "Parallel stopThreadPool fail");
     streamStopThreadPool_->Start(STREAM_THREAD_NUMBER);
-    streamStopThreadPool_->SetMaxTaskNum(STREAM_THREAD_NUMBER);
 
     waitPlayThreadPool_ = std::make_shared<ThreadPool>(THREAD_POOL_NAME_WAIT);
     CHECK_AND_RETURN_RET_LOG(waitPlayThreadPool_ != nullptr, MSERR_INVALID_VAL, "Parallel waitThreadPool fail");
     waitPlayThreadPool_->Start(WAIT_THREAD_NUMBER);
-    waitPlayThreadPool_->SetMaxTaskNum(WAIT_THREAD_NUMBER);
     return MSERR_OK;
 }
 
@@ -176,51 +172,51 @@ int32_t ParallelStreamManager::Play(std::shared_ptr<SoundParser> soundParser, Pl
     return streamId;
 }
 
-int32_t ParallelStreamManager::PreparePlay(std::shared_ptr<Stream> stream, bool playFlag)
+int32_t ParallelStreamManager::PreparePlay(std::shared_ptr<Stream> stream, bool waitQueueFlag)
 {
     MediaTrace trace("ParallelStreamManager::PreparePlay");
-    parallelStreamManagerLock_.lock();
-    CHECK_AND_RETURN_RET_LOG(stream != nullptr, MSERR_INVALID_VAL, "PreparePlay invaid stream");
-    if (playFlag) {
-        stream = waitingStream_.front().second;
-        MEDIA_LOGI("PreparePlay start from waitqueue streamID:%{public}d", stream->GetStreamID());
-    }
-    int32_t streamId = stream->GetStreamID();
-    MEDIA_LOGI("ParallelStreamManager playingDeque size:%{public}d.", static_cast<int32_t>(playingStream_.size()));
-    if (playingStream_.size() < static_cast<size_t>(maxStreams_)) {
-        AddToPlayingDeque(streamId, stream);
-        if (playFlag) {
-            RemoveFromWaitingDeque(streamId);
+    std::shared_ptr<Stream> lastPlay;
+    bool lastPlayStopFlag = false;
+    {
+        std::lock_guard lock(parallelStreamManagerLock_);
+        CHECK_AND_RETURN_RET_LOG(stream != nullptr, MSERR_INVALID_VAL, "PreparePlay invaid stream");
+        if (waitQueueFlag) {
+            stream = waitingStream_.front().second;
+            MEDIA_LOGI("PreparePlay start from waitqueue streamID:%{public}d", stream->GetStreamID());
         }
-        ThreadPool::Task streamPlayTask = [this, streamId] { this->DoPlay(streamId); };
-        CHECK_AND_RETURN_RET_LOG(streamPlayThreadPool_ != nullptr, MSERR_INVALID_VAL, "playing ThreadPool null");
-        CHECK_AND_RETURN_RET_LOG(streamPlayTask != nullptr, MSERR_INVALID_VAL, "stream play Task nullptr");
-        streamPlayThreadPool_->AddTask(streamPlayTask);
-    } else {
-        std::shared_ptr<Stream> lastPlay = playingStream_.back().second;
-        if (stream->GetPriority() >= lastPlay->GetPriority()) {
-            MEDIA_LOGI("stop streamId:%{public}d, play streamId:%{public}d", lastPlay->GetStreamID(), streamId);
-            playingStream_.pop_back();
-            AddToPlayingDeque(streamId, stream);
-            if (playFlag) {
-                RemoveFromWaitingDeque(streamId);
-            }
-            parallelStreamManagerLock_.unlock();
-            lastPlay->Stop();
-            parallelStreamManagerLock_.lock();
-            ThreadPool::Task streamPlayTask = [this, streamId] { this->DoPlay(streamId); };
-            CHECK_AND_RETURN_RET_LOG(streamPlayThreadPool_ != nullptr, MSERR_INVALID_VAL, "playing ThreadPool null");
-            CHECK_AND_RETURN_RET_LOG(streamPlayTask != nullptr, MSERR_INVALID_VAL, "stream play Task nullptr");
-            streamPlayThreadPool_->AddTask(streamPlayTask);
+        int32_t streamId = stream->GetStreamID();
+        MEDIA_LOGI("ParallelStreamManager playingDeque size:%{public}d.", static_cast<int32_t>(playingStream_.size()));
+        if (playingStream_.size() < static_cast<size_t>(maxStreams_)) {
+            DealQueueAndAddTask(streamId, stream, waitQueueFlag);
         } else {
-            MEDIA_LOGI("ParallelStreamManager to add waitingStream_");
-            if (!playFlag) {
-                AddToWaitingDeque(streamId, stream);
+            lastPlay = playingStream_.back().second;
+            if (stream->GetPriority() >= lastPlay->GetPriority()) {
+                MEDIA_LOGI("stop streamId:%{public}d, play streamId:%{public}d", lastPlay->GetStreamID(), streamId);
+                lastPlayStopFlag = true;
+                playingStream_.pop_back();
+                DealQueueAndAddTask(streamId, stream, waitQueueFlag);
+            } else {
+                MEDIA_LOGI("ParallelStreamManager to add waitingStream_");
+                if (!waitQueueFlag) {
+                    AddToWaitingDeque(streamId, stream);
+                }
             }
         }
     }
-    parallelStreamManagerLock_.unlock();
+    if (lastPlayStopFlag && lastPlay != nullptr) {
+        lastPlay->Stop();
+    }
     return MSERR_OK;
+}
+
+void ParallelStreamManager::DealQueueAndAddTask(int32_t streamId, std::shared_ptr<Stream> stream, bool waitQueueFlag)
+{
+    AddToPlayingDeque(streamId, stream);
+    if (waitQueueFlag) {
+        RemoveFromWaitingDeque(streamId);
+    }
+    ThreadPool::Task streamPlayTask = [this, streamId] { this->DoPlay(streamId); };
+    streamPlayThreadPool_->AddTask(streamPlayTask);
 }
 
 void ParallelStreamManager::RemoveFromWaitingDeque(int32_t streamId)
@@ -278,11 +274,13 @@ void ParallelStreamManager::AddToWaitingDeque(int32_t streamID, std::shared_ptr<
 int32_t ParallelStreamManager::DoPlay(int32_t streamID)
 {
     MediaTrace trace("ParallelStreamManager::DoPlay");
-    parallelStreamManagerLock_.lock();
-    MEDIA_LOGI("ParallelStreamManager::DoPlay start streamID:%{public}d", streamID);
-    std::shared_ptr<Stream> stream = FindStream(streamID);
-    CHECK_AND_RETURN_RET_LOG(stream != nullptr, MSERR_INVALID_VAL, "doplay stream invalid.");
-    parallelStreamManagerLock_.unlock();
+    std::shared_ptr<Stream> stream;
+    {
+        std::lock_guard lock(parallelStreamManagerLock_);
+        MEDIA_LOGI("ParallelStreamManager::DoPlay start streamID:%{public}d", streamID);
+        stream = FindStream(streamID);
+        CHECK_AND_RETURN_RET_LOG(stream != nullptr, MSERR_INVALID_VAL, "doplay stream invalid.");
+    }
 
     stream->PreparePlay();
     if (stream->DoPlay() == MSERR_OK) {
@@ -333,6 +331,7 @@ std::shared_ptr<Stream> ParallelStreamManager::FindStreamLock(const int32_t stre
 
 int32_t ParallelStreamManager::UnloadStream(int32_t soundId)
 {
+    MediaTrace trace("ParallelStreamManager::UnloadStream");
     parallelStreamManagerLock_.lock();
     for (auto it = waitingStream_.begin(); it != waitingStream_.end();) {
         if (it->second->GetSoundID() == soundId) {
@@ -354,7 +353,6 @@ int32_t ParallelStreamManager::UnloadStream(int32_t soundId)
     for (auto& item : vector) {
         item->Stop();
     }
-    vector.clear();
     return MSERR_OK;
 }
 

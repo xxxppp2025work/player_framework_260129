@@ -38,7 +38,6 @@ Stream::Stream(const Format &trackFormat, const int32_t &soundID, const int32_t 
 Stream::~Stream()
 {
     MEDIA_LOGI("Stream::~Stream soundID:%{public}d, streamID:%{public}d", soundID_, streamID_);
-    Release();
 }
 
 void Stream::SetSoundData(const std::shared_ptr<AudioBufferEntry> &cacheData, const size_t &cacheDataTotalSize)
@@ -205,7 +204,6 @@ AudioStandard::AudioRendererRate Stream::CheckAndAlignRendererRate(const int32_t
 int32_t Stream::DealPlayParamsBeforePlay(const PlayParams playParams)
 {
     MediaTrace trace("Stream::DealPlayParamsBeforePlay");
-    std::lock_guard lock(streamLock_);
     CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL, "Invalid audioRenderer.");
     audioRenderer_->SetOffloadAllowed(false);
     loop_ = playParams.loop;
@@ -296,26 +294,6 @@ int32_t Stream::Stop()
         }
     }
     MEDIA_LOGI("Stream::Stop end streamID:%{public}d", streamID_);
-    return MSERR_OK;
-}
-
-int32_t Stream::Release()
-{
-    MediaTrace trace("Stream::Release");
-    MEDIA_LOGI("Stream::Release start, streamID:%{public}d", streamID_);
-    std::lock_guard lock(streamLock_);
-    if (fullCacheData_ != nullptr) {
-        fullCacheData_ = nullptr;
-    }
-    if (callback_ != nullptr) {
-        callback_.reset();
-    }
-    if (streamCallback_ != nullptr) {
-        streamCallback_.reset();
-    }
-    if (frameWriteCallback_ != nullptr) {
-        frameWriteCallback_.reset();
-    }
     return MSERR_OK;
 }
 

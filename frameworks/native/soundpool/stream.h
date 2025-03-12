@@ -47,7 +47,6 @@ public:
     void PreparePlay();
     int32_t DoPlay();
     int32_t Stop();
-    int32_t Release();
     void OnWriteData(size_t length) override;
     void OnFirstFrameWriting(uint64_t latency) override;
     void OnInterrupt(const AudioStandard::InterruptEvent &interruptEvent) override;

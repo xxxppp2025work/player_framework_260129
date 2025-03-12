@@ -35,7 +35,7 @@ AudioRendererManager& AudioRendererManager::GetInstance()
 
 int32_t AudioRendererManager::GetGlobeId()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(renderMgrMutex_);
     globeIdNext_ = globeIdNext_ == INT32_MAX ? 1 : globeIdNext_ + 1;
     return globeIdNext_;
 }
@@ -43,7 +43,7 @@ int32_t AudioRendererManager::GetGlobeId()
 std::unique_ptr<AudioStandard::AudioRenderer> AudioRendererManager::GetAudioRendererInstance(int32_t globeId)
 {
     MediaTrace trace("AudioRendererManager::GetAudioRendererInstance");
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(renderMgrMutex_);
     std::unique_ptr<AudioStandard::AudioRenderer> findInstance;
     for (auto it = audioRendererVector_.begin(); it != audioRendererVector_.end();) {
         if (it->first == globeId) {
@@ -61,7 +61,7 @@ void AudioRendererManager::SetAudioRendererInstance(int32_t globeId,
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer)
 {
     MediaTrace trace("AudioRendererManager::SetAudioRendererInstance");
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(renderMgrMutex_);
     audioRendererVector_.push_back(std::make_pair(globeId, std::move(audioRenderer)));
     int32_t excessNum =  static_cast<int32_t>(audioRendererVector_.size()) - AUDIO_RENDERER_MAX_NUM;
     if (excessNum > 0) {

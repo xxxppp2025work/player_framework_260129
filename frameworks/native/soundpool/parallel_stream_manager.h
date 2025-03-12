@@ -36,6 +36,7 @@ public:
     static int32_t GetGlobeId(int32_t soundId);
     static void DelGlobeId(int32_t globeId);
     static void SetGlobeId(int32_t soundId, int32_t globeId);
+    int32_t InitThreadPool();
     int32_t Play(std::shared_ptr<SoundParser> soundParser, PlayParams playParameters);
     int32_t UnloadStream(int32_t soundId);
     void ReorderStream();
@@ -57,9 +58,9 @@ private:
         std::weak_ptr<ParallelStreamManager> parallelStreamManagerInner_;
     };
 
-    int32_t InitThreadPool();
-    int32_t PreparePlay(std::shared_ptr<Stream> stream, bool playFlag);
+    int32_t PreparePlay(std::shared_ptr<Stream> stream, bool waitQueueFlag);
     int32_t DoPlay(int32_t streamId);
+    void DealQueueAndAddTask(int32_t streamId, std::shared_ptr<Stream> stream, bool waitQueueFlag);
     void AddToPlayingDeque(int32_t streamId, std::shared_ptr<Stream> stream);
     void AddToWaitingDeque(int32_t streamId, std::shared_ptr<Stream> stream);
     void RemoveFromWaitingDeque(int32_t streamId);

@@ -16,7 +16,7 @@
 #define AUDIO_RENDERER_MANAGER_H
 
 #include <unistd.h>
-#include <deque>
+#include <list>
 #include <utility>
 #include "media_log.h"
 #include "media_errors.h"
@@ -40,9 +40,9 @@ public:
 
 private:
     AudioRendererManager() {}
-    std::mutex mutex_;
+    std::mutex renderMgrMutex_;
     int32_t globeIdNext_ = 0;
-    std::deque<std::pair<int32_t, std::unique_ptr<AudioStandard::AudioRenderer>>> audioRendererVector_;
+    std::list<std::pair<int32_t, std::unique_ptr<AudioStandard::AudioRenderer>>> audioRendererVector_;
 };
 } // namespace Media
 } // namespace OHOS
