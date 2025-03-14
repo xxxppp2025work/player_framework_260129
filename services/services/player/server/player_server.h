@@ -223,6 +223,7 @@ private:
     void PreparedHandleEos();
     void HandleInterruptEvent(const Format &infoBody);
     void HandleAudioDeviceChangeEvent(const Format &infoBody);
+    void OnFlvAutoSelectBitRate(uint32_t bitRate);
     void FormatToString(std::string &dumpString, std::vector<Format> &videoTrack);
     void OnErrorCb(int32_t errorCode, const std::string &errorMsg);
     void InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody, const int32_t ret);
@@ -279,6 +280,8 @@ private:
     int64_t pauseTimestamp_ {Plugins::HST_TIME_NONE};
     int64_t sumPauseTime_ {0};
     bool isXSpeedPlay_ {false};
+    bool isFlvLiveSetBitRate_ {false};
+    std::mutex flvSetBitRateMutex_;
     bool isCalledBySystemApp_ = false;
 };
 } // namespace Media

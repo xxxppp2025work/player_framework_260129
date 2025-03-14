@@ -1246,6 +1246,10 @@ int32_t PlayerServer::SelectBitRate(uint32_t bitRate)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     if (playerEngine_ != nullptr) {
+        if (playerEngine_->IsFlvLive()) {
+            std::lock_guard<std::mutex> flvSetBitRateLock(flvSetBitRateMutex_);
+            isFlvLiveSetBitRate_ = true;
+        }
         int ret = playerEngine_->SelectBitRate(bitRate);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine SelectBitRate Failed!");
     }
@@ -1662,6 +1666,9 @@ void PlayerServer::InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Forma
     if (type == INFO_TYPE_BUFFERING_UPDATE) {
         OnBufferingUpdate(type, extra, infoBody);
     }
+    if (type == INFO_TYPE_FLV_AUTO_SELECT_BITRATE) {
+        OnFlvAutoSelectBitRate(extra);
+    }
     if (playerCb_ != nullptr && ret == MSERR_OK) {
         bool isBackgroudPause = (extra == backgroundState_ || extra == interruptEventState_ ||
             extra == audioDeviceChangeState_);
@@ -1763,6 +1770,25 @@ void PlayerServer::UpdateFlvLivePauseTime()
             pauseTimestamp_ = HST_TIME_NONE;
         }
     }
+}
+
+void PlayerServer::OnFlvAutoSelectBitRate(uint32_t bitRate)
+{
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnFlvAutoSelectBitRate in", FAKE_POINTER(this));
+    auto autoSelectBitRateTask = std::make_shared<TaskHandler<void>>([this, bitRate]() {
+        MediaTrace::TraceBegin("PlayerServer::OnFlvAutoSelectBitRate", FAKE_POINTER(this));
+        CHECK_AND_RETURN(playerEngine_ != nullptr);
+        std::lock_guard<std::mutex> flvSetBitRateLock(flvSetBitRateMutex_);
+        if (playerEngine_->IsFlvLive() && !isFlvLiveSetBitRate_) {
+            int32_t ret = playerEngine_->SelectBitRate(bitRate);
+            CHECK_AND_RETURN_LOG(ret == MSERR_OK, "flv auto select bit rate failed");
+            return;
+        }
+        MEDIA_LOGI("is not flv live or has set live bit rate");
+    });
+    taskMgr_.LaunchTask(autoSelectBitRateTask, PlayerServerTaskType::LIGHT_TASK, "AutoSelectBitRateTask");
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnFlvAutoSelectBitRate out", FAKE_POINTER(this));
+    return;
 }
 
 void PlayerServer::TryFlvLiveRestartLink()

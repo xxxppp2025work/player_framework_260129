@@ -206,6 +206,7 @@ private:
     void HandleVideoTrackChangeEvent(const Event& event);
     void HandleSubtitleTrackChangeEvent(const Event& event);
     void HandleSeiInfoEvent(const Event &event);
+    void HandleFlvAutoSelectBitrate(uint32_t bitRate);
     void NotifyBufferingStart(int32_t param);
     void NotifyBufferingEnd(int32_t param);
     void NotifyCachedDuration(int32_t param);
