@@ -33,7 +33,9 @@ public:
             ss << "/proc/self/fd/" << fd;
             std::string fdPathStr = ss.str();
             char realPath[PATH_MAX];
-            if (readlink(fdPathStr.c_str(), realPath, sizeof(realPath)) == -1) {
+            ssize_t result = readlink(fdPathStr.c_str(), realPath, sizeof(realPath));
+            if (result == RESULT_ERROR) {
+                MEDIA_LOGW("reOpen faile invailed fd: %{public}d, error: %{public}s", fd, std::strerror(errno));
                 return MSERR_INVALID_VAL;
             }
             reopenFile = fopen(fdPathStr.c_str(), "r");
@@ -46,6 +48,8 @@ private:
     static constexpr unsigned int HMDFS_IOC = 0xf2;
     static constexpr unsigned int HMDFS_IOC_GET_LOCATION = _IOR(HMDFS_IOC, 7, __u32);
     static constexpr int IOCTL_CLOUD = 2;
+    static constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "FdUtils"};
+    static constexpr ssize_t RESULT_ERROR = -1;
 };
 } // namespace media
 } // namespace OHOS
