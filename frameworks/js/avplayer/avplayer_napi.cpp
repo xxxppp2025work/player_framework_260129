@@ -33,6 +33,10 @@
 #include "meta/video_types.h"
 #include "media_source_napi.h"
 #include "media_log.h"
+#ifndef CROSS_PLATFORM
+#include "ipc_skeleton.h"
+#include "tokenid_kit.h"
+#endif
 
 using namespace OHOS::AudioStandard;
 
@@ -189,6 +193,15 @@ void AVPlayerNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
         }).detach();
     }
     MEDIA_LOGD("Destructor success");
+}
+
+bool AVPlayerNapi::IsSystemApp()
+{
+#ifndef CROSS_PLATFORM
+    uint64_t tokenId = IPCSkeleton::GetSelfTokenID();
+    return Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
+#endif
+    return false;
 }
 
 napi_value AVPlayerNapi::JsCreateAVPlayer(napi_env env, napi_callback_info info)
@@ -2122,7 +2135,6 @@ bool AVPlayerNapi::JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi
         std::find(usages.begin(), usages.end(), usage) == usages.end()) {
         return false;
     }
-
     if (jsPlayer->audioRendererInfo_.contentType != content ||
         jsPlayer->audioRendererInfo_.streamUsage != usage) {
         jsPlayer->audioEffectMode_ = OHOS::AudioStandard::AudioEffectMode::EFFECT_DEFAULT;
