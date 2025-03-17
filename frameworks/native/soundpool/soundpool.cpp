@@ -61,6 +61,26 @@ std::shared_ptr<ISoundPool> SoundPoolFactory::CreateSoundPool(int maxStreams,
     }
 }
 
+std::shared_ptr<ISoundPool> SoundPoolFactory::CreateParallelSoundPool(int maxStreams,
+    AudioStandard::AudioRendererInfo audioRenderInfo)
+{
+    MEDIA_LOGI("SoundPoolFactory::CreateParallelSoundPool");
+    std::shared_ptr<SoundPool> impl;
+    if (!SoundPool::CheckInitParam(maxStreams, audioRenderInfo)) {
+        return nullptr;
+    }
+    int32_t apiVersion = GetAPIVersion();
+    CHECK_AND_RETURN_RET_LOG(apiVersion > 0 || apiVersion == FAULT_API_VERSION, nullptr, "invalid apiVersion");
+    int32_t ret = SoundPoolManagerMulti::GetInstance().GetSoundPoolInstance(impl);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK && impl != nullptr, nullptr, "failed to get SoundPoolMulti");
+
+    ret = impl->InitParallel(maxStreams, audioRenderInfo);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "failed to init SoundPoolMulti");
+    impl->SetApiVersion(apiVersion);
+
+    return impl;
+}
+
 SoundPool::SoundPool()
 {
     MEDIA_LOGI("Construction SoundPool.");
@@ -78,6 +98,15 @@ int32_t SoundPool::Init(int maxStreams, AudioStandard::AudioRendererInfo audioRe
     std::lock_guard lock(soundPoolLock_);
     streamIdManager_ = std::make_shared<StreamIDManager>(maxStreams, audioRenderInfo);
     soundIDManager_ = std::make_shared<SoundIDManager>();
+    return MSERR_OK;
+}
+
+int32_t SoundPool::InitParallel(int maxStreams, AudioStandard::AudioRendererInfo audioRenderInfo)
+{
+    std::lock_guard lock(soundPoolLock_);
+    soundIDManager_ = std::make_shared<SoundIDManager>();
+    parallelStreamManager_ = std::make_shared<ParallelStreamManager>(maxStreams, audioRenderInfo);
+    parallelStreamFlag_ = true;
     return MSERR_OK;
 }
 
