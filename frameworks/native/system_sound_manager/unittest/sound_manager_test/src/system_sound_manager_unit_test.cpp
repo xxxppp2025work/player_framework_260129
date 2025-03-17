@@ -1190,6 +1190,28 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetDefaultSystemToneUri_00
 }
 
 /**
+ * @tc.name  : Test SetExtRingtoneUri
+ * @tc.number: Media_SoundManager_SetExtRingtoneUri_001
+ * @tc.desc  : Test SetExtRingtoneUri interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManagerProxy_SetExtRingtoneUri_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    std::shared_ptr<Context> context_ = std::make_shared<ContextImpl>();
+    std::string uri = "";
+    std::string title = "";
+    auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
+    if (vec.size() > 0) {
+        uri = vec[0]->GetUri();
+        title = vec[0]->GetTitle();
+    }
+
+    auto systemSoundManagerProxy_ = SystemSoundManagerProxy::GetInstance();
+    int32_t result = systemSoundManagerProxy_.SetExtRingToneUri(uri, title, ExtToneType::EXT_TYPE_RINGTONE_ONE);
+    EXPECT_EQ(result, SUCCESS);
+}
+
+/**
  * @tc.name  : GetDefaultRingtoneUri_ShouldReturnUri_WhenTypeIsValid
  * @tc.number: GetDefaultRingtoneUri_ShouldReturnUri_WhenTypeIsValid_001
  * @tc.desc  : Test GetDefaultRingtoneUri method when ringtone type is valid.
