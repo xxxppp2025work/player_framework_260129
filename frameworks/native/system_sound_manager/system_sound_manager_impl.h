@@ -94,6 +94,8 @@ public:
     std::string GetAlarmToneUri(const std::shared_ptr<AbilityRuntime::Context> &context) override;
     int32_t SetAlarmToneUri(const std::shared_ptr<AbilityRuntime::Context> &context, const std::string &uri) override;
     int32_t OpenAlarmTone(const std::shared_ptr<AbilityRuntime::Context> &context, const std::string &uri) override;
+    int32_t OpenToneUri(const std::shared_ptr<AbilityRuntime::Context> &context,
+        const std::string &uri, int32_t toneType) override;
     int32_t Close(const int32_t &fd) override;
     std::string AddCustomizedToneByExternalUri(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::shared_ptr<ToneAttrs> &toneAttrs, const std::string &externalUri) override;
@@ -204,6 +206,8 @@ private:
     static Uri AssembleUri(const std::string &key, std::string tableType = "");
     static std::shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperProxy(std::string tableType = "");
     int32_t GetStringValue(const std::string &key, std::string &value, std::string tableType = "");
+    void SetExtRingToneUri(const std::string &uri, const std::string &title,
+        int32_t ringType, int32_t toneType, int32_t changedRows);
 
     std::string systemSoundPath_ = "";
     std::mutex uriMutex_;
