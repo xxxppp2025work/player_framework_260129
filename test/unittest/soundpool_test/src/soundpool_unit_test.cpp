@@ -40,6 +40,8 @@ void SoundPoolUnitTest::SetUp(void)
 {
     soundPool_ = std::make_shared<SoundPoolMock>();
     ASSERT_NE(nullptr, soundPool_);
+    soundPoolParallel_ = std::make_shared<SoundPoolParallelMock>();
+    ASSERT_NE(nullptr, soundPoolParallel_);
 }
 
 void SoundPoolUnitTest::TearDown(void)
@@ -69,6 +71,11 @@ void SoundPoolUnitTest::TearDown(void)
         soundPool_ = nullptr;
         EXPECT_EQ(MSERR_OK, ret);
     }
+    if (soundPoolParallel_ != nullptr) {
+        int32_t ret = soundPoolParallel_->Release();
+        soundPoolParallel_ = nullptr;
+        EXPECT_EQ(MSERR_OK, ret);
+    }
     sleep(waitTime1);
 }
 
@@ -82,6 +89,11 @@ void SoundPoolUnitTest::create(int maxStreams)
         cout << "create soundpool failed" << endl;
     } else {
         EXPECT_TRUE(soundPool_->CreateSoundPool(maxStreams, audioRenderInfo));
+    }
+    if (soundPoolParallel_ == nullptr) {
+        cout << "create soundPoolParallel_ failed" << endl;
+    } else {
+        EXPECT_TRUE(soundPoolParallel_->CreateParallelSoundPool(maxStreams, audioRenderInfo));
     }
 }
 
@@ -106,6 +118,30 @@ void SoundPoolUnitTest::loadFd(std::string fileName, int32_t loadNum)
     size_t filesize = soundPool_->GetFileSize(fileName);
     EXPECT_NE(filesize, 0);
     soundIDs_[loadNum] = soundPool_->Load(fds_[loadNum], 0, filesize);
+    EXPECT_GT(soundIDs_[loadNum], 0);
+}
+
+void SoundPoolUnitTest::loadUrlParallel(std::string fileName, int32_t loadNum)
+{
+    fds_[loadNum] = open(fileName.c_str(), O_RDWR);
+    if (fds_[loadNum] > 0) {
+        std::string url = "fd://" + std::to_string(fds_[loadNum]);
+        soundIDs_[loadNum] = soundPoolParallel_->Load(url);
+    } else {
+        cout << "Url open failed, g_fileName " << fileName.c_str() << ", fd: " << fds_[loadNum] << endl;
+    }
+    EXPECT_GT(soundIDs_[loadNum], 0);
+}
+
+void SoundPoolUnitTest::loadFdParallel(std::string fileName, int32_t loadNum)
+{
+    fds_[loadNum] = open(fileName.c_str(), O_RDONLY);
+    if (fds_[loadNum] < 0) {
+        cout << "Fd open failed, g_fileName " << fileName.c_str() << ", Fd: " << fds_[loadNum] << endl;
+    }
+    size_t filesize = soundPoolParallel_->GetFileSize(fileName);
+    EXPECT_NE(filesize, 0);
+    soundIDs_[loadNum] = soundPoolParallel_->Load(fds_[loadNum], 0, filesize);
     EXPECT_GT(soundIDs_[loadNum], 0);
 }
 
@@ -1833,7 +1869,9 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_038, TestSize.Level2)
 {
     MEDIA_LOGI("soundpool_unit_test soundpool_function_038 before");
 
-    int maxStreams = -1;
+    int maxStreams = 3;
+    create(maxStreams);
+    maxStreams = -1;
     AudioStandard::AudioRendererInfo audioRenderInfo;
     audioRenderInfo.contentType = CONTENT_TYPE_MUSIC;
     audioRenderInfo.streamUsage = STREAM_USAGE_MUSIC;
@@ -2099,6 +2137,8 @@ void SoundPoolUnitTest::functionTest043(std::shared_ptr<SoundPoolMock> soundPool
     EXPECT_EQ(MSERR_OK, soundPool2->Stop(streamIDs_[num3]));
 
     EXPECT_EQ(soundNum, cb1->GetHaveLoadedSoundNum());
+    EXPECT_EQ(soundNum, cb1->GetHavePlayedSoundNum());
+    EXPECT_EQ(soundNum, cb2->GetHaveLoadedSoundNum());
     EXPECT_EQ(soundNum, cb2->GetHavePlayedSoundNum());
 
     EXPECT_EQ(MSERR_OK, soundPool1->Unload(soundIDs_[num0]));
