@@ -35,6 +35,8 @@
 #include "os_account_manager.h"
 #include "system_tone_player_impl.h"
 #include "parameter.h"
+#include "string_ex.h"
+#include "parameters.h"
 #include "system_sound_manager_utils.h"
 
 using namespace std;
