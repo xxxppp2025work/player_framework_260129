@@ -39,6 +39,7 @@ ohos_shared_library("system_sound_client") {
     "./system_tone_player/system_tone_player_impl.cpp",
     "system_sound_manager_impl.cpp",
     "system_sound_manager_vibrate.cpp",
+    "system_sound_manager_utils.cpp",
   ]
 
   include_dirs = [

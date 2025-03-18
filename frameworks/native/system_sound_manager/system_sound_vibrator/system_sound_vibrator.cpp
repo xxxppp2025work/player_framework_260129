@@ -25,6 +25,7 @@
 
 #include "media_errors.h"
 #include "system_sound_log.h"
+#include "system_sound_manager_utils.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_AUDIO_NAPI, "SystemSoundVibrator"};
