@@ -242,7 +242,6 @@ void HiTransCoderImpl::ConfigureMetaDataToTrackFormat(const std::shared_ptr<Meta
             audioEncFormat_->Set<Tag::AUDIO_CHANNEL_COUNT>(channels);
             audioEncFormat_->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_S16LE);
             srcAudioFormat_->Set<Tag::AUDIO_CHANNEL_COUNT>(channels);
-            srcAudioFormat_->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_S16LE);
             isInitializeAudioEncFormat = true;
         }
     }
@@ -865,6 +864,7 @@ Status HiTransCoderImpl::OnCallback(std::shared_ptr<Pipeline::Filter> filter, co
 
 int32_t HiTransCoderImpl::GetCurrentTime(int32_t& currentPositionMs)
 {
+    FALSE_RETURN_V(muxerFilter_ != nulllptr, static_cast<int32_t>(Status::ERROR_UNKNOWN));
     int64_t currentPts = muxerFilter_->GetCurrentPtsMs();
     currentPositionMs = (int32_t)currentPts;
     return static_cast<int32_t>(Status::OK);
