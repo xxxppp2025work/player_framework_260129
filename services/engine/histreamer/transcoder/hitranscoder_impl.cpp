@@ -212,7 +212,7 @@ void HiTransCoderImpl::ConfigureMetaDataToTrackFormat(const std::shared_ptr<Meta
    
     bool isInitializeVideoEncFormat = false;
     bool isInitializeAudioEncFormat = false;
-    hasVideoTrack_ = false;
+    isExistVideoTrack_ = false;
     (void)SetValueByType(globalInfo, muxerFormat_);
     for (size_t index = 0; index < trackInfos.size(); index++) {
         MEDIA_LOG_I("trackInfos index: %{public}zu", index);
@@ -224,7 +224,7 @@ void HiTransCoderImpl::ConfigureMetaDataToTrackFormat(const std::shared_ptr<Meta
             continue;
         }
         if (trackMime.find("video/") == 0) {
-            hasVideoTrack_ = true;
+            isExistVideoTrack_ = true;
         }
         if (!isInitializeVideoEncFormat && (trackMime.find("video/") == 0)) {
             (void)SetValueByType(meta, videoEncFormat_);
@@ -244,7 +244,7 @@ void HiTransCoderImpl::ConfigureMetaDataToTrackFormat(const std::shared_ptr<Meta
             isInitializeAudioEncFormat = true;
         }
     }
-    if (!hasVideoTrack_) {
+    if (!isExistVideoTrack_) {
         MEDIA_LOG_E("No video track found.");
         OnEvent({"TranscoderEngine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_VID_SRC_TYPE});
     }
@@ -465,7 +465,7 @@ int32_t HiTransCoderImpl::Prepare()
     MediaTrace trace("HiTransCoderImpl::Prepare()");
     int32_t width = 0;
     int32_t height = 0;
-    if (hasVideoTrack_) {
+    if (isExistVideoTrack_) {
         if (videoEncFormat_->GetData(Tag::VIDEO_WIDTH, width) &&
             videoEncFormat_->GetData(Tag::VIDEO_HEIGHT, height)) {
             MEDIA_LOG_D("set output video width: %{public}d, height: %{public}d", width, height);

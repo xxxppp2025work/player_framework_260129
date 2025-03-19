@@ -123,7 +123,7 @@ private:
     bool isVideoTrackLinked_ = false;
     int32_t inputVideoWidth_ = 0;
     int32_t inputVideoHeight_ = 0;
-    bool hasVideoTrack_ = false;
+    bool isExistVideoTrack_ = false;
     bool isNeedVideoResizeFilter_ = false;
     std::atomic<int32_t> durationMs_{-1};
 
