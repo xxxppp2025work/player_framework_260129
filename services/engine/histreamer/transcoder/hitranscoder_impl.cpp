@@ -230,6 +230,8 @@ void HiTransCoderImpl::ConfigureMetaDataToTrackFormat(const std::shared_ptr<Meta
             (void)SetValueByType(meta, videoEncFormat_);
             (void)SetValueByType(meta, srcVideoFormat_);
             (void)SetValueByType(meta, muxerFormat_);
+            meta->GetData(Tag::VIDEO_WIDTH, inputVideoWidth_);
+            meta->GetData(Tag::VIDEO_HEIGHT, inputVideoHeight_);
             isInitializeVideoEncFormat = true;
         } else if (!isInitializeAudioEncFormat && (trackMime.find("audio/") == 0)) {
             (void)SetValueByType(meta, audioEncFormat_);
