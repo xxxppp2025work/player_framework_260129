@@ -76,7 +76,6 @@ private:
     void HandleErrorEvent(int32_t errorCode);
     void HandleCompleteEvent();
     Status ConfigureVideoAudioMetaData();
-    Status SetTrackMime(const std::vector<std::shared_ptr<Meta>> &trackInfos);
     Status ConfigureVideoWidthHeight(const TransCoderParam &transCoderParam);
     Status ConfigureVideoBitrate();
     bool SetValueByType(const std::shared_ptr<Meta> &innerMeta, std::shared_ptr<Meta> &outputMeta);
