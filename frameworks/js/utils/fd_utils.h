@@ -25,7 +25,7 @@ namespace Media {
 class FdUtils {
 public:
     // This method is prohibited from being used on the server side.
-    static int32_t ReOpenFd(int32_t fd, int32_t &new_fd)
+    static int32_t ReOpenFd(int32_t fd)
     {
 #ifdef __linux__
         int loc;
@@ -38,21 +38,19 @@ public:
             ssize_t result = readlink(fdPathStr.c_str(), realPath, sizeof(realPath));
             if (result == RESULT_ERROR) {
                 MEDIA_LOGW("invailed fd: %{public}d, error: %{public}s", fd, std::strerror(errno));
-                return MSERR_INVALID_VAL;
+                return fd;
             }
             FILE *reopenFile = fopen(fdPathStr.c_str(), "r");
             if (reopenFile == nullptr) {
                 MEDIA_LOGW("invailed fd: %{public}d, error: %{public}s", fd, std::strerror(errno));
-                return MSERR_INVALID_VAL;
+                return fd;
             }
-            new_fd = dup(fileno(reopenFile));
+            auto new_fd = dup(fileno(reopenFile));
             fclose(reopenFile);
-            return MSERR_OK;
+            return new_fd > 0 ? new_fd : fd;
         }
-        return MSERR_INVALID_VAL;
-#else
-        return MSERR_INVALID_VAL;
 #endif
+        return fd;
     }
 
 private:

@@ -1785,9 +1785,7 @@ napi_value AVPlayerNapi::JsSetAVFileDescriptor(napi_env env, napi_callback_info 
         MEDIA_LOGI("SetAVFileDescriptor Task");
         if (jsPlayer->player_ != nullptr) {
             auto playerFd = jsPlayer->fileDescriptor_;
-            int32_t fd_new = -1;
-            auto res = FdUtils::ReOpenFd(playerFd.fd, fd_new);
-            playerFd.fd = res == MSERR_OK ? fd_new : playerFd.fd;
+            playerFd.fd = FdUtils::ReOpenFd(playerFd.fd, fd_new);
             MEDIA_LOGI("JsSetAVFileDescriptor fd: %{public}d, offset: %{public}"
                 PRId64 ", size: %{public}" PRId64, playerFd.fd, playerFd.offset, playerFd.length);
             if (jsPlayer->player_->SetSource(playerFd.fd, playerFd.offset, playerFd.length) != MSERR_OK) {

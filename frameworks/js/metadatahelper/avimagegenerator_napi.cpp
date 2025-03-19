@@ -364,10 +364,8 @@ napi_value AVImageGeneratorNapi::JsSetAVFileDescriptor(napi_env env, napi_callba
     CHECK_AND_RETURN_RET_LOG(generator->helper_, result, "Invalid AVImageGeneratorNapi.");
 
     auto fileDescriptor = generator->fileDescriptor_;
-    int32_t fd_new = -1;
-    auto res = FdUtils::ReOpenFd(fileDescriptor.fd, fd_new);
-    fileDescriptor.fd = res == MSERR_OK ? fd_new : fileDescriptor.fd;
-    res = generator->helper_->SetSource(fileDescriptor.fd, fileDescriptor.offset, fileDescriptor.length);
+    fileDescriptor.fd = FdUtils::ReOpenFd(fileDescriptor.fd);
+    auto res = generator->helper_->SetSource(fileDescriptor.fd, fileDescriptor.offset, fileDescriptor.length);
     generator->state_ = res == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
     return result;
 }
