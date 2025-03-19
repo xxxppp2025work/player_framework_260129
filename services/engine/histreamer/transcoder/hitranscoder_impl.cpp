@@ -825,25 +825,35 @@ Status HiTransCoderImpl::OnCallback(std::shared_ptr<Pipeline::Filter> filter, co
     Pipeline::StreamType outType)
 {
     MEDIA_LOG_I("HiPlayerImpl::OnCallback filter, outType: %{public}d", static_cast<int32_t>(outType));
+    FALSE_RETURN_V_MSG_E(filter != nullptr, Status::ERROR_NULL_POINTER, "filter is nullptr");
     if (cmd == Pipeline::FilterCallBackCommand::NEXT_FILTER_NEEDED) {
         switch (outType) {
             case Pipeline::StreamType::STREAMTYPE_RAW_AUDIO:
+                if (filter->GetFilterType() == Pipeline::FilterType::FILTERTYPE_DEMUXER) {
+                    FALSE_RETURN_V(!isAudioTrackLinked_, Status::OK);
+                    isAudioTrackLinked_ = true;
+                }
                 return LinkAudioEncoderFilter(filter, outType);
             case Pipeline::StreamType::STREAMTYPE_ENCODED_AUDIO:
-                if (audioDecoderFilter_) {
-                    return LinkMuxerFilter(filter, outType);
+                if (filter->GetFilterType() == Pipeline::FilterType::FILTERTYPE_DEMUXER) {
+                    FALSE_RETURN_V(!isAudioTrackLinked_, Status::OK);
+                    isAudioTrackLinked_ = true;
+                    return LinkAudioDecoderFilter(filter, outType);
                 }
-                return LinkAudioDecoderFilter(filter, outType);
+                return LinkMuxerFilter(filter, outType);
             case Pipeline::StreamType::STREAMTYPE_RAW_VIDEO:
-                if (!isNeedVideoResizeFilter_ || videoResizeFilter_) {
+                if (!isNeedVideoResizeFilter_ ||
+                    filter->GetFilterType() == Pipeline::FilterType::FILTERTYPE_VIDRESIZE) {
                     return LinkVideoEncoderFilter(filter, outType);
                 }
                 return LinkVideoResizeFilter(filter, outType);
             case Pipeline::StreamType::STREAMTYPE_ENCODED_VIDEO:
-                if (videoDecoderFilter_) {
-                    return LinkMuxerFilter(filter, outType);
+                if (filter->GetFilterType() == Pipeline::FilterType::FILTERTYPE_DEMUXER) {
+                    FALSE_RETURN_V(!isVideoTrackLinked_, Status::OK);
+                    isVideoTrackLinked_ = true;
+                    return LinkVideoDecoderFilter(filter, outType);
                 }
-                return LinkVideoDecoderFilter(filter, outType);
+                return LinkMuxerFilter(filter, outType);
             default:
                 break;
         }
