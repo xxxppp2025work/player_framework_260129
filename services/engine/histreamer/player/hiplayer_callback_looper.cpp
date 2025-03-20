@@ -306,9 +306,6 @@ void HiPlayerCallbackLooper::LoopOnce(const std::shared_ptr<HiPlayerCallbackLoop
 
 void HiPlayerCallbackLooper::Enqueue(const std::shared_ptr<HiPlayerCallbackLooper::Event>& event)
 {
-    if (!event) {
-        return;
-    }
     if (event->what == WHAT_NONE) {
         MEDIA_LOG_I("invalid event");
     }
