@@ -355,9 +355,9 @@ int32_t HiRecorderImpl::Prepare()
         CapturerInfoChangeCallback_ = std::make_shared<CapturerInfoChangeCallback>(this);
         audioCaptureFilter_->SetAudioCaptureChangeCallback(CapturerInfoChangeCallback_);
         if (videoEncoderFilter_) {
-            audioCaptureFilter_->setWithVideo(true);
+            audioCaptureFilter_->SetWithVideo(true);
         } else {
-            audioCaptureFilter_->setWithVideo(false);
+            audioCaptureFilter_->SetWithVideo(false);
         }
     }
     if (audioDataSourceFilter_) {
