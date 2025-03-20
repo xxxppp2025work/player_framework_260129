@@ -354,6 +354,11 @@ int32_t HiRecorderImpl::Prepare()
         audioCaptureFilter_->Init(recorderEventReceiver_, recorderCallback_);
         CapturerInfoChangeCallback_ = std::make_shared<CapturerInfoChangeCallback>(this);
         audioCaptureFilter_->SetAudioCaptureChangeCallback(CapturerInfoChangeCallback_);
+        if (videoEncoderFilter_) {
+            audioCaptureFilter_->setWithVideo(true);
+        } else {
+            audioCaptureFilter_->setWithVideo(false);
+        }
     }
     if (audioDataSourceFilter_) {
         audioEncFormat_->Set<Tag::APP_TOKEN_ID>(appTokenId_);
@@ -533,6 +538,12 @@ void HiRecorderImpl::OnEvent(const Event &event)
                 ptr->OnInfo(IRecorderEngineObs::InfoType::MAX_DURATION_REACHED, BACKGROUND);
             }
             break;
+        }
+        case EventType::EVENT_VIDEO_FIRST_FRAME: {
+            if (audioCaptureFilter_) {
+                int64_t firstFramePts = AnyCast<int64_t>(event.param);
+                audioCaptureFilter_->SetVideoFirstFramePts(firstFramePts);
+            }
         }
         default:
             break;
