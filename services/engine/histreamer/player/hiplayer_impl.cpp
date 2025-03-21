@@ -489,7 +489,10 @@ void HiPlayerImpl::ResetIfSourceExisted()
     }
 
     pipeline_ = std::make_shared<OHOS::Media::Pipeline::Pipeline>();
-    syncManager_ = std::make_shared<MediaSyncManager>();
+    {
+        std::unique_lock<std::mutex> lock(seekMutex_);
+        syncManager_ = std::make_shared<MediaSyncManager>();
+    }
     MEDIA_LOG_I("Reset the relatived objects end");
 }
 
@@ -758,7 +761,11 @@ bool HiPlayerImpl::BreakIfInterruptted()
 void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
 {
     MEDIA_LOG_I("Hiplayer SetInterrupt %{public}d", isInterruptNeeded);
-    isInterruptNeeded_ = isInterruptNeeded;
+    {
+        std::unique_lock<std::mutex> lock(seekMutex_);
+        isInterruptNeeded_ = isInterruptNeeded;
+        syncManager_->seekCond_.notify_all();
+    }
     if (interruptMonitor_) {
         interruptMonitor_->SetInterruptState(isInterruptNeeded);
     }
