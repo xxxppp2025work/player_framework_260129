@@ -400,7 +400,7 @@ int32_t HiRecorderImpl::PrepareMetaData()
     if (metaDataFilters_.size()) {
         for (auto iter : metaDataFilters_) {
             if (metaDataFormats_.find(iter.first) != metaDataFormats_.end()) {
-                FALSE_RETURN_V_MSG_E(iter.second->Configure(metaDataFormats_.at(iter.first)) == Status::OK, 
+                FALSE_RETURN_V_MSG_E(iter.second->Configure(metaDataFormats_.at(iter.first)) == Status::OK,
                     ERR_UNKNOWN_REASON, "MetaDataFilter Configure fail MetaType(%{public}d)", iter.first);
                 iter.second->SetCodecFormat(metaDataFormats_.at(iter.first));
             }
