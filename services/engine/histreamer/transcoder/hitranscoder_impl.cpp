@@ -41,6 +41,8 @@ constexpr int32_t VIDEO_BITRATE_1M = 1024 * 1024;
 constexpr int32_t VIDEO_BITRATE_2M = 2 * VIDEO_BITRATE_1M;
 constexpr int32_t VIDEO_BITRATE_4M = 4 * VIDEO_BITRATE_1M;
 constexpr int32_t VIDEO_BITRATE_8M = 8 * VIDEO_BITRATE_1M;
+constexpr int32_t AUDIO_SINGLE_CHANNELS = 1;
+constexpr int32_t AUDIO_SAMPLE_RATE_16000 = 16000;
 
 static const std::unordered_set<std::string> AVMETA_KEY = {
     { Tag::MEDIA_ALBUM },
@@ -223,25 +225,31 @@ void HiTransCoderImpl::ConfigureMetaDataToTrackFormat(const std::shared_ptr<Meta
             MEDIA_LOG_W("mimeType not found, index: %zu", index);
             continue;
         }
-        if (trackMime.find("video/") == 0) {
-            isExistVideoTrack_ = true;
-        }
         if (!isInitializeVideoEncFormat && (trackMime.find("video/") == 0)) {
             (void)SetValueByType(meta, videoEncFormat_);
             (void)SetValueByType(meta, srcVideoFormat_);
             (void)SetValueByType(meta, muxerFormat_);
             meta->GetData(Tag::VIDEO_WIDTH, inputVideoWidth_);
             meta->GetData(Tag::VIDEO_HEIGHT, inputVideoHeight_);
+            isExistVideoTrack_ = true;
             isInitializeVideoEncFormat = true;
         } else if (!isInitializeAudioEncFormat && (trackMime.find("audio/") == 0)) {
             (void)SetValueByType(meta, audioEncFormat_);
             (void)SetValueByType(meta, srcAudioFormat_);
             (void)SetValueByType(meta, muxerFormat_);
-            int32_t channels = 1;
-            meta->GetData(Tag::AUDIO_CHANNEL_COUNT, channels);
-            audioEncFormat_->Set<Tag::AUDIO_CHANNEL_COUNT>(channels);
-            audioEncFormat_->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_S16LE);
-            srcAudioFormat_->Set<Tag::AUDIO_CHANNEL_COUNT>(channels);
+            int32_t channels;
+            if (!audioEncFormat_->GetData(Tag::AUDIO_CHANNEL_COUNT, channels)) {
+                audioEncFormat_->Set<Tag::AUDIO_CHANNEL_COUNT>(AUDIO_SINGLE_CHANNELS);
+                srcAudioFormat_->Set<Tag::AUDIO_CHANNEL_COUNT>(AUDIO_SINGLE_CHANNELS);
+            }
+            Plugins::AudioSampleFormat sampleFormat = Plugins::AudioSampleFormat::INVALID_WIDTH;
+            if (!audioEncFormat_->GetData(Tag::AUDIO_SAMPLE_FORMAT, sampleFormat)) {
+                audioEncFormat_->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_S16LE);
+            }
+            int32_t sampleRate;
+            if (!audioEncFormat_->GetData(Tag::AUDIO_SAMPLE_RATE, sampleRate)) {
+                audioEncFormat_->Set<Tag::AUDIO_SAMPLE_RATE>(AUDIO_SAMPLE_RATE_16000);
+            }
             isInitializeAudioEncFormat = true;
         }
     }
