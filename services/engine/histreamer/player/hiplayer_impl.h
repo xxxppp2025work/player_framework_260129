@@ -205,6 +205,7 @@ private:
     void HandleAudioTrackChangeEvent(const Event& event);
     void HandleVideoTrackChangeEvent(const Event& event);
     void HandleSubtitleTrackChangeEvent(const Event& event);
+    void HandleFlvAutoSelectBitRate(uint32_t bitRate);
     void HandleSeiInfoEvent(const Event &event);
     void NotifyBufferingStart(int32_t param);
     void NotifyBufferingEnd(int32_t param);
@@ -289,6 +290,8 @@ private:
     void ReportAudioInterruptEvent();
     int32_t AdjustCachedDuration(int32_t cachedDuration);
     bool IsLivingMaxDelyTimeValid();
+    bool IsSetFlvAutoSelectBitRate();
+    void SetFlvAutoSelectBitRate();
     void SetFlvObs();
     void StartFlvCheckLiveDelayTime();
     void StopFlvCheckLiveDelayTime();
@@ -379,6 +382,8 @@ private:
     bool isSetBufferDurationForPlaying_ {false};
     bool isFlvLive_ {false};
     bool preferHDR_ = false;
+    bool isFlvLiveSetBitRate_ {false};
+    std::mutex flvSetBitRateMutex_;
     OHOS::Media::MediaType mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
     std::string audioLanguage_;
     std::string subtitleLanguage_;

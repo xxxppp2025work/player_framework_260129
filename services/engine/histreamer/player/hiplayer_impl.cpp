@@ -2237,6 +2237,10 @@ void HiPlayerImpl::OnEventContinue(const Event &event)
             HandleSeiInfoEvent(event);
             break;
         }
+        case EventType::EVENT_FLV_AUTO_SELECT_BITRATE: {
+            HandleFlvAutoSelectBitRate(AnyCast<int32_t>(event.param));
+            break;
+        }
         default:
             break;
     }
@@ -2251,6 +2255,25 @@ void HiPlayerImpl::HandleSeiInfoEvent(const Event &event)
     format.PutIntValue(Tag::AV_PLAYER_SEI_PLAYBACK_POSITION, playbackPos - Plugins::Us2Ms(mediaStartPts_));
 
     callbackLooper_.OnInfo(INFO_TYPE_SEI_UPDATE_INFO, 0, format);
+}
+
+void HiPlayerImpl::HandleFlvAutoSelectBitRate(uint32_t bitRate)
+{
+    MEDIA_LOG_I("flv auto select bitrate");
+    Format selectBitRateFormat;
+    callbackLooper_.OnInfo(INFO_TYPE_FLV_AUTO_SELECT_BITRATE, bitRate, selectBitRateFormat);
+}
+ 
+void HiPlayerImpl::SetFlvAutoSelectBitRate()
+{
+    std::lock_guard<std::mutex> lock(flvSetBitRateMutex_);
+    isFlvLiveSetBitRate_ = true;
+}
+ 
+bool HiPlayerImpl::IsSetFlvAutoSelectBitRate()
+{
+    std::lock_guard<std::mutex> lock(flvSetBitRateMutex_);
+    return isFlvLiveSetBitRate_;
 }
 
 void HiPlayerImpl::OnEventSub(const Event &event)
