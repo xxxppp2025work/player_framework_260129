@@ -55,6 +55,7 @@ constexpr int32_t BUFFERING_LOG_FREQUENCY = 5;
 constexpr int32_t NOTIFY_BUFFERING_END_PARAM = 0;
 constexpr int64_t FIRST_FRAME_FRAME_REPORT_DELAY_MS = 50;
 constexpr double PAUSE_LONG_TIME_FACTOR = 5;
+constexpr int64_t TIMEOVER_WARNING_MS = 50;
 static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_USAGE_SET = {
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_MEDIA,
@@ -2449,7 +2450,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     demuxer_->SetApiVersion(apiVersion_);
     demuxer_->SetSyncCenter(syncManager_);
     pipeline_->AddHeadFilters({demuxer_});
-    demuxer_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
+    ListenDemuxerInit(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     DoSetPlayStrategy(source);
     if (!mimeType_.empty()) {
         source->SetMimeType(mimeType_);
@@ -2482,6 +2483,19 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     SetBundleName(bundleName_);
     demuxer_->OptimizeDecodeSlow(IsEnableOptimizeDecode());
     return ret;
+}
+
+void HiPlayerImpl::ListenDemuxerInit(std::shared_ptr<EventReceiver> playerEventReceiver,
+    std::shared_ptr<FilterCallback> playerFilterCallback,
+    std::shared_ptr<InterruptMonitor> interruptMonitor)
+{
+    LISTENERWARN(
+        demuxer_->Init(playerEventReceiver, playerFilterCallback, interruptMonitor),
+        "Demuxer Init", TIMEOVER_WARNING_MS,
+        [this](void*) {
+            dfxAgent_->OnDfxEvent({
+                "Demuxer Init", DfxEventType::DFX_INFO_DEMUXER_INIT_LAG, TIMEOVER_WARNING_MS});
+            });
 }
 
 Status HiPlayerImpl::Resume()
