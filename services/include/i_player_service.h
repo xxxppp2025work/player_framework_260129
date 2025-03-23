@@ -18,6 +18,7 @@
 
 #include "player.h"
 #include "refbase.h"
+#include "event.h"
 
 namespace OHOS {
 namespace Media {
@@ -621,6 +622,22 @@ public:
     {
         (void)status;
         (void)payloadTypes;
+        return 0;
+    }
+
+    /**
+     * @brief Set dfx event.
+     *
+     * @param status callback status.
+     * @return Returns {@link MSERR_OK} if the callback status is set; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetDfxEvent(const std::string &name, int64_t duration)
+    {
+        (void)name;
+        (void)duration;
         return 0;
     }
 };

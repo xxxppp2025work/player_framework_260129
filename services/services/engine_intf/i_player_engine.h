@@ -23,6 +23,7 @@
 #include "player.h"
 #include "meta/video_types.h"
 #include "nocopyable.h"
+#include "common/event.h"
 
 #ifdef SUPPORT_AVPLAYER_DRM
 #include "i_keysession_service.h"
@@ -317,6 +318,11 @@ public:
     virtual bool IsFlvLive()
     {
         return false;
+    }
+    
+    virtual void HandleDfxEvent(const DfxEvent &event)
+    {
+        (void)event;
     }
 };
 } // namespace Media
