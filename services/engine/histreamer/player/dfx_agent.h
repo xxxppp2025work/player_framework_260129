@@ -49,9 +49,9 @@ public:
     void ResetAgent();
 private:
     struct DfxMetrics {
-        uint32_t slowReadCount = 0;  // 记录慢读次数
-        double readFrequency = 0.0;  // 解封装调用频率
-        double bitrate = 0.0;        // 码率
+        uint32_t slowReadCount = 0;
+        double readFrequency = 0.0;
+        double bitrate = 0.0;
     };
 
     struct AudioRenderInfo {
