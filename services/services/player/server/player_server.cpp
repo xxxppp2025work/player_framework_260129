@@ -244,6 +244,7 @@ int32_t PlayerServer::InitPlayEngine(const std::string &url)
     if (dataSrc_ != nullptr) {
         ret = playerEngine_->SetSource(dataSrc_);
     } else if (mediaSource_ != nullptr) {
+        // setMediaSource
         ret = playerEngine_->SetMediaSource(mediaSource_, strategy_);
     } else {
         ret = playerEngine_->SetSource(url);
@@ -457,6 +458,7 @@ int32_t PlayerServer::OnPrepare(bool sync)
 int32_t PlayerServer::HandlePrepare()
 {
     MEDIA_LOGI("KPI-TRACE: PlayerServer HandlePrepare in");
+    // prepare总耗时
     int32_t ret = playerEngine_->PrepareAsync();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Server Prepare Failed!");
     CHECK_AND_RETURN_RET_LOG(!isInterruptNeeded_, MSERR_OK, "Cancel prepare");
@@ -539,6 +541,7 @@ int32_t PlayerServer::HandlePlay()
 {
     ExitSeekContinous(true);
     TryFlvLiveRestartLink();
+    // start 20ms 6s
     int32_t ret = playerEngine_->Play();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine Play Failed!");
 
