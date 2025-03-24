@@ -224,12 +224,11 @@ public:
     AudioDataSource(AVScreenCaptureMixMode type, ScreenCaptureServer* screenCaptureServer) : type_(type),
         screenCaptureServer_(screenCaptureServer) {}
 
-    int32_t ReadAtMixMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
-    int32_t ReadAtMicMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
-    int32_t ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
-    int32_t ReadAt(std::shared_ptr<AVBuffer> buffer, uint32_t length) override;
+    AudioDataSourceReadAtActionState ReadAtMixMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
+    AudioDataSourceReadAtActionState ReadAtMicMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
+    AudioDataSourceReadAtActionState ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
+    AudioDataSourceReadAtActionState ReadAt(std::shared_ptr<AVBuffer> buffer, uint32_t length) override;
     int32_t GetSize(int64_t &size) override;
-    void GetAudioTime(int64_t &audioDataTime) override;
     int32_t RegisterAudioRendererEventListener(const int32_t clientPid,
         const std::shared_ptr<AudioRendererStateChangeCallback> &callback);
     int32_t UnregisterAudioRendererEventListener(const int32_t clientPid);
@@ -250,19 +249,20 @@ public:
     void TelCallAudioStateUpdate(
         const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
 #endif
-    void SetFirstVideoFramePts();
-    void SetFirstAudioFramePts();
-
-private:
-    int32_t MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+    void SetVideoFirstFramePts(int64_t firstFramePts) override;
+    void SetAudioFirstFramePts(int64_t firstFramePts);
+    AudioDataSourceReadAtActionState MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
         std::shared_ptr<AudioBuffer> &micAudioBuffer, std::shared_ptr<AVMemory> &bufferMem);
+private:
+    void MixAudio(char** srcData, char* mixData, int channels, int bufferSize);
+
     int32_t appPid_ { 0 };
     std::string appName_;
     bool speakerAliveStatus_ = true;
     std::atomic<bool> isInVoIPCall_ = false;
     std::mutex voipStatusChangeMutex_;
-
-    void MixAudio(char** srcData, char* mixData, int channels, int bufferSize);
+    std::atomic<int64_t> firstAudioFramePts_{-1};
+    std::atomic<int64_t> firstVideoFramePts_{-1};
 
     AVScreenCaptureMixMode type_;
     ScreenCaptureServer* screenCaptureServer_;
