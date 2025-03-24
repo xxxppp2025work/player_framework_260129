@@ -26,9 +26,13 @@
 #include "os_account_manager.h"
 #include "hitrace/tracechain.h"
 #include "plugin/plugin_time.h"
+#include "common/event.h"
+#include "media_xcollie.h"
+#include "media_warn_timer.h"
 
 namespace OHOS {
 namespace Media {
+using ParamSettingFunc = std::function<int32_t()>;
 class PlayerServerState {
 public:
     explicit PlayerServerState(const std::string &name) : name_(name) {}
@@ -113,6 +117,7 @@ public:
     int32_t SetSuperResolution(bool enabled) override;
     int32_t SetVideoWindowSize(int32_t width, int32_t height) override;
     bool GetInterruptState() { return isInterruptNeeded_.load(); };
+    int32_t SetDfxEvent(const std::string &name, int64_t duration) override;
 #ifdef SUPPORT_VIDEO
     int32_t SetVideoSurface(sptr<Surface> surface) override;
 #endif
@@ -241,6 +246,8 @@ private:
     void HandleFlvLiveRestartLink();
     void TryFlvLiveRestartLink();
     void UpdateFlvLivePauseTime();
+    int32_t HandleRelease();
+    int32_t ListenParamSetting(ParamSettingFunc ParamSettingFunc, const char* tag);
 
 #ifdef SUPPORT_VIDEO
     sptr<Surface> surface_ = nullptr;

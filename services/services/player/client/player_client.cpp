@@ -503,5 +503,12 @@ bool PlayerClient::IsSeekContinuousSupported()
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, false, "player service does not exist.");
     return playerProxy_->IsSeekContinuousSupported();
 }
+
+int32_t PlayerClient::SetDfxEvent(const std::string &name, int64_t duration)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, false, "player service does not exist.");
+    return playerProxy_->SetDfxEvent(name, duration);
+}
 } // namespace Media
 } // namespace OHOS

@@ -41,7 +41,7 @@
 #include "media_errors.h"
 #include "media_dfx.h"
 #include "service_dump_manager.h"
-#include "player_xcollie.h"
+#include "media_xcollie.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServerManager"};
@@ -143,7 +143,7 @@ int32_t MediaServerManager::Dump(int32_t fd, const std::vector<std::u16string> &
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
         OHOS::INVALID_OPERATION, "Failed to write dfx dump information");
 
-    ret = PlayerXCollie::GetInstance().Dump(fd);
+    ret = MediaXCollie::GetInstance().Dump(fd);
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
         OHOS::INVALID_OPERATION, "Failed to write xcollie dump information");
 

@@ -88,6 +88,7 @@ public:
     int32_t SetDeviceChangeCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
+    int32_t SetDfxEvent(const std::string &name, int64_t duration) override;
 
 private:
     int32_t CreateListenerObject();
