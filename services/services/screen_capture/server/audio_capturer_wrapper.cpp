@@ -337,6 +337,11 @@ int32_t AudioCapturerWrapper::CaptureAudio()
         audioBuffer->length = bufferRead;
         audioCapturer_->GetAudioTime(timestamp, Timestamp::Timestampbase::MONOTONIC);
         int64_t audioTime = timestamp.time.tv_nsec + timestamp.time.tv_sec * SEC_TO_NANOSECOND;
+        if (audioInfo_.audioSource == AudioCaptureSourceType::SOURCE_DEFAULT ||
+            audioInfo_.audioSource == AudioCaptureSourceType::MIC) {
+            int64_t delayTimeNs = 20; // should GetLatency From Audio
+            audioTime = audioTime - delayTimeNs;
+        }
         audioBuffer->timestamp = audioTime;
         {
             std::unique_lock<std::mutex> lock(bufferMutex_);
@@ -356,6 +361,41 @@ int32_t AudioCapturerWrapper::CaptureAudio()
         screenCaptureCb_->OnAudioBufferAvailable(true, audioInfo_.audioSource);
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " CaptureAudio E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    return MSERR_OK;
+}
+
+int32_t AudioCapturerWrapper::UseUpAllLeftBufferUntil(int64_t audioTime)
+{
+    using namespace std::chrono_literals;
+    std::unique_lock<std::mutex> lock(bufferMutex_);
+    CHECK_AND_RETURN_RET(isRunning_.load(), MSERR_OK);
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " UseUpBufUntil S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    if (!bufferCond_.wait_for(lock, std::chrono::milliseconds(STOP_WAIT_TIMEOUT_IN_MS),
+        [this, audioTime] { return availBuffers_.empty() || (availBuffers_.front() != nullptr &&
+        availBuffers_.front()->timestamp >= audioTime); })) {
+        MEDIA_LOGE("UseUpBufUntil timeout, threadName:%{public}s", threadName_.c_str());
+        return MSERR_UNKNOWN;
+    }
+    if (!availBuffers_.empty() && (availBuffers_.front() != nullptr && availBuffers_.front()->timestamp < audioTime)) {
+        MEDIA_LOGE("UseUpBufUntil not finish all buffer, threadName:%{public}s", threadName_.c_str());
+        return MSERR_UNKNOWN;
+    }
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " UseUpBufUntil E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    return MSERR_OK;
+}
+
+int32_t AudioCapturerWrapper::GetCurrentAudioTime(int64_t &currentAudioTime)
+{
+    CHECK_AND_RETURN_RET_LOG(audioCapturer_ != nullptr, MSERR_UNKNOWN,
+        "AudioCapturerWrapper::GetCurrentAudioTime audioCapturer is nullptr");
+    Timestamp timestamp;
+    bool ret = audioCapturer_->GetAudioTime(timestamp, Timestamp::Timestampbase::MONOTONIC);
+    if (!ret) {
+        return MSERR_UNKNOWN;
+    }
+    currentAudioTime = timestamp.time.tv_nsec + timestamp.time.tv_sec * SEC_TO_NANOSECOND;
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetCurrentAudioTime currentAudioTime:%{public}" PRId64,
+        FAKE_POINTER(this), currentAudioTime);
     return MSERR_OK;
 }
 
