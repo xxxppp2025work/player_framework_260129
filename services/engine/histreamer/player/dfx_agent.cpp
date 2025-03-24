@@ -28,7 +28,7 @@ namespace {
     constexpr int64_t LAG_EVENT_UPPER_MS = 5000; // Lag upper threshold is 5000 ms
     constexpr int64_t SOURCE_INIT_WARNING_MS = 20;
     constexpr int64_t PAUSE_WARNING_MS = 20;
-    constexpr size_t offset = 6;
+    constexpr size_t OFFSET = 6;
     ConcurrentUidSet g_appUidSet{};
     const std::string SOURCE = "SRC";
     const std::string DEMUXER = "DEMUX";
@@ -625,7 +625,7 @@ void DfxAgent::ProcessInnerAPILagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEve
         eventMsg = AnyCast<std::string>(event.param);
         auto pos = eventMsg.find(" took ");
         if (pos != std::string::npos) {
-            auto start = pos + offset;
+            auto start = pos + OFFSET;
             auto end = eventMsg.find(" ms");
             if (end != std::string::npos && end > start) {
                 std::string durationStr = eventMsg.substr(start, end - start);

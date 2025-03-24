@@ -1346,7 +1346,7 @@ int32_t PlayerServer::SelectBitRate(uint32_t bitRate)
             return playerEngine_->SelectBitRate(bitRate, false);
         },
         "SelectBitRate");
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine SelectBitRate Failed!");    
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine SelectBitRate Failed!");
     }
     return MSERR_OK;
 }
