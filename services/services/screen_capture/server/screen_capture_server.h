@@ -115,7 +115,6 @@ public:
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
     int32_t InnerMICAudioSync(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    int32_t ReleaseAudioBufferMix(AVScreenCaptureMixMode type);
     int32_t ReleaseMicAudioBuffer();
     int32_t ReleaseInnerAudioBuffer();
     int32_t GetInnerAudioCaptureBufferSize(size_t &size);

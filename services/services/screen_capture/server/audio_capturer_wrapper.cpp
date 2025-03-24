@@ -339,7 +339,7 @@ int32_t AudioCapturerWrapper::CaptureAudio()
         int64_t audioTime = timestamp.time.tv_nsec + timestamp.time.tv_sec * SEC_TO_NANOSECOND;
         if (audioInfo_.audioSource == AudioCaptureSourceType::SOURCE_DEFAULT ||
             audioInfo_.audioSource == AudioCaptureSourceType::MIC) {
-            int64_t delayTimeNs = 20; // should GetLatency From Audio
+            int64_t delayTimeNs = 0; // should GetLatency From Audio
             audioTime = audioTime - delayTimeNs;
         }
         audioBuffer->timestamp = audioTime;

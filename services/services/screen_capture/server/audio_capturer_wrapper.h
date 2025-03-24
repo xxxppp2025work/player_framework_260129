@@ -75,6 +75,7 @@ public:
     AudioCapturerWrapperState GetAudioCapturerState();
     int32_t UseUpAllLeftBufferUntil(int64_t audioTime);
     int32_t GetCurrentAudioTime(int64_t &currentAudioTime);
+
 protected:
     virtual void OnStartFailed(ScreenCaptureErrorType errorType, int32_t errorCode);
 
