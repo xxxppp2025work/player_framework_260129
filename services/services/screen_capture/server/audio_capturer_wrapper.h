@@ -73,7 +73,8 @@ public:
     void SetIsInTelCall(bool isInTelCall);
 #endif
     AudioCapturerWrapperState GetAudioCapturerState();
-
+    int32_t UseUpAllLeftBufferUntil(int64_t audioTime);
+    int32_t GetCurrentAudioTime(int64_t &currentAudioTime);
 protected:
     virtual void OnStartFailed(ScreenCaptureErrorType errorType, int32_t errorCode);
 
@@ -116,6 +117,7 @@ private:
     static constexpr uint32_t SEC_TO_NANOSECOND = 1000000000; // 10^9ns
     static constexpr uint32_t OPERATION_TIMEOUT_IN_MS = 200; // 200ms
     static constexpr int32_t AC_LOG_SKIP_NUM = 1000;
+    static constexpr uint32_t STOP_WAIT_TIMEOUT_IN_MS = 500; // 500ms
 };
 
 class MicAudioCapturerWrapper : public AudioCapturerWrapper {

@@ -219,13 +219,29 @@ private:
     std::mutex mutex_;
 };
 
+enum AudioBufferMixActionState : int32_t {
+    OK = 0,
+    WRITE_INNER = 1,
+    WRITE_MIC = 2,
+    WRITE_MIX = 3,
+    DROP_MIC = 4,
+    RETRY_IN_INTERVAL = 5,
+    RETRY_NOW = 6,
+    ERROR_STOP = 7,
+    INVALID = -1
+};
+
 class AudioDataSource : public IAudioDataSource {
 public:
     AudioDataSource(AVScreenCaptureMixMode type, ScreenCaptureServer* screenCaptureServer) : type_(type),
         screenCaptureServer_(screenCaptureServer) {}
 
+    int32_t ReadAtMixMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
+    int32_t ReadAtMicMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
+    int32_t ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     int32_t ReadAt(std::shared_ptr<AVBuffer> buffer, uint32_t length) override;
     int32_t GetSize(int64_t &size) override;
+    void GetAudioTime(int64_t &audioDataTime) override;
     int32_t RegisterAudioRendererEventListener(const int32_t clientPid,
         const std::shared_ptr<AudioRendererStateChangeCallback> &callback);
     int32_t UnregisterAudioRendererEventListener(const int32_t clientPid);
@@ -246,6 +262,8 @@ public:
     void TelCallAudioStateUpdate(
         const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
 #endif
+    void SetFirstVideoFramePts();
+    void SetFirstAudioFramePts();
 
 private:
     int32_t MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
