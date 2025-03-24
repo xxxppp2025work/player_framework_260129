@@ -203,12 +203,9 @@ std::unordered_map<int32_t, std::string> AVMetaDataCollector::GetMetadata(
         Plugins::MediaType mediaType;
         CHECK_AND_CONTINUE(meta->GetData(Tag::MEDIA_TYPE, mediaType));
         ConvertToAVMeta(meta, metadata);
-        if (mime.find("video/") == 0) {
-            int32_t width = GetSarVideoWidth(meta);
-            metadata.SetMeta(AV_KEY_VIDEO_WIDTH, std::to_string(width));
-            int32_t height = GetSarVideoHeight(meta);
-            metadata.SetMeta(AV_KEY_VIDEO_HEIGHT, std::to_string(height));
-        }
+        CHECK_AND_CONTINUE(mime.find("video/") != std::string::npos);
+        metadata.SetMeta(AV_KEY_VIDEO_WIDTH, std::to_string(GetSarVideoWidth(meta)));
+        metadata.SetMeta(AV_KEY_VIDEO_HEIGHT, std::to_string(GetSarVideoHeight(meta)));
     }
     FormatAVMeta(metadata, imageTrackCount, globalInfo);
     auto it = metadata.tbl_.begin();
@@ -223,7 +220,7 @@ std::unordered_map<int32_t, std::string> AVMetaDataCollector::GetMetadata(
 int32_t AVMetaDataCollector::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
 {
     int32_t width;
-    trackInfo->GetData(Tag::VIDEO_WIDTH, width);
+    CHECK_AND_RETURN_LOG(trackInfo->GetData(Tag::VIDEO_WIDTH, width), width, "can't find width in video track");
     double videoSar;
     bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
     if (ret && videoSar < 1) {
@@ -235,7 +232,7 @@ int32_t AVMetaDataCollector::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
 int32_t AVMetaDataCollector::GetSarVideoHeight(std::shared_ptr<Meta> trackInfo)
 {
     int32_t height;
-    trackInfo->GetData(Tag::VIDEO_HEIGHT, height);
+    CHECK_AND_RETURN_LOG(trackInfo->GetData(Tag::VIDEO_HEIGHT, height), height, "can't find height in video track");
     double videoSar;
     bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
     if (ret && videoSar > 1) {
