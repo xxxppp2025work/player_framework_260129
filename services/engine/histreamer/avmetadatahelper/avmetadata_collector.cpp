@@ -220,7 +220,7 @@ std::unordered_map<int32_t, std::string> AVMetaDataCollector::GetMetadata(
 int32_t AVMetaDataCollector::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
 {
     int32_t width;
-    CHECK_AND_RETURN_LOG(trackInfo->GetData(Tag::VIDEO_WIDTH, width), width, "can't find width in video track");
+    CHECK_AND_RETURN_RET_LOG(trackInfo->GetData(Tag::VIDEO_WIDTH, width), width, "can't find width in video track");
     double videoSar;
     bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
     if (ret && videoSar < 1) {
@@ -232,7 +232,7 @@ int32_t AVMetaDataCollector::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
 int32_t AVMetaDataCollector::GetSarVideoHeight(std::shared_ptr<Meta> trackInfo)
 {
     int32_t height;
-    CHECK_AND_RETURN_LOG(trackInfo->GetData(Tag::VIDEO_HEIGHT, height), height, "can't find height in video track");
+    CHECK_AND_RETURN_RET_LOG(trackInfo->GetData(Tag::VIDEO_HEIGHT, height), height, "can't find height in video track");
     double videoSar;
     bool ret = trackInfo->GetData(Tag::VIDEO_SAR, videoSar);
     if (ret && videoSar > 1) {
