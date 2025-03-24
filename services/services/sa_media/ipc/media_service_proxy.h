@@ -28,6 +28,7 @@ public:
 
     sptr<IRemoteObject> GetSubSystemAbility(IStandardMediaService::MediaSystemAbility subSystemId,
         const sptr<IRemoteObject> &listener) override;
+    void ReleaseClientListener() override;
 
 private:
     static inline BrokerDelegator<MediaServiceProxy> delegator_;

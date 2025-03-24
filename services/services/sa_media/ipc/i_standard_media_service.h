@@ -52,10 +52,15 @@ public:
         const sptr<IRemoteObject> &listener) = 0;
 
     /**
+     * Release the proxy object monitoring client process.
+     */
+    virtual void ReleaseClientListener() = 0;
+    /**
      * IPC code ID
      */
     enum MediaServiceMsg : int32_t {
         GET_SUBSYSTEM = 0,
+        RELEASE_CLIENT_LISTENER = 2,
     };
 
     DECLARE_INTERFACE_DESCRIPTOR(u"IStandardMediaService");

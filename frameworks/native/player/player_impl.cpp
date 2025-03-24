@@ -490,6 +490,12 @@ int32_t PlayerImpl::SetMaxAmplitudeCbStatus(bool status)
     return playerService_->SetMaxAmplitudeCbStatus(status);
 }
 
+void PlayerImpl::ReleaseClientListener()
+{
+    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " ReleaseClientListener in", FAKE_POINTER(this));
+    MediaServiceFactory::GetInstance().ReleaseClientListener(); // not related to playerService_ thus no XCollie
+}
+
 PlayerImplCallback::PlayerImplCallback(const std::shared_ptr<PlayerCallback> playerCb,
     std::shared_ptr<PlayerImpl> player)
 {

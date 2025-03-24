@@ -38,5 +38,13 @@ sptr<IRemoteObject> MediaServiceProxyFuzzer::GetSubSystemAbility(IStandardMediaS
     }
     return reply.ReadRemoteObject();
 }
+
+void MediaServiceProxyFuzzer::ReleaseClientListener()
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    (void)Remote()->SendRequest(MediaServiceMsg::RELEASE_CLIENT_LISTENER, data, reply, option);
+}
 }
 }
