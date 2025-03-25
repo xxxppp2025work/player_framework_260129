@@ -85,7 +85,6 @@ public:
     {
     }
 
-    // mp4
     PhotoFormat GetFormat() override
     {
         return photoFormat_;
@@ -201,7 +200,6 @@ bool CreateMediaLibrary(int32_t &fd, std::string &uri)
     sptr<RecorderPhotoProxy> recorderPhotoProxy = new(std::nothrow) RecorderPhotoProxy();
     CHECK_AND_RETURN_RET_LOG(recorderPhotoProxy != nullptr, false,
         "Error to create recorderPhotoProxy");
-    recorderPhotoProxy->SetFormat(PhotoFormat::MP4);
     recorderPhotoProxy->SetDisplayName(CreateDisplayName());
     photoAssetProxy->AddPhotoProxy((sptr<PhotoProxy>&)recorderPhotoProxy);
     uri = photoAssetProxy->GetPhotoAssetUri();
