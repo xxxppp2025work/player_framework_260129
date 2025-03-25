@@ -170,7 +170,7 @@ int32_t AudioCapturerWrapper::Stop()
             free(availBuffers_.front()->buffer);
             availBuffers_.front()->buffer = nullptr;
         }
-        availBuffers_.pop();
+        availBuffers_.pop_front();
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop E, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     captureState_.store(CAPTURER_STOPED);
@@ -316,9 +316,9 @@ int32_t AudioCapturerWrapper::CaptureAudio()
     size_t bufferLen = 0;
     CHECK_AND_RETURN_RET_LOG(audioCapturer_ != nullptr && audioCapturer_->GetBufferSize(bufferLen) == MSERR_OK &&
         bufferLen > 0, MSERR_NO_MEMORY, "CaptureAudio GetBufferSize failed");
-    Timestamp timestamp;
-    std::shared_ptr<AudioBuffer> audioBuffer;
     while (true) {
+        Timestamp timestamp;
+        std::shared_ptr<AudioBuffer> audioBuffer;
         CHECK_AND_RETURN_RET_LOG(isRunning_.load(), MSERR_OK, "CaptureAudio is not running, stop capture %{public}s",
             name.c_str());
         uint8_t *buffer = static_cast<uint8_t *>(malloc(bufferLen));
@@ -351,7 +351,7 @@ int32_t AudioCapturerWrapper::CaptureAudio()
                 PartiallyPrintLog(__LINE__, "consume slow, drop audio frame" + name);
                 continue;
             }
-            availBuffers_.push(audioBuffer);
+            availBuffers_.push_back(audioBuffer);
         }
         bufferCond_.notify_all();
         CHECK_AND_RETURN_RET_LOG(isRunning_.load(), MSERR_OK, "CaptureAudio is not running, ignore and stop"
@@ -384,6 +384,26 @@ int32_t AudioCapturerWrapper::UseUpAllLeftBufferUntil(int64_t audioTime)
     return MSERR_OK;
 }
 
+int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSize)
+{
+    using namespace std::chrono_literals;
+    std::unique_lock<std::mutex> lock(bufferMutex_);
+    CHECK_AND_RETURN_RET(isRunning_.load(), MSERR_OK);
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " AddBufferFrom S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    int32_t diffCount = (timeWindow) / AUDIO_CAPTURE_READ_FRAME_TIME;
+    MEDIA_LOGD("Audio late, diffCount: %{public}d", diffCount);
+    while (diffCount > 0) {
+        std::shared_ptr<AudioBuffer> audioBuffer;
+        auto cacheAudioData = std::shared_ptr<uint8_t>(new uint8_t[bufferSize]{0}, [](uint8_t *p) { delete[] p; });
+        audioBuffer = std::make_shared<AudioBuffer>(cacheAudioData.get(), 0, 0, audioInfo_.audioSource);
+        memset_s(audioBuffer->buffer, bufferSize, 0, bufferSize);
+        availBuffers_.push_front(audioBuffer);
+        --diffCount;
+    }
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " AddBufferFrom E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    return MSERR_OK;
+}
+
 int32_t AudioCapturerWrapper::DropBufferUntil(int64_t audioTime)
 {
     using namespace std::chrono_literals;
@@ -392,7 +412,7 @@ int32_t AudioCapturerWrapper::DropBufferUntil(int64_t audioTime)
     MEDIA_LOGD("0x%{public}06" PRIXPTR " DropBufferUntil S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     while (!availBuffers_.empty()) {
         if (availBuffers_.front() != nullptr && availBuffers_.front()->timestamp < audioTime) {
-            availBuffers_.pop();
+            availBuffers_.pop_front();
         } else {
             break;
         }
@@ -463,7 +483,7 @@ int32_t AudioCapturerWrapper::ReleaseAudioBuffer()
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Release Buffer S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     CHECK_AND_RETURN_RET_LOG(isRunning_.load(), MSERR_UNKNOWN, "ReleaseAudioBuffer failed, not running");
     CHECK_AND_RETURN_RET_LOG(!availBuffers_.empty(), MSERR_UNKNOWN, "ReleaseAudioBuffer failed, no frame to release");
-    availBuffers_.pop();
+    availBuffers_.pop_front();
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Release Buffer E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     return MSERR_OK;
 }
