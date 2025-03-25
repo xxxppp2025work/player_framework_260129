@@ -228,6 +228,8 @@ public:
     AudioDataSourceReadAtActionState ReadAtMicMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     AudioDataSourceReadAtActionState ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     AudioDataSourceReadAtActionState ReadAt(std::shared_ptr<AVBuffer> buffer, uint32_t length) override;
+    AudioDataSourceReadAtActionState VideoAudioSyncInnerMode(std::shared_ptr<AVBuffer> &buffer,
+        uint32_t length, int64_t audioTime, int64_t videoTime, std::shared_ptr<AudioBuffer> &innerAudioBuffer);
     int32_t GetSize(int64_t &size) override;
     int32_t RegisterAudioRendererEventListener(const int32_t clientPid,
         const std::shared_ptr<AudioRendererStateChangeCallback> &callback);
@@ -268,6 +270,9 @@ private:
     ScreenCaptureServer* screenCaptureServer_;
 
     static constexpr int32_t ADS_LOG_SKIP_NUM = 1000;
+    static constexpr int64_t MAX_INNER_AUDIO_TIMEOUT_IN_NS = 2000000000; // 2s
+    static constexpr int64_t AUDIO_INTERVAL_IN_NS = 20000000; // 20ms
+    static constexpr int64_t NEG_AUDIO_INTERVAL_IN_NS = -20000000; // 20ms
 };
 
 class InputDeviceInfo : public MMI::InputDevice {
