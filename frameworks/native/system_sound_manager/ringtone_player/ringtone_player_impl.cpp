@@ -24,7 +24,6 @@
 
 #include "system_sound_log.h"
 #include "system_sound_vibrator.h"
-#include "os_account_manager.h"
 #include "media_errors.h"
 #include "system_sound_manager_utils.h"
 
@@ -536,5 +535,5 @@ void RingtonePlayerCallback::OnError(int32_t errorCode)
 {
     MEDIA_LOGI("OnError from audio haptic player. errorCode %{public}d", errorCode);
 }
-} // namesapce AudioStandard
+} // namesapce Media
 } // namespace OHOS
