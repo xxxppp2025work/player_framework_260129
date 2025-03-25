@@ -2493,6 +2493,7 @@ void HiPlayerImpl::ListenDemuxerInit(std::shared_ptr<EventReceiver> playerEventR
         demuxer_->Init(playerEventReceiver, playerFilterCallback, interruptMonitor),
         "Demuxer Init", TIMEOVER_WARNING_MS,
         [this](void*) {
+            FALSE_RETURN(dfxAgent_ != nullptr);
             dfxAgent_->OnDfxEvent({
                 "Demuxer Init", DfxEventType::DFX_INFO_DEMUXER_INIT_LAG, TIMEOVER_WARNING_MS});
             });

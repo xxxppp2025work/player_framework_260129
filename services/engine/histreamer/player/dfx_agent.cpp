@@ -397,14 +397,23 @@ void DfxAgent::ProcessDemuxerReadSampleEvent(std::weak_ptr<DfxAgent> ptr, const 
     int32_t slowReadCount = 0;
     double readFrequency = 0;
     double bitrate = 0;
+    double sourceBitrate = 0.0;
     format.GetIntValue(Tag::AV_PLAYER_TRACK_ID, trackId);
     format.GetIntValue(Tag::AV_PLAYER_SLOW_READ_COUNT, slowReadCount);
     format.GetDoubleValue(Tag::AV_PLAYER_READ_FREQUENCY, readFrequency);
     format.GetDoubleValue(Tag::AV_PLAYER_BITRATE, bitrate);
+    format.GetDoubleValue(Tag::AV_PLAYER_SOURCE_BITRATE, sourceBitrate);
 
     MEDIA_LOG_I(
-        "Track ID %{public}d: SlowReadCount=%{public}d, ReadFrequency=%{public}f Hz, Bitrate=%{public}f bps",
-        trackId, slowReadCount, readFrequency, bitrate);
+        "Track ID %{public}d: SlowReadCount  =%{public}d, ReadFrequency = %{public}f Hz, Bitrate = %{public}f bps, "
+        "Source Bitrate = %{public}f bps",
+        trackId, slowReadCount, readFrequency, bitrate, sourceBitrate);
+
+    if (format.ContainKey(Tag::AV_PLAYER_VIDEO_FRAME_RATE)) {
+        double videoFrameRate = 0.0;
+        format.GetDoubleValue(Tag::AV_PLAYER_VIDEO_FRAME_RATE, videoFrameRate);
+        MEDIA_LOG_I("Video Avg Frame Rate: %{public}f fps", videoFrameRate);
+    }
 }
 
 void DfxAgent::ProcessDemuxerReadSampleLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
@@ -412,22 +421,8 @@ void DfxAgent::ProcessDemuxerReadSampleLagEvent(std::weak_ptr<DfxAgent> ptr, con
     MEDIA_LOG_I("ProcessDemuxerReadSampleLagEvent in");
     auto agent = ptr.lock();
     FALSE_RETURN(agent != nullptr);
-
-    const Format& format = AnyCast<Format>(event.param);
-
-    int32_t trackId = -1;
-    int32_t lagDuration = 0;
-    double sourceBitrate = 0.0;
-    format.GetIntValue(Tag::AV_PLAYER_TRACK_ID, trackId);
-    format.GetIntValue(Tag::AV_PLAYER_TRACK_WARN_TIMES, lagDuration);
-    format.GetDoubleValue(Tag::AV_PLAYER_SOURCE_BITRATE, sourceBitrate);
-    MEDIA_LOG_I("Video Source Bitrate: %{public}f bps", sourceBitrate);
-
-    if (format.ContainKey(Tag::AV_PLAYER_VIDEO_FRAME_RATE)) {
-        double videoFrameRate = 0.0;
-        format.GetDoubleValue(Tag::AV_PLAYER_VIDEO_FRAME_RATE, videoFrameRate);
-        MEDIA_LOG_I("Video Avg Frame Rate: %{public}f fps", videoFrameRate);
-    }
+    int64_t lagDuration = AnyCast<int64_t>(event.param);
+    MEDIA_LOG_I("ProcessDemuxerReadSampleLagEvent lagDuration = " PUBLIC_LOG_D32, lagDuration);
     std::string msg = "lagEvent=Demuxer ReadSample";
     agent->ReportLagEvent(lagDuration, msg);
 }

@@ -33,12 +33,10 @@ namespace Media {
 ScopedTimer::ScopedTimer(const std::string& name, std::shared_ptr<IPlayerService> playerService)
     : name_(name), start_(std::chrono::steady_clock::now()), playerService_(playerService)
 {
-    MEDIA_LOGI("ScopedTimer Created");
 }
 
 ScopedTimer::~ScopedTimer()
 {
-    MEDIA_LOGI("ScopedTimer destructed");
     auto end = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start_).count();
     if (duration > OVERTIME_WARNING_MS) {
