@@ -1325,7 +1325,7 @@ int32_t ScreenCaptureServer::StartFileInnerAudioCapture()
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartFileInnerAudioCapture OK.", FAKE_POINTER(this));
     return MSERR_OK;
 }
- 
+
 int32_t ScreenCaptureServer::StartFileMicAudioCapture()
 {
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartFileMicAudioCapture start, dataType:%{public}d, "
@@ -1490,7 +1490,7 @@ bool ScreenCaptureServer::RegisterMMISystemAbilityListener()
         MEDIA_LOGI("RegisterMMISystemAbilityListener already registered");
         return true;
     }
-    
+
     auto abilityManager = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     CHECK_AND_RETURN_RET_LOG(abilityManager != nullptr, false,
         "RegisterMMISystemAbilityListener abilityManager is nullptr.");
@@ -2664,17 +2664,13 @@ VirtualScreenOption ScreenCaptureServer::InitVirtualScreenOption(const std::stri
     MediaTrace trace("ScreenCaptureServer::InitVirtualScreenOption");
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " InitVirtualScreenOption start, name:%{public}s.",
         FAKE_POINTER(this), name.c_str());
-    VirtualScreenOption virScrOption = {
-        .name_ = name,
-        .width_ = captureConfig_.videoInfo.videoCapInfo.videoFrameWidth,
-        .height_ = captureConfig_.videoInfo.videoCapInfo.videoFrameHeight,
-        .density_ = 0,
-        .surface_ = consumer,
-        .flags_ = 0,
-        .isForShot_ = true,
-        .missionIds_ = {},
-        .virtualScreenType_ = VirtualScreenType::SCREEN_RECORDING,
-    };
+    VirtualScreenOption virScrOption;
+    virScrOption.name_ = name;
+    virScrOption.width_ = captureConfig_.videoInfo.videoCapInfo.videoFrameWidth;
+    virScrOption.height_ = captureConfig_.videoInfo.videoCapInfo.videoFrameHeight;
+    virScrOption.surface_ = consumer;
+    virScrOption.isForShot_ = true;
+    virScrOption.virtualScreenType_ = VirtualScreenType::SCREEN_RECORDING;
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " InitVirtualScreenOption end.", FAKE_POINTER(this));
     return virScrOption;
 }
@@ -3313,7 +3309,7 @@ int32_t ScreenCaptureServer::SetMaxVideoFrameRate(int32_t frameRate)
         MEDIA_LOGE("SetMaxVideoFrameRate frameRate is invalid, frameRate:%{public}d", frameRate);
         return MSERR_INVALID_VAL;
     }
-    
+
     uint32_t actualRefreshRate = 0;
     auto res = ScreenManager::GetInstance().SetVirtualScreenMaxRefreshRate(virtualScreenId_,
         static_cast<uint32_t>(frameRate), actualRefreshRate);
