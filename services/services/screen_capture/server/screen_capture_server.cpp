@@ -650,6 +650,11 @@ AVScreenCaptureState ScreenCaptureServer::GetSCServerCaptureState()
     return captureState_;
 }
 
+bool ScreenCaptureServer::IsSCRecorderFileWithVideo()
+{
+    return recorderFileWithVideo_.load();
+}
+
 std::shared_ptr<AudioCapturerWrapper> ScreenCaptureServer::GetInnerAudioCapture()
 {
     return innerAudioCapture_;
@@ -1865,6 +1870,7 @@ int32_t ScreenCaptureServer::InitRecorder()
     ret = recorder_->Prepare();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN, "recorder Prepare failed");
     if (captureConfig_.videoInfo.videoCapInfo.state != AVScreenCaptureParamValidationState::VALIDATION_IGNORE) {
+        recorderFileWithVideo_.store(true);
         consumer_ = recorder_->GetSurface(videoSourceId_);
         CHECK_AND_RETURN_RET_LOG(consumer_ != nullptr, MSERR_UNKNOWN, "recorder GetSurface failed");
     }
@@ -2751,6 +2757,10 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::WriteInnerAudio(std::share
     if (!audioSource_) {
         return AudioDataSourceReadAtActionState::RETRY_SKIP;
     }
+    if (firstAudioFramePts_.load() == -1) {
+        firstAudioFramePts_.store(innerAudioBuffer->timestamp); // update firstAudioFramePts in case re-sync
+        MEDIA_LOGI("ReadWriteMix WriteInner firstAudioFramePts_: %{public}" PRId64, firstAudioFramePts_.load());
+    }
     return audioSource_->MixModeBufferWrite(innerAudioBuffer, tmp, bufferMem);
 }
 
@@ -2766,6 +2776,10 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::WriteMicAudio(std::shared_
     if (!audioSource_) {
         return AudioDataSourceReadAtActionState::RETRY_SKIP;
     }
+    if (firstAudioFramePts_.load() == -1) {
+        firstAudioFramePts_.store(micAudioBuffer->timestamp);
+        MEDIA_LOGI("ReadWriteMix WriteMic firstAudioFramePts_: %{public}" PRId64, firstAudioFramePts_.load());
+    }
     return audioSource_->MixModeBufferWrite(tmp, micAudioBuffer, bufferMem);
 }
 
@@ -2780,10 +2794,14 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::WriteMixAudio(std::shared_
     if (!audioSource_) {
         return AudioDataSourceReadAtActionState::RETRY_SKIP;
     }
+    if (firstAudioFramePts_.load() == -1) {
+        firstAudioFramePts_.store(std::min(micAudioBuffer->timestamp, innerAudioBuffer->timestamp));
+        MEDIA_LOGI("ReadWriteMix WriteMic firstAudioFramePts_: %{public}" PRId64, firstAudioFramePts_.load());
+    }
     return audioSource_->MixModeBufferWrite(innerAudioBuffer, micAudioBuffer, bufferMem);
 }
 
-AudioDataSourceReadAtActionState ScreenCaptureServer::InnerMICAudioSync(std::shared_ptr<AVBuffer> &buffer,
+AudioDataSourceReadAtActionState ScreenCaptureServer::InnerMicAudioSync(std::shared_ptr<AVBuffer> &buffer,
     uint32_t length, std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer)
 {
     int64_t timeWindow = micAudioBuffer->timestamp - innerAudioBuffer->timestamp;
@@ -2791,10 +2809,8 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::InnerMICAudioSync(std::sha
         int64_t currentAudioTime = 0;
         innerAudioCapture_->GetCurrentAudioTime(currentAudioTime);
         if (currentAudioTime - micAudioBuffer->timestamp > MAX_INNER_AUDIO_TIMEOUT_IN_NS) { // Drop mic data Before 2s
-            if (micAudioBuffer) {
-                if (ReleaseMicAudioBuffer() != MSERR_OK) {
-                    MEDIA_LOGE("DROP_MIC ReleaseMicAudioBuffer failed");
-                }
+            if (micAudioBuffer && micAudioCapture_) {
+                micAudioCapture_->DropBufferUntil(innerAudioBuffer->timestamp);
             }
             return AudioDataSourceReadAtActionState::RETRY_SKIP;
         }
@@ -2807,6 +2823,82 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::InnerMICAudioSync(std::sha
         return WriteInnerAudio(buffer, length, innerAudioBuffer);
     }
     return AudioDataSourceReadAtActionState::RETRY_SKIP;
+}
+
+AudioDataSourceReadAtActionState ScreenCaptureServer::VideoAudioSyncMixMode(std::shared_ptr<AVBuffer> &buffer,
+    uint32_t length, int64_t audioTime, int64_t videoTime,
+    std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer)
+{
+    int64_t timeWindow = videoTime - audioTime;
+    if (timeWindow <= NEG_AUDIO_INTERVAL_IN_NS) { // video before audio add 0
+        std::shared_ptr<AVMemory> &bufferMem = buffer->memory_;
+        if (buffer->memory_ == nullptr) {
+            MEDIA_LOGE("buffer->memory_ or innerAudioBuffer nullptr");
+            return AudioDataSourceReadAtActionState::RETRY_SKIP;
+        }
+        auto tmp = std::shared_ptr<uint8_t>(new uint8_t[length]{0}, [](uint8_t *p) { delete[] p; });
+        bufferMem->Write(reinterpret_cast<uint8_t*>(tmp.get()), length, 0);
+        return AudioDataSourceReadAtActionState::OK;
+    }
+    if (timeWindow >= AUDIO_INTERVAL_IN_NS) { // video after audio drop audio
+        if (micAudioBuffer && micAudioCapture_) {
+            micAudioCapture_->DropBufferUntil(videoTime);
+        }
+        if (innerAudioBuffer && innerAudioCapture_) {
+            innerAudioCapture_->DropBufferUntil(videoTime);
+        }
+        return AudioDataSourceReadAtActionState::RETRY_SKIP;
+    }
+    if (timeWindow > NEG_AUDIO_INTERVAL_IN_NS && timeWindow < AUDIO_INTERVAL_IN_NS) {
+        return ReadWriteAudioBufferMixCore(buffer, length, innerAudioBuffer, micAudioBuffer);
+    }
+    return AudioDataSourceReadAtActionState::RETRY_SKIP;
+}
+
+int64_t ScreenCaptureServer::GetFirstAudioTime(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+    std::shared_ptr<AudioBuffer> &micAudioBuffer)
+{
+    if (innerAudioBuffer && micAudioBuffer) {
+        return std::min(innerAudioBuffer->timestamp, micAudioBuffer->timestamp);
+    }
+    if (innerAudioBuffer && !micAudioBuffer) {
+        return innerAudioBuffer->timestamp;
+    }
+    if (!innerAudioBuffer && micAudioBuffer) {
+        return micAudioBuffer->timestamp;
+    }
+    return -1;
+}
+
+AudioDataSourceReadAtActionState ScreenCaptureServer::ReadWriteAudioBufferMixCore(std::shared_ptr<AVBuffer> &buffer,
+    uint32_t length, std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer)
+{
+    if (innerAudioBuffer == nullptr && micAudioBuffer) {
+        return WriteMicAudio(buffer, length, micAudioBuffer);
+    }
+    if (innerAudioBuffer && micAudioBuffer == nullptr) {
+        if (stopAcquireAudioBufferFromAudio_) {
+            return WriteInnerAudio(buffer, length, innerAudioBuffer);
+        }
+        if (isMicrophoneSwitchTurnOn_) {
+            int64_t currentAudioTime = 0;
+            innerAudioCapture_->GetCurrentAudioTime(currentAudioTime);
+            if (innerAudioBuffer->timestamp - currentAudioTime < MAX_INNER_AUDIO_TIMEOUT_IN_NS) { // 2s
+                isInWaitMicSyncState_ = true;
+                return AudioDataSourceReadAtActionState::RETRY_IN_INTERVAL;
+            } else {
+                isInWaitMicSyncState_ = false;
+            }
+        }
+        return WriteInnerAudio(buffer, length, innerAudioBuffer);
+    }
+    if (innerAudioBuffer && micAudioBuffer) {
+        return InnerMicAudioSync(buffer, length, innerAudioBuffer, micAudioBuffer);
+    }
+    if (innerAudioBuffer == nullptr && micAudioBuffer == nullptr) {
+        return AudioDataSourceReadAtActionState::RETRY_SKIP;
+    }
+    return AudioDataSourceReadAtActionState::OK;
 }
 
 AudioDataSourceReadAtActionState ScreenCaptureServer::ReadWriteAudioBufferMix(std::shared_ptr<AVBuffer> &buffer,
@@ -2822,32 +2914,15 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::ReadWriteAudioBufferMix(st
             MEDIA_LOGE("innerAudioCapture AcquireAudioBuffer failed");
         }
     }
-    if (innerAudioBuffer == nullptr && micAudioBuffer) {
-        return WriteMicAudio(buffer, length, micAudioBuffer);
-    }
-    if (innerAudioBuffer && micAudioBuffer == nullptr) {
-        if (stopAcquireAudioBufferFromAudio_) {
-            return WriteInnerAudio(buffer, length, innerAudioBuffer);
+    if (recorderFileWithVideo_.load() && firstAudioFramePts_ == -1) { // video audio sync
+        int64_t audioTime = GetFirstAudioTime(innerAudioBuffer, micAudioBuffer);
+        if (audioTime == -1) {
+            return AudioDataSourceReadAtActionState::RETRY_SKIP;
         }
-        if (isMicrophoneSwitchTurnOn_) {
-            int64_t currentAudioTime = 0;
-            innerAudioCapture_->GetCurrentAudioTime(currentAudioTime);
-            if (innerAudioBuffer->timestamp - currentAudioTime < MAX_INNER_AUDIO_TIMEOUT_IN_NS) {
-                isInWaitMicSyncState_ = true;
-                return AudioDataSourceReadAtActionState::RETRY_IN_INTERVAL;
-            } else {
-                isInWaitMicSyncState_ = false;
-            }
-        }
-        return WriteInnerAudio(buffer, length, innerAudioBuffer);
+        return VideoAudioSyncMixMode(buffer, length, audioTime,
+            firstVideoFramePts_.load(), innerAudioBuffer, micAudioBuffer);
     }
-    if (innerAudioBuffer && micAudioBuffer) {
-        InnerMICAudioSync(buffer, length, innerAudioBuffer, micAudioBuffer);
-    }
-    if (innerAudioBuffer == nullptr && micAudioBuffer == nullptr) {
-        return AudioDataSourceReadAtActionState::RETRY_IN_INTERVAL;
-    }
-    return AudioDataSourceReadAtActionState::OK;
+    return ReadWriteAudioBufferMixCore(buffer, length, innerAudioBuffer, micAudioBuffer);
 }
 
 int32_t ScreenCaptureServer::ReleaseAudioBuffer(AudioCaptureSourceType type)
@@ -4231,8 +4306,49 @@ AudioDataSourceReadAtActionState AudioDataSource::ReadAtMicMode(std::shared_ptr<
             MEDIA_LOGE("micAudioCapture ReleaseAudioBuffer failed");
             return AudioDataSourceReadAtActionState::RETRY_SKIP;
         }
+        return AudioDataSourceReadAtActionState::OK;
     }
-    return AudioDataSourceReadAtActionState::OK;
+    return AudioDataSourceReadAtActionState::RETRY_SKIP;
+}
+
+AudioDataSourceReadAtActionState AudioDataSource::VideoAudioSyncInnerMode(std::shared_ptr<AVBuffer> &buffer,
+    uint32_t length, int64_t audioTime, int64_t videoTime, std::shared_ptr<AudioBuffer> &innerAudioBuffer)
+{
+    int64_t timeWindow = videoTime - audioTime;
+    if (timeWindow <= NEG_AUDIO_INTERVAL_IN_NS) { // video before audio add 0
+        std::shared_ptr<AVMemory> &bufferMem = buffer->memory_;
+        if (buffer->memory_ == nullptr) {
+            MEDIA_LOGE("buffer->memory_ or innerAudioBuffer nullptr");
+            return AudioDataSourceReadAtActionState::RETRY_SKIP;
+        }
+        auto tmp = std::shared_ptr<uint8_t>(new uint8_t[length]{0}, [](uint8_t *p) { delete[] p; });
+        bufferMem->Write(reinterpret_cast<uint8_t*>(tmp.get()), length, 0);
+        return AudioDataSourceReadAtActionState::OK;
+    }
+    if (timeWindow >= AUDIO_INTERVAL_IN_NS) { // video after audio drop audio
+        if (screenCaptureServer_->GetMicAudioCapture()) {
+            screenCaptureServer_->GetMicAudioCapture()->DropBufferUntil(videoTime);
+        }
+        if (screenCaptureServer_->GetInnerAudioCapture()) {
+            screenCaptureServer_->GetInnerAudioCapture()->DropBufferUntil(videoTime);
+        }
+        return AudioDataSourceReadAtActionState::RETRY_SKIP;
+    }
+    if (timeWindow > NEG_AUDIO_INTERVAL_IN_NS && timeWindow < AUDIO_INTERVAL_IN_NS) {
+        std::shared_ptr<AVMemory> &bufferMem = buffer->memory_;
+        if (buffer->memory_ == nullptr || innerAudioBuffer == nullptr) {
+            MEDIA_LOGE("buffer->memory_ or innerAudioBuffer nullptr");
+            return AudioDataSourceReadAtActionState::RETRY_SKIP;
+        }
+        bufferMem->Write(reinterpret_cast<uint8_t*>(innerAudioBuffer->buffer), innerAudioBuffer->length, 0);
+        firstAudioFramePts_.store(audioTime); // update first firstAudioFramePts
+        MEDIA_LOGI("VideoAudioSync firstAudioFramePts: %{public}" PRId64, firstAudioFramePts_.load());
+        if (screenCaptureServer_->GetInnerAudioCapture()->ReleaseAudioBuffer() != MSERR_OK) {
+            MEDIA_LOGE("innerAudioCapture ReleaseAudioBuffer failed");
+        }
+        return AudioDataSourceReadAtActionState::OK;
+    }
+    return AudioDataSourceReadAtActionState::RETRY_SKIP;
 }
 
 AudioDataSourceReadAtActionState AudioDataSource::ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length)
@@ -4244,9 +4360,13 @@ AudioDataSourceReadAtActionState AudioDataSource::ReadAtInnerMode(std::shared_pt
         std::shared_ptr<AudioBuffer> innerAudioBuffer = nullptr;
         if (screenCaptureServer_->GetInnerAudioCapture()->AcquireAudioBuffer(innerAudioBuffer) != MSERR_OK) {
             MEDIA_LOGE("innerAudioCapture AcquireAudioBuffer failed");
-            return AudioDataSourceReadAtActionState::RETRY_IN_INTERVAL;
+            return AudioDataSourceReadAtActionState::RETRY_SKIP;
         }
         MEDIA_LOGD("AcquireAudioBuffer inner success");
+        if (screenCaptureServer_->IsSCRecorderFileWithVideo() && firstAudioFramePts_ == -1) { // video audio sync
+            return VideoAudioSyncInnerMode(buffer, length, innerAudioBuffer->timestamp,
+                firstVideoFramePts_.load(), innerAudioBuffer);
+        }
         std::shared_ptr<AVMemory> &bufferMem = buffer->memory_;
         if (buffer->memory_ == nullptr || innerAudioBuffer == nullptr) {
             MEDIA_LOGE("buffer->memory_ or innerAudioBuffer nullptr");
@@ -4255,10 +4375,10 @@ AudioDataSourceReadAtActionState AudioDataSource::ReadAtInnerMode(std::shared_pt
         bufferMem->Write(reinterpret_cast<uint8_t*>(innerAudioBuffer->buffer), innerAudioBuffer->length, 0);
         if (screenCaptureServer_->GetInnerAudioCapture()->ReleaseAudioBuffer() != MSERR_OK) {
             MEDIA_LOGE("innerAudioCapture ReleaseAudioBuffer failed");
-            return AudioDataSourceReadAtActionState::RETRY_SKIP;
         }
+        return AudioDataSourceReadAtActionState::OK;
     }
-    return AudioDataSourceReadAtActionState::OK;
+    return AudioDataSourceReadAtActionState::RETRY_SKIP;
 }
 
 AudioDataSourceReadAtActionState AudioDataSource::ReadAt(std::shared_ptr<AVBuffer> buffer, uint32_t length)
@@ -4268,6 +4388,9 @@ AudioDataSourceReadAtActionState AudioDataSource::ReadAt(std::shared_ptr<AVBuffe
         return AudioDataSourceReadAtActionState::RETRY_SKIP;
     }
     if (screenCaptureServer_->GetSCServerCaptureState() != AVScreenCaptureState::STARTED) {
+        return AudioDataSourceReadAtActionState::SKIP_WITHOUT_LOG;
+    }
+    if (screenCaptureServer_->IsSCRecorderFileWithVideo() && firstVideoFramePts_.load() == -1){ // video frame not come
         return AudioDataSourceReadAtActionState::SKIP_WITHOUT_LOG;
     }
     if (type_ == AVScreenCaptureMixMode::MIX_MODE) {

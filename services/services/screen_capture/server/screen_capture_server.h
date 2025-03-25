@@ -105,6 +105,8 @@ public:
 #endif
     void UpdateMicrophoneEnabled();
 
+    int64_t GetFirstAudioTime(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+        std::shared_ptr<AudioBuffer> &micAudioBuffer);
     AudioDataSourceReadAtActionState WriteInnerAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
         std::shared_ptr<AudioBuffer> &innerAudioBuffer);
     AudioDataSourceReadAtActionState WriteMicAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
@@ -113,7 +115,12 @@ public:
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
     AudioDataSourceReadAtActionState ReadWriteAudioBufferMix(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState InnerMICAudioSync(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+    AudioDataSourceReadAtActionState ReadWriteAudioBufferMixCore(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState InnerMicAudioSync(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState VideoAudioSyncMixMode(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        int64_t audioTime,int64_t videoTime,
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
     int32_t ReleaseMicAudioBuffer();
     int32_t ReleaseInnerAudioBuffer();
@@ -137,6 +144,7 @@ public:
     int32_t GetSCServerSaUid();
     DataType GetSCServerDataType();
     AVScreenCaptureState GetSCServerCaptureState();
+    bool IsSCRecorderFileWithVideo();
     void SetVideoFirstFramePts(int64_t firstFramePts);
     std::shared_ptr<AudioCapturerWrapper> GetInnerAudioCapture();
     std::shared_ptr<AudioCapturerWrapper> GetMicAudioCapture();
@@ -322,6 +330,7 @@ private:
 #endif
     std::atomic<int64_t> firstAudioFramePts_{-1};
     std::atomic<int64_t> firstVideoFramePts_{-1};
+    std::atomic<bool> recorderFileWithVideo_{false};
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);
