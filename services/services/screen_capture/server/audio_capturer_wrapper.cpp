@@ -337,11 +337,6 @@ int32_t AudioCapturerWrapper::CaptureAudio()
         audioBuffer->length = bufferRead;
         audioCapturer_->GetAudioTime(timestamp, Timestamp::Timestampbase::MONOTONIC);
         int64_t audioTime = timestamp.time.tv_nsec + timestamp.time.tv_sec * SEC_TO_NANOSECOND;
-        if (audioInfo_.audioSource == AudioCaptureSourceType::SOURCE_DEFAULT ||
-            audioInfo_.audioSource == AudioCaptureSourceType::MIC) {
-            int64_t delayTimeNs = 0; // should GetLatency From Audio
-            audioTime = audioTime - delayTimeNs;
-        }
         audioBuffer->timestamp = audioTime;
         {
             std::unique_lock<std::mutex> lock(bufferMutex_);
@@ -371,8 +366,8 @@ int32_t AudioCapturerWrapper::UseUpAllLeftBufferUntil(int64_t audioTime)
     CHECK_AND_RETURN_RET(isRunning_.load(), MSERR_OK);
     MEDIA_LOGD("0x%{public}06" PRIXPTR " UseUpBufUntil S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     if (!bufferCond_.wait_for(lock, std::chrono::milliseconds(STOP_WAIT_TIMEOUT_IN_MS),
-        [this, audioTime] { return availBuffers_.empty() || (availBuffers_.front() != nullptr &&
-        availBuffers_.front()->timestamp >= audioTime); })) {
+                              [this, audioTime]() { return availBuffers_.empty() || (availBuffers_.front() != nullptr &&
+                              availBuffers_.front()->timestamp >= audioTime); })) {
         MEDIA_LOGE("UseUpBufUntil timeout, threadName:%{public}s", threadName_.c_str());
         return MSERR_UNKNOWN;
     }
@@ -389,6 +384,8 @@ int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSi
     using namespace std::chrono_literals;
     std::unique_lock<std::mutex> lock(bufferMutex_);
     CHECK_AND_RETURN_RET(isRunning_.load(), MSERR_OK);
+    CHECK_AND_RETURN_RET_LOG(bufferSize > 0 && bufferSize < INT64_MAX, MSERR_UNKNOWN,
+        "bufferSize invalid %{public}" PRId64, bufferSize);
     MEDIA_LOGD("0x%{public}06" PRIXPTR " AddBufferFrom S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     int32_t diffCount = (timeWindow) / AUDIO_CAPTURE_READ_FRAME_TIME;
     MEDIA_LOGD("Audio late, diffCount: %{public}d", diffCount);
