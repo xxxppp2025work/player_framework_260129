@@ -2830,8 +2830,13 @@ AudioDataSourceReadAtActionState ScreenCaptureServer::VideoAudioSyncMixMode(std:
     std::shared_ptr<AudioBuffer> &micAudioBuffer)
 {
     if (timeWindow <= NEG_AUDIO_INTERVAL_IN_NS) { // video before audio add 0
-        if (innerAudioBuffer && innerAudioCapture_) {
-            innerAudioCapture_->AddBufferFrom(timeWindow, length);
+        if (micAudioBuffer && micAudioCapture_ && mixModeAddAudioMicFrame_) {
+            MEDIA_LOGI("mic AddBufferFrom timeWindow: %{public}" PRId64, timeWindow);
+            micAudioCapture_->AddBufferFrom(-1 * timeWindow, length, firstVideoFramePts_.load());
+        }
+        if (innerAudioBuffer && innerAudioCapture_ && !mixModeAddAudioMicFrame_) {
+            MEDIA_LOGI("inner AddBufferFrom timeWindow: %{public}" PRId64, timeWindow);
+            innerAudioCapture_->AddBufferFrom(-1 * timeWindow, length, firstVideoFramePts_.load());
         }
         if (firstAudioFramePts_.load() == -1) {
             firstAudioFramePts_.store(firstVideoFramePts_.load());
@@ -2862,12 +2867,19 @@ int64_t ScreenCaptureServer::GetFirstAudioTime(std::shared_ptr<AudioBuffer> &inn
     std::shared_ptr<AudioBuffer> &micAudioBuffer)
 {
     if (innerAudioBuffer && micAudioBuffer) {
-        return std::min(innerAudioBuffer->timestamp, micAudioBuffer->timestamp);
+        if (innerAudioBuffer->timestamp > micAudioBuffer->timestamp) {
+            mixModeAddAudioMicFrame_ = true;
+            return micAudioBuffer->timestamp;
+        }
+        mixModeAddAudioMicFrame_ = false;
+        return innerAudioBuffer->timestamp;
     }
     if (innerAudioBuffer && !micAudioBuffer) {
+        mixModeAddAudioMicFrame_ = false;
         return innerAudioBuffer->timestamp;
     }
     if (!innerAudioBuffer && micAudioBuffer) {
+        mixModeAddAudioMicFrame_ = true;
         return micAudioBuffer->timestamp;
     }
     return -1;
@@ -4320,7 +4332,8 @@ AudioDataSourceReadAtActionState AudioDataSource::VideoAudioSyncInnerMode(std::s
 {
     if (timeWindow <= NEG_AUDIO_INTERVAL_IN_NS) { // video before audio add 0
         if (innerAudioBuffer && screenCaptureServer_->GetInnerAudioCapture()) {
-            screenCaptureServer_->GetInnerAudioCapture()->AddBufferFrom(timeWindow, length);
+            screenCaptureServer_->GetInnerAudioCapture()->AddBufferFrom(-1 * timeWindow,
+                length, firstVideoFramePts_.load());
         }
         if (firstAudioFramePts_.load() == -1) {
             firstAudioFramePts_.store(firstVideoFramePts_.load());

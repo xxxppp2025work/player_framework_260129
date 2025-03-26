@@ -331,6 +331,7 @@ private:
     std::atomic<int64_t> firstAudioFramePts_{-1};
     std::atomic<int64_t> firstVideoFramePts_{-1};
     std::atomic<bool> recorderFileWithVideo_{false};
+    bool mixModeAddAudioMicFrame_ = false;
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);
