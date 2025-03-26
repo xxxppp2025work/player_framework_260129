@@ -76,7 +76,7 @@ public:
     int32_t UseUpAllLeftBufferUntil(int64_t audioTime);
     int32_t GetCurrentAudioTime(int64_t &currentAudioTime);
     int32_t DropBufferUntil(int64_t audioTime);
-    int32_t AddBufferFrom(int64_t timeWindow, int64_t bufferSize);
+    int32_t AddBufferFrom(int64_t timeWindow, int64_t bufferSize, int64_t videoTime);
 
 protected:
     virtual void OnStartFailed(ScreenCaptureErrorType errorType, int32_t errorCode);
