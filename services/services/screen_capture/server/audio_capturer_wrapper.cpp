@@ -379,7 +379,7 @@ int32_t AudioCapturerWrapper::UseUpAllLeftBufferUntil(int64_t audioTime)
     return MSERR_OK;
 }
 
-int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSize)
+int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSize, int64_t videoTime)
 {
     using namespace std::chrono_literals;
     std::unique_lock<std::mutex> lock(bufferMutex_);
@@ -388,12 +388,15 @@ int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSi
         "bufferSize invalid %{public}" PRId64, bufferSize);
     MEDIA_LOGD("0x%{public}06" PRIXPTR " AddBufferFrom S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     int32_t diffCount = (timeWindow) / AUDIO_CAPTURE_READ_FRAME_TIME;
-    MEDIA_LOGD("Audio late, diffCount: %{public}d", diffCount);
+    MEDIA_LOGI("Audio late, add buffer diffCount: %{public}d", diffCount);
     while (diffCount > 0) {
         std::shared_ptr<AudioBuffer> audioBuffer;
-        auto cacheAudioData = std::shared_ptr<uint8_t>(new uint8_t[bufferSize]{0}, [](uint8_t *p) { delete[] p; });
-        audioBuffer = std::make_shared<AudioBuffer>(cacheAudioData.get(), 0, 0, audioInfo_.audioSource);
+        uint8_t *cacheAudioData = static_cast<uint8_t *>(malloc(bufferSize));
+        audioBuffer = std::make_shared<AudioBuffer>(cacheAudioData, 0, 0, audioInfo_.audioSource);
         memset_s(audioBuffer->buffer, bufferSize, 0, bufferSize);
+        audioBuffer->length = bufferSize;
+        int64_t startTime = videoTime + (diffCount-1) * AUDIO_CAPTURE_READ_FRAME_TIME;
+        audioBuffer->timestamp = startTime;
         availBuffers_.push_front(audioBuffer);
         --diffCount;
     }
