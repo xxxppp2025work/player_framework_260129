@@ -101,21 +101,28 @@ int32_t AudioCapturerWrapper::Pause()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause S, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
-    if (isRunning_.load()) {
-        isRunning_.store(false);
-        if (readAudioLoop_ != nullptr && readAudioLoop_->joinable()) {
-            readAudioLoop_->join();
-            readAudioLoop_.reset();
-            readAudioLoop_ = nullptr;
-        }
-        if (audioCapturer_ != nullptr) {
-            if (!audioCapturer_->Pause()) {
-                MEDIA_LOGE("AudioCapturer Pause failed, threadName:%{public}s", threadName_.c_str());
-            }
-        }
+    isRunning_.store(false);
+    if (readAudioLoop_ != nullptr && readAudioLoop_->joinable()) {
+        readAudioLoop_->join();
+        readAudioLoop_.reset();
+        readAudioLoop_ = nullptr;
     }
-    captureState_.store(CAPTURER_PAUSED);
+    if (audioCapturer_ != nullptr) {
+        audioCapturer_->Stop();
+        audioCapturer_->Release();
+        audioCapturer_ = nullptr;
+    }
+    std::unique_lock<std::mutex> bufferLock(bufferMutex_);
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " Pause pop, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    while (!availBuffers_.empty()) {
+        if (availBuffers_.front() != nullptr) {
+            free(availBuffers_.front()->buffer);
+            availBuffers_.front()->buffer = nullptr;
+        }
+        availBuffers_.pop_front();
+    }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause E, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    captureState_.store(CAPTURER_PAUSED);
     return MSERR_OK;
 }
 
@@ -132,18 +139,37 @@ int32_t AudioCapturerWrapper::Resume()
         return MSERR_UNKNOWN;
     }
 #endif
-    CHECK_AND_RETURN_RET_LOG(audioCapturer_ != nullptr, MSERR_UNKNOWN, "Resume failed, audioCapturer_ is nullptr");
-
-    if (!audioCapturer_->Start()) {
-        MEDIA_LOGE("AudioCapturer Start failed, threadName:%{public}s", threadName_.c_str());
+    std::shared_ptr<AudioCapturer> audioCapturer = CreateAudioCapturer(appInfo_);
+    CHECK_AND_RETURN_RET_LOG(audioCapturer != nullptr, MSERR_UNKNOWN, "Resume failed, create AudioCapturer failed");
+    if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
+            .compare(bundleName_) == 0) {
+        std::vector<SourceType> targetSources = {
+            SourceType::SOURCE_TYPE_MIC,
+            SourceType::SOURCE_TYPE_VOICE_MESSAGE,
+            SourceType::SOURCE_TYPE_CAMCORDER
+        };
+        std::string region = Global::I18n::LocaleConfig::GetSystemRegion();
+        if (region == "CN") {
+            targetSources.push_back(SourceType::SOURCE_TYPE_VOICE_COMMUNICATION);
+        }
+        int32_t ret = audioCapturer->SetAudioSourceConcurrency(targetSources);
+        if (ret != MSERR_OK) {
+            MEDIA_LOGE("SetAudioSourceConcurrency failed, ret:%{public}d, threadName:%{public}s", ret,
+                threadName_.c_str());
+        }
+    }
+    if (!audioCapturer->Start()) {
+        MEDIA_LOGE("Start failed, AudioCapturer Start failed, threadName:%{public}s", threadName_.c_str());
+        audioCapturer->Release();
+        audioCapturer = nullptr;
         OnStartFailed(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, SCREEN_CAPTURE_ERR_UNKNOWN);
         return MSERR_UNKNOWN;
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR "Resume success, threadName:%{public}s", FAKE_POINTER(this),
         threadName_.c_str());
-
     isRunning_.store(true);
     readAudioLoop_ = std::make_unique<std::thread>([this] { this->CaptureAudio(); });
+    audioCapturer_ = audioCapturer;
     captureState_.store(CAPTURER_RECORDING);
     return MSERR_OK;
 }
@@ -399,6 +425,8 @@ int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSi
         audioBuffer->timestamp = startTime;
         availBuffers_.push_front(audioBuffer);
         --diffCount;
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " AudioBuffer add name:%{public}s time: %{public}" PRId64,
+            FAKE_POINTER(this), threadName_.c_str(), startTime);
     }
     MEDIA_LOGD("0x%{public}06" PRIXPTR " AddBufferFrom E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     return MSERR_OK;
@@ -412,6 +440,7 @@ int32_t AudioCapturerWrapper::DropBufferUntil(int64_t audioTime)
     MEDIA_LOGD("0x%{public}06" PRIXPTR " DropBufferUntil S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     while (!availBuffers_.empty()) {
         if (availBuffers_.front() != nullptr && availBuffers_.front()->timestamp < audioTime) {
+            // MEDIA_LOGI("0x%{public}06" PRIXPTR " AudioBuffer drop pop name:%{public}s time: %{public}" PRId64, FAKE_POINTER(this), threadName_.c_str(), availBuffers_.front()->timestamp);
             availBuffers_.pop_front();
         } else {
             break;
@@ -483,6 +512,8 @@ int32_t AudioCapturerWrapper::ReleaseAudioBuffer()
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Release Buffer S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     CHECK_AND_RETURN_RET_LOG(isRunning_.load(), MSERR_UNKNOWN, "ReleaseAudioBuffer failed, not running");
     CHECK_AND_RETURN_RET_LOG(!availBuffers_.empty(), MSERR_UNKNOWN, "ReleaseAudioBuffer failed, no frame to release");
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " AudioBuffer release pop name:%{public}s time: %{public}" PRId64,
+        FAKE_POINTER(this), threadName_.c_str(), availBuffers_.front()->timestamp);
     availBuffers_.pop_front();
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Release Buffer E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     return MSERR_OK;
