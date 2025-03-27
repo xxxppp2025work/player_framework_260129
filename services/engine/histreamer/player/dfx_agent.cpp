@@ -75,6 +75,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_SOURCE_PLUGIN_FREEZE, DfxAgent::ProcessSourcePluginFreezeEvent },
     { DfxEventType::DFX_INFO_DEMUXER_DTS, DfxAgent::ProcessDemuxerDtsEvent },
     { DfxEventType::DFX_INFO_PTS, DfxAgent::ProcessPtsEvent },
+    { DfxEventType::DFX_INFO_AUDIORENDER, DfxAgent::ProcessAudioRenderEvent },
 
 };
 
@@ -190,34 +191,6 @@ void DfxAgent::ReportEosSeek0Event(int32_t appUid)
             OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC,
             "APP_NAME", appName,
             "APP_UID", appUid);
-    });
-}
-
-void DfxAgent::ReportAudioRenderEvent(const AudioRenderInfo& audioInfo, const std::string& eventMsg)
-{
-    FALSE_RETURN(dfxTask_ != nullptr);
-    std::weak_ptr<DfxAgent> agent = shared_from_this();
-    dfxTask_->SubmitJobOnce([agent, audioInfo, eventMsg] {
-        auto ptr = agent.lock();
-        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
-        FALSE_RETURN(!(ptr->hasReported_));
-        std::string msg = eventMsg;
-        MEDIA_LOG_W("AudioRenderInfo event reported, lagDuration=" PUBLIC_LOG_D64
-            ", Sample Rate = " PUBLIC_LOG_D32
-            ", Audio Channel Count =" PUBLIC_LOG_D32,
-            ", msg=" PUBLIC_LOG_S,
-            audioInfo.timeout, audioInfo.sampleRate, audioInfo.channelCount, eventMsg.c_str());
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
-            "PLAYER_LAG",
-            OHOS::HiviewDFX::HiSysEvent::EventType::FAULT,
-            "APP_NAME", ptr->appName_,
-            "INSTANCE_ID", ptr->instanceId_,
-            "SOURCE_TYPE", static_cast<uint8_t>(ptr->sourceType_),
-            "LAG_DURATION", static_cast<int32_t>(audioInfo.timeout),
-            "Sample Rate", audioInfo.sampleRate,
-            "Audio Channel Count", audioInfo.channelCount,
-            "MSG", msg);
-        ptr->hasReported_ = true;
     });
 }
 
@@ -395,8 +368,8 @@ void DfxAgent::ProcessDemuxerReadSampleEvent(std::weak_ptr<DfxAgent> ptr, const 
 
     int32_t trackId = -1;
     int32_t slowReadCount = 0;
-    double readFrequency = 0;
-    double bitrate = 0;
+    double readFrequency = 0.0;
+    double bitrate = 0.0;
     double sourceBitrate = 0.0;
     format.GetIntValue(Tag::AV_PLAYER_TRACK_ID, trackId);
     format.GetIntValue(Tag::AV_PLAYER_SLOW_READ_COUNT, slowReadCount);
@@ -408,7 +381,6 @@ void DfxAgent::ProcessDemuxerReadSampleEvent(std::weak_ptr<DfxAgent> ptr, const 
         "Track ID %{public}d: SlowReadCount  =%{public}d, ReadFrequency = %{public}f Hz, Bitrate = %{public}f bps, "
         "Source Bitrate = %{public}f bps",
         trackId, slowReadCount, readFrequency, bitrate, sourceBitrate);
-
     if (format.ContainKey(Tag::AV_PLAYER_VIDEO_FRAME_RATE)) {
         double videoFrameRate = 0.0;
         format.GetDoubleValue(Tag::AV_PLAYER_VIDEO_FRAME_RATE, videoFrameRate);
@@ -520,18 +492,25 @@ void DfxAgent::ProcessAudioRenderLagEvent(std::weak_ptr<DfxAgent> ptr, const Dfx
     MEDIA_LOG_I("ProcessAudioRenderLagEvent in");
     auto agent = ptr.lock();
     FALSE_RETURN(agent != nullptr);
+    int64_t lagDuration = AnyCast<int64_t>(event.param);
+    MEDIA_LOG_I("ProcessAudioRenderLagEvent lagDuration = " PUBLIC_LOG_D32, lagDuration);
+    std::string msg = "lagEvent=AudioRender Lag";
+    agent->ReportLagEvent(lagDuration, msg);
+}
+
+void DfxAgent::ProcessAudioRenderEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    MEDIA_LOG_I("ProcessAudioRenderEvent in");
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
     const Format& format = AnyCast<Format>(event.param);
-    AudioRenderInfo audioInfo;
-    format.GetLongValue(Tag::AV_PLAYER_AUDIORENDER_WARNING, audioInfo.timeout);
-    format.GetIntValue(Tag::AV_PLAYER_SAMPLE_RATE, audioInfo.sampleRate);
-    format.GetIntValue(Tag::AV_PLAYER_AUDIO_CHANNEL_COUNT, audioInfo.channelCount);
-    std::string msg = "lagEvent=AudioRender";
-    MEDIA_LOG_W("AudioRenderInfo event reported, lagDuration=" PUBLIC_LOG_D64
-            ", Sample Rate = " PUBLIC_LOG_D32,
-            ", Audio Channel Count =" PUBLIC_LOG_D32,
-            ", msg=" PUBLIC_LOG_S,
-            audioInfo.timeout, audioInfo.sampleRate, audioInfo.channelCount, msg.c_str());
-    agent->ReportAudioRenderEvent(audioInfo, msg);
+    int32_t sampleRate;
+    int32_t channelCount;
+    format.GetIntValue(Tag::AV_PLAYER_SAMPLE_RATE, sampleRate);
+    format.GetIntValue(Tag::AV_PLAYER_AUDIO_CHANNEL_COUNT, channelCount);
+    MEDIA_LOG_W("AudioRenderInfo event reported, Sample Rate = " PUBLIC_LOG_D32,
+            ", Audio Channel Count = " PUBLIC_LOG_D32,
+            sampleRate, channelCount);
 }
 
 void DfxAgent::ProcessAudioRenderFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)

@@ -48,18 +48,6 @@ public:
     void SetInstanceId(const std::string& instanceId);
     void ResetAgent();
 private:
-    struct DfxMetrics {
-        uint32_t slowReadCount = 0;
-        double readFrequency = 0.0;
-        double bitrate = 0.0;
-    };
-
-    struct AudioRenderInfo {
-        int64_t timeout;
-        int32_t sampleRate;
-        int32_t channelCount;
-    };
-
     struct SourceDfxInfo {
         int64_t downloadBitRate {0};
         int64_t readBitRate {0};
@@ -70,7 +58,6 @@ private:
     void ReportFreezeEvent(int64_t freezeDuration, const std::string& eventMsg);
     void ReportEosSeek0Event(int32_t appUid);
     void UpdateDfxInfo(const DfxEvent &event);
-    void ReportAudioRenderEvent(const AudioRenderInfo& audioInfo, const std::string& eventMsg);
     void ReportVideoRateEvent(double rate, const std::string& eventMsg);
     void ReportSourcePluginEvent(SourceDfxInfo& sourceInfo, const std::string& eventMsg);
     std::string GetPerfStr(const bool needWaitAllData);
@@ -110,6 +97,7 @@ private:
     static void ProcessDemuxerReadSampleLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessDemuxerDtsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessPtsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioRenderEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     std::string groupId_ {};
     std::string instanceId_ {};
     std::string appName_ {};
