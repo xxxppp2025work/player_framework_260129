@@ -157,6 +157,13 @@ public:
         return 0;
     }
 
+    virtual int32_t SetDfxEvent(const std::string &name, int64_t duration)
+    {
+        (void)name;
+        (void)duration;
+        return 0;
+    }
+
     /**
      * IPC code ID
      */
@@ -214,6 +221,7 @@ public:
         GET_API_VERSION,
         IS_SEEK_CONTINUOUS_SUPPORTED,
         SET_SOURCE_LOADER,
+        SET_DFXEVENT,
         MAX_IPC_ID,                   // all IPC codes should be added before MAX_IPC_ID
     };
 

@@ -41,6 +41,8 @@
 #include "dragging_player_agent.h"
 #include "interrupt_monitor.h"
 #include "plugin/plugin_time.h"
+#include "media_xcollie.h"
+#include "media_warn_timer.h"
 #ifdef SUPPORT_VIDEO
 #include "decoder_surface_filter.h"
 #include "sei_parser_filter.h"
@@ -166,7 +168,7 @@ public:
     void OnEventContinue(const Event &event);
     void OnEventSub(const Event &event);
     void OnEventSubTrackChange(const Event &event);
-    void HandleDfxEvent(const DfxEvent &event);
+    void HandleDfxEvent(const DfxEvent &event) override;
     void OnStateChanged(PlayerStateId state, bool isSystemOperation = false);
     Status OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd, StreamType outType);
     int32_t SeekContinous(int32_t mSeconds, int64_t seekContinousBatchNo) override;
@@ -296,6 +298,9 @@ private:
     void UpdateFlvLiveParams();
     void SetFlvLiveParams(AVPlayStrategy playbackStrategy);
     void SetPostProcessor();
+    void ListenDemuxerInit(std::shared_ptr<EventReceiver> playerEventReceiver,
+        std::shared_ptr<FilterCallback> playerFilterCallback,
+        std::shared_ptr<InterruptMonitor> interruptMonitor);
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;

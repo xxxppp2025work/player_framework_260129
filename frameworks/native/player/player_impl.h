@@ -21,6 +21,8 @@
 #include "osal/task/autolock.h"
 #include "i_player_service.h"
 #include "hitrace/tracechain.h"
+#include <chrono>
+#include <memory>
 
 namespace OHOS {
 namespace Media {
@@ -116,6 +118,17 @@ private:
     std::weak_ptr<PlayerImpl> player_;
     std::mutex playerImplCbMutex_;
     bool getApiVersionFlag_ = true;
+};
+
+class ScopedTimer {
+public:
+    ScopedTimer(const std::string& name, std::shared_ptr<IPlayerService> playerService);
+    ~ScopedTimer();
+
+private:
+    std::string name_;
+    std::chrono::steady_clock::time_point start_;
+    std::shared_ptr<IPlayerService> playerService_ = nullptr;
 };
 } // namespace Media
 } // namespace OHOS
