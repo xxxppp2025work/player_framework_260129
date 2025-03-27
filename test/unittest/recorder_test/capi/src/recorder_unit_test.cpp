@@ -790,7 +790,7 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetAVRecorderConfig_002, TestSize.Leve
     EXPECT_EQ(configGet->profile.audioSampleRate, 48000);
     EXPECT_EQ(configGet->profile.fileFormat, OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MPEG_4);
     EXPECT_EQ(configGet->profile.videoBitrate, 2000000);
-    EXPECT_EQ(configGet->profile.videoCodec, OH_AVRecorder_CodecMimeType::AVRECORDER_VIDEO_HEVC);
+    EXPECT_EQ(configGet->profile.videoCodec, OH_AVRecorder_CodecMimeType::AVRECORDER_VIDEO_AVC);
     EXPECT_EQ(configGet->profile.videoFrameHeight, 1080);
     EXPECT_EQ(configGet->profile.videoFrameWidth, 1920);
     EXPECT_EQ(configGet->profile.videoFrameRate, 30);
