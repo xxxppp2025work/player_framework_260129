@@ -100,7 +100,14 @@ enum AVScreenCaptureMixMode : int32_t {
     MIX_MODE = 0,
     MIC_MODE = 1,
     INNER_MODE = 2,
-    INVAILD_MODE = 3
+    INVALID_MODE = 3
+};
+
+enum class AVScreenCaptureMixBufferType : int32_t {
+    MIX = 0,
+    MIC = 1,
+    INNER = 2,
+    INVALID = 3
 };
 
 enum AVScreenCaptureAvType : int8_t {
@@ -255,6 +262,8 @@ public:
     void SetAudioFirstFramePts(int64_t firstFramePts);
     AudioDataSourceReadAtActionState MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
         std::shared_ptr<AudioBuffer> &micAudioBuffer, std::shared_ptr<AVMemory> &bufferMem);
+    void HandlerBufferTimeStamp(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+        std::shared_ptr<AudioBuffer> &micAudioBuffer);
 private:
     void MixAudio(char** srcData, char* mixData, int channels, int bufferSize);
 
@@ -265,14 +274,20 @@ private:
     std::mutex voipStatusChangeMutex_;
     std::atomic<int64_t> firstAudioFramePts_{-1};
     std::atomic<int64_t> firstVideoFramePts_{-1};
+    std::atomic<int64_t> lastWriteAudioFramePts_{0};
+    std::atomic<int64_t> lastMicAudioFramePts_{0};
+    AVScreenCaptureMixBufferType lastWriteType_ = AVScreenCaptureMixBufferType::INVALID;
+    int32_t stableStopInnerSwitchCount_ = 0;
 
     AVScreenCaptureMixMode type_;
     ScreenCaptureServer* screenCaptureServer_;
 
+    static constexpr int32_t INNER_SWITCH_MIC_REQUIRE_COUNT = 10;
     static constexpr int32_t ADS_LOG_SKIP_NUM = 1000;
     static constexpr int64_t MAX_INNER_AUDIO_TIMEOUT_IN_NS = 2000000000; // 2s
-    static constexpr int64_t AUDIO_INTERVAL_IN_NS = 20000000; // 20ms
-    static constexpr int64_t NEG_AUDIO_INTERVAL_IN_NS = -20000000; // 20ms
+    static constexpr int64_t AUDIO_MIC_DROP_LIMIT_IN_NS = 5000000; // 5ms
+    static constexpr int64_t AUDIO_INTERVAL_IN_NS = 21333334; // 20ms
+    static constexpr int64_t NEG_AUDIO_INTERVAL_IN_NS = -21333334; // 20ms
 };
 
 class InputDeviceInfo : public MMI::InputDevice {

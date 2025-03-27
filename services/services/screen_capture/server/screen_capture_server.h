@@ -127,7 +127,6 @@ public:
     int32_t GetInnerAudioCaptureBufferSize(size_t &size);
     int32_t GetMicAudioCaptureBufferSize(size_t &size);
     int32_t OnVoIPStatusChanged(bool isInVoIPCall);
-    int32_t OnSpeakerAliveStatusChanged(bool speakerAliveStatus);
     int32_t ShowCursorInner();
     void OnDMPrivateWindowChange(bool hasPrivate);
     void SetMissionId(uint64_t missionId);
@@ -147,7 +146,9 @@ public:
     bool IsSCRecorderFileWithVideo();
     void SetVideoFirstFramePts(int64_t firstFramePts);
     std::shared_ptr<AudioCapturerWrapper> GetInnerAudioCapture();
+    void SetInnerAudioCapture(std::shared_ptr<AudioCapturerWrapper> innerAudioCapture);
     std::shared_ptr<AudioCapturerWrapper> GetMicAudioCapture();
+    bool IsMicrophoneSwitchTurnOn();
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
     int32_t RegisterServerCallbacks();
@@ -264,7 +265,7 @@ private:
     bool isPrivacyAuthorityEnabled_ = false;
     std::vector<uint64_t> surfaceIdList_ = {};
     bool stopAcquireAudioBufferFromAudio_ = false;
-    AVScreenCaptureMixMode recorderFileAudioType_ = AVScreenCaptureMixMode::INVAILD_MODE;
+    AVScreenCaptureMixMode recorderFileAudioType_ = AVScreenCaptureMixMode::INVALID_MODE;
     bool isInWaitMicSyncState_ = false;
 
     int32_t sessionId_ = 0;
