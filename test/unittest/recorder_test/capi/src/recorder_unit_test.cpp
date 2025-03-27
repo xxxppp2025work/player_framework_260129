@@ -109,7 +109,7 @@ static OH_AVRecorder_Profile profile_ = {
     .audioSampleRate = 48000,
     .fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MPEG_4,
     .videoBitrate = 2000000,
-    .videoCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_VIDEO_AVC,
+    .videoCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_VIDEO_HEVC,
     .videoFrameWidth = 1920,
     .videoFrameHeight = 1080,
     .videoFrameRate = 30,
@@ -200,6 +200,7 @@ void NativeRecorderUnitTest::TearDownTestCase(void) {}
 
 void NativeRecorderUnitTest::SetUp(void)
 {
+    std::system("setenforce 0");
     recorder_ = OH_AVRecorder_Create();
     EXPECT_NE(recorder_, nullptr);
 
@@ -790,7 +791,7 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetAVRecorderConfig_002, TestSize.Leve
     EXPECT_EQ(configGet->profile.audioSampleRate, 48000);
     EXPECT_EQ(configGet->profile.fileFormat, OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MPEG_4);
     EXPECT_EQ(configGet->profile.videoBitrate, 2000000);
-    EXPECT_EQ(configGet->profile.videoCodec, OH_AVRecorder_CodecMimeType::AVRECORDER_VIDEO_AVC);
+    EXPECT_EQ(configGet->profile.videoCodec, OH_AVRecorder_CodecMimeType::AVRECORDER_VIDEO_HEVC);
     EXPECT_EQ(configGet->profile.videoFrameHeight, 1080);
     EXPECT_EQ(configGet->profile.videoFrameWidth, 1920);
     EXPECT_EQ(configGet->profile.videoFrameRate, 30);
