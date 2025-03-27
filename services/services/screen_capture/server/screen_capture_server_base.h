@@ -255,6 +255,8 @@ public:
     void SetAudioFirstFramePts(int64_t firstFramePts);
     AudioDataSourceReadAtActionState MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
         std::shared_ptr<AudioBuffer> &micAudioBuffer, std::shared_ptr<AVMemory> &bufferMem);
+    void HandlerBufferTimeStamp(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+        std::shared_ptr<AudioBuffer> &micAudioBuffer);
 private:
     void MixAudio(char** srcData, char* mixData, int channels, int bufferSize);
 
@@ -265,7 +267,7 @@ private:
     std::mutex voipStatusChangeMutex_;
     std::atomic<int64_t> firstAudioFramePts_{-1};
     std::atomic<int64_t> firstVideoFramePts_{-1};
-
+    std::atomic<int64_t> lastWriteAudioFramePts_{0};
     AVScreenCaptureMixMode type_;
     ScreenCaptureServer* screenCaptureServer_;
 
