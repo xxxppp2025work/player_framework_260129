@@ -55,6 +55,7 @@ constexpr int32_t BUFFERING_LOG_FREQUENCY = 5;
 constexpr int32_t NOTIFY_BUFFERING_END_PARAM = 0;
 constexpr int64_t FIRST_FRAME_FRAME_REPORT_DELAY_MS = 50;
 constexpr double PAUSE_LONG_TIME_FACTOR = 5;
+constexpr int64_t TIMEOVER_WARNING_MS = 50;
 static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_USAGE_SET = {
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_MEDIA,
@@ -2453,7 +2454,9 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     demuxer_->SetApiVersion(apiVersion_);
     demuxer_->SetSyncCenter(syncManager_);
     pipeline_->AddHeadFilters({demuxer_});
+    auto startTime = GetCurrentMillisecond();
     demuxer_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
+    ReportLagTimes(startTime);
     DoSetPlayStrategy(source);
     if (!mimeType_.empty()) {
         source->SetMimeType(mimeType_);
@@ -2486,6 +2489,15 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     SetBundleName(bundleName_);
     demuxer_->OptimizeDecodeSlow(IsEnableOptimizeDecode());
     return ret;
+}
+
+void HiPlayerImpl::ReportLagTimes(int64_t startTime)
+{
+    auto endTime = GetCurrentMillisecond();
+    auto duration = endTime - startTime;
+    if (duration > TIMEOVER_WARNING_MS) {
+        MEDIA_LOG_I("Demuxer init time-taking: " PUBLIC_LOG_D64, "ms", duration);
+    }
 }
 
 Status HiPlayerImpl::Resume()

@@ -296,6 +296,7 @@ private:
     void UpdateFlvLiveParams();
     void SetFlvLiveParams(AVPlayStrategy playbackStrategy);
     void SetPostProcessor();
+    void ReportLagTimes(int64_t startTime);
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
