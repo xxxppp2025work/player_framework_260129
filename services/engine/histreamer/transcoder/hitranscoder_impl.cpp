@@ -746,6 +746,7 @@ void HiTransCoderImpl::OnEvent(const Event &event)
         case EventType::EVENT_ERROR: {
             FALSE_RETURN_MSG(!ignoreError_.load(), "igore this error event!");
             HandleErrorEvent(AnyCast<int32_t>(event.param));
+            });
             break;
         }
         case EventType::EVENT_COMPLETE: {
