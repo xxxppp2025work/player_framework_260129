@@ -123,7 +123,7 @@ private:
 
 class ScopedTimer {
 public:
-    ScopedTimer(const std::string& name);
+    explicit ScopedTimer(const std::string& name);
     ~ScopedTimer();
 
 private:

@@ -52,7 +52,7 @@ std::shared_ptr<Player> PlayerFactory::CreatePlayer()
     std::shared_ptr<PlayerImpl> impl = std::make_shared<PlayerImpl>();
     CHECK_AND_RETURN_RET_LOG(impl != nullptr, nullptr, "failed to new PlayerImpl");
 
-    int32_t ret;
+    int32_t ret = MSERR_OK;
     LISTENER(ret = impl->Init(), "CreatePlayer", false, TIME_OUT_SECOND);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "failed to init PlayerImpl");
 
@@ -278,7 +278,7 @@ int32_t PlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
         isSeeking_ = true;
         mSeekPosition = mSeconds;
         mSeekMode = mode;
-        int32_t retCode;
+        int32_t retCode = MSERR_OK;
         LISTENER(retCode = playerService_->Seek(mSeconds, mode), "SetVolume", false, TIME_OUT_SECOND);
         if (retCode != MSERR_OK) {
             ResetSeekVariables();
@@ -617,8 +617,8 @@ int32_t PlayerImpl::SetSeiMessageCbStatus(bool status, const std::vector<int32_t
     MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetSeiMessageCbStatus in, status is %{public}d",
         FAKE_POINTER(this), status);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
-    LISTENER(
-        return playerService_->SetSeiMessageCbStatus(status, payloadTypes), "SetSeiMessageCbStatus", false, TIME_OUT_SECOND);
+    LISTENER(return playerService_->SetSeiMessageCbStatus(status, payloadTypes),
+        "SetSeiMessageCbStatus", false, TIME_OUT_SECOND);
 }
 
 PlayerImplCallback::PlayerImplCallback(const std::shared_ptr<PlayerCallback> playerCb,
