@@ -109,6 +109,7 @@ void PlayerServiceProxy::InitPlayerFuncsPart2()
     playerFuncs_[SET_SOURCE_LOADER] = "Player::SetSourceLoader";
     playerFuncs_[SET_SUPER_RESOLUTION] = "Player::SetSuperResolution";
     playerFuncs_[SET_VIDEO_WINDOW_SIZE] = "Player::SetVideoWindowSize";
+    playerFuncs_[SET_DFXEVENT] = "Player::SetDfxEvent";
 }
 
 int32_t PlayerServiceProxy::SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
@@ -1171,6 +1172,25 @@ void PlayerServiceProxy::WritePlaybackStrategy(MessageParcel &data, const AVPlay
     (void)data.WriteInt32(static_cast<int32_t>(strategy.mutedMediaType));
     (void)data.WriteString(strategy.preferredAudioLanguage);
     (void)data.WriteString(strategy.preferredSubtitleLanguage);
+}
+
+int32_t PlayerServiceProxy::SetDfxEvent(const std::string &name, int64_t duration)
+{
+    MediaTrace trace("Proxy::SetDfxEvent");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    data.WriteString(name);
+    data.WriteInt64(duration);
+    int32_t error = SendRequest(SET_DFXEVENT, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetDfxEvent failed, error: %{public}d", error);
+
+    return reply.ReadInt32();
 }
 } // namespace Media
 } // namespace OHOS

@@ -27,7 +27,7 @@
 #include "media_parcel.h"
 #include "parameter.h"
 #include "media_dfx.h"
-#include "player_xcollie.h"
+#include "media_xcollie.h"
 #include "av_common.h"
 #ifdef SUPPORT_AVSESSION
 #include "avsession_background.h"
@@ -201,6 +201,8 @@ void PlayerServiceStub::FillPlayerFuncPart3()
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoWindowSize(data, reply); } };
     playerFuncs_[SET_VOLUME_MODE] = { "Player::SetVolumeMode",
         [this](MessageParcel &data, MessageParcel &reply) { return SetVolumeMode(data, reply); } };
+    playerFuncs_[SET_DFXEVENT] = { "Player::SetDfxEvent",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetDfxEvent(data, reply); } };
 }
 
 int32_t PlayerServiceStub::Init()
@@ -1279,6 +1281,21 @@ int32_t PlayerServiceStub::SetSeiMessageCbStatus(MessageParcel &data, MessagePar
     }
     reply.WriteInt32(SetSeiMessageCbStatus(status, payloadTypes));
     return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetDfxEvent(MessageParcel &data, MessageParcel &reply)
+{
+    std::string name = data.ReadString();
+    int64_t duration = data.ReadInt64();
+    reply.WriteInt32(SetDfxEvent(name, duration));
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetDfxEvent(const std::string &name, int64_t duration)
+{
+    MediaTrace trace("Stub::SetDfxEvent");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->SetDfxEvent(name, duration);
 }
 } // namespace Media
 } // namespace OHOS

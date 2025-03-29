@@ -21,6 +21,7 @@
 #include "osal/task/task.h"
 #include "filter/filter.h"
 #include "common/performance_utils.h"
+#include "meta/format.h"
  
 namespace OHOS {
 namespace Media {
@@ -47,24 +48,66 @@ public:
     void SetInstanceId(const std::string& instanceId);
     void ResetAgent();
 private:
+    struct SourceDfxInfo {
+        int64_t downloadBitRate {0};
+        int64_t readBitRate {0};
+        int64_t bufferSize {0};
+    };
+
     void ReportLagEvent(int64_t lagDuration, const std::string& eventMsg);
+    void ReportFreezeEvent(int64_t freezeDuration, const std::string& eventMsg);
     void ReportEosSeek0Event(int32_t appUid);
     void UpdateDfxInfo(const DfxEvent &event);
+    void ReportVideoRateEvent(double rate, const std::string& eventMsg);
+    void ReportSourcePluginEvent(SourceDfxInfo& sourceInfo, const std::string& eventMsg);
     std::string GetPerfStr(const bool needWaitAllData);
     static void ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessAudioLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessStreamLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessEosSeekEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessDemuxerStartLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessPlaybackControlLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessPlaybackControlFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessDemuxerInitLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessDemuxerSniffLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessSourceLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessDemuxerReadSampleEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioDecoderInitLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioDecoderInitFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioCodecStartLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioCodecStartFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessVideoDecoderInitLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessVideoDecoderInitFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessMediaCodecStartLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessMediaCodecStartFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioRenderLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioRenderFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessVideoOutputRateEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessVideoRenderRateEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessVideoRenderLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessSeekLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessSeekFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessSetDataSourceLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessInnerAPILagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessParamSettingsLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessParamSettingsFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessSourcePluginEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessSourcePluginFreezeEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessDemuxerReadSampleLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessDemuxerDtsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessPtsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessAudioRenderEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     std::string groupId_ {};
     std::string instanceId_ {};
     std::string appName_ {};
     PlayerDfxSourceType sourceType_ {PlayerDfxSourceType::DFX_SOURCE_TYPE_UNKNOWN};
     std::unique_ptr<Task> dfxTask_ {nullptr};
     bool hasReported_ {false};
+    bool hasReportedFreeze_ {false};
     bool needPrintPerfLog_ { false };
     std::unordered_map<std::string, MainPerfData> perfDataMap_ {};
-
+    
     static const std::map<DfxEventType, DfxEventHandleFunc> DFX_EVENT_HANDLERS_;
 };
 

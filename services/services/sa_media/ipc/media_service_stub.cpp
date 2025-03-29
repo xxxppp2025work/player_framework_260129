@@ -18,7 +18,7 @@
 #include "media_log.h"
 #include "media_errors.h"
 #include "media_server_manager.h"
-#include "player_xcollie.h"
+#include "media_xcollie.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServiceStub"};
