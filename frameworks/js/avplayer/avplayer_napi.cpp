@@ -1872,9 +1872,7 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
         return result;
     }
     jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
-    if (jsPlayer->GetJsApiVersion() < API_VERSION_18) {
-        strategy.mutedMediaType = MediaType::MEDIA_TYPE_MAX_COUNT;
-    }
+    strategy.mutedMediaType = MediaType::MEDIA_TYPE_MAX_COUNT; // keep the default value
     jsPlayer->EnqueueMediaSourceTask(jsPlayer, mediaSource, strategy);
     return result;
 }
