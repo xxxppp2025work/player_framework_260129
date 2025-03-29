@@ -18,7 +18,7 @@
 #include "media_log.h"
 #include "media_errors.h"
 #ifdef SUPPORT_AVPLAYER_DRM
-#include "i_keysession_service.h"
+#include "imedia_key_session_service.h"
 #endif
 
 namespace {
