@@ -86,6 +86,7 @@ private:
     int64_t GetCurrentMillisecond();
     void CollectionErrorInfo(int32_t errCode, const std::string& errMsg);
     void UpdateAudioSampleFormat(const std::string& mime, const std::shared_ptr<Meta> &meta);
+    void UpdateMediaFirstPts();
 
     int32_t appUid_{0};
     int32_t appPid_{0};
@@ -123,6 +124,7 @@ private:
     int32_t inputVideoHeight_ = 0;
     bool isExistVideoTrack_ = false;
     bool isNeedVideoResizeFilter_ = false;
+    int64_t mediaStartPts_{INT64_MAX};
     std::atomic<int32_t> durationMs_{-1};
 
     uint64_t instanceId_ = 0;
