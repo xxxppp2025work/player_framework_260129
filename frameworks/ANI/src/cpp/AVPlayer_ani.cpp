@@ -123,7 +123,8 @@ ani_object AVPlayerAni::Constructor([[maybe_unused]] ani_env *env, [[maybe_unuse
     }
 
     ani_object AVPlayer_object;
-    if (ANI_OK !=env->Object_New(cls, ctor, &AVPlayer_object, reinterpret_cast<ani_long>(nativeAVPlayerAni.release()))) {
+    if (ANI_OK !=env->Object_New(cls, ctor, &AVPlayer_object,
+        reinterpret_cast<ani_long>(nativeAVPlayerAni.release()))) {
         ANI_ERR_LOG("New Media Fail");
     }
     return AVPlayer_object;
@@ -223,7 +224,6 @@ void AVPlayerAni::Seekmode(ani_env *env, ani_object object, ani_double timeMs, a
 
 void AVPlayerAni::SeekWithoutmode(ani_env *env, ani_object object, ani_double timeMs)
 {
-
     auto AVPlayerAni = AVPlayerAni::Unwrapp(env, object);
     if (AVPlayerAni == nullptr || AVPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");

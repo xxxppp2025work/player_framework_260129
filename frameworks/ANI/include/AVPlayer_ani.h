@@ -13,8 +13,8 @@
 * limitations under the License.
 */
 
- #ifndef FRAMEWORKS_ANI_INCLUDE_MEDIA_AVPLAYER_ANI_H
- #define FRAMEWORKS_ANI_INCLUDE_MEDIA_AVPLAYER_ANI_H
+#ifndef FRAMEWORKS_ANI_INCLUDE_MEDIA_AVPLAYER_ANI_H
+#define FRAMEWORKS_ANI_INCLUDE_MEDIA_AVPLAYER_ANI_H
 
 #include <ani.h>
 #include "avmetadatahelper.h"
