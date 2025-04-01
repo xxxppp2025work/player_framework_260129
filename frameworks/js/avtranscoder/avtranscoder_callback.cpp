@@ -81,6 +81,8 @@ void AVTransCoderCallback::SendStateCallback(const std::string &state, const Sta
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGI("StateChange, currentState: %{public}s to state: %{public}s", currentState_.c_str(), state.c_str());
+    CHECK_AND_RETURN_LOG(currentState_ != AVTransCoderState::STATE_ERROR || state == AVTransCoderState::STATE_RELEASED,
+        "state change invalid");
     currentState_ = state;
 }
 
