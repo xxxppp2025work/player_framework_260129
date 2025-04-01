@@ -245,9 +245,9 @@ public:
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
     AudioDataSourceReadAtActionState InnerMicAudioSync(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
         std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    // AudioDataSourceReadAtActionState VideoAudioSyncMixMode(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-    //     int64_t timeWindow, std::shared_ptr<AudioBuffer> &innerAudioBuffer,
-    //     std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState VideoAudioSyncMixMode(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        int64_t timeWindow, std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+        std::shared_ptr<AudioBuffer> &micAudioBuffer);
     AudioDataSourceReadAtActionState ReadAtMixMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     AudioDataSourceReadAtActionState ReadAtMicMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     AudioDataSourceReadAtActionState ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
@@ -280,7 +280,7 @@ public:
     void SetAudioFirstFramePts(int64_t firstFramePts);
     AudioDataSourceReadAtActionState MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
         std::shared_ptr<AudioBuffer> &micAudioBuffer, std::shared_ptr<AVMemory> &bufferMem);
-    void HandlerBufferTimeStamp(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+    void HandleBufferTimeStamp(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
         std::shared_ptr<AudioBuffer> &micAudioBuffer);
 private:
     void MixAudio(char** srcData, char* mixData, int channels, int bufferSize);
@@ -304,7 +304,7 @@ private:
     static constexpr int32_t INNER_SWITCH_MIC_REQUIRE_COUNT = 10;
     static constexpr int32_t ADS_LOG_SKIP_NUM = 1000;
     static constexpr int64_t MAX_INNER_AUDIO_TIMEOUT_IN_NS = 2000000000; // 2s
-    static constexpr int64_t AUDIO_MIC_DROP_LIMIT_IN_NS = 5000000; // 5ms
+    static constexpr int64_t AUDIO_MIC_TOO_CLOSE_LIMIT_IN_NS = 10000000; // 10ms
     static constexpr int64_t AUDIO_INTERVAL_IN_NS = 21333334; // 20ms
     static constexpr int64_t NEG_AUDIO_INTERVAL_IN_NS = -21333334; // 20ms
 };

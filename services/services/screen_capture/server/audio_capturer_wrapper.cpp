@@ -100,6 +100,11 @@ int32_t AudioCapturerWrapper::Start(const OHOS::AudioStandard::AppInfo &appInfo)
 int32_t AudioCapturerWrapper::Pause()
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (captureState_.load() == AudioCapturerWrapperState::CAPTURER_STOPED ||
+        captureState_.load() == AudioCapturerWrapperState::CAPTURER_PAUSED)
+    {
+        return MSERR_OK;
+    }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause S, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     isRunning_.store(false);
     if (readAudioLoop_ != nullptr && readAudioLoop_->joinable()) {
@@ -386,6 +391,7 @@ int32_t AudioCapturerWrapper::CaptureAudio()
         screenCaptureCb_->OnAudioBufferAvailable(true, audioInfo_.audioSource);
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " CaptureAudio E, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
+    usleep(WAPPER_PUSH_AUDIO_SAMPLE_INTERVAL_IN_US);
     return MSERR_OK;
 }
 
@@ -417,7 +423,7 @@ int32_t AudioCapturerWrapper::AddBufferFrom(int64_t timeWindow, int64_t bufferSi
     CHECK_AND_RETURN_RET_LOG(bufferSize > 0 && bufferSize < INT64_MAX, MSERR_UNKNOWN,
         "bufferSize invalid %{public}" PRId64, bufferSize);
     MEDIA_LOGD("0x%{public}06" PRIXPTR " AddBufferFrom S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
-    int32_t diffCount = (timeWindow) / AUDIO_CAPTURE_READ_FRAME_TIME;
+    int32_t diffCount = timeWindow / AUDIO_CAPTURE_READ_FRAME_TIME;
     MEDIA_LOGI("Audio late, add buffer diffCount: %{public}d", diffCount);
     while (diffCount > 0) {
         std::shared_ptr<AudioBuffer> audioBuffer;

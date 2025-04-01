@@ -104,24 +104,6 @@ public:
     int32_t TelCallAudioStateUpdated(bool isInTelCallAudio);
 #endif
     void UpdateMicrophoneEnabled();
-
-    int64_t GetFirstAudioTime(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
-        std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState WriteInnerAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        std::shared_ptr<AudioBuffer> &innerAudioBuffer);
-    AudioDataSourceReadAtActionState WriteMicAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState WriteMixAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState ReadWriteAudioBufferMix(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState ReadWriteAudioBufferMixCore(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState InnerMicAudioSync(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
-    AudioDataSourceReadAtActionState VideoAudioSyncMixMode(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
-        int64_t timeWindow, std::shared_ptr<AudioBuffer> &innerAudioBuffer,
-        std::shared_ptr<AudioBuffer> &micAudioBuffer);
     int32_t ReleaseMicAudioBuffer();
     int32_t ReleaseInnerAudioBuffer();
     int32_t GetInnerAudioCaptureBufferSize(size_t &size);
@@ -146,9 +128,10 @@ public:
     bool IsSCRecorderFileWithVideo();
     void SetVideoFirstFramePts(int64_t firstFramePts);
     std::shared_ptr<AudioCapturerWrapper> GetInnerAudioCapture();
-    void SetInnerAudioCapture(std::shared_ptr<AudioCapturerWrapper> innerAudioCapture);
     std::shared_ptr<AudioCapturerWrapper> GetMicAudioCapture();
+    bool IsStopAcquireAudioBufferFlag();
     bool IsMicrophoneSwitchTurnOn();
+    void SetInnerAudioCapture(std::shared_ptr<AudioCapturerWrapper> innerAudioCapture);
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
     int32_t RegisterServerCallbacks();
@@ -266,7 +249,6 @@ private:
     std::vector<uint64_t> surfaceIdList_ = {};
     bool stopAcquireAudioBufferFromAudio_ = false;
     AVScreenCaptureMixMode recorderFileAudioType_ = AVScreenCaptureMixMode::INVALID_MODE;
-    bool isInWaitMicSyncState_ = false;
 
     int32_t sessionId_ = 0;
     int32_t notificationId_ = 0;
@@ -329,10 +311,7 @@ private:
     std::atomic<bool> isInTelCall_ = false;
     std::atomic<bool> isInTelCallAudio_ = false;
 #endif
-    std::atomic<int64_t> firstAudioFramePts_{-1};
-    std::atomic<int64_t> firstVideoFramePts_{-1};
     std::atomic<bool> recorderFileWithVideo_{false};
-    bool mixModeAddAudioMicFrame_ = false;
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);

@@ -115,6 +115,7 @@ private:
     /* used for hilog output */
     std::map<int32_t, int32_t> captureAudioLogCountMap_;
 
+    static constexpr uint32_t WAPPER_PUSH_AUDIO_SAMPLE_INTERVAL_IN_US = 15000; // 15ms
     static constexpr uint32_t MAX_THREAD_NAME_LENGTH = 15;
     static constexpr uint32_t MAX_AUDIO_BUFFER_SIZE = 128;
     static constexpr uint32_t SEC_TO_NANOSECOND = 1000000000; // 10^9ns
