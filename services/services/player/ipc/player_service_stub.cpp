@@ -1280,5 +1280,12 @@ int32_t PlayerServiceStub::SetSeiMessageCbStatus(MessageParcel &data, MessagePar
     reply.WriteInt32(SetSeiMessageCbStatus(status, payloadTypes));
     return MSERR_OK;
 }
+
+uint32_t PlayerServiceStub::GetMemoryUsage()
+{
+    MediaTrace trace("PlayerServiceStub::GetMemoryUsage");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, 0, "player server is nullptr");
+    return playerServer_->GetMemoryUsage();
+}
 } // namespace Media
 } // namespace OHOS

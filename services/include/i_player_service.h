@@ -623,6 +623,11 @@ public:
         (void)payloadTypes;
         return 0;
     }
+
+    virtual uint32_t GetMemoryUsage()
+    {
+        return 0;
+    }
 };
 } // namespace Media
 } // namespace OHOS
