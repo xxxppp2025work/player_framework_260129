@@ -73,7 +73,7 @@ private:
     Status LinkMuxerFilter(const std::shared_ptr<Pipeline::Filter>& preFilter, Pipeline::StreamType type);
     Status SetSurfacePipeline(int32_t outputVideoWidth, int32_t outputVideoHeight);
     void CancelTransCoder();
-    void HandleErrorEvent(int32_t errorCode);
+    void HandleErrorEvent(int32_t errorCode, bool needPause = true);
     void HandleCompleteEvent();
     Status ConfigureVideoAudioMetaData();
     Status ConfigureVideoWidthHeight(const TransCoderParam &transCoderParam);

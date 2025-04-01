@@ -754,7 +754,7 @@ void HiTransCoderImpl::OnEvent(const Event &event)
     }
 }
 
-void HiTransCoderImpl::HandleErrorEvent(int32_t errorCode)
+void HiTransCoderImpl::HandleErrorEvent(int32_t errorCode, bool needPause)
 {
     {
         std::unique_lock<std::mutex> lock(ignoreErrorMutex_);
@@ -763,7 +763,7 @@ void HiTransCoderImpl::HandleErrorEvent(int32_t errorCode)
     }
     FALSE_RETURN_MSG(callbackLooper_ != nullptr, "callbackLooper is nullptr");
     callbackLooper_->StopReportMediaProgress();
-    if (pipeline_ != nullptr) {
+    if (pipeline_ != nullptr && needPause) {
         pipeline_->Pause();
     }
     callbackLooper_->OnError(TRANSCODER_ERROR_INTERNAL, errorCode);
@@ -773,7 +773,11 @@ void HiTransCoderImpl::HandleCompleteEvent()
 {
     FALSE_RETURN_MSG(callbackLooper_ != nullptr, "callbackLooper is nullptr");
     callbackLooper_->StopReportMediaProgress();
-    pipeline_->Stop();
+    Status ret = pipeline_->Stop();
+    if (ret != Status::OK) {
+        HandleErrorEvent(AnyCast<int32_t>(ret), false);
+        return;
+    }
     callbackLooper_->Stop();
     auto ptr = obs_.lock();
     if (ptr != nullptr) {
