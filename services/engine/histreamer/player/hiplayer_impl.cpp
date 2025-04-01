@@ -101,8 +101,17 @@ public:
         hiPlayerImpl_ = nullptr;
     }
 
+    void OnMemoryUsageEvent(const DfxEvent& event) override
+    {
+        MEDIA_LOG_D("PlayerEventReceiver OnMemoryUsageEvent.");
+        std::lock_guard<std::mutex> lock(memoryUsageMutex_);
+        FALSE_RETURN(hiPlayerImpl_ != nullptr);
+        hiPlayerImpl_->HandleMemoryUsageEvent(event);
+    }
+
 private:
     std::shared_mutex cbMutex_ {};
+    std::mutex memoryUsageMutex_{};
     HiPlayerImpl* hiPlayerImpl_;
     std::unique_ptr<Task> task_;
 };
