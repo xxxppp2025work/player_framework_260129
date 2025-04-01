@@ -107,6 +107,13 @@ public:
         hiPlayerImpl_->HandleDfxEvent(event);
     }
 
+    void NotifyRelease() override
+    {
+        MEDIA_LOG_D("PlayerEventReceiver NotifyRelease.");
+        std::unique_lock<std::shared_mutex> lk(cbMutex_);
+        hiPlayerImpl_ = nullptr;
+    }
+
     void OnMemoryUsageEvent(const DfxEvent& event) override
     {
         MEDIA_LOG_D("PlayerEventReceiver OnMemoryUsageEvent.");
