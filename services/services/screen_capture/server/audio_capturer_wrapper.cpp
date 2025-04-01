@@ -122,7 +122,7 @@ int32_t AudioCapturerWrapper::Pause()
         availBuffers_.pop_front();
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause E, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
-    captureState_.store(CAPTURER_PAUSED);
+    captureState_.store(AudioCapturerWrapperState::CAPTURER_PAUSED);
     return MSERR_OK;
 }
 
@@ -170,13 +170,17 @@ int32_t AudioCapturerWrapper::Resume()
     isRunning_.store(true);
     readAudioLoop_ = std::make_unique<std::thread>([this] { this->CaptureAudio(); });
     audioCapturer_ = audioCapturer;
-    captureState_.store(CAPTURER_RECORDING);
+    captureState_.store(AudioCapturerWrapperState::CAPTURER_RECORDING);
     return MSERR_OK;
 }
 
 int32_t AudioCapturerWrapper::Stop()
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (captureState_.load() == AudioCapturerWrapperState::CAPTURER_STOPED)
+    {
+        return MSERR_OK;
+    }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop S, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
     isRunning_.store(false);
     if (readAudioLoop_ != nullptr && readAudioLoop_->joinable()) {
@@ -199,7 +203,7 @@ int32_t AudioCapturerWrapper::Stop()
         availBuffers_.pop_front();
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop E, threadName:%{public}s", FAKE_POINTER(this), threadName_.c_str());
-    captureState_.store(CAPTURER_STOPED);
+    captureState_.store(AudioCapturerWrapperState::CAPTURER_STOPED);
     return MSERR_OK;
 }
 
@@ -474,7 +478,8 @@ int32_t AudioCapturerWrapper::AcquireAudioBuffer(std::shared_ptr<AudioBuffer> &a
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Acquire Buffer S, name:%{public}s", FAKE_POINTER(this), threadName_.c_str());
 
     if (!bufferCond_.wait_for(lock, std::chrono::milliseconds(OPERATION_TIMEOUT_IN_MS),
-        [this] { return !availBuffers_.empty() || captureState_.load() == CAPTURER_RELEASED; })) {
+        [this] { return !availBuffers_.empty() ||
+            captureState_.load() == AudioCapturerWrapperState::CAPTURER_RELEASED; })) {
         MEDIA_LOGE("AcquireAudioBuffer timeout, threadName:%{public}s", threadName_.c_str());
         return MSERR_UNKNOWN;
     }
