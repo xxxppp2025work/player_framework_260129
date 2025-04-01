@@ -231,6 +231,23 @@ public:
     AudioDataSource(AVScreenCaptureMixMode type, ScreenCaptureServer* screenCaptureServer) : type_(type),
         screenCaptureServer_(screenCaptureServer) {}
 
+    int64_t GetFirstAudioTime(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+        std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState WriteInnerAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer);
+    AudioDataSourceReadAtActionState WriteMicAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState WriteMixAudio(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState ReadWriteAudioBufferMix(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState ReadWriteAudioBufferMixCore(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    AudioDataSourceReadAtActionState InnerMicAudioSync(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+        std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer);
+    // AudioDataSourceReadAtActionState VideoAudioSyncMixMode(std::shared_ptr<AVBuffer> &buffer, uint32_t length,
+    //     int64_t timeWindow, std::shared_ptr<AudioBuffer> &innerAudioBuffer,
+    //     std::shared_ptr<AudioBuffer> &micAudioBuffer);
     AudioDataSourceReadAtActionState ReadAtMixMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     AudioDataSourceReadAtActionState ReadAtMicMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
     AudioDataSourceReadAtActionState ReadAtInnerMode(std::shared_ptr<AVBuffer> buffer, uint32_t length);
@@ -254,6 +271,7 @@ public:
     int32_t GetAppPid();
     bool GetIsInVoIPCall();
     bool GetSpeakerAliveStatus();
+    bool IsInWaitMicSyncState();
 #ifdef SUPPORT_CALL
     void TelCallAudioStateUpdate(
         const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
@@ -278,7 +296,8 @@ private:
     std::atomic<int64_t> lastMicAudioFramePts_{0};
     AVScreenCaptureMixBufferType lastWriteType_ = AVScreenCaptureMixBufferType::INVALID;
     int32_t stableStopInnerSwitchCount_ = 0;
-
+    bool mixModeAddAudioMicFrame_ = false;
+    bool isInWaitMicSyncState_ = false;
     AVScreenCaptureMixMode type_;
     ScreenCaptureServer* screenCaptureServer_;
 
