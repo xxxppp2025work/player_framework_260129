@@ -87,7 +87,6 @@ public:
     int32_t ReleaseAudioBuffer(AudioCaptureSourceType type) override;
     int32_t ReleaseVideoBuffer() override;
     int32_t SetMicrophoneEnabled(bool isMicrophone) override;
-    bool GetMicWorkingState();
     int32_t SetCanvasRotation(bool canvasRotation) override;
     int32_t ShowCursor(bool showCursor) override;
     int32_t ResizeCanvas(int32_t width, int32_t height) override;
@@ -104,16 +103,11 @@ public:
     int32_t TelCallAudioStateUpdated(bool isInTelCallAudio);
 #endif
     void UpdateMicrophoneEnabled();
-
-    int32_t AcquireAudioBufferMix(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
-        std::shared_ptr<AudioBuffer> &micAudioBuffer, AVScreenCaptureMixMode type);
-    int32_t ReleaseAudioBufferMix(AVScreenCaptureMixMode type);
     int32_t ReleaseMicAudioBuffer();
     int32_t ReleaseInnerAudioBuffer();
     int32_t GetInnerAudioCaptureBufferSize(size_t &size);
     int32_t GetMicAudioCaptureBufferSize(size_t &size);
     int32_t OnVoIPStatusChanged(bool isInVoIPCall);
-    int32_t OnSpeakerAliveStatusChanged(bool speakerAliveStatus);
     int32_t ShowCursorInner();
     void OnDMPrivateWindowChange(bool hasPrivate);
     void SetMissionId(uint64_t missionId);
@@ -129,7 +123,14 @@ public:
     void SetSCServerSaUid(int32_t saUid);
     int32_t GetSCServerSaUid();
     DataType GetSCServerDataType();
-
+    AVScreenCaptureState GetSCServerCaptureState();
+    bool IsSCRecorderFileWithVideo();
+    void SetVideoFirstFramePts(int64_t firstFramePts);
+    std::shared_ptr<AudioCapturerWrapper> GetInnerAudioCapture();
+    std::shared_ptr<AudioCapturerWrapper> GetMicAudioCapture();
+    bool IsStopAcquireAudioBufferFlag();
+    bool IsMicrophoneSwitchTurnOn();
+    void SetInnerAudioCapture(std::shared_ptr<AudioCapturerWrapper> innerAudioCapture);
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
     int32_t RegisterServerCallbacks();
@@ -247,6 +248,8 @@ private:
     bool isMicrophoneSwitchTurnOn_ = true;
     bool isPrivacyAuthorityEnabled_ = false;
     std::vector<uint64_t> surfaceIdList_ = {};
+    bool stopAcquireAudioBufferFromAudio_ = false;
+    AVScreenCaptureMixMode recorderFileAudioType_ = AVScreenCaptureMixMode::INVALID_MODE;
 
     int32_t sessionId_ = 0;
     int32_t notificationId_ = 0;
@@ -309,7 +312,7 @@ private:
     std::atomic<bool> isInTelCall_ = false;
     std::atomic<bool> isInTelCallAudio_ = false;
 #endif
-
+    std::atomic<bool> recorderFileWithVideo_{false};
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);
@@ -336,6 +339,9 @@ private:
     static constexpr int32_t AV_SCREEN_CAPTURE_SESSION_UID = 1013;
     static constexpr const char* NOTIFICATION_SCREEN_RECORDING_TITLE_ID = "notification_screen_recording_title";
     static constexpr const char* QUOTATION_MARKS_STRING = "\"";
+    static constexpr int64_t MAX_INNER_AUDIO_TIMEOUT_IN_NS = 2000000000; // 2s
+    static constexpr int64_t AUDIO_INTERVAL_IN_NS = 20000000; // 20ms
+    static constexpr int64_t NEG_AUDIO_INTERVAL_IN_NS = -20000000; // 20ms
 };
 } // namespace Media
 } // namespace OHOS
