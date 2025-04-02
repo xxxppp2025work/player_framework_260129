@@ -2632,11 +2632,13 @@ void ScreenCaptureServer::ReleaseInner()
     int32_t sessionId;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID);
-        sessionId = sessionId_;
-        sessionId_ = SESSION_ID_INVALID;
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner Stop done, sessionId:%{public}d",
-            FAKE_POINTER(this), sessionId);
+        if (captureState_ != AVScreenCaptureState::STOPPED) {
+            StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID);
+            sessionId = sessionId_;
+            sessionId_ = SESSION_ID_INVALID;
+            MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner Stop done, sessionId:%{public}d",
+                FAKE_POINTER(this), sessionId);
+        }
     }
     {
         std::lock_guard<std::mutex> lock(mutexGlobal_);
