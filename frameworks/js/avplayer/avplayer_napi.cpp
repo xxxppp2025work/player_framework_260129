@@ -53,6 +53,8 @@ namespace {
     constexpr int32_t INDEX_C = 2;
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
     constexpr size_t PARAM_COUNT_SINGLE = 1;
+    constexpr int32_t API_VERSION_17 = 17;
+    static int32_t g_apiVersion = -1;
 }
 
 namespace OHOS {
@@ -1376,6 +1378,18 @@ napi_value AVPlayerNapi::JsGetPlaybackInfo(napi_env env, napi_callback_info info
     return result;
 }
 
+void AVPlayerNapi::GetAVPlayStrategyFromStrategyTmp(AVPlayStrategy &strategy, const AVPlayStrategyTmp &strategyTmp)
+{
+    strategy.preferredWidth = strategyTmp.preferredWidth;
+    strategy.preferredHeight = strategyTmp.preferredHeight;
+    strategy.preferredBufferDuration = strategyTmp.preferredBufferDuration;
+    strategy.preferredHdr = strategyTmp.preferredHdr;
+    strategy.showFirstFrameOnPrepare = strategyTmp.showFirstFrameOnPrepare;
+    strategy.mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType);
+    strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
+    strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
+}
+
 napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVPlayerNapi::JsSetPlaybackStrategy");
@@ -1400,18 +1414,12 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
     } else {
         AVPlayStrategyTmp strategyTmp;
         (void)CommonNapi::GetPlayStrategy(env, args[0], strategyTmp);
-        if (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD) {
+        if ((jsPlayer->GetJsApiVersion() < API_VERSION_17) &&
+            (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD)) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
         } else {
-            AVPlayStrategy strategy = {
-                .preferredWidth = strategyTmp.preferredWidth,
-                .preferredHeight = strategyTmp.preferredHeight,
-                .preferredBufferDuration = strategyTmp.preferredBufferDuration,
-                .preferredHdr = strategyTmp.preferredHdr,
-                .mutedMediaType = static_cast<MediaType>(strategyTmp.mutedMediaType),
-                .preferredAudioLanguage = strategyTmp.preferredAudioLanguage,
-                .preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage
-            };
+            AVPlayStrategy strategy;
+            jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
             promiseCtx->asyncTask = jsPlayer->SetPlaybackStrategyTask(strategy);
         }
     }
@@ -1647,12 +1655,10 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "strategy type should be PlaybackStrategy.");
         return result;
     }
-    strategy.preferredBufferDuration = strategyTmp.preferredBufferDuration;
-    strategy.preferredHeight = strategyTmp.preferredHeight;
-    strategy.preferredWidth = strategyTmp.preferredWidth;
-    strategy.preferredHdr = strategyTmp.preferredHdr;
-    strategy.preferredAudioLanguage = strategyTmp.preferredAudioLanguage;
-    strategy.preferredSubtitleLanguage = strategyTmp.preferredSubtitleLanguage;
+    jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
+    if (jsPlayer->GetJsApiVersion() < API_VERSION_17) {
+        strategy.mutedMediaType = MediaType::MEDIA_TYPE_MAX_COUNT;
+    }
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, mediaSource, strategy]() {
         if (jsPlayer->player_ != nullptr) {
             (void)jsPlayer->player_->SetMediaSource(mediaSource, strategy);
@@ -2984,6 +2990,16 @@ AVPlayerNapi* AVPlayerNapi::GetJsInstanceWithParameter(napi_env env, napi_callba
 bool AVPlayerNapi::IsLiveSource() const
 {
     return isLiveStream_;
+}
+
+int32_t AVPlayerNapi::GetJsApiVersion()
+{
+    if (player_ != nullptr && getApiVersionFlag_) {
+        getApiVersionFlag_ = false;
+        player_->GetApiVersion(g_apiVersion);
+        MEDIA_LOGI("apiVersion is: %{public}d", g_apiVersion);
+    }
+    return g_apiVersion;
 }
 
 napi_value AVPlayerNapi::JsIsSeekContinuousSupported(napi_env env, napi_callback_info info)
