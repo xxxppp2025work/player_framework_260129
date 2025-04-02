@@ -207,7 +207,7 @@ void CJAVRecorderCallback::InitPhotoAssertAvailable(int64_t id)
 
 bool InitDeviceRates(CDeviceDescriptor* device, const DeviceInfo& deviceInfo)
 {
-    int32_t rateSize = deviceInfo.audioStreamInfo.samplingRate.size();
+    int32_t rateSize = static_cast<int32_t>(deviceInfo.audioStreamInfo.samplingRate.size());
     if (rateSize <= 0) {
         MEDIA_LOGE("rateSize is illeagle");
         return false;
@@ -501,15 +501,15 @@ void FreeCArrDeviceDescriptor(CArrDeviceDescriptor& devices)
     devices.size = 0;
 }
 
-void FreeEncoderInfo(CEncoderInfo& info)
+void FreeEncoderInfo(CEncoderInfo& cInfo)
 {
-    free(info.mimeType);
-    info.mimeType = nullptr;
-    free(info.type);
-    info.type = nullptr;
-    free(info.sampleRates.head);
-    info.sampleRates.head = nullptr;
-    info.sampleRates.size = 0;
+    free(cInfo.mimeType);
+    cInfo.mimeType = nullptr;
+    free(cInfo.type);
+    cInfo.type = nullptr;
+    free(cInfo.sampleRates.head);
+    cInfo.sampleRates.head = nullptr;
+    cInfo.sampleRates.size = 0;
 }
 void FreeCArrEncoderInfo(CArrEncoderInfo& cInfo)
 {

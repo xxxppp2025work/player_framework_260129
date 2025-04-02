@@ -868,9 +868,11 @@ HWTEST_F(RecorderUnitTest, recorder_configure_022, TestSize.Level2)
     close(videoRecorderConfig.outputFd);
 }
 
+#ifdef SUPPORT_CODEC_TYPE_HEVC
 /**
  * @tc.name: recorder_configure_023
- * @tc.desc: record audioFormat = AUDIO_AMR_NB, outPutFormat = FORMAT_AMR, audioEncodingBitRate = 4750
+ * @tc.desc: record audioFormat = AUDIO_AMR_NB, outPutFormat = FORMAT_AMR, audioEncodingBitRate = 4750;
+ *           not support rk3568
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -914,10 +916,13 @@ HWTEST_F(RecorderUnitTest, recorder_configure_023, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, recorder_->Release());
     close(videoRecorderConfig.outputFd);
 }
+#endif
 
+#ifdef SUPPORT_CODEC_TYPE_HEVC
 /**
  * @tc.name: recorder_configure_024
- * @tc.desc: record audioFormat = AUDIO_AMR_WB, outPutFormat = FORMAT_AMR, audioEncodingBitRate = 6600
+ * @tc.desc: record audioFormat = AUDIO_AMR_WB, outPutFormat = FORMAT_AMR, audioEncodingBitRate = 6600;
+ *           not support rk3568
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -961,6 +966,7 @@ HWTEST_F(RecorderUnitTest, recorder_configure_024, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, recorder_->Release());
     close(videoRecorderConfig.outputFd);
 }
+#endif
 
 /**
  * @tc.name: recorder_mp3_001
@@ -2123,6 +2129,66 @@ HWTEST_F(RecorderUnitTest, recorder_SetMaxDuration_007, TestSize.Level2)
     sleep(RECORDER_TIME / 2);
     EXPECT_EQ(MSERR_OK, recorder_->Resume());
     sleep(RECORDER_TIME);
+    EXPECT_EQ(MSERR_OK, recorder_->Stop(false));
+    recorder_->StopBuffer(PURE_VIDEO);
+    EXPECT_EQ(MSERR_OK, recorder_->Reset());
+    EXPECT_EQ(MSERR_OK, recorder_->Release());
+    close(g_videoRecorderConfig.outputFd);
+}
+
+/**
+ * @tc.name: recorder_SetVideoEnableStableQualityMode_001
+ * @tc.desc: enableStableQualityMode with default value
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderUnitTest, recorder_SetVideoEnableStableQualityMode_001, TestSize.Level2)
+{
+    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
+    g_videoRecorderConfig.videoFormat = H264;
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT +
+        "recorder_SetVideoEnableStableQualityMode_001.mp4").c_str(), O_RDWR);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+
+    EXPECT_EQ(MSERR_OK, recorder_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
+    EXPECT_EQ(MSERR_OK, recorder_->Prepare());
+    EXPECT_EQ(MSERR_OK, recorder_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
+    EXPECT_EQ(MSERR_OK, recorder_->Start());
+    sleep(RECORDER_TIME/2);
+    EXPECT_EQ(MSERR_OK, recorder_->Pause());
+    sleep(RECORDER_TIME/2);
+    EXPECT_EQ(MSERR_OK, recorder_->Resume());
+    EXPECT_EQ(MSERR_OK, recorder_->Stop(false));
+    recorder_->StopBuffer(PURE_VIDEO);
+    EXPECT_EQ(MSERR_OK, recorder_->Reset());
+    EXPECT_EQ(MSERR_OK, recorder_->Release());
+    close(g_videoRecorderConfig.outputFd);
+}
+
+/**
+ * @tc.name: recorder_SetVideoEnableStableQualityMode_002
+ * @tc.desc: enableStableQualityMode sets to false while enableTemporalScale is true
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderUnitTest, recorder_SetVideoEnableStableQualityMode_002, TestSize.Level2)
+{
+    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
+    g_videoRecorderConfig.videoFormat = H264;
+    g_videoRecorderConfig.enableTemporalScale = true;
+    g_videoRecorderConfig.enableStableQualityMode = false;
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT +
+        "recorder_SetVideoEnableStableQualityMode_002.mp4").c_str(), O_RDWR);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+
+    EXPECT_EQ(MSERR_OK, recorder_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
+    EXPECT_EQ(MSERR_OK, recorder_->Prepare());
+    EXPECT_EQ(MSERR_OK, recorder_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
+    EXPECT_EQ(MSERR_OK, recorder_->Start());
+    sleep(RECORDER_TIME/2);
+    EXPECT_EQ(MSERR_OK, recorder_->Pause());
+    sleep(RECORDER_TIME/2);
+    EXPECT_EQ(MSERR_OK, recorder_->Resume());
     EXPECT_EQ(MSERR_OK, recorder_->Stop(false));
     recorder_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorder_->Reset());

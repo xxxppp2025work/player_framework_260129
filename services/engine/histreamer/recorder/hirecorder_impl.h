@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -93,10 +93,22 @@ private:
     bool CheckParamType(int32_t sourceId, const RecorderParam &recParam);
     void OnStateChanged(StateId state);
     void ConfigureVideoEncoderFormat(const RecorderParam &recParam);
+    void ConfigureVidEncBitrateMode();
+    void ConfigureVidRectangle(const RecorderParam &recParam);
+    void ConfigureVidCaptureRate(const RecorderParam &recParam);
+    void ConfigureVidBitRate(const RecorderParam &recParam);
+    void ConfigureVidFrameRate(const RecorderParam &recParam);
+    void ConfigureVidEncFmt(const RecorderParam &recParam);
+    void ConfigureVidIsHdr(const RecorderParam &recParam);
     void ConfigureVideoEnableTemporalScale(const RecorderParam &recParam);
+    void ConfigureVidEnableStableQualityMode(const RecorderParam &recParam);
     bool CheckAudioSourceType(AudioSourceType sourceType);
     void ConfigureRotation(const RecorderParam &recParam);
-    int32_t PrepareMeta();
+    int32_t PrepareAudioCapture();
+    int32_t PrepareAudioDataSource();
+    int32_t PrepareVideoEncoder();
+    int32_t PrepareMetaData();
+    int32_t PrepareVideoCapture();
     EncoderCapabilityData ConvertAudioEncoderInfo(MediaAVCodec::CapabilityData *capabilityData);
     EncoderCapabilityData ConvertVideoEncoderInfo(MediaAVCodec::CapabilityData *capabilityData);
     std::vector<EncoderCapabilityData> ConvertEncoderInfo(std::vector<MediaAVCodec::CapabilityData*> &capData);
@@ -143,6 +155,7 @@ private:
     bool videoSourceIsYuv_ = false;
     bool videoSourceIsRGBA_ = false;
     bool isWatermarkSupported_ = false;
+    bool enableStableQualityMode_ = false;
 
     Mutex stateMutex_ {};
     ConditionVariable cond_ {};
@@ -154,6 +167,7 @@ private:
     static constexpr uint32_t ENCODE_USAGE = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE |
         BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_VIDEO_ENCODER;
     std::string recorderId_;
+    std::string avRecorderTag_ = "[AVRecorder]";
     std::string bundleName_;
     std::string codecMimeType_ = "";
     uint64_t instanceId_ = 0;

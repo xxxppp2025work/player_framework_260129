@@ -37,6 +37,7 @@ ohos_unittest("ringtone_player_unit_test") {
   sources = [
     "../../ringtone_player/ringtone_player_impl.cpp",
     "../../system_sound_manager_impl.cpp",
+    "../../system_sound_manager_utils.cpp",
     "../../system_sound_manager_vibrate.cpp",
     "../../system_sound_vibrator/system_sound_vibrator.cpp",
     "../../system_tone_player/system_tone_player_impl.cpp",
@@ -70,6 +71,8 @@ ohos_unittest("ringtone_player_unit_test") {
     "graphic_surface:surface",
     "hilog:libhilog",
     "ipc:ipc_single",
+    "media_foundation:media_monitor_client",
+    "media_foundation:media_monitor_common",
     "miscdevice:vibrator_interface_native",
     "os_account:os_account_innerkits",
     "qos_manager:qos",

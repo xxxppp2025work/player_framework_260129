@@ -25,13 +25,10 @@ namespace {
 
 namespace OHOS {
 namespace Media {
-CacheBuffer::CacheBuffer(const Format &trackFormat,
-    const std::deque<std::shared_ptr<AudioBufferEntry>> &cacheData,
-    const size_t &cacheDataTotalSize, const int32_t &soundID, const int32_t &streamID,
+CacheBuffer::CacheBuffer(const Format &trackFormat, const int32_t &soundID, const int32_t &streamID,
     std::shared_ptr<ThreadPool> cacheBufferStopThreadPool) : trackFormat_(trackFormat),
-    cacheData_(cacheData), cacheDataTotalSize_(cacheDataTotalSize), soundID_(soundID), streamID_(streamID),
-    cacheBufferStopThreadPool_(cacheBufferStopThreadPool), cacheDataFrameIndex_(0), havePlayedCount_(0)
-
+    soundID_(soundID), streamID_(streamID), cacheBufferStopThreadPool_(cacheBufferStopThreadPool),
+    cacheDataFrameIndex_(0), havePlayedCount_(0)
 {
     MEDIA_LOGI("Construction CacheBuffer soundID:%{public}d, streamID:%{public}d", soundID, streamID);
 }
@@ -40,6 +37,12 @@ CacheBuffer::~CacheBuffer()
 {
     MEDIA_LOGI("Destruction CacheBuffer soundID:%{public}d, streamID:%{public}d", soundID_, streamID_);
     Release();
+}
+
+void CacheBuffer::SetSoundData(const std::shared_ptr<AudioBufferEntry> &cacheData, const size_t &cacheDataTotalSize)
+{
+    fullCacheData_ = cacheData;
+    cacheDataTotalSize_ = cacheDataTotalSize;
 }
 
 bool CacheBuffer::IsAudioRendererCanMix(const AudioStandard::AudioRendererInfo &audioRendererInfo)
@@ -68,7 +71,8 @@ void CacheBuffer::DealAudioRendererParams(AudioStandard::AudioRendererOptions &r
     // Get sample format from trackFormat and set it to audiorender.
     trackFormat_.GetIntValue(MediaAVCodec::MediaDescriptionKey::MD_KEY_AUDIO_SAMPLE_FORMAT, sampleFormat);
     // Align audiorender capability
-    rendererOptions.streamInfo.format = static_cast<AudioStandard::AudioSampleFormat>(sampleFormat);
+    sampleFormat_ = static_cast<AudioStandard::AudioSampleFormat>(sampleFormat);
+    rendererOptions.streamInfo.format = sampleFormat_;
     // Get channel count from trackFormat and set it to audiorender.
     trackFormat_.GetIntValue(MediaAVCodec::MediaDescriptionKey::MD_KEY_CHANNEL_COUNT, channelCount);
     rendererOptions.streamInfo.channels = static_cast<AudioStandard::AudioChannel>(channelCount);
@@ -149,8 +153,6 @@ int32_t CacheBuffer::PreparePlay(const int32_t streamID, const AudioStandard::Au
         audioRenderer_ = CreateAudioRenderer(streamID, audioRendererInfo, playParams);
         MEDIA_LOGI("CacheBuffer::PreparePlay CreateAudioRenderer end streamID:%{public}d", streamID);
         CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL, "Invalid CreateAudioRenderer");
-        int32_t ret = ReCombineCacheData();
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_VAL, "Invalid ReCombineCacheData");
     } else {
         MEDIA_LOGI("CacheBuffer::PreparePlay audioRenderer inited, streamID:%{public}d", streamID);
     }
@@ -169,8 +171,9 @@ int32_t CacheBuffer::DoPlay(const int32_t streamID)
     CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL, "Invalid audioRenderer.");
     size_t bufferSize;
     audioRenderer_->GetBufferSize(bufferSize);
-    MEDIA_LOGI("CacheBuffer::DoPlay, streamID_:%{public}d, bufferSize:%{public}zu, cacheDataFrameIndex_:%{public}zu",
-        streamID_, bufferSize, cacheDataFrameIndex_);
+    MEDIA_LOGI("CacheBuffer::DoPlay, streamID_:%{public}d, bufferSize:%{public}zu, cacheDataFrameIndex_:%{public}zu,"
+        " cacheDataTotalSize_:%{public}zu", streamID_, bufferSize, cacheDataFrameIndex_, cacheDataTotalSize_);
+    audioRenderer_->SetSourceDuration(sourceDurationMs_);
     cacheDataFrameIndex_ = 0;
     havePlayedCount_ = 0;
     isRunning_.store(true);
@@ -330,8 +333,8 @@ void CacheBuffer::DealWriteData(size_t length)
             cacheDataFrameIndex_ += length;
         } else {
             size_t copyLength = static_cast<size_t>(fullCacheData_->size) - cacheDataFrameIndex_;
-            int32_t ret = memset_s(bufDesc.buffer, length, 0, length);
-            CHECK_AND_RETURN_LOG(ret == MSERR_OK, "memset failed.");
+            int32_t ret = AudioStandard::AudioRenderer::MuteAudioBuffer(bufDesc.buffer, 0, length, sampleFormat_);
+            CHECK_AND_RETURN_LOG(ret == AudioStandard::SUCCESS, "fill mute buffer failed.");
             ret = memcpy_s(bufDesc.buffer, length, fullCacheData_->buffer + cacheDataFrameIndex_,
                 copyLength);
             CHECK_AND_RETURN_LOG(ret == MSERR_OK, "memcpy failed not enough length.");
@@ -529,5 +532,11 @@ int32_t CacheBuffer::SetFrameWriteCallback(const std::shared_ptr<ISoundPoolFrame
     frameWriteCallback_ = callback;
     return MSERR_OK;
 }
+
+void CacheBuffer::SetSourceDuration(int64_t durationMs)
+{
+    sourceDurationMs_ = durationMs;
+}
+
 } // namespace Media
 } // namespace OHOS

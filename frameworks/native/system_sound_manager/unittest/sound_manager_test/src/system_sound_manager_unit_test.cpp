@@ -508,14 +508,15 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetHapticsUriByStyle_001, 
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
     EXPECT_NE(dataShareHelper, nullptr);
 
-    std::string hapticsUri = systemSoundManagerImpl_->GetHapticsUriByStyle(dataShareHelper, "test",
+    DatabaseTool databaseTool = {false, false, dataShareHelper};
+    std::string hapticsUri = systemSoundManagerImpl_->GetHapticsUriByStyle(databaseTool, "test",
         HapticsStyle::HAPTICS_STYLE_GENTLE);
     EXPECT_EQ(hapticsUri.empty(), true);
 
     std::vector<std::shared_ptr<ToneHapticsAttrs>> toneHapticsAttrsArray;
     int32_t result = systemSoundManagerImpl_->GetToneHapticsList(context_, false, toneHapticsAttrsArray);
     if (result == 0 && toneHapticsAttrsArray.size() > 0) {
-        hapticsUri = systemSoundManagerImpl_->GetHapticsUriByStyle(dataShareHelper, toneHapticsAttrsArray[0]->GetUri(),
+        hapticsUri = systemSoundManagerImpl_->GetHapticsUriByStyle(databaseTool, toneHapticsAttrsArray[0]->GetUri(),
             HapticsStyle::HAPTICS_STYLE_GENTLE);
         EXPECT_EQ(hapticsUri.empty(), false);
     }
@@ -1186,6 +1187,25 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetDefaultSystemToneUri_00
     int32_t SYSTEM_TONE_TYPE_SIM_CARD_DEFAULT = 2;
     auto systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
     systemSoundManager_->GetDefaultSystemToneUri(static_cast<SystemToneType>(SYSTEM_TONE_TYPE_SIM_CARD_DEFAULT));
+    EXPECT_NE(systemSoundManager_, nullptr);
+}
+
+/**
+ * @tc.name  : Test OpenToneUri API
+ * @tc.number: Media_SoundManager_OpenToneUri_001
+ * @tc.desc  : Test OpenToneUri interface. Returns attributes of the default system tone.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_OpenToneUri_001, TestSize.Level2)
+{
+    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
+    int fd = systemSoundManager_->OpenToneUri(context_, "test", ToneType::TONE_TYPE_ALARM);
+    EXPECT_LT(fd, 0);
+    auto vec = systemSoundManager_->GetAlarmToneAttrList(context_);
+    if (vec.size() > 0) {
+        std::string uri = vec[0]->GetUri();
+        fd = systemSoundManager_->OpenToneUri(context_, uri, ToneType::TONE_TYPE_ALARM);
+    }
     EXPECT_NE(systemSoundManager_, nullptr);
 }
 

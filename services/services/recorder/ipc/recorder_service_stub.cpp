@@ -37,7 +37,6 @@ sptr<RecorderServiceStub> RecorderServiceStub::Create()
 
     int32_t ret = recorderStub->Init();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "failed to recorder stub init");
-    StatisticEventWriteBundleName("create", "RecorderServiceStub");
     return recorderStub;
 }
 
@@ -136,16 +135,14 @@ void RecorderServiceStub::FillRecFuncPart2()
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoIsHdr(data, reply); };
     recFuncs_[SET_VIDEO_ENABLE_TEMPORAL_SCALE] =
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoEnableTemporalScale(data, reply); };
+    recFuncs_[SET_VIDEO_ENABLE_STABLE_QUALITY_MODE] =
+        [this](MessageParcel &data, MessageParcel &reply) { return SetVideoEnableStableQualityMode(data, reply); };
     recFuncs_[GET_AUDIO_CAPTURER_CHANGE_INFO] =
         [this](MessageParcel &data, MessageParcel &reply) { return GetCurrentCapturerChangeInfo(data, reply); };
     recFuncs_[GET_AVAILABLE_ENCODER] =
         [this](MessageParcel &data, MessageParcel &reply) { return GetAvailableEncoder(data, reply); };
     recFuncs_[GET_MAX_AMPLITUDE] =
         [this](MessageParcel &data, MessageParcel &reply) { return GetMaxAmplitude(data, reply); };
-    recFuncs_[IS_WATERMARK_SUPPORTED] =
-        [this](MessageParcel &data, MessageParcel &reply) { return IsWatermarkSupported(data, reply); };
-    recFuncs_[SET_WATERMARK] =
-        [this](MessageParcel &data, MessageParcel &reply) { return SetWatermark(data, reply); };
     recFuncs_[SET_META_CONFIGS] =
         [this](MessageParcel &data, MessageParcel &reply) { return SetMetaConfigs(data, reply); };
     recFuncs_[SET_META_SOURCE] =
@@ -158,6 +155,10 @@ void RecorderServiceStub::FillRecFuncPart2()
         [this](MessageParcel &data, MessageParcel &reply) { return SetMetaSourceTrackMime(data, reply); };
     recFuncs_[GET_META_SURFACE] =
         [this](MessageParcel &data, MessageParcel &reply) { return GetMetaSurface(data, reply); };
+    recFuncs_[IS_WATERMARK_SUPPORTED] =
+        [this](MessageParcel &data, MessageParcel &reply) { return IsWatermarkSupported(data, reply); };
+    recFuncs_[SET_WATERMARK] =
+        [this](MessageParcel &data, MessageParcel &reply) { return SetWatermark(data, reply); };
 }
 
 int32_t RecorderServiceStub::DestroyStub()
@@ -280,6 +281,12 @@ int32_t RecorderServiceStub::SetVideoEnableTemporalScale(int32_t sourceId, bool 
 {
     CHECK_AND_RETURN_RET_LOG(recorderServer_ != nullptr, MSERR_NO_MEMORY, "recorder server is nullptr");
     return recorderServer_->SetVideoEnableTemporalScale(sourceId, enableTemporalScale);
+}
+
+int32_t RecorderServiceStub::SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode)
+{
+    CHECK_AND_RETURN_RET_LOG(recorderServer_ != nullptr, MSERR_NO_MEMORY, "recorder server is nullptr");
+    return recorderServer_->SetVideoEnableStableQualityMode(sourceId, enableStableQualityMode);
 }
 
 int32_t RecorderServiceStub::SetMetaConfigs(int32_t sourceId)
@@ -579,6 +586,14 @@ int32_t RecorderServiceStub::SetVideoEnableTemporalScale(MessageParcel &data, Me
     int32_t sourceId = data.ReadInt32();
     bool enableTemporalScale = data.ReadBool();
     reply.WriteInt32(SetVideoEnableTemporalScale(sourceId, enableTemporalScale));
+    return MSERR_OK;
+}
+
+int32_t RecorderServiceStub::SetVideoEnableStableQualityMode(MessageParcel &data, MessageParcel &reply)
+{
+    int32_t sourceId = data.ReadInt32();
+    bool enableStableQualityMode = data.ReadBool();
+    reply.WriteInt32(SetVideoEnableStableQualityMode(sourceId, enableStableQualityMode));
     return MSERR_OK;
 }
 

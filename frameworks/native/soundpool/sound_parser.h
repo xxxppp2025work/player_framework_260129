@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,8 +53,7 @@ public:
             (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOG_DOMAIN_SOUNDPOOL, "SoundDecodeListener",
                 "Destruction SoundDecodeListener");
         }
-        virtual void OnSoundDecodeCompleted(const std::deque<std::shared_ptr<AudioBufferEntry>>
-            &availableAudioBuffers) = 0;
+        virtual void OnSoundDecodeCompleted(const std::shared_ptr<AudioBufferEntry> &fullCacheData) = 0;
         virtual void SetSoundBufferTotalSize(const size_t soundBufferTotalSize) = 0;
     };
 
@@ -80,20 +78,22 @@ public:
         std::shared_ptr<AVSharedMemory> buffer) override;
 
     int32_t SetCallback(const std::shared_ptr<ISoundPoolCallback> &callback);
+    void ReCombineCacheData();
     int32_t Release();
 
 private:
     void DealBufferRawFile(MediaAVCodec::AVCodecBufferFlag bufferFlag, MediaAVCodec::AVCodecBufferInfo sampleInfo,
         uint32_t index, std::shared_ptr<AVSharedMemory> buffer);
 
-    const int32_t soundID_;
+    int32_t soundID_ = 0;
     std::shared_ptr<MediaAVCodec::AVCodecAudioDecoder> audioDec_;
     std::shared_ptr<MediaAVCodec::AVDemuxer> demuxer_;
     std::shared_ptr<SoundDecodeListener> listener_;
     std::string trackMimeTypeInfo_;
     bool isRawFile_ = false;
-    bool eosFlag_;
+    bool eosFlag_ = false;
     std::deque<std::shared_ptr<AudioBufferEntry>> availableAudioBuffers_;
+    std::shared_ptr<AudioBufferEntry> fullCacheData_;
     bool decodeShouldCompleted_;
     int32_t currentSoundBufferSize_;
     std::condition_variable bufferCond_;
@@ -111,7 +111,7 @@ public:
     {
         return soundID_;
     }
-    int32_t GetSoundData(std::deque<std::shared_ptr<AudioBufferEntry>> &soundData) const;
+    int32_t GetSoundData(std::shared_ptr<AudioBufferEntry> &soundData) const;
     size_t GetSoundDataTotalSize() const;
     MediaAVCodec::Format GetSoundTrackFormat() const
     {
@@ -121,21 +121,22 @@ public:
 
     int32_t SetCallback(const std::shared_ptr<ISoundPoolCallback> &callback);
     int32_t Release();
+    int64_t GetSourceDuration();
 
 private:
     class SoundParserListener : public SoundDecoderCallback::SoundDecodeListener {
     public:
         explicit SoundParserListener(const std::weak_ptr<SoundParser> soundParser) : soundParserInner_(soundParser) {}
         void OnSoundDecodeCompleted(
-            const std::deque<std::shared_ptr<AudioBufferEntry>> &availableAudioBuffers) override;
+            const std::shared_ptr<AudioBufferEntry> &fullCacheData) override;
         void SetSoundBufferTotalSize(const size_t soundBufferTotalSize) override;
-        int32_t GetSoundData(std::deque<std::shared_ptr<AudioBufferEntry>> &soundData) const;
+        int32_t GetSoundData(std::shared_ptr<AudioBufferEntry> &soundData) const;
         size_t GetSoundDataTotalSize() const;
         bool IsSoundParserCompleted() const;
 
     private:
         std::weak_ptr<SoundParser> soundParserInner_;
-        std::deque<std::shared_ptr<AudioBufferEntry>> soundData_;
+        std::shared_ptr<AudioBufferEntry> soundData_;
         size_t soundBufferTotalSize_ = 0;
         std::atomic<bool> isSoundParserCompleted_ = false;
     };
@@ -154,6 +155,7 @@ private:
     int32_t fdSource_ = -1;
 
     MediaAVCodec::Format trackFormat_;
+    int64_t sourceDurationInfo_{};
 
     static constexpr int32_t AUDIO_SOURCE_TRACK_COUNT = 1;
     static constexpr int32_t AUDIO_SOURCE_TRACK_INDEX = 0;

@@ -1250,7 +1250,7 @@ int32_t ScreenCaptureServer::StartAudioCapture()
     ret = StartStreamInnerAudioCapture();
     if (ret != MSERR_OK) {
         MEDIA_LOGE("StartStreamInnerAudioCapture failed");
-        micAudioCapture_ = nullptr;
+        StopMicAudioCapture();
         return ret;
     }
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartAudioCapture OK.", FAKE_POINTER(this));
@@ -2028,7 +2028,7 @@ int32_t ScreenCaptureServer::StartPrivacyWindow()
     } else {
         want.SetElementName(GetScreenCaptureSystemParam()["const.multimedia.screencapture.dialogconnectionbundlename"],
             GetScreenCaptureSystemParam()["const.multimedia.screencapture.dialogconnectionabilityname"]);
-        auto connection_ = sptr<UIExtensionAbilityConnection>(new (std::nothrow) UIExtensionAbilityConnection(comStr));
+        connection_ = sptr<UIExtensionAbilityConnection>(new (std::nothrow) UIExtensionAbilityConnection(comStr));
         ret = OHOS::AAFwk::ExtensionManagerClient::GetInstance().ConnectServiceExtensionAbility(want, connection_,
             nullptr, -1);
         MEDIA_LOGI("ConnectServiceExtensionAbility end %{public}d, DeviceType : PC", ret);
@@ -2036,7 +2036,7 @@ int32_t ScreenCaptureServer::StartPrivacyWindow()
 #else
     want.SetElementName(GetScreenCaptureSystemParam()["const.multimedia.screencapture.dialogconnectionbundlename"],
                         GetScreenCaptureSystemParam()["const.multimedia.screencapture.dialogconnectionabilityname"]);
-    auto connection_ = sptr<UIExtensionAbilityConnection>(new (std::nothrow) UIExtensionAbilityConnection(comStr));
+    connection_ = sptr<UIExtensionAbilityConnection>(new (std::nothrow) UIExtensionAbilityConnection(comStr));
     ret = OHOS::AAFwk::ExtensionManagerClient::GetInstance().ConnectServiceExtensionAbility(want, connection_,
         nullptr, -1);
     MEDIA_LOGI("ConnectServiceExtensionAbility end %{public}d, Device : Phone", ret);
@@ -2061,6 +2061,7 @@ int32_t ScreenCaptureServer::StartNotification()
     request.SetCreatorUid(AV_SCREEN_CAPTURE_SESSION_UID);
     request.SetOwnerUid(AV_SCREEN_CAPTURE_SESSION_UID);
     request.SetUnremovable(true);
+    request.SetRemoveAllowed(false);
     request.SetInProgress(true);
 
     std::shared_ptr<PixelMap> pixelMapTotalSpr = GetPixelMap(ICON_PATH_NOTIFICATION);
@@ -2096,9 +2097,9 @@ void ScreenCaptureServer::RefreshResConfig()
     }
     if (resConfig_) {
         resConfig_->SetLocaleInfo(locale.getLanguage(), locale.getScript(), locale.getCountry());
-    }
-    if (resourceManager_) {
-        resourceManager_->UpdateResConfig(*resConfig_);
+        if (resourceManager_) {
+            resourceManager_->UpdateResConfig(*resConfig_);
+        }
     }
 }
 
@@ -2468,6 +2469,36 @@ bool ScreenCaptureServer::IsHopper()
     MEDIA_LOGI("foldscreen type is %{public}s", foldScreenFlag.c_str());
     return foldScreenFlag[0] == '5';
 }
+
+int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindowForHopper(sptr<Rosen::Display> defaultDisplay,
+    std::vector<ScreenId> mirrorIds)
+{
+    ScreenId mirrorGroup = defaultDisplay->GetScreenId();
+    ScreenId defaultDisplayId = mirrorGroup;
+    if (missionIds_.size() > 0) {
+        WindowInfoOption windowInfoOption;
+        windowInfoOption.windowId = missionIds_.back();
+        std::vector<sptr<Rosen::WindowInfo>> windowInfos;
+        OHOS::Rosen::WMError wRet = WindowManager::GetInstance().ListWindowInfo(windowInfoOption, windowInfos);
+        CHECK_AND_RETURN_RET_LOG(wRet == OHOS::Rosen::WMError::WM_OK, MSERR_UNKNOWN,
+            "ListWindowInfo failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, wRet);
+        for (const auto& windowInfo : windowInfos) {
+            if (!windowInfo) {
+                continue;
+            }
+            if (windowInfo->windowMetaInfo.windowId == windowInfoOption.windowId) {
+                defaultDisplayId = windowInfo->windowDisplayInfo.displayId;
+            }
+        }
+        MEDIA_LOGI("windowId:%{public}d, displayId:%{public}" PRIu64, windowInfoOption.windowId, defaultDisplayId);
+    }
+    DMError dRet = ScreenManager::GetInstance().MakeMirrorForRecord(defaultDisplayId, mirrorIds, mirrorGroup);
+    CHECK_AND_RETURN_RET_LOG(dRet == DMError::DM_OK, MSERR_UNKNOWN,
+        "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, dRet);
+    MEDIA_LOGI("MakeVirtualScreenMirror window screen success, screenId:%{public}" PRIu64, defaultDisplayId);
+    displayScreenId_ = defaultDisplayId;
+    return MSERR_OK;
+}
 #endif
 
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindow(sptr<Rosen::Display> defaultDisplay,
@@ -2579,17 +2610,20 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirror()
     sptr<Rosen::Display> defaultDisplay = Rosen::DisplayManager::GetInstance().GetDefaultDisplaySync();
     CHECK_AND_RETURN_RET_LOG(defaultDisplay != nullptr, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror GetDefaultDisplaySync failed");
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
-        return MakeVirtualScreenMirrorForWindow(defaultDisplay, mirrorIds);
-    }
 #ifdef PC_STANDARD
     if (IsHopper()) {
+        if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+            return MakeVirtualScreenMirrorForWindowForHopper(defaultDisplay, mirrorIds);
+        }
         if (captureConfig_.captureMode != CAPTURE_SPECIFIED_SCREEN) {
             return MakeVirtualScreenMirrorForHomeScreenForHopper(defaultDisplay, mirrorIds);
         }
         return MakeVirtualScreenMirrorForSpecifiedScreenForHopper(defaultDisplay, mirrorIds);
     }
 #endif
+    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+        return MakeVirtualScreenMirrorForWindow(defaultDisplay, mirrorIds);
+    }
     if (captureConfig_.captureMode != CAPTURE_SPECIFIED_SCREEN) {
         return MakeVirtualScreenMirrorForHomeScreen(defaultDisplay, mirrorIds);
     }
@@ -2993,9 +3027,9 @@ int32_t ScreenCaptureServer::ReStartMicForVoIPStatusSwitch()
             return MSERR_UNKNOWN;
         }
 #endif
-        ret = StartFileMicAudioCapture();
+        ret = StartMicAudioCapture();
         if (ret != MSERR_OK) {
-            MEDIA_LOGE("OnVoIPStatusChanged StartFileMicAudioCapture failed, ret: %{public}d", ret);
+            MEDIA_LOGE("OnVoIPStatusChanged StartMicAudioCapture failed, ret: %{public}d", ret);
         }
     }
     return ret;
@@ -3330,18 +3364,47 @@ int32_t ScreenCaptureServer::SetScreenScaleMode()
 int32_t ScreenCaptureServer::StopAudioCapture()
 {
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopAudioCapture start.", FAKE_POINTER(this));
-    if (micAudioCapture_ != nullptr) {
-        MediaTrace trace("ScreenCaptureServer::StopAudioCaptureMic");
-        micAudioCapture_->Stop();
-        micAudioCapture_ = nullptr;
-    }
-
-    if (innerAudioCapture_ != nullptr) {
-        MediaTrace trace("ScreenCaptureServer::StopAudioCaptureInner");
-        innerAudioCapture_->Stop();
-        innerAudioCapture_ = nullptr;
-    }
+    StopMicAudioCapture();
+    StopInnerAudioCapture();
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopAudioCapture end.", FAKE_POINTER(this));
+    return MSERR_OK;
+}
+
+int32_t ScreenCaptureServer::StartMicAudioCapture()
+{
+    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartMicAudioCapture start, dataType:%{public}d, "
+        "micCapInfo.state:%{public}d.",
+        FAKE_POINTER(this), captureConfig_.dataType, captureConfig_.audioInfo.micCapInfo.state);
+#ifdef SUPPORT_CALL
+    if (InCallObserver::GetInstance().IsInCall(true) && !IsTelInCallSkipList()) {
+        MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " skip creating micAudioCapture", FAKE_POINTER(this));
+        return MSERR_OK;
+    }
+#endif
+    if (captureConfig_.audioInfo.micCapInfo.state == AVScreenCaptureParamValidationState::VALIDATION_VALID) {
+        MediaTrace trace("ScreenCaptureServer::StartMicAudioCapture");
+        if (audioSource_) {
+            micAudioCapture_->SetIsInVoIPCall(audioSource_->GetIsInVoIPCall());
+        }
+        int32_t ret = micAudioCapture_->Start(appInfo_);
+        if (ret != MSERR_OK) {
+            MEDIA_LOGE("StartMicAudioCapture failed");
+            NotifyStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_MIC_UNAVAILABLE);
+            return ret;
+        }
+    }
+    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartMicAudioCapture OK.", FAKE_POINTER(this));
+    return MSERR_OK;
+}
+
+int32_t ScreenCaptureServer::StopInnerAudioCapture()
+{
+    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopInnerAudioCapture start.", FAKE_POINTER(this));
+    if (innerAudioCapture_ != nullptr) {
+        MediaTrace trace("ScreenCaptureServer::StopInnerAudioCapture");
+        innerAudioCapture_->Stop();
+    }
+    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopInnerAudioCapture end.", FAKE_POINTER(this));
     return MSERR_OK;
 }
 
@@ -3351,7 +3414,6 @@ int32_t ScreenCaptureServer::StopMicAudioCapture()
     if (micAudioCapture_ != nullptr) {
         MediaTrace trace("ScreenCaptureServer::StopAudioCaptureMic");
         micAudioCapture_->Stop();
-        micAudioCapture_ = nullptr;
     }
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopMicAudioCapture end.", FAKE_POINTER(this));
     return MSERR_OK;
@@ -3450,15 +3512,7 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     DisplayManager::GetInstance().UnregisterPrivateWindowListener(displayListener_);
     if (captureState_ == AVScreenCaptureState::CREATED || captureState_ == AVScreenCaptureState::POPUP_WINDOW ||
         captureState_ == AVScreenCaptureState::STARTING) {
-        captureState_ = AVScreenCaptureState::STOPPED;
-        SetSystemScreenRecorderStatus(false);
-        ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureFinished(appInfo_.appPid);
-        if (screenCaptureCb_ != nullptr && stateCode != AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID) {
-            screenCaptureCb_->OnStateChange(stateCode);
-        }
-        isSurfaceMode_ = false;
-        surface_ = nullptr;
-        SetErrorInfo(MSERR_OK, "normal stopped", StopReason::NORMAL_STOPPED, IsUserPrivacyAuthorityNeeded());
+        StopNotStartedScreenCapture(stateCode);
         return MSERR_OK;
     }
     CHECK_AND_RETURN_RET(captureState_ != AVScreenCaptureState::STOPPED, MSERR_OK);
@@ -3486,6 +3540,45 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     ScreenManager::GetInstance().UnregisterScreenListener(screenConnectListener_);
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
     return ret;
+}
+
+void ScreenCaptureServer::StopNotStartedScreenCapture(AVScreenCaptureStateCode stateCode)
+{
+    DestroyPopWindow();
+    captureState_ = AVScreenCaptureState::STOPPED;
+    SetSystemScreenRecorderStatus(false);
+    ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureFinished(appInfo_.appPid);
+    if (screenCaptureCb_ != nullptr && stateCode != AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID) {
+        screenCaptureCb_->OnStateChange(stateCode);
+    }
+    isSurfaceMode_ = false;
+    surface_ = nullptr;
+    SetErrorInfo(MSERR_OK, "normal stopped", StopReason::NORMAL_STOPPED, IsUserPrivacyAuthorityNeeded());
+}
+
+bool ScreenCaptureServer::DestroyPopWindow()
+{
+    if (captureState_ != AVScreenCaptureState::POPUP_WINDOW) {
+        MEDIA_LOGI("window not pop up, no need to destroy.");
+        return true;
+    }
+#ifdef PC_STANDARD
+    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_SCREEN || CheckCaptureSpecifiedWindowForSelectWindow()) {
+        MEDIA_LOGI("DestroyPopWindow end, type: picker, deviceType: PC.");
+        return true;
+    } else {
+        if (connection_ != nullptr) {
+            MEDIA_LOGI("DestroyPopWindow close dialog, deviceType: PC.");
+            return connection_->CloseDialog();
+        }
+    }
+#else
+    if (connection_ != nullptr) {
+        MEDIA_LOGI("DestroyPopWindow close dialog, deviceType: Phone.");
+        return connection_->CloseDialog();
+    }
+#endif
+    return true;
 }
 
 bool ScreenCaptureServer::IsLastStartedPidInstance(int32_t pid)
@@ -3575,9 +3668,11 @@ void ScreenCaptureServer::ReleaseInner()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner S", FAKE_POINTER(this));
     if (captureState_ != AVScreenCaptureState::STOPPED) {
         std::lock_guard<std::mutex> lock(mutex_);
-        StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner Stop done, sessionId:%{public}d",
-            FAKE_POINTER(this), sessionId_);
+        if (captureState_ != AVScreenCaptureState::STOPPED) {
+            StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID);
+            MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner Stop done, sessionId:%{public}d",
+                FAKE_POINTER(this), sessionId_);
+        }
     }
     MEDIA_LOGI("ScreenCaptureServer::ReleaseInner before RemoveScreenCaptureServerMap");
 

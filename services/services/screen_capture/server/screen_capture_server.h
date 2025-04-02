@@ -17,6 +17,7 @@
 #define SCREEN_CAPTURE_SERVICE_SERVER_H
 
 #include "screen_capture_server_base.h"
+#include "ui_extension_ability_connection.h"
 
 namespace OHOS {
 namespace Media {
@@ -146,7 +147,9 @@ private:
     int32_t StartStreamInnerAudioCapture();
     int32_t StartStreamMicAudioCapture();
     int32_t StartFileInnerAudioCapture();
+    int32_t StopInnerAudioCapture();
     int32_t StartFileMicAudioCapture();
+    int32_t StartMicAudioCapture();
     int32_t StopMicAudioCapture();
     int32_t StartStreamVideoCapture();
     int32_t StartStreamHomeVideoCapture();
@@ -195,6 +198,8 @@ private:
     bool CheckCaptureSpecifiedWindowForSelectWindow();
     void SendConfigToUIParams(AAFwk::Want& want);
     bool IsHopper();
+    int32_t MakeVirtualScreenMirrorForWindowForHopper(sptr<Rosen::Display> defaultDisplay,
+        std::vector<ScreenId> mirrorIds);
     int32_t MakeVirtualScreenMirrorForHomeScreenForHopper(sptr<Rosen::Display> defaultDisplay,
         std::vector<ScreenId> mirrorIds);
     int32_t MakeVirtualScreenMirrorForSpecifiedScreenForHopper(sptr<Rosen::Display> defaultDisplay,
@@ -229,6 +234,8 @@ private:
     int32_t OnTelCallStart();
     int32_t OnTelCallStop();
 #endif
+    bool DestroyPopWindow();
+    void StopNotStartedScreenCapture(AVScreenCaptureStateCode stateCode);
 
 private:
     std::mutex mutex_;
@@ -271,6 +278,7 @@ private:
     int64_t startTime_ = 0;
     sptr<ISystemAbilityStatusChange> mmiListener_ = nullptr;
     std::shared_ptr<MouseChangeListener> mouseChangeListener_ = nullptr;
+    sptr<UIExtensionAbilityConnection> connection_ = nullptr;
 
     /* used for CAPTURE STREAM */
     sptr<IBufferConsumerListener> surfaceCb_ = nullptr;

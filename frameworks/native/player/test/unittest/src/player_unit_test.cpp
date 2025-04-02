@@ -684,6 +684,7 @@ HWTEST_F(PlayerUnitTest, Player_Local_015, TestSize.Level2)
     }
 }
 
+#ifdef SUBSCRIBE_HISTREAMER_EXT
 /**
  * @tc.name  : Test Player Local
  * @tc.number: Player_Local_016
@@ -701,6 +702,7 @@ HWTEST_F(PlayerUnitTest, Player_Local_016, TestSize.Level2)
         PlayFunTest(LOCAL_PLAY);
     }
 }
+#endif
 
 /**
  * @tc.name  : Test Player Local
@@ -1913,6 +1915,31 @@ HWTEST_F(PlayerUnitTest, Player_SetRendererInfo_001, TestSize.Level0)
     (void)format.PutIntValue(PlayerKeys::STREAM_USAGE, streamUsage);
     (void)format.PutIntValue(PlayerKeys::RENDERER_FLAG, rendererFlags);
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetVolumeMode API
+ * @tc.number: Player_SetVolumeMode_001
+ * @tc.desc  : Test Player SetVolumeMode
+ */
+HWTEST_F(PlayerUnitTest, Player_SetVolumeMode_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    Format format;
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    int32_t contentType = 1;
+    int32_t streamUsage = 1;
+    int32_t rendererFlags = 0;
+    int32_t mode = 1;
+    (void)format.PutIntValue(PlayerKeys::CONTENT_TYPE, contentType);
+    (void)format.PutIntValue(PlayerKeys::STREAM_USAGE, streamUsage);
+    (void)format.PutIntValue(PlayerKeys::RENDERER_FLAG, rendererFlags);
+    EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_OK, player_->SetVolumeMode(mode));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
 }
@@ -4455,6 +4482,90 @@ HWTEST_F(PlayerUnitTest, Player_SeekContinuous_024, TestSize.Level0)
         usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test enable super resolution with SetPlaybackStrategy
+ * @tc.number: Player_SeekContinuous_001
+ * @tc.desc  : Test Player SuperResolution
+ */
+HWTEST_F(PlayerUnitTest, Player_SuperResolution_001, TestSize.Level0)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetSuperResolution(false) after enable super resolution
+ * @tc.number: Player_SeekContinuous_002
+ * @tc.desc  : Test Player SuperResolution
+ */
+HWTEST_F(PlayerUnitTest, Player_SuperResolution_002, TestSize.Level0)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(false));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetVideoWindowSize after enable super resolution
+ * @tc.number: Player_SeekContinuous_003
+ * @tc.desc  : Test Player SuperResolution
+ */
+HWTEST_F(PlayerUnitTest, Player_SuperResolution_003, TestSize.Level0)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(1080, 720));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetSuperResolution and SetVideoWindowSize without enable super resolution
+ * @tc.number: Player_SeekContinuous_004
+ * @tc.desc  : Test Player SuperResolution
+ */
+HWTEST_F(PlayerUnitTest, Player_SuperResolution_004, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_SUPER_RESOLUTION_NOT_ENABLED, player_->SetSuperResolution(true));
+    ASSERT_EQ(MSERR_SUPER_RESOLUTION_NOT_ENABLED, player_->SetVideoWindowSize(1080, 720));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->Stop());
 }
 } // namespace Media

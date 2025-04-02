@@ -54,6 +54,7 @@ constexpr uint8_t COLORPRIMARIES_OFFSET = 0;
 constexpr uint8_t TRANSFUNC_OFFSET = 8;
 constexpr uint8_t MATRIX_OFFSET = 16;
 constexpr uint8_t RANGE_OFFSET = 21;
+constexpr int CM_TRANSFUNC_PRIV_LOG = 9;
 }
 
 namespace OHOS {
@@ -449,7 +450,12 @@ Status AVMetadataHelperImpl::GetColorSpace(sptr<SurfaceBuffer> &surfaceBuffer, P
     }
     auto outColor = reinterpret_cast<CM_ColorSpaceInfo *>(colorSpaceInfoVec.data());
     CHECK_AND_RETURN_RET_LOG(outColor != nullptr, Status::ERROR_UNKNOWN, "colorSpaceInfoVec init failed");
-    auto colorSpaceInfo = outColor[0];
+    auto& colorSpaceInfo = outColor[0];
+    if (colorSpaceInfo.primaries == CM_ColorPrimaries::COLORPRIMARIES_BT2020 &&
+        colorSpaceInfo.transfunc == CM_TRANSFUNC_PRIV_LOG) {
+        colorSpaceInfo.transfunc = CM_TransFunc::TRANSFUNC_HLG;
+        surfaceBuffer->SetMetadata(ATTRKEY_COLORSPACE_INFO, colorSpaceInfoVec);
+    }
     FormatColorSpaceInfo(colorSpaceInfo);
     pixelMapInfo.srcRange = colorSpaceInfo.range == CM_Range::RANGE_FULL ? 1 : 0;
     auto type = ((static_cast<unsigned int>(colorSpaceInfo.primaries) << COLORPRIMARIES_OFFSET) +
@@ -496,9 +502,9 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromSurfaceBuffer(
         options.pixelFormat = pixelMapInfo.pixelFormat;
         pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(pixelMap->GetPixels()),
                                     pixelMap->GetByteCount(), options);
+        CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create non-DMA pixelMap failed");
         pixelMap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(
             getColorSpaceInfoRes == Status::OK ? pixelMapInfo.colorSpaceName : ColorManager::SRGB));
-        CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create non-DMA pixelMap failed");
     } else {
         pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(surfaceBuffer->GetVirAddr()),
                                     static_cast<uint32_t>(colorLength), options);
@@ -529,6 +535,20 @@ int32_t AVMetadataHelperImpl::CopySurfaceBufferToPixelMap(sptr<SurfaceBuffer> &s
     int32_t width = surfaceBuffer->GetWidth();
     int32_t height = surfaceBuffer->GetHeight();
     int32_t stride = surfaceBuffer->GetStride();
+
+    CHECK_AND_RETURN_RET(width > 0 && height > 0 && stride > 0, MSERR_INVALID_VAL);
+
+    static int32_t uvDivBase = 2;
+    CHECK_AND_RETURN_RET(INT64_MAX - (static_cast<int64_t>(stride) * pixelMapInfo.outputHeight)
+        >= static_cast<int64_t>(stride) * height / uvDivBase, MSERR_INVALID_VAL);
+    int64_t copySrcSize = std::max(static_cast<int64_t>(stride) * height,
+        static_cast<int64_t>(stride) * pixelMapInfo.outputHeight + static_cast<int64_t>(stride) * height / uvDivBase);
+    CHECK_AND_RETURN_RET(static_cast<int64_t>(surfaceBuffer->GetSize()) >= copySrcSize, MSERR_INVALID_VAL);
+ 
+    CHECK_AND_RETURN_RET(INT64_MAX - (static_cast<int64_t>(width) * height) >=
+        static_cast<int64_t>(width) * height / uvDivBase, MSERR_INVALID_VAL);
+    int64_t copyDstSize = static_cast<int64_t>(width) * height + static_cast<int64_t>(width) * height / uvDivBase;
+    CHECK_AND_RETURN_RET(static_cast<int64_t>(pixelMap->GetCapacity()) >= copyDstSize, MSERR_INVALID_VAL);
 
     uint8_t *srcPtr = static_cast<uint8_t *>(surfaceBuffer->GetVirAddr());
     uint8_t *dstPtr = const_cast<uint8_t *>(pixelMap->GetPixels());

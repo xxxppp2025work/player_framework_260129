@@ -25,7 +25,7 @@
 #include "nocopyable.h"
 
 #ifdef SUPPORT_AVPLAYER_DRM
-#include "i_keysession_service.h"
+#include "imedia_key_session_service.h"
 #endif
 
 namespace OHOS {
@@ -120,9 +120,10 @@ public:
 
     virtual int32_t SetLooping(bool loop) = 0;
     virtual int32_t SetParameter(const Format &param) = 0;
-    virtual int32_t SelectBitRate(uint32_t bitRate)
+    virtual int32_t SelectBitRate(uint32_t bitRate, bool isAutoSelect)
     {
         (void)bitRate;
+        (void)isAutoSelect;
         return 0;
     }
     virtual int32_t SetVideoScaleType(Plugins::VideoScaleType videoScaleType)
@@ -286,9 +287,36 @@ public:
         return 0;
     }
 
+    virtual bool IsNeedChangePlaySpeed(PlaybackRateMode &mode, bool &isXSpeedPlay)
+    {
+        (void)mode;
+        (void)isXSpeedPlay;
+        return false;
+    }
+
+    virtual bool IsPauseForTooLong(int64_t pauseTime)
+    {
+        (void)pauseTime;
+        return false;
+    }
+
+    virtual void DoRestartLiveLink()
+    {
+    }
+
     virtual void SetPerfRecEnabled(bool isPerfRecEnabled)
     {
         (void)isPerfRecEnabled;
+    }
+
+    virtual bool IsLivingMaxDelayTimeValid()
+    {
+        return false;
+    }
+
+    virtual bool IsFlvLive()
+    {
+        return false;
     }
 };
 } // namespace Media

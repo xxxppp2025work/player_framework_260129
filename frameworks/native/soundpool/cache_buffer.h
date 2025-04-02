@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -20,6 +19,7 @@
 #include "audio_renderer.h"
 #include "audio_info.h"
 #include "audio_stream_info.h"
+#include "audio_errors.h"
 #include "isoundpool.h"
 #include "media_description.h"
 #include "cpp/mutex.h"
@@ -51,12 +51,10 @@ class CacheBuffer :
     public AudioStandard::AudioRendererCallback,
     public std::enable_shared_from_this<CacheBuffer> {
 public:
-    CacheBuffer(const Format &trackFormat,
-        const std::deque<std::shared_ptr<AudioBufferEntry>> &cacheData,
-        const size_t &cacheDataTotalSize,
-        const int32_t &soundID, const int32_t &streamID,
+    CacheBuffer(const Format &trackFormat, const int32_t &soundID, const int32_t &streamID,
         std::shared_ptr<ThreadPool> cacheBufferStopThreadPool);
     ~CacheBuffer();
+    void SetSoundData(const std::shared_ptr<AudioBufferEntry> &cacheData, const size_t &cacheDataTotalSize);
     void OnWriteData(size_t length) override;
     void OnFirstFrameWriting(uint64_t latency) override;
     void OnInterrupt(const AudioStandard::InterruptEvent &interruptEvent) override;
@@ -75,6 +73,7 @@ public:
     int32_t SetCallback(const std::shared_ptr<ISoundPoolCallback> &callback);
     int32_t SetCacheBufferCallback(const std::shared_ptr<ISoundPoolCallback> &callback);
     int32_t SetFrameWriteCallback(const std::shared_ptr<ISoundPoolFrameWriteCallback> &callback);
+    void SetSourceDuration(int64_t durationMs);
 
     bool IsRunning() const
     {
@@ -112,8 +111,9 @@ private:
     std::deque<std::shared_ptr<AudioBufferEntry>> cacheData_;
     std::shared_ptr<AudioBufferEntry> fullCacheData_;
     size_t cacheDataTotalSize_;
-    int32_t soundID_;
-    int32_t streamID_;
+    int32_t soundID_ = 0;
+    int32_t streamID_ = 0;
+    AudioStandard::AudioSampleFormat sampleFormat_ = AudioStandard::AudioSampleFormat::INVALID_WIDTH;
 
     // use for save audiobuffer
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer_;
@@ -128,8 +128,9 @@ private:
     int32_t priority_ = 0;
     int32_t rendererFlags_ = NORMAL_PLAY_RENDERER_FLAGS;
 
-    size_t cacheDataFrameIndex_;
-    int32_t havePlayedCount_;
+    size_t cacheDataFrameIndex_ = 0;
+    int32_t havePlayedCount_ = 0;
+    int64_t sourceDurationMs_ {};
 };
 } // namespace Media
 } // namespace OHOS

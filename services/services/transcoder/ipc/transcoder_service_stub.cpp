@@ -37,7 +37,6 @@ sptr<TransCoderServiceStub> TransCoderServiceStub::Create()
 
     int32_t ret = transCoderStub->Init();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "failed to transcoder stub init");
-    StatisticEventWriteBundleName("create", "TransCoderServiceStub");
     return transCoderStub;
 }
 
@@ -49,6 +48,10 @@ TransCoderServiceStub::TransCoderServiceStub()
 TransCoderServiceStub::~TransCoderServiceStub()
 {
     (void)CancellationMonitor(pid_);
+    if (transCoderServer_ != nullptr) {
+        (void)transCoderServer_->Release();
+        transCoderServer_ = nullptr;
+    }
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
@@ -87,7 +90,10 @@ int32_t TransCoderServiceStub::DumpInfo(int32_t fd)
 
 int32_t TransCoderServiceStub::DestroyStub()
 {
-    transCoderServer_ = nullptr;
+    if (transCoderServer_ != nullptr) {
+        (void)transCoderServer_->Release();
+        transCoderServer_ = nullptr;
+    }
     MediaServerManager::GetInstance().DestroyStubObject(MediaServerManager::TRANSCODER, AsObject());
     return MSERR_OK;
 }

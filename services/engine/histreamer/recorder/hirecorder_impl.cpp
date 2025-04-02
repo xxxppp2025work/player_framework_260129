@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy  of the License at
@@ -16,7 +16,6 @@
 #include "meta/audio_types.h"
 #include "osal/task/pipeline_threadpool.h"
 #include "sync_fence.h"
-#include <sys/syscall.h>
 #include "media_dfx.h"
 
 namespace {
@@ -86,6 +85,7 @@ HiRecorderImpl::HiRecorderImpl(int32_t appUid, int32_t appPid, uint32_t appToken
     : appUid_(appUid), appPid_(appPid), appTokenId_(appTokenId), appFullTokenId_(appFullTokenId)
 {
     pipeline_ = std::make_shared<Pipeline::Pipeline>();
+    recorderId_ = std::string("HiRecorder_") + std::to_string(OHOS::Media::Pipeline::Pipeline::GetNextPipelineId());
 }
 
 HiRecorderImpl::~HiRecorderImpl()
@@ -97,10 +97,9 @@ HiRecorderImpl::~HiRecorderImpl()
 int32_t HiRecorderImpl::Init()
 {
     MediaTrace trace("HiRecorderImpl::Init");
-    MEDIA_LOG_I("Init enter.");
+    MEDIA_LOG_I("HiRecorderImpl Init enter.");
     recorderEventReceiver_ = std::make_shared<RecorderEventReceiver>(this);
     recorderCallback_ = std::make_shared<RecorderFilterCallback>(this);
-    recorderId_ = std::string("HiRecorder_") + std::to_string(OHOS::Media::Pipeline::Pipeline::GetNextPipelineId());
     pipeline_->Init(recorderEventReceiver_, recorderCallback_, recorderId_);
     return (int32_t)Status::OK;
 }
@@ -108,7 +107,8 @@ int32_t HiRecorderImpl::Init()
 int32_t HiRecorderImpl::SetVideoSource(VideoSourceType source, int32_t &sourceId)
 {
     MediaTrace trace("HiRecorderImpl::SetVideoSource");
-    MEDIA_LOG_I("SetVideoSource enter, sourceType:" PUBLIC_LOG_D32, static_cast<int32_t>(source));
+    MEDIA_LOG_I(PUBLIC_LOG_S "SetVideoSource enter, sourceType:" PUBLIC_LOG_D32, avRecorderTag_.c_str(),
+        static_cast<int32_t>(source));
     sourceId = INVALID_SOURCE_ID;
     FALSE_RETURN_V(source != VideoSourceType::VIDEO_SOURCE_BUTT,
         (int32_t)Status::ERROR_INVALID_PARAMETER);
@@ -189,7 +189,8 @@ int32_t HiRecorderImpl::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 int32_t HiRecorderImpl::SetAudioSource(AudioSourceType source, int32_t &sourceId)
 {
     MediaTrace trace("HiRecorderImpl::SetAudioSource");
-    MEDIA_LOG_I("SetAudioSource enter, sourceType:" PUBLIC_LOG_D32, static_cast<int32_t>(source));
+    MEDIA_LOG_I(PUBLIC_LOG_S "SetAudioSource enter, sourceType:" PUBLIC_LOG_D32, avRecorderTag_.c_str(),
+        static_cast<int32_t>(source));
     sourceId = INVALID_SOURCE_ID;
     FALSE_RETURN_V(CheckAudioSourceType(source), (int32_t)Status::ERROR_INVALID_PARAMETER);
     FALSE_RETURN_V(audioCount_ < static_cast<int32_t>(AUDIO_SOURCE_MAX_COUNT),
@@ -216,7 +217,7 @@ int32_t HiRecorderImpl::SetAudioSource(AudioSourceType source, int32_t &sourceId
 
 int32_t HiRecorderImpl::SetAudioDataSource(const std::shared_ptr<IAudioDataSource>& audioSource, int32_t& sourceId)
 {
-    MEDIA_LOG_I("SetAudioDataSource enter.");
+    MEDIA_LOG_I("HiRecorderImpl SetAudioDataSource enter.");
     sourceId = INVALID_SOURCE_ID;
     auto tempSourceId = SourceIdGenerator::GenerateAudioSourceId(audioCount_);
     audioDataSourceFilter_ = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::AudioDataSourceFilter>
@@ -227,7 +228,7 @@ int32_t HiRecorderImpl::SetAudioDataSource(const std::shared_ptr<IAudioDataSourc
     Status ret = pipeline_->AddHeadFilters({audioDataSourceFilter_});
     FALSE_RETURN_V_MSG_E(ret == Status::OK, (int32_t)ret, "AddFilters audioDataSource to pipeline fail");
 
-    MEDIA_LOG_I("SetAudioSource success.");
+    MEDIA_LOG_I(PUBLIC_LOG_S "SetAudioSource success.", avRecorderTag_.c_str());
     audioCount_++;
     audioSourceId_ = tempSourceId;
     sourceId = static_cast<int32_t>(audioSourceId_);
@@ -271,6 +272,7 @@ int32_t HiRecorderImpl::Configure(int32_t sourceId, const RecorderParam &recPara
         case RecorderPublicParamType::VID_ENC_FMT:
         case RecorderPublicParamType::VID_IS_HDR:
         case RecorderPublicParamType::VID_ENABLE_TEMPORAL_SCALE:
+        case RecorderPublicParamType::VID_ENABLE_STABLE_QUALITY_MODE:
             ConfigureVideo(recParam);
             break;
         case RecorderPublicParamType::OUT_PATH:
@@ -300,7 +302,7 @@ int32_t HiRecorderImpl::Configure(int32_t sourceId, const RecorderParam &recPara
 
 sptr<Surface> HiRecorderImpl::GetSurface(int32_t sourceId)
 {
-    MEDIA_LOG_I("GetSurface enter.");
+    MEDIA_LOG_I("HiRecorderImpl GetSurface enter.");
     if (videoEncoderFilter_) {
         producerSurface_ = videoEncoderFilter_->GetInputSurface();
     }
@@ -322,20 +324,6 @@ sptr<Surface> HiRecorderImpl::GetMetaSurface(int32_t sourceId)
     return producerMetaSurface_;
 }
 
-int32_t HiRecorderImpl::PrepareMeta()
-{
-    MEDIA_LOG_I("HiRecorderImpl PrepareMeta enter.");
-    for (auto iter : metaDataFilters_) {
-        if (metaDataFormats_.find(iter.first) != metaDataFormats_.end()) {
-            FALSE_RETURN_V_MSG_E(iter.second->Configure(metaDataFormats_.at(iter.first)) == Status::OK,
-                ERR_UNKNOWN_REASON, "MetaDataFilter Configure fail MetaType(%{public}d)", iter.first);
-            iter.second->SetCodecFormat(metaDataFormats_.at(iter.first));
-        }
-        iter.second->Init(recorderEventReceiver_, recorderCallback_);
-    }
-    return (int32_t)Status::OK;
-}
-
 int32_t HiRecorderImpl::Prepare()
 {
     MediaTrace trace("HiRecorderImpl::Prepare");
@@ -343,6 +331,23 @@ int32_t HiRecorderImpl::Prepare()
     FALSE_RETURN_V_MSG_E(lseek(fd_, 0, SEEK_CUR) != -1,
         (int32_t)Status::ERROR_UNKNOWN, "The fd is invalid.");
 
+    int32_t result = ERR_NONE;
+    result = PrepareAudioCapture();
+    FALSE_RETURN_V_MSG_E(result == ERR_NONE, result, "PrepareAudioCapture fail");
+    result = PrepareAudioDataSource();
+    FALSE_RETURN_V_MSG_E(result == ERR_NONE, result, "PrepareAudioDataSource fail");
+    result = PrepareVideoEncoder();
+    FALSE_RETURN_V_MSG_E(result == ERR_NONE, result, "PrepareVideoEncoder fail");
+    result = PrepareMetaData();
+    FALSE_RETURN_V_MSG_E(result == ERR_NONE, result, "PrepareMetaData fail");
+    result = PrepareVideoCapture();
+    FALSE_RETURN_V_MSG_E(result == ERR_NONE, result, "PrepareVideoCapture fail");
+    Status ret = pipeline_->Prepare();
+    return (int32_t)ret;
+}
+
+int32_t HiRecorderImpl::PrepareAudioCapture()
+{
     if (audioCaptureFilter_) {
         audioEncFormat_->Set<Tag::APP_TOKEN_ID>(appTokenId_);
         audioEncFormat_->Set<Tag::APP_UID>(appUid_);
@@ -353,7 +358,17 @@ int32_t HiRecorderImpl::Prepare()
         audioCaptureFilter_->Init(recorderEventReceiver_, recorderCallback_);
         CapturerInfoChangeCallback_ = std::make_shared<CapturerInfoChangeCallback>(this);
         audioCaptureFilter_->SetAudioCaptureChangeCallback(CapturerInfoChangeCallback_);
+        if (videoEncoderFilter_) {
+            audioCaptureFilter_->SetWithVideo(true);
+        } else {
+            audioCaptureFilter_->SetWithVideo(false);
+        }
     }
+    return ERR_NONE;
+}
+
+int32_t HiRecorderImpl::PrepareAudioDataSource()
+{
     if (audioDataSourceFilter_) {
         audioEncFormat_->Set<Tag::APP_TOKEN_ID>(appTokenId_);
         audioEncFormat_->Set<Tag::APP_UID>(appUid_);
@@ -362,32 +377,49 @@ int32_t HiRecorderImpl::Prepare()
         audioEncFormat_->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_S16LE);
         audioDataSourceFilter_->Init(recorderEventReceiver_, recorderCallback_);
     }
+    return ERR_NONE;
+}
+
+int32_t HiRecorderImpl::PrepareVideoEncoder()
+{
     if (videoEncoderFilter_) {
         if (videoSourceIsRGBA_) {
             videoEncFormat_->Set<Tag::VIDEO_PIXEL_FORMAT>(Plugins::VideoPixelFormat::RGBA);
         }
-        videoEncFormat_->Set<Tag::VIDEO_ENCODE_BITRATE_MODE>(Plugins::VideoEncodeBitrateMode::VBR);
+        ConfigureVidEncBitrateMode();
         videoEncoderFilter_->SetCodecFormat(videoEncFormat_);
         videoEncoderFilter_->Init(recorderEventReceiver_, recorderCallback_);
         FALSE_RETURN_V_MSG_E(videoEncoderFilter_->Configure(videoEncFormat_) == Status::OK,
             ERR_UNKNOWN_REASON, "videoEncoderFilter Configure fail");
     }
+    return ERR_NONE;
+}
 
+int32_t HiRecorderImpl::PrepareMetaData()
+{
+    MEDIA_LOG_I("HiRecorderImpl PrepareMeta enter.");
     if (metaDataFilters_.size()) {
-        FALSE_RETURN_V_MSG_E(PrepareMeta() == (int32_t)Status::OK, ERR_UNKNOWN_REASON, "prepare MetadataFilter fail");
+        for (auto iter : metaDataFilters_) {
+            if (metaDataFormats_.find(iter.first) != metaDataFormats_.end()) {
+                FALSE_RETURN_V_MSG_E(iter.second->Configure(metaDataFormats_.at(iter.first)) == Status::OK,
+                    ERR_UNKNOWN_REASON, "MetaDataFilter Configure fail MetaType(%{public}d)", iter.first);
+                iter.second->SetCodecFormat(metaDataFormats_.at(iter.first));
+            }
+            iter.second->Init(recorderEventReceiver_, recorderCallback_);
+        }
     }
+    return ERR_NONE;
+}
 
+int32_t HiRecorderImpl::PrepareVideoCapture()
+{
     if (videoCaptureFilter_) {
         videoCaptureFilter_->SetCodecFormat(videoEncFormat_);
         videoCaptureFilter_->Init(recorderEventReceiver_, recorderCallback_);
         FALSE_RETURN_V_MSG_E(videoCaptureFilter_->Configure(videoEncFormat_) == Status::OK,
             ERR_UNKNOWN_REASON, "videoCaptureFilter Configure fail");
     }
-    Status ret = pipeline_->Prepare();
-    if (ret != Status::OK) {
-        return (int32_t)ret;
-    }
-    return (int32_t)ret;
+    return ERR_NONE;
 }
 
 int32_t HiRecorderImpl::Start()
@@ -533,6 +565,13 @@ void HiRecorderImpl::OnEvent(const Event &event)
             }
             break;
         }
+        case EventType::EVENT_VIDEO_FIRST_FRAME: {
+            if (audioCaptureFilter_) {
+                int64_t firstFramePts = AnyCast<int64_t>(event.param);
+                audioCaptureFilter_->SetVideoFirstFramePts(firstFramePts);
+            }
+            break;
+        }
         default:
             break;
     }
@@ -592,7 +631,7 @@ Status HiRecorderImpl::OnCallback(std::shared_ptr<Pipeline::Filter> filter, cons
 
 void HiRecorderImpl::OnAudioCaptureChange(const AudioStandard::AudioCapturerChangeInfo &capturerChangeInfo)
 {
-    MEDIA_LOG_I("OnAudioCaptureChange enter.");
+    MEDIA_LOG_I("HiRecorderImpl OnAudioCaptureChange enter.");
     auto ptr = obs_.lock();
     FALSE_RETURN_MSG(ptr != nullptr, "HiRecorderImpl OnAudioCaptureChange obs_ is null");
     
@@ -697,51 +736,41 @@ void HiRecorderImpl::ConfigureVideo(const RecorderParam &recParam)
     MEDIA_LOG_I("ConfigureVideo enter.");
     switch (recParam.type) {
         case RecorderPublicParamType::VID_RECTANGLE: {
-            VidRectangle vidRectangle = static_cast<const VidRectangle&>(recParam);
-            videoEncFormat_->Set<Tag::VIDEO_WIDTH>(vidRectangle.width);
-            videoEncFormat_->Set<Tag::VIDEO_HEIGHT>(vidRectangle.height);
+            ConfigureVidRectangle(recParam);
             break;
         }
         case RecorderPublicParamType::VID_CAPTURERATE: {
-            CaptureRate captureRate = static_cast<const CaptureRate&>(recParam);
-            videoEncFormat_->Set<Tag::VIDEO_CAPTURE_RATE>(captureRate.capRate);
+            ConfigureVidCaptureRate(recParam);
             break;
         }
         case RecorderPublicParamType::VID_BITRATE: {
-            VidBitRate vidBitRate = static_cast<const VidBitRate&>(recParam);
-            if (vidBitRate.bitRate <= 0) {
-                OnEvent({"videoBitRate", EventType::EVENT_ERROR, Status::ERROR_INVALID_PARAMETER});
-            }
-            videoEncFormat_->Set<Tag::MEDIA_BITRATE>(vidBitRate.bitRate);
+            ConfigureVidBitRate(recParam);
             break;
         }
         case RecorderPublicParamType::VID_FRAMERATE: {
-            VidFrameRate vidFrameRate = static_cast<const VidFrameRate&>(recParam);
-            videoEncFormat_->Set<Tag::VIDEO_FRAME_RATE>(vidFrameRate.frameRate);
+            ConfigureVidFrameRate(recParam);
             break;
         }
         case RecorderPublicParamType::VID_ENC_FMT: {
-            videoEncFormat_ = std::make_shared<Meta>();
-            userMeta_ = std::make_shared<Meta>();
-            ConfigureVideoEncoderFormat(recParam);
+            ConfigureVidEncFmt(recParam);
             break;
         }
         case RecorderPublicParamType::VID_IS_HDR: {
-            VidIsHdr vidIsHdr = static_cast<const VidIsHdr&>(recParam);
-            if (vidIsHdr.isHdr) {
-                videoEncFormat_->Set<Tag::VIDEO_H265_PROFILE>(Plugins::HEVCProfile::HEVC_PROFILE_MAIN_10);
-            }
+            ConfigureVidIsHdr(recParam);
             break;
         }
         case RecorderPublicParamType::VID_ENABLE_TEMPORAL_SCALE: {
             ConfigureVideoEnableTemporalScale(recParam);
             break;
         }
+        case RecorderPublicParamType::VID_ENABLE_STABLE_QUALITY_MODE: {
+            ConfigureVidEnableStableQualityMode(recParam);
+            break;
+        }
         default:
             break;
     }
 }
-
 
 void HiRecorderImpl::ConfigureMeta(int32_t sourceId, const RecorderParam &recParam)
 {
@@ -772,6 +801,60 @@ void HiRecorderImpl::ConfigureMeta(int32_t sourceId, const RecorderParam &recPar
     }
 }
 
+void HiRecorderImpl::ConfigureVidEncBitrateMode()
+{
+    if (enableStableQualityMode_) {
+        MEDIA_LOG_I("enableStableQualityMode: true, SQR mode in!");
+        videoEncFormat_->Set<Tag::VIDEO_ENCODE_BITRATE_MODE>(Plugins::VideoEncodeBitrateMode::SQR);
+    } else {
+        MEDIA_LOG_I("enableStableQualityMode: false, VBR mode in!");
+        videoEncFormat_->Set<Tag::VIDEO_ENCODE_BITRATE_MODE>(Plugins::VideoEncodeBitrateMode::VBR);
+    }
+}
+
+void HiRecorderImpl::ConfigureVidRectangle(const RecorderParam &recParam)
+{
+    VidRectangle vidRectangle = static_cast<const VidRectangle&>(recParam);
+    videoEncFormat_->Set<Tag::VIDEO_WIDTH>(vidRectangle.width);
+    videoEncFormat_->Set<Tag::VIDEO_HEIGHT>(vidRectangle.height);
+}
+
+void HiRecorderImpl::ConfigureVidCaptureRate(const RecorderParam &recParam)
+{
+    CaptureRate captureRate = static_cast<const CaptureRate&>(recParam);
+    videoEncFormat_->Set<Tag::VIDEO_CAPTURE_RATE>(captureRate.capRate);
+}
+
+void HiRecorderImpl::ConfigureVidBitRate(const RecorderParam &recParam)
+{
+    VidBitRate vidBitRate = static_cast<const VidBitRate&>(recParam);
+    if (vidBitRate.bitRate <= 0) {
+        OnEvent({"videoBitRate", EventType::EVENT_ERROR, Status::ERROR_INVALID_PARAMETER});
+    }
+    videoEncFormat_->Set<Tag::MEDIA_BITRATE>(vidBitRate.bitRate);
+}
+
+void HiRecorderImpl::ConfigureVidFrameRate(const RecorderParam &recParam)
+{
+    VidFrameRate vidFrameRate = static_cast<const VidFrameRate&>(recParam);
+    videoEncFormat_->Set<Tag::VIDEO_FRAME_RATE>(vidFrameRate.frameRate);
+}
+
+void HiRecorderImpl::ConfigureVidEncFmt(const RecorderParam &recParam)
+{
+    videoEncFormat_ = std::make_shared<Meta>();
+    userMeta_ = std::make_shared<Meta>();
+    ConfigureVideoEncoderFormat(recParam);
+}
+
+void HiRecorderImpl::ConfigureVidIsHdr(const RecorderParam &recParam)
+{
+    VidIsHdr vidIsHdr = static_cast<const VidIsHdr&>(recParam);
+    if (vidIsHdr.isHdr) {
+        videoEncFormat_->Set<Tag::VIDEO_H265_PROFILE>(Plugins::HEVCProfile::HEVC_PROFILE_MAIN_10);
+    }
+}
+
 void HiRecorderImpl::ConfigureVideoEnableTemporalScale(const RecorderParam &recParam)
 {
     VidEnableTemporalScale vidEnableTemporalScale = static_cast<const VidEnableTemporalScale&>(recParam);
@@ -781,6 +864,12 @@ void HiRecorderImpl::ConfigureVideoEnableTemporalScale(const RecorderParam &recP
     }
 }
 
+void HiRecorderImpl::ConfigureVidEnableStableQualityMode(const RecorderParam &recParam)
+{
+    VidEnableStableQualityMode vidEnableStableQualityMode =
+        static_cast<const VidEnableStableQualityMode&>(recParam);
+    enableStableQualityMode_ = vidEnableStableQualityMode.enableStableQualityMode;
+}
 
 void HiRecorderImpl::ConfigureVideoEncoderFormat(const RecorderParam &recParam)
 {

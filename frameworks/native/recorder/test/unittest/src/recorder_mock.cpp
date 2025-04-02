@@ -468,6 +468,9 @@ void RecorderMock::HDICreateYUVBufferError()
             .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
             .timeout = INT_MAX
         };
+#ifndef SUPPORT_CODEC_TYPE_HEVC
+        yuvRequestConfig.format = PIXEL_FMT_YCBCR_420_SP;
+#endif
         OHOS::SurfaceError ret = producerSurface_->RequestBuffer(buffer, releaseFence, yuvRequestConfig);
         UNITTEST_CHECK_AND_BREAK_LOG(ret != OHOS::SURFACE_ERROR_NO_BUFFER, "surface loop full, no buffer now");
         UNITTEST_CHECK_AND_BREAK_LOG(ret == SURFACE_ERROR_OK && buffer != nullptr, "RequestBuffer failed");
@@ -591,6 +594,10 @@ int32_t RecorderMock::SetAudVidFormat(const std::string &recorderType, VideoReco
     ret = recorder_->SetVideoEnableTemporalScale(recorderConfig.videoSourceId, recorderConfig.enableTemporalScale);
     UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION,
         "SetVideoEnableTemporalScale failed ");
+    ret = recorder_->SetVideoEnableStableQualityMode(recorderConfig.videoSourceId,
+        recorderConfig.enableStableQualityMode);
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetVideoEnableStableQualityMode failed ");
     ret = CameraServicesForVideo(recorderConfig);
     UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "CameraServicesForVideo failed ");
     ret = CameraServicesForAudio(recorderConfig);
@@ -614,6 +621,10 @@ int32_t RecorderMock::SetFormat(const std::string &recorderType, VideoRecorderCo
         ret = recorder_->SetVideoEnableTemporalScale(recorderConfig.videoSourceId, recorderConfig.enableTemporalScale);
         UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION,
             "SetVideoEnableTemporalScale failed ");
+        ret = recorder_->SetVideoEnableStableQualityMode(recorderConfig.videoSourceId,
+            recorderConfig.enableStableQualityMode);
+        UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION,
+            "SetVideoEnableStableQualityMode failed ");
         ret = CameraServicesForVideo(recorderConfig);
         UNITTEST_CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "CameraServices failed ");
     } else if (recorderType == PURE_AUDIO) {

@@ -33,6 +33,7 @@
 #include "player_server_event_receiver.h"
 #include "common/media_source.h"
 #include "audio_info.h"
+#include "osal/utils/steady_clock.h"
 
 using namespace OHOS::QOS;
 
@@ -102,7 +103,6 @@ int32_t PlayerServer::Init()
     } else {
         MEDIA_LOGD("appUid: %{public}d, appPid: %{public}d, appName: %{public}s", appUid_, appPid_, appName_.c_str());
     }
-    StatisticEventWriteBundleName("create", "PlayerServer", appName_);
     apiVersion_ = GetApiInfo(appUid_, appName_);
 
     PlayerServerStateMachine::Init(idleState_);
@@ -530,6 +530,7 @@ int32_t PlayerServer::OnPlay()
 int32_t PlayerServer::HandlePlay()
 {
     ExitSeekContinous(true);
+    TryFlvLiveRestartLink();
     int32_t ret = playerEngine_->Play();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine Play Failed!");
 
@@ -591,6 +592,7 @@ int32_t PlayerServer::HandlePause(bool isSystemOperation)
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_INVALID_OPERATION, "playerEngine_ is nullptr");
     ExitSeekContinous(true);
     int32_t ret = playerEngine_->Pause(isSystemOperation);
+    UpdateFlvLivePauseTime();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine Pause Failed!");
 
     return MSERR_OK;
@@ -612,6 +614,7 @@ int32_t PlayerServer::HandleResumeDemuxer()
     MEDIA_LOGI("KPI-TRACE: PlayerServer HandleResumeDemuxer in");
     MediaTrace::TraceBegin("PlayerServer::HandleResumeDemuxer", FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_INVALID_OPERATION, "playerEngine_ is nullptr");
+    TryFlvLiveRestartLink();
     int32_t ret = playerEngine_->ResumeDemuxer();
     taskMgr_.MarkTaskDone("ResumeDemuxer done");
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine ResumeDemuxer Failed!");
@@ -755,6 +758,7 @@ int32_t PlayerServer::SetVolumeMode(int32_t mode)
         return MSERR_INVALID_OPERATION;
     }
     MEDIA_LOGD("PlayerServer SetVolumeMode in mode %{public}d", mode);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
     (void)playerEngine_->SetVolumeMode(mode);
     return MSERR_OK;
 }
@@ -1241,7 +1245,7 @@ int32_t PlayerServer::SelectBitRate(uint32_t bitRate)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     if (playerEngine_ != nullptr) {
-        int ret = playerEngine_->SelectBitRate(bitRate);
+        int ret = playerEngine_->SelectBitRate(bitRate, false);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine SelectBitRate Failed!");
     }
     return MSERR_OK;
@@ -1620,6 +1624,19 @@ void PlayerServer::OnInfo(PlayerOnInfoType type, int32_t extra, const Format &in
     InnerOnInfo(type, extra, infoBody, ret);
 }
 
+void PlayerServer::DoCheckLiveDalyTime()
+{
+    CHECK_AND_RETURN(playerEngine_ != nullptr);
+    MEDIA_LOGI("DoCheckLiveDalyTime");
+    PlaybackRateMode mode = PlaybackRateMode::SPEED_FORWARD_1_00_X;
+    bool isExceedMaxDelayTime = playerEngine_->IsNeedChangePlaySpeed(mode, isXSpeedPlay_);
+    if (isExceedMaxDelayTime) {
+        int32_t ret = playerEngine_->SetPlaybackSpeed(mode);
+        sumPauseTime_ = (ret == MSERR_OK && mode == PlaybackRateMode::SPEED_FORWARD_1_20_X) ? 0 : sumPauseTime_;
+    }
+    return;
+}
+
 void PlayerServer::InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody, const int32_t ret)
 {
     if (type == INFO_TYPE_IS_LIVE_STREAM) {
@@ -1643,6 +1660,10 @@ void PlayerServer::InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Forma
     }
     if (type == INFO_TYPE_BUFFERING_UPDATE) {
         OnBufferingUpdate(type, extra, infoBody);
+    }
+    if (type == INFO_TYPE_FLV_AUTO_SELECT_BITRATE) {
+        OnFlvAutoSelectBitRate(extra);
+        return;
     }
     if (playerCb_ != nullptr && ret == MSERR_OK) {
         bool isBackgroudPause = (extra == backgroundState_ || extra == interruptEventState_ ||
@@ -1677,6 +1698,9 @@ void PlayerServer::OnSystemOperation(PlayerOnSystemOperationType type, PlayerOpe
             if (lastOpStatus_ == PLAYER_STARTED) {
                 (void)OnPause(true);
             }
+            break;
+        case OPERATION_TYPE_CHECK_LIVE_DELAY:
+            DoCheckLiveDalyTime();
             break;
         default:
             MEDIA_LOGI("Can not OnSystemOperation, currentState is %{public}s",
@@ -1713,6 +1737,7 @@ void PlayerServer::OnNotifyBufferingStart()
     });
     taskMgr_.LaunchTask(pauseTask, PlayerServerTaskType::LIGHT_TASK, "PauseDemuxer");
     MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnNotifyBufferingStart out", FAKE_POINTER(this));
+    UpdateFlvLivePauseTime();
     return;
 }
 
@@ -1731,6 +1756,70 @@ void PlayerServer::OnNotifyBufferingEnd()
     return;
 }
 
+void PlayerServer::OnFlvAutoSelectBitRate(uint32_t bitRate)
+{
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnFlvAutoSelectBitRate in", FAKE_POINTER(this));
+    CHECK_AND_RETURN(playerEngine_ != nullptr);
+    auto autoSelectBitRateTask = std::make_shared<TaskHandler<void>>([this, bitRate]() {
+        MediaTrace::TraceBegin("PlayerServer::OnFlvAutoSelectBitRate", FAKE_POINTER(this));
+        if (playerEngine_ == nullptr) {
+            MEDIA_LOGI("OnFlvAutoSelectBitRate task end, playerEngine_ is null");
+            taskMgr_.MarkTaskDone("flv auto select bitrate ignore");
+            return;
+        }
+        int32_t ret = playerEngine_->SelectBitRate(bitRate, true);
+        MEDIA_LOGI("OnFlvAutoSelectBitRate task end");
+        taskMgr_.MarkTaskDone("flv auto select bitrate done");
+        CHECK_AND_RETURN_LOG(ret == MSERR_OK, "flv auto select bit rate failed");
+    });
+    taskMgr_.LaunchTask(autoSelectBitRateTask, PlayerServerTaskType::LIGHT_TASK, "AutoSelectBitRateTask");
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " PlayerServer OnFlvAutoSelectBitRate out", FAKE_POINTER(this));
+    return;
+}
+
+void PlayerServer::UpdateFlvLivePauseTime()
+{
+    CHECK_AND_RETURN_LOG(playerEngine_ != nullptr, "playerEngine_ is nullptr");
+    CHECK_AND_RETURN_NOLOG(playerEngine_->IsFlvLive());
+    if (pauseTimestamp_ == HST_TIME_NONE) {
+        pauseTimestamp_ = SteadyClock::GetCurrentTimeMs();
+        if (pauseTimestamp_ < 0) {
+            MEDIA_LOGI("get current time failed");
+            pauseTimestamp_ = HST_TIME_NONE;
+        }
+    }
+}
+
+void PlayerServer::TryFlvLiveRestartLink()
+{
+    CHECK_AND_RETURN_LOG(playerEngine_ != nullptr, "playerEngine_ is nullptr");
+    CHECK_AND_RETURN_NOLOG(playerEngine_->IsFlvLive());
+    if (pauseTimestamp_ != HST_TIME_NONE) {
+        sumPauseTime_ += CalculatePauseTime();
+        pauseTimestamp_ = HST_TIME_NONE;
+        bool isNeededRestartLink = playerEngine_->IsPauseForTooLong(sumPauseTime_);
+        if (isNeededRestartLink) {
+            HandleFlvLiveRestartLink();
+        }
+    }
+}
+
+int64_t PlayerServer::CalculatePauseTime()
+{
+    int64_t curTime = SteadyClock::GetCurrentTimeMs();
+    return (curTime > pauseTimestamp_) ? (curTime - pauseTimestamp_) : 0;
+}
+
+void PlayerServer::HandleFlvLiveRestartLink()
+{
+    MEDIA_LOGI("HandleRestartLink");
+    std::lock_guard<std::mutex> lock(mutex_);
+    sumPauseTime_ = 0;
+    pauseTimestamp_ = HST_TIME_NONE;
+    playerEngine_->DoRestartLiveLink();
+    playerEngine_->SetPlaybackSpeed(PlaybackRateMode::SPEED_FORWARD_1_00_X);
+    isXSpeedPlay_ = false;
+}
 
 void PlayerServer::OnInfoNoChangeStatus(PlayerOnInfoType type, int32_t extra, const Format &infoBody)
 {
