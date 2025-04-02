@@ -570,6 +570,10 @@ void HiRecorderImpl::OnEvent(const Event &event)
                 int64_t firstFramePts = AnyCast<int64_t>(event.param);
                 audioCaptureFilter_->SetVideoFirstFramePts(firstFramePts);
             }
+            if (audioDataSourceFilter_) {
+                int64_t firstFramePts = AnyCast<int64_t>(event.param);
+                audioDataSourceFilter_->SetVideoFirstFramePts(firstFramePts);
+            }
             break;
         }
         default:

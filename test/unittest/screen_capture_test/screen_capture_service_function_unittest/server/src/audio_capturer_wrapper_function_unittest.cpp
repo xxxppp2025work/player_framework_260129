@@ -270,6 +270,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperUpdateAudioCapture
     ASSERT_EQ(screenCaptureServer_->innerAudioCapture_->Stop(), MSERR_OK);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, UseUp_001, TestSize.Level2)
+{
+
+}
+
+
 #ifdef SUPPORT_CALL
 /**
 * @tc.name: AudioCapturerWrapperInTelCall_001
