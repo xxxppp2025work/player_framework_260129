@@ -2010,6 +2010,7 @@ int32_t ScreenCaptureServer::StartPrivacyWindow()
     comStr += "\",\"appLabel\":\"";
     comStr += callingLabel_;
     comStr += "\"}";
+    MEDIA_LOGI("============test StartPrivacyWindow  test==============");
 
     AAFwk::Want want;
     ErrCode ret = ERR_INVALID_VALUE;
