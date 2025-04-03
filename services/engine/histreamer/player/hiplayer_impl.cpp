@@ -65,6 +65,14 @@ static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_US
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_GAME,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_AUDIOBOOK,
 };
+const std::string TOTAL_MEMORY_SIZE = "TOTALMEMORYSIZE";
+const std::string DEMUXER_PLUGIN = "DEMUXPLUGIN";
+constexpr uint32_t MEMORY_REPORT_LIMITE = 100 * 1024; // 100MB
+constexpr uint32_t MAX_DEMUXER_MEMORY_USAGE = 50 * 1024; // 50MB
+constexpr int32_t MEMORY_B_TO_KB = 1024;
+static const std::unordered_map<std::string, uint32_t> MEMORY_USAGE_REPORT_LIMITS = {
+    { DEMUXER_PLUGIN, MAX_DEMUXER_MEMORY_USAGE }
+};
 }
 
 namespace OHOS {
@@ -105,6 +113,14 @@ public:
         MEDIA_LOG_D("PlayerEventReceiver NotifyRelease.");
         std::unique_lock<std::shared_mutex> lk(cbMutex_);
         hiPlayerImpl_ = nullptr;
+    }
+
+    void OnMemoryUsageEvent(const DfxEvent& event) override
+    {
+        MEDIA_LOG_D("PlayerEventReceiver OnMemoryUsageEvent.");
+        std::unique_lock<std::shared_mutex> lk(cbMutex_);
+        FALSE_RETURN(hiPlayerImpl_ != nullptr);
+        hiPlayerImpl_->HandleMemoryUsageEvent(event);
     }
 
 private:
@@ -3445,6 +3461,47 @@ void HiPlayerImpl::HandleDfxEvent(const DfxEvent &event)
 {
     FALSE_RETURN(dfxAgent_ != nullptr);
     dfxAgent_->OnDfxEvent(event);
+}
+
+std::string HiPlayerImpl::TrimAfterUnderscore(const std::string& str)
+{
+    size_t underscorePos = str.find('_');
+    if (underscorePos != std::string::npos) {
+        return str.substr(0, underscorePos);
+    } else {
+        return str;
+    }
+}
+
+void HiPlayerImpl::HandleMemoryUsageEvent(const DfxEvent &event)
+{
+    auto currentUsage = AnyCast<uint32_t>(event.param) / MEMORY_B_TO_KB;
+    auto callerName = event.callerName;
+    auto limitName = TrimAfterUnderscore(callerName);
+    auto limit = MEMORY_USAGE_REPORT_LIMITS.count(limitName)
+        ? MEMORY_USAGE_REPORT_LIMITS.at(limitName) : MEMORY_REPORT_LIMITE;
+    MEDIA_LOG_D("name(%{public}s) usage(%{public}d)KB", callerName.c_str(), currentUsage);
+
+    auto oldIter = memoryUsageInfo_.find(callerName);
+    uint32_t oldUsage  = (oldIter != memoryUsageInfo_.end()) ? std::min(oldIter->second, limit) : 0;
+    int64_t usage = memoryUsageInfo_[TOTAL_MEMORY_SIZE];
+    usage = usage + static_cast<int64_t>(std::min(currentUsage, limit)) - static_cast<int64_t>(oldUsage);
+    FALSE_RETURN_MSG(usage >= 0 && usage < UINT32_MAX, "error usage(%{public}d)KB", usage);
+    memoryUsageInfo_[TOTAL_MEMORY_SIZE] = usage;
+    memoryUsageInfo_[callerName] = currentUsage;
+
+    MEDIA_LOG_D("usage(%{public}d)KB", memoryUsageInfo_[TOTAL_MEMORY_SIZE]);
+
+    callbackLooper_.OnDfxInfo({
+        .type = DfxEventType::DFX_INFO_MEMORY_USAGE,
+        .param = memoryUsageInfo_[TOTAL_MEMORY_SIZE]
+    });
+    FALSE_RETURN_NOLOG(dfxAgent_ != nullptr && currentUsage >= limit);
+    std::string msg = "";
+    for (auto &[key, value] : memoryUsageInfo_) {
+        msg += key + ":" + std::to_string(value) + ";";
+    }
+    MEDIA_LOG_I("memusage event reported, appName = %{public}s msg = %{public}s", bundleName_.c_str(), msg.c_str());
 }
 
 int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)
