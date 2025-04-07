@@ -291,7 +291,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnTelCallStart_003, TestSize.Level2)
     screenCaptureServer_->SetMicrophoneOn();
     ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->innerAudioCapture_->Pause();
     screenCaptureServer_->isInTelCall_.store(true);
     screenCaptureServer_->isInTelCallAudio_.store(true);
     ASSERT_EQ(screenCaptureServer_->OnTelCallStart(), MSERR_OK);
@@ -363,7 +362,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnTelCallStop_007, TestSize.Level2)
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     screenCaptureServer_->isInTelCall_.store(false);
     screenCaptureServer_->isInTelCallAudio_.store(false);
-    screenCaptureServer_->micAudioCapture_->Pause();
     ASSERT_EQ(screenCaptureServer_->OnTelCallStop(), MSERR_OK);
 }
 
