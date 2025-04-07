@@ -1184,21 +1184,30 @@ void AVPlayerNapi::SetSource(std::string url)
 void AVPlayerNapi::EnqueueNetworkTask(const std::string url)
 {
     auto task = std::make_shared<TaskHandler<void>>([this, url]() {
-        std::unique_lock<std::mutex> lock(taskMutex_);
-        auto state = GetCurrentState();
-        if (state != AVPlayerState::STATE_IDLE) {
+        bool notifyError = false;
+        {
+            std::unique_lock<std::mutex> lock(taskMutex_);
+            auto state = GetCurrentState();
+            if (state != AVPlayerState::STATE_IDLE) {
+                notifyError = true;
+            } else {
+                if (player_ != nullptr) {
+                    if (player_->SetSource(url) != MSERR_OK) {
+                        QueueOnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "failed to SetSourceNetWork");
+                        return;
+                    }
+                    stopWait_ = false;
+                    stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+                    MEDIA_LOGI("0x%{public}06" PRIXPTR " Set source network out", FAKE_POINTER(this));
+                }
+            }
+        }
+                
+        if (notifyError) {
             OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is not idle, unsupport set url");
             return;
         }
-        if (player_ != nullptr) {
-            if (player_->SetSource(url) != MSERR_OK) {
-                QueueOnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "failed to SetSourceNetWork");
-                return;
-            }
-            stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Set source network out", FAKE_POINTER(this));
-        }
+
     });
     (void)taskQue_->EnqueueTask(task);
 }
@@ -1206,20 +1215,28 @@ void AVPlayerNapi::EnqueueNetworkTask(const std::string url)
 void AVPlayerNapi::EnqueueFdTask(const int32_t fd)
 {
     auto task = std::make_shared<TaskHandler<void>>([this, fd]() {
-        std::unique_lock<std::mutex> lock(taskMutex_);
-        auto state = GetCurrentState();
-        if (state != AVPlayerState::STATE_IDLE) {
+        bool notifyError = false;
+        {
+            std::unique_lock<std::mutex> lock(taskMutex_);
+            auto state = GetCurrentState();
+            if (state != AVPlayerState::STATE_IDLE) {
+                notifyError = true;
+            } else {
+                if (player_ != nullptr) {
+                    if (player_->SetSource(fd, 0, -1) != MSERR_OK) {
+                        QueueOnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to SetSourceFd");
+                        return;
+                    }
+                    stopWait_ = false;
+                    stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
+                    MEDIA_LOGI("Set source fd out");
+                }
+            }
+        }
+
+        if (notifyError) {
             OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is not idle, unsupport set source fd");
             return;
-        }
-        if (player_ != nullptr) {
-            if (player_->SetSource(fd, 0, -1) != MSERR_OK) {
-                QueueOnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to SetSourceFd");
-                return;
-            }
-            stopWait_ = false;
-            stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
-            MEDIA_LOGI("Set source fd out");
         }
     });
     (void)taskQue_->EnqueueTask(task);
