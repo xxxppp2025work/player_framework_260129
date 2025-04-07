@@ -208,32 +208,29 @@ void CJAVRecorderCallback::InitPhotoAssertAvailable(int64_t id)
 bool InitDeviceRates(CDeviceDescriptor* device, const DeviceInfo& deviceInfo)
 {
     int32_t rateSize = static_cast<int32_t>(deviceInfo.audioStreamInfo.samplingRate.size());
-    if (rateSize <= 0) {
-        MEDIA_LOGE("rateSize is illeagle");
-        return false;
-    }
+    if (rateSize > 0) {
+        int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * rateSize);
 
-    int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * rateSize);
+        auto rates = static_cast<int32_t*>(malloc(mallocSize));
+        if (!rates) {
+            MEDIA_LOGE("malloc is failed");
+            return false;
+        }
 
-    auto rates = static_cast<int32_t*>(malloc(mallocSize));
-    if (!rates) {
-        MEDIA_LOGE("malloc is failed");
-        return false;
-    }
+        if (memset_s(rates, mallocSize, 0, mallocSize) != EOK) {
+            MEDIA_LOGE("initial memory space failed");
+            free(rates);
+            return false;
+        }
 
-    if (memset_s(rates, mallocSize, 0, mallocSize) != EOK) {
-        MEDIA_LOGE("initial memory space failed");
-        free(rates);
-        return false;
-    }
+        device->sampleRates.size = static_cast<int64_t>(rateSize);
+        device->sampleRates.head = rates;
 
-    device->sampleRates.size = static_cast<int64_t>(rateSize);
-    device->sampleRates.head = rates;
-
-    int32_t iter = 0;
-    for (auto rate: deviceInfo.audioStreamInfo.samplingRate) {
-        rates[iter] = rate;
-        iter++;
+        int32_t iter = 0;
+        for (auto rate: deviceInfo.audioStreamInfo.samplingRate) {
+            rates[iter] = rate;
+            iter++;
+        }
     }
     return true;
 }
@@ -241,32 +238,29 @@ bool InitDeviceRates(CDeviceDescriptor* device, const DeviceInfo& deviceInfo)
 bool InitDeviceChannels(CDeviceDescriptor* device, const DeviceInfo& deviceInfo)
 {
     int32_t channelSize = static_cast<int32_t>(deviceInfo.audioStreamInfo.channels.size());
-    if (channelSize <= 0) {
-        MEDIA_LOGE("channelSize is illeagle");
-        return false;
-    }
+    if (channelSize > 0) {
+        int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * channelSize);
 
-    int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * channelSize);
+        auto channels = static_cast<int32_t*>(malloc(mallocSize));
+        if (!channels) {
+            MEDIA_LOGE("malloc is failed");
+            return false;
+        }
 
-    auto channels = static_cast<int32_t*>(malloc(mallocSize));
-    if (!channels) {
-        MEDIA_LOGE("malloc is failed");
-        return false;
-    }
+        if (memset_s(channels, mallocSize, 0, mallocSize) != EOK) {
+            MEDIA_LOGE("initial memory space failed");
+            free(channels);
+            return false;
+        }
 
-    if (memset_s(channels, mallocSize, 0, mallocSize) != EOK) {
-        MEDIA_LOGE("initial memory space failed");
-        free(channels);
-        return false;
-    }
+        device->channelCounts.size = static_cast<int64_t>(channelSize);
+        device->channelCounts.head = channels;
 
-    device->channelCounts.size = static_cast<int64_t>(channelSize);
-    device->channelCounts.head = channels;
-
-    int32_t iter = 0;
-    for (auto channel: deviceInfo.audioStreamInfo.channels) {
-        channels[iter] = channel;
-        iter++;
+        int32_t iter = 0;
+        for (auto channel: deviceInfo.audioStreamInfo.channels) {
+            channels[iter] = channel;
+            iter++;
+        }
     }
     return true;
 }
@@ -275,10 +269,6 @@ bool InitDeviceMasks(CDeviceDescriptor* device, const DeviceInfo& deviceInfo)
 {
     int32_t deviceSize = 1;
     int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * deviceSize);
-    if (mallocSize <= 0) {
-        MEDIA_LOGE("Masks size is illeagle");
-        return false;
-    }
 
     auto masks = static_cast<int32_t*>(malloc(mallocSize));
     if (!masks) {
@@ -302,10 +292,6 @@ bool InitDeviceEncodingTypes(CDeviceDescriptor* device, const DeviceInfo& device
 {
     int32_t deviceSize = 1;
     int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * deviceSize);
-    if (mallocSize <= 0) {
-        MEDIA_LOGE("EncodingTypes size is illeagle");
-        return false;
-    }
 
     auto encodings = static_cast<int32_t*>(malloc(mallocSize));
     if (!encodings) {
@@ -402,32 +388,29 @@ bool ConvertToCEncoderInfo(CEncoderInfo* cInfo, EncoderCapabilityData& encoderIn
     cInfo->channels.maxVal = encoderInfo.channels.maxVal;
 
     int32_t rateSize = static_cast<int32_t>(encoderInfo.sampleRate.size());
-    if (rateSize <= 0) {
-        MEDIA_LOGE("rateSize is illeagle");
-        return false;
-    }
+    if (rateSize > 0) {
+        int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * rateSize);
 
-    int32_t mallocSize = static_cast<int32_t>(sizeof(int32_t) * rateSize);
+        auto rates = static_cast<int32_t*>(malloc(mallocSize));
+        if (!rates) {
+            MEDIA_LOGE("malloc is failed");
+            return false;
+        }
 
-    auto rates = static_cast<int32_t*>(malloc(mallocSize));
-    if (!rates) {
-        MEDIA_LOGE("malloc is failed");
-        return false;
-    }
+        if (memset_s(rates, mallocSize, 0, mallocSize) != EOK) {
+            MEDIA_LOGE("initial memory space failed");
+            free(rates);
+            return false;
+        }
 
-    if (memset_s(rates, mallocSize, 0, mallocSize) != EOK) {
-        MEDIA_LOGE("initial memory space failed");
-        free(rates);
-        return false;
-    }
+        cInfo->sampleRates.size = static_cast<int64_t>(rateSize);
+        cInfo->sampleRates.head = rates;
 
-    cInfo->sampleRates.size = static_cast<int64_t>(rateSize);
-    cInfo->sampleRates.head = rates;
-
-    int32_t iter = 0;
-    for (auto rate: encoderInfo.sampleRate) {
-        rates[iter] = rate;
-        iter++;
+        int32_t iter = 0;
+        for (auto rate: encoderInfo.sampleRate) {
+            rates[iter] = rate;
+            iter++;
+        }
     }
     return true;
 }
@@ -435,30 +418,27 @@ bool ConvertToCEncoderInfo(CEncoderInfo* cInfo, EncoderCapabilityData& encoderIn
 bool ConvertToCArrEncoderInfo(CArrEncoderInfo& cInfo, std::vector<EncoderCapabilityData>& encoderInfo)
 {
     int32_t encoderSize = static_cast<int32_t>(encoderInfo.size());
-    if (encoderSize <= 0) {
-        MEDIA_LOGE("encoderSize is illeagle");
-        return false;
-    }
+    if (encoderSize > 0) {
+        int32_t mallocSize = static_cast<int32_t>(sizeof(CEncoderInfo) * encoderSize);
 
-    int32_t mallocSize = static_cast<int32_t>(sizeof(CEncoderInfo) * encoderSize);
-
-    CEncoderInfo* encoders = static_cast<CEncoderInfo*>(malloc(mallocSize));
-    if (!encoders) {
-        MEDIA_LOGE("malloc is failed");
-        return false;
-    }
-
-    if (memset_s(encoders, mallocSize, 0, mallocSize) != EOK) {
-        MEDIA_LOGE("initial memory space failed");
-        free(encoders);
-        return false;
-    }
-    cInfo.head = encoders;
-    cInfo.size = static_cast<int64_t>(encoderSize);
-
-    for (int32_t i = 0; i < encoderSize; i++) {
-        if (!ConvertToCEncoderInfo(&(encoders[i]), encoderInfo[i])) {
+        CEncoderInfo* encoders = static_cast<CEncoderInfo*>(malloc(mallocSize));
+        if (!encoders) {
+            MEDIA_LOGE("malloc is failed");
             return false;
+        }
+
+        if (memset_s(encoders, mallocSize, 0, mallocSize) != EOK) {
+            MEDIA_LOGE("initial memory space failed");
+            free(encoders);
+            return false;
+        }
+        cInfo.head = encoders;
+        cInfo.size = static_cast<int64_t>(encoderSize);
+
+        for (int32_t i = 0; i < encoderSize; i++) {
+            if (!ConvertToCEncoderInfo(&(encoders[i]), encoderInfo[i])) {
+                return false;
+            }
         }
     }
     return true;
