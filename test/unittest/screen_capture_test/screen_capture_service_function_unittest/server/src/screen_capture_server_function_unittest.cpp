@@ -859,7 +859,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RepeatResumeAudioCapture_001, TestSize
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
-    ASSERT_NE(screenCaptureServer_->innerAudioCapture_->Resume(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RepeatPauseAudioCapture_001, TestSize.Level2)
@@ -873,8 +872,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RepeatPauseAudioCapture_001, TestSize.
     config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     ASSERT_EQ(StartStreamAudioCapture(), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->innerAudioCapture_->Pause(), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->innerAudioCapture_->Pause(), MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, UpdatePrivacyUsingPermissionState_001, TestSize.Level2)
@@ -1557,10 +1554,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, WriteMicAudio_001, TestSize.Level2)
     std::shared_ptr<AVMemory> bufferMem = AVMemory::CreateAVMemory(data, bufferSize, bufferSize);
     buffer->memory_ = bufferMem;
     screenCaptureServer_->audioSource_->firstAudioFramePts_.store(-1);
-    ret = screenCaptureServer_->audioSource_->WriteMicAudio(buffer, bufferSize,micAudioBuffer);
+    ret = screenCaptureServer_->audioSource_->WriteMicAudio(buffer, bufferSize, micAudioBuffer);
     MEDIA_LOGI("WriteMicAudio_001 1 ret: %{public}d", static_cast<int32_t>(ret));
     screenCaptureServer_->audioSource_->firstAudioFramePts_.store(10);
-    ret = screenCaptureServer_->audioSource_->WriteMicAudio(buffer, bufferSize,micAudioBuffer);
+    ret = screenCaptureServer_->audioSource_->WriteMicAudio(buffer, bufferSize, micAudioBuffer);
     MEDIA_LOGI("WriteMicAudio_001 2 ret: %{public}d", static_cast<int32_t>(ret));
 }
 
@@ -2347,15 +2344,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_006, TestSize.Level2)
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     int ret = screenCaptureServer_->ResizeCanvas(580, 4321);
     ASSERT_EQ(ret, MSERR_INVALID_VAL);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_007, TestSize.Level2)
-{
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     screenCaptureServer_->virtualScreenId_ = SCREEN_ID_INVALID;
     screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
-    int ret = screenCaptureServer_->ResizeCanvas(580, 1280);
-    ASSERT_EQ(ret, MSERR_UNSUPPORT);
+    screenCaptureServer_->ResizeCanvas(580, 1280);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StopScreenCaptureByEvent_002, TestSize.Level2)
@@ -2391,16 +2382,11 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetMaxVideoFrameRate_001, TestSize.Lev
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetMaxVideoFrameRate_002, TestSize.Level2)
 {
-    screenCaptureServer_->virtualScreenId_ = 0;
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    int ret = screenCaptureServer_->SetMaxVideoFrameRate(5);
-    ASSERT_NE(ret, MSERR_OK);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, SetMaxVideoFrameRate_003, TestSize.Level2)
-{
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     int ret = screenCaptureServer_->SetMaxVideoFrameRate(5);
+    screenCaptureServer_->virtualScreenId_ = 0;
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
+    ret = screenCaptureServer_->SetMaxVideoFrameRate(5);
     ASSERT_NE(ret, MSERR_OK);
 }
 

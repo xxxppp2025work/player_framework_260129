@@ -130,6 +130,7 @@ public:
     bool IsStopAcquireAudioBufferFlag();
     bool IsMicrophoneSwitchTurnOn();
     void SetInnerAudioCapture(std::shared_ptr<AudioCapturerWrapper> innerAudioCapture);
+    int32_t StopInnerAudioCapture();
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
     int32_t RegisterServerCallbacks();
@@ -139,6 +140,8 @@ private:
     void PostStartScreenCapture(bool isSuccess);
     void PostStartScreenCaptureSuccessAction();
     int32_t InitRecorderInfo(std::shared_ptr<IRecorderService> &recorder, AudioCaptureInfo audioInfo);
+    int32_t InitRecorderMix();
+    int32_t InitRecorderInner();
     int32_t InitRecorder();
     int32_t StartScreenCaptureFile();
     int32_t StartScreenCaptureStream();
@@ -147,7 +150,6 @@ private:
     int32_t StartStreamInnerAudioCapture();
     int32_t StartStreamMicAudioCapture();
     int32_t StartFileInnerAudioCapture();
-    int32_t StopInnerAudioCapture();
     int32_t StartFileMicAudioCapture();
     int32_t StartMicAudioCapture();
     int32_t StopMicAudioCapture();

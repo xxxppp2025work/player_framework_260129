@@ -60,8 +60,6 @@ public:
         contentFilter_(filter) {}
     virtual ~AudioCapturerWrapper();
     int32_t Start(const OHOS::AudioStandard::AppInfo &appInfo);
-    int32_t Pause();
-    int32_t Resume();
     int32_t Stop();
     int32_t UpdateAudioCapturerConfig(ScreenCaptureContentFilter &filter);
     int32_t CaptureAudio();
@@ -115,7 +113,7 @@ private:
     /* used for hilog output */
     std::map<int32_t, int32_t> captureAudioLogCountMap_;
 
-    static constexpr uint32_t WAPPER_PUSH_AUDIO_SAMPLE_INTERVAL_IN_US = 15000; // 15ms
+    static constexpr uint32_t WRAPPER_PUSH_AUDIO_SAMPLE_INTERVAL_IN_US = 5000; // 5ms
     static constexpr uint32_t MAX_THREAD_NAME_LENGTH = 15;
     static constexpr uint32_t MAX_AUDIO_BUFFER_SIZE = 128;
     static constexpr uint32_t SEC_TO_NANOSECOND = 1000000000; // 10^9ns
@@ -123,6 +121,7 @@ private:
     static constexpr int32_t AC_LOG_SKIP_NUM = 1000;
     static constexpr uint32_t STOP_WAIT_TIMEOUT_IN_MS = 500; // 500ms
     static constexpr int64_t AUDIO_CAPTURE_READ_FRAME_TIME = 21333333; // 21333333 ns 21ms
+    static constexpr int32_t MAX_AUDIO_BUFFER_LEN = 10 * 1024 * 1024; // 10M
 };
 
 class MicAudioCapturerWrapper : public AudioCapturerWrapper {
