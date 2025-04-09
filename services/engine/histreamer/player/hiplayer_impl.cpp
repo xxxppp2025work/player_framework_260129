@@ -385,6 +385,8 @@ int32_t HiPlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
     preferedHeight_ = strategy.preferredHeight;
     bufferDuration_ = strategy.preferredBufferDuration;
     preferHDR_ = strategy.preferredHdr;
+    renderFirstFrame_ = strategy.showFirstFrameOnPrepare;
+    mutedMediaType_ = strategy.mutedMediaType;
     audioLanguage_ = strategy.preferredAudioLanguage;
     subtitleLanguage_ = strategy.preferredSubtitleLanguage;
 
@@ -608,6 +610,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         return errCode;
     }
     InitDuration();
+    UpdateMediaFirstPts();
     ret = DoSetPlayRange();
     FALSE_RETURN_V_MSG_E(ret == Status::OK, TransStatus(ret), "DoSetPlayRange failed");
     if (demuxer_ != nullptr && demuxer_->IsRenderNextVideoFrameSupported()
@@ -687,7 +690,6 @@ void HiPlayerImpl::UpdatePlayerStateAndNotify()
     NotifyResolutionChange();
     NotifyPositionUpdate();
     DoInitializeForHttp();
-    UpdateMediaFirstPts();
     OnStateChanged(PlayerStateId::READY);
 }
 
@@ -3026,6 +3028,9 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     preferedHeight_ = playbackStrategy.preferredHeight;
     bufferDuration_ = playbackStrategy.preferredBufferDuration;
     preferHDR_ = playbackStrategy.preferredHdr;
+    renderFirstFrame_ = playbackStrategy.showFirstFrameOnPrepare;
+    audioLanguage_ = playbackStrategy.preferredAudioLanguage;
+    subtitleLanguage_ = playbackStrategy.preferredSubtitleLanguage;
     return MSERR_OK;
 }
 
