@@ -502,7 +502,6 @@ void MediaServerManager::DestroyAVPlayerStub(StubType type, sptr<IRemoteObject> 
                 }
             }
             MEDIA_LOGE("find player object failed, pid(%{public}d).", pid);
-            ReleaseMemoryReportTask();
             break;
         }
         case AVMETADATAHELPER: {
@@ -724,7 +723,6 @@ void MediaServerManager::DestroyAVPlayerStubForPid(pid_t pid)
         }
     }
     MEDIA_LOGD("player stub services(%{public}zu).", playerStubMap_.size());
-    ReleaseMemoryReportTask();
 
     MEDIA_LOGD("avmetadatahelper stub services(%{public}zu) pid(%{public}d).", avMetadataHelperStubMap_.size(), pid);
     for (auto itAvMetadata = avMetadataHelperStubMap_.begin(); itAvMetadata != avMetadataHelperStubMap_.end();) {
@@ -816,10 +814,11 @@ void MediaServerManager::StartMemoryReportTask()
             this->ReportAppMemoryUsage();
             return REPORT_TIME;
         });
+        needRelease_ = false;
     }
-    if (memoryReportTask_ && !isTaskRunning) {
+    if (memoryReportTask_ && !isTaskRunning_) {
         memoryReportTask_->Start();
-        isTaskRunning = true;
+        isTaskRunning_ = true;
     }
 }
 
@@ -827,7 +826,7 @@ void MediaServerManager::ReleaseMemoryReportTask()
 {
     if (playerStubMap_.empty() && memoryReportTask_) {
         memoryReportTask_->Stop();
-        isTaskRunning = false;
+        isTaskRunning_ = false;
         memoryReportTask_ = nullptr;
     }
 }
@@ -853,12 +852,21 @@ void MediaServerManager::GetMemUsageForPlayer()
     playerPidMem_.swap(memoryList);
     if (playerPidMem_.empty() && memoryReportTask_) {
         memoryReportTask_->Stop();
-        isTaskRunning = false;
+        isTaskRunning_ = false;
+        needRelease_ = true;
+        return;
     }
+    needRelease_ = true;
 }
 
 void MediaServerManager::ReportAppMemoryUsage()
 {
+    if (needRelease_) {
+        std::thread([memoryReportTask = std::move(memoryReportTask_)]() mutable -> void {
+            MEDIA_LOGI("memoryReportTask: release");
+        }).detach();
+        return;
+    }
     GetMemUsageForPlayer();
     if (playerPidMem_.empty()) {
         return;

@@ -134,7 +134,8 @@ private:
     std::map<StubType, std::vector<Dumper>> dumperTbl_;
     AsyncExecutor executor_;
 
-    bool isTaskRunning = false;
+    bool isTaskRunning_ = false;
+    bool needRelease_ = false;
     std::mutex mutex_;
     std::unique_ptr<Task> memoryReportTask_{nullptr};
     std::unordered_map<pid_t, uint32_t> playerPidMem_{};
