@@ -816,7 +816,7 @@ void MediaServerManager::StartMemoryReportTask()
         });
         needReleaseTaskCount_ = 0;
     }
-    if (memoryReportTask_ && memoryReportTask_->IsTaskRunning()) {
+    if (memoryReportTask_ && !memoryReportTask_->IsTaskRunning()) {
         memoryReportTask_->Start();
     }
 }
