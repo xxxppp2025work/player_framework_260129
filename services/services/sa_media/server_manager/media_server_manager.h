@@ -104,7 +104,6 @@ private:
     void DestroyAVScreenCaptureStubForPid(pid_t pid);
 
     void StartMemoryReportTask();
-    void ReleaseMemoryReportTask();
     void GetMemUsageForPlayer();
     void ReportAppMemoryUsage();
 
@@ -134,8 +133,7 @@ private:
     std::map<StubType, std::vector<Dumper>> dumperTbl_;
     AsyncExecutor executor_;
 
-    bool isTaskRunning_ = false;
-    bool needRelease_ = false;
+    std::atomic<int32_t> needReleaseTaskCount_ = 0;
     std::mutex mutex_;
     std::unique_ptr<Task> memoryReportTask_{nullptr};
     std::unordered_map<pid_t, uint32_t> playerPidMem_{};

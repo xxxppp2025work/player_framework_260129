@@ -47,6 +47,7 @@
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServerManager"};
 constexpr uint32_t REPORT_TIME = 100000000; // us
+constexpr int32_t RELEASE_THRESHOLD = 2;  // relese task
 }
 
 namespace OHOS {
@@ -174,7 +175,6 @@ MediaServerManager::~MediaServerManager()
     screenCaptureStubMap_.clear();
     screenCaptureMonitorStubMap_.clear();
     screenCaptureControllerStubMap_.clear();
-    ReleaseMemoryReportTask();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
@@ -814,20 +814,10 @@ void MediaServerManager::StartMemoryReportTask()
             this->ReportAppMemoryUsage();
             return REPORT_TIME;
         });
-        needRelease_ = false;
+        needReleaseTaskCount_ = 0;
     }
-    if (memoryReportTask_ && !isTaskRunning_) {
+    if (memoryReportTask_ && memoryReportTask_->IsTaskRunning()) {
         memoryReportTask_->Start();
-        isTaskRunning_ = true;
-    }
-}
-
-void MediaServerManager::ReleaseMemoryReportTask()
-{
-    if (playerStubMap_.empty() && memoryReportTask_) {
-        memoryReportTask_->Stop();
-        isTaskRunning_ = false;
-        memoryReportTask_ = nullptr;
     }
 }
 
@@ -850,18 +840,16 @@ void MediaServerManager::GetMemUsageForPlayer()
         }
     }
     playerPidMem_.swap(memoryList);
-    if (playerPidMem_.empty() && memoryReportTask_) {
-        memoryReportTask_->Stop();
-        isTaskRunning_ = false;
-        needRelease_ = true;
+    if (playerPidMem_.empty()) {
+        needReleaseTaskCount_.fetch_add(1, std::memory_order_relaxed);
         return;
     }
-    needRelease_ = true;
+    needReleaseTaskCount_ = 0;
 }
 
 void MediaServerManager::ReportAppMemoryUsage()
 {
-    if (needRelease_) {
+    if (needReleaseTaskCount_ >= RELEASE_THRESHOLD) {
         std::thread([memoryReportTask = std::move(memoryReportTask_)]() mutable -> void {
             MEDIA_LOGI("memoryReportTask: release");
         }).detach();
