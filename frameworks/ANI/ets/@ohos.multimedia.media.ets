@@ -29,8 +29,8 @@ function businessError<T = void>(c: number, d?: string): BusinessError<T> {
 class MediaAniError extends Error {
     code: number;
     constructor(code: number, message: string) {
-      super('MediaAniError', message, undefined);
-      this.code = code;
+        super('MediaAniError', message, undefined);
+        this.code = code;
     }
 }
 
@@ -57,51 +57,77 @@ export namespace media {
 
     export native function createAVPlayerAsync(): AVPlayer;
     export function createAVPlayer(): Promise<AVPlayer> {
-        return new Promise<AVPlayer>((resolve : (v: AVPlayer) => void, reject: (e: BusinessError<string>) => void) => {
-            let cb = ():AVPlayer => { return media.createAVPlayerAsync() };
-            taskpool.execute(cb).then((buffer:NullishType): void => {
-                if (isNullish(buffer)) {
-                    reject(businessError<string>(-1,"Operation failed"));
+        return new Promise<AVPlayer>((resolve: (v: AVPlayer) => void, reject: RejectString) => {
+            let cb = (): AVPlayer | MediaAniError => {
+                try {
+                    return media.createAVPlayerAsync();
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+            };
+            taskpool.execute(cb).then((ret: NullishType): void => {
+                if (ret instanceof MediaAniError) {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
                 } else {
-                    resolve(buffer as AVPlayer);
+                    if (isNullish(ret)) {
+                    reject(businessError<string>(-1, "Operation failed"));
+                    } else {
+                    resolve(ret as AVPlayer);
+                    }
                 }
             });
-        })
+        });
     }
 
-    export function createAVPlayer(callback: AsyncCallback<AVPlayer | undefined, void>): void {
+    export function createAVPlayer(callback: AsyncCallback<AVPlayer | undefined>): void {
         let cb = (): MediaAniError | AVPlayer => {
             try {
                 return media.createAVPlayerAsync();
             } catch(e) {
                 return e as MediaAniError;
             }
-        } 
+        }
         taskpool.execute(cb).then((ret: NullishType): void => {
-            if (isNullish(ret)) {
-                callback(businessError(0), undefined);
+            if (ret instanceof MediaAniError) {
+            let err = ret as MediaAniError;
+                callback(businessError(err.code, err.message), undefined);
             } else {
-                let err = ret as MediaAniError;
-                callback(businessError(0), ret as AVPlayer);
+                if (isNullish(ret)) {
+                    callback(businessError(-1, "Operation failed"), undefined);
+                } else {
+                    callback(businessError(0), ret as AVPlayer);
+                }
             }
         });
     }
 
     export native function createAVImageGeneratorAsync(): AVImageGenerator;
     export function createAVImageGenerator(): Promise<AVImageGenerator> {
-        return new Promise<AVImageGenerator>((resolve : (v: AVImageGenerator) => void, reject: (e: BusinessError<string>) => void) => {
-            let cb = ():AVImageGenerator => { return media.createAVImageGeneratorAsync() };
-            taskpool.execute(cb).then((buffer:NullishType): void => {
-                if (isNullish(buffer)) {
-                    reject(businessError<string>(-1, "Operation failed"));
-                } else {
-                    resolve(buffer as AVImageGenerator);
+        return new Promise<AVImageGenerator>((resolve: (v: AVImageGenerator) => void, reject: RejectString) => {
+            let cb = (): AVImageGenerator | MediaAniError => {
+                try {
+                    return media.createAVImageGeneratorAsync();
+                } catch(e) {
+                    return e as MediaAniError;
                 }
-            })
-        })
+            };
+            taskpool.execute(cb).then((ret: NullishType): void => {
+                if (ret instanceof MediaAniError) {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                } else {
+                    if (isNullish(ret)) {
+                    reject(businessError<string>(-1, "Operation failed"));
+                    } else {
+                    resolve(ret as AVImageGenerator);
+                    }
+                }
+            });
+        });
     }
     
-    export function createAVImageGenerator(callback: AsyncCallback<AVImageGenerator | undefined, void>): void {
+    export function createAVImageGenerator(callback: AsyncCallback<AVImageGenerator | undefined>): void {
          let cb = (): MediaAniError | AVImageGenerator => {
             try {
                 return media.createAVImageGeneratorAsync();
@@ -110,11 +136,15 @@ export namespace media {
             }
         }
         taskpool.execute(cb).then((ret: NullishType): void => {
-            if (isNullish(ret)) {
-                callback(businessError(0), undefined);
+            if (ret instanceof MediaAniError) {
+            let err = ret as MediaAniError;
+                callback(businessError(err.code, err.message), undefined);
             } else {
-                let err = ret as MediaAniError;
-                callback(businessError(0), ret as AVImageGenerator);
+                if (isNullish(ret)) {
+                    callback(businessError(-1, "Operation failed"), undefined);
+                } else {
+                    callback(businessError(0), ret as AVImageGenerator);
+                }
             }
         });
     }
@@ -404,15 +434,27 @@ export namespace media {
 
         native prepareSync(): void;
         prepare(): Promise<void> {
-            return new Promise<void>((resolve : (v: undefined) => void): void => {
-                let cb = (): undefined => { this.prepareSync() };
-                taskpool.execute(cb).then((v:NullishType): void => {
+            return new Promise<void>((resolve: (v: undefined) => void, reject: RejectString):void => {
+                let cb = (): MediaAniError | undefined => {
+                try {
+                    this.prepareSync();
+                    return undefined;
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+                };
+                taskpool.execute(cb).then((ret: NullishType): void => {
+                if (isNullish(ret)) {
                     resolve(undefined);
-                })
-            })
+                } else {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                }
+                });
+            });
         }
 
-        prepare(callback: AsyncCallback<void, void>): void {
+        prepare(callback: AsyncCallback<void>): void {
             let cb = (): MediaAniError | undefined => {
                 try{
                     this.prepareSync();
@@ -422,26 +464,42 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                    callback(businessError(0), undefined);
+                if (ret instanceof MediaAniError) {
+                let err = ret as MediaAniError;
+                    callback(businessError(err.code, err.message), undefined);
                 } else {
-                    let err = ret as MediaAniError;
-                    callback(businessError(0), undefined);
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), undefined);
+                    }
                 }
             });
         }
 
         native pauseSync(): void;
         pause(): Promise<void> {
-            return new Promise<void>((resolve : (v: undefined) => void): void => {
-                let cb = (): undefined => { this.pauseSync() };
-                taskpool.execute(cb).then((v:NullishType): void => {
+            return new Promise<void>((resolve: (v: undefined) => void, reject: RejectString):void => {
+                let cb = (): MediaAniError | undefined => {
+                try {
+                    this.pauseSync();
+                    return undefined;
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+                };
+                taskpool.execute(cb).then((ret: NullishType): void => {
+                if (isNullish(ret)) {
                     resolve(undefined);
-                })
-            })
+                } else {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                }
+                });
+            });
         }
 
-        pause(callback: AsyncCallback<void, void>): void {
+        pause(callback: AsyncCallback<void>): void {
             let cb = (): MediaAniError | undefined => {
                 try{
                     this.pauseSync();
@@ -451,26 +509,42 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                    callback(businessError(0), undefined);
+                if (ret instanceof MediaAniError) {
+                let err = ret as MediaAniError;
+                    callback(businessError(err.code, err.message), undefined);
                 } else {
-                    let err = ret as MediaAniError;
-                    callback(businessError(0), undefined);
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), undefined);
+                    }
                 }
             });
         }
 
         native playSync(): void;
         play(): Promise<void> {
-            return new Promise<void>((resolve : (v: undefined) => void): void => {
-                let cb = (): undefined => { this.playSync() };
-                taskpool.execute(cb).then((v:NullishType): void => {
+            return new Promise<void>((resolve: (v: undefined) => void, reject: RejectString):void => {
+                let cb = (): MediaAniError | undefined => {
+                try {
+                    this.playSync();
+                    return undefined;
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+                };
+                taskpool.execute(cb).then((ret: NullishType): void => {
+                if (isNullish(ret)) {
                     resolve(undefined);
-                })
-            })
+                } else {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                }
+                });
+            });
         }
 
-        play(callback: AsyncCallback<void, void>):void{
+        play(callback: AsyncCallback<void>):void {
             let cb = (): MediaAniError | undefined => {
                 try{
                     this.playSync();
@@ -480,26 +554,42 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                callback(businessError(0), undefined);
-                } else {
+                if (ret instanceof MediaAniError) {
                 let err = ret as MediaAniError;
-                callback(businessError(0), undefined);
+                    callback(businessError(err.code, err.message), undefined);
+                } else {
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), undefined);
+                    }
                 }
             });
         }
 
         native resetSync():void;
         reset(): Promise<void> {
-            return new Promise<void>((resolve : (v: undefined) => void): void => {
-                let cb = (): undefined => { this.resetSync() };
-                taskpool.execute(cb).then((v:NullishType): void => {
+            return new Promise<void>((resolve: (v: undefined) => void, reject: RejectString):void => {
+                let cb = (): MediaAniError | undefined => {
+                try {
+                    this.resetSync();
+                    return undefined;
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+                };
+                taskpool.execute(cb).then((ret: NullishType): void => {
+                if (isNullish(ret)) {
                     resolve(undefined);
-                })
-            })
+                } else {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                }
+                });
+            });
         }
 
-        reset(callback: AsyncCallback<void, void>): void {
+        reset(callback: AsyncCallback<void>): void {
            let cb = (): MediaAniError | undefined => {
                 try{
                     this.resetSync();
@@ -509,26 +599,42 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                    callback(businessError(0), undefined);
+                if (ret instanceof MediaAniError) {
+                let err = ret as MediaAniError;
+                    callback(businessError(err.code, err.message), undefined);
                 } else {
-                    let err = ret as MediaAniError;
-                    callback(businessError(0), undefined);
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), undefined);
+                    }
                 }
             });
         }
 
         native stopSync(): void;
         stop(): Promise<void> {
-            return new Promise<void>((resolve : (v: undefined) => void): void => {
-                let cb = (): undefined => { this.stopSync() };
-                taskpool.execute(cb).then((v:NullishType): void => {
+            return new Promise<void>((resolve: (v: undefined) => void, reject: RejectString):void => {
+                let cb = (): MediaAniError | undefined => {
+                try {
+                    this.stopSync();
+                    return undefined;
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+                };
+                taskpool.execute(cb).then((ret: NullishType): void => {
+                if (isNullish(ret)) {
                     resolve(undefined);
-                })
-            })
+                } else {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                }
+                });
+            });
         }
 
-        stop(callback: AsyncCallback<void, void>): void {
+        stop(callback: AsyncCallback<void>): void {
             let cb = (): MediaAniError | undefined => {
                 try{
                     this.stopSync();
@@ -538,11 +644,15 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                    callback(businessError(0), undefined);
+                if (ret instanceof MediaAniError) {
+                let err = ret as MediaAniError;
+                    callback(businessError(err.code, err.message), undefined);
                 } else {
-                    let err = ret as MediaAniError;
-                    callback(businessError(0), undefined);
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), undefined);
+                    }
                 }
             });
         }
@@ -624,10 +734,22 @@ export namespace media {
         native getFdSrc(): AVFileDescriptor;
         native releaseAsync(): void;
         release(): Promise<void> {
-            return new Promise<void>((resolve: (v: undefined) => void): void => {
-                let cb = (): undefined => { this.releaseAsync() };
-                taskpool.execute(cb).then((v: NullishType): void => {
+            return new Promise<void>((resolve: (v: undefined) => void, reject: RejectString): void => {
+                let cb = (): MediaAniError | undefined => {
+                try {
+                    this.releaseAsync();
+                    return undefined;
+                } catch(e) {
+                    return e as MediaAniError;
+                }
+                };
+                taskpool.execute(cb).then((ret: MediaAniError): void => {
+                if (isNullish(ret)) {
                     resolve(undefined);
+                } else {
+                    let err = ret as MediaAniError;
+                    reject(businessError<string>(err.code, err.message));
+                }
                 });
             });
         }
@@ -641,27 +763,42 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                    callback(businessError(0), undefined);
+                if (ret instanceof MediaAniError) {
+                let err = ret as MediaAniError;
+                    callback(businessError(err.code, err.message), undefined);
                 } else {
-                    let err = ret as MediaAniError;
-                    callback(businessError(0), undefined);
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), undefined);
+                    }
                 }
             });
         }
 
         native fetchFrameByTimeAsync(timeUs: number, options: AVImageQueryOptions, param: PixelMapParams): image.PixelMap;
         fetchFrameByTime(timeUs: number, options: AVImageQueryOptions, param: PixelMapParams): Promise<image.PixelMap> {
-            return new Promise<image.PixelMap>((resolve : (v: image.PixelMap) => void, reject: RejectString) => { 
-                let cb = (): image.PixelMap => { return this.fetchFrameByTimeAsync(timeUs, options, param) };
-                taskpool.execute(cb).then((buffer: NullishType): void => {
-                    if (isNullish(buffer)) {
-                        reject(businessError<string>(-1, "Operation failed"));
-                    } else {
-                        resolve(buffer as image.PixelMap);
+            return new Promise<image.PixelMap>((resolve: (v: image.PixelMap) => void, reject: RejectString) => {
+                let cb = (): image.PixelMap | MediaAniError => {
+                    try {
+                        return this.fetchFrameByTimeAsync(timeUs, options, param);
+                    } catch(e) {
+                        return e as MediaAniError;
                     }
-                })
-            })
+                };
+                taskpool.execute(cb).then((ret: NullishType): void => {
+                    if (ret instanceof MediaAniError) {
+                        let err = ret as MediaAniError;
+                        reject(businessError<string>(err.code, err.message));
+                    } else {
+                        if (isNullish(ret)) {
+                        reject(businessError<string>(-1, "Operation failed"));
+                        } else {
+                        resolve(ret as image.PixelMap);
+                        }
+                    }
+                });
+            });
         }
         
         fetchFrameByTime(timeUs: number, options: AVImageQueryOptions, param: PixelMapParams, callback: AsyncCallback<image.PixelMap | undefined>): void {
@@ -673,11 +810,15 @@ export namespace media {
                 }
             }
             taskpool.execute(cb).then((ret: NullishType): void => {
-                if (isNullish(ret)) {
-                    callback(businessError(0), undefined);
+                if (ret instanceof MediaAniError) {
+                let err = ret as MediaAniError;
+                    callback(businessError(err.code, err.message), undefined);
                 } else {
-                    let err = ret as MediaAniError;
-                    callback(businessError(0), ret as image.PixelMap);
+                    if (isNullish(ret)) {
+                        callback(businessError(-1, "Operation failed"), undefined);
+                    } else {
+                        callback(businessError(0), ret as image.PixelMap);
+                    }
                 }
             });
         }

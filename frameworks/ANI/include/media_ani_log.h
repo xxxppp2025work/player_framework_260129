@@ -90,6 +90,14 @@ do {                                                        \
     }                                                       \
     } while (0)
 
+#define ANI_CHECK_AND_RETURN_RET_LOG(cond, ret, fmt, ...)       \
+do {                                                        \
+    if (!(cond)) {                                          \
+        ANI_ERR_LOG(fmt, ##__VA_ARGS__);                     \
+        return ret;                                         \
+    }                                                       \
+} while (0)
+
 #define CHECK_COND_RET(cond, ret, message, ...)                     \
     do {                                                            \
         if (!(cond)) {                                              \

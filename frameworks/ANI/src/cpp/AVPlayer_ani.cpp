@@ -24,8 +24,18 @@
 #include "surface_utils.h"
 #endif
 #include "uri_helper.h"
+#ifndef CROSS_PLATFORM
+#include "ipc_skeleton.h"
+#include "tokenid_kit.h"
+#endif
+
+using namespace OHOS::AudioStandard;
+
 namespace {
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
+    static int32_t g_apiVersion = -1;
+    constexpr int32_t DECIMAL = 10;
+    constexpr int32_t SEEK_CONTINUOUS_TS_ENUM_NUM = 3;
 }
 
 namespace OHOS {
@@ -79,6 +89,19 @@ void AVPlayerAni::StartListenCurrentResource()
     }
 }
 
+bool AVPlayerAni::IsSystemApp()
+{
+    static bool isSystemApp = false;
+#ifndef CROSS_PLATFORM
+    static std::once_flag once;
+    std::call_once(once, [] {
+        uint64_t tokenId = IPCSkeleton::GetSelfTokenID();
+        isSystemApp = Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
+    });
+#endif
+    return isSystemApp;
+}
+
 void AVPlayerAni::PauseListenCurrentResource()
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -87,7 +110,7 @@ void AVPlayerAni::PauseListenCurrentResource()
     }
 }
 
-static void CompleteCallback(ani_env *env, std::unique_ptr<AVPlayerContext> &context)
+static void CompleteCallback(ani_env *env, std::shared_ptr<AVPlayerContext> &context)
 {
     if (context == nullptr) {
         ANI_ERR_LOG("context is nullptr");
@@ -97,14 +120,11 @@ static void CompleteCallback(ani_env *env, std::unique_ptr<AVPlayerContext> &con
         ani_object errorObj {};
         ANI_ERR_LOG("async callback failed");
         MediaAniUtils::CreateError(env, context->errCode, context->errMessage, errorObj);
-        context.reset();
         env->ThrowError(static_cast<ani_error>(errorObj));
-    } else {
-        context.reset();
     }
 }
 
-static void CompleteCallback (ani_env *env, std::unique_ptr<AVPlayerContext> &context, ani_object &resultObj)
+static void CompleteCallback(ani_env *env, std::shared_ptr<AVPlayerContext> &context, ani_object &resultObj)
 {
     if (context == nullptr) {
         ANI_ERR_LOG("context is nullptr");
@@ -114,13 +134,11 @@ static void CompleteCallback (ani_env *env, std::unique_ptr<AVPlayerContext> &co
         ani_object errorObj {};
         ANI_ERR_LOG("async callback failed");
         MediaAniUtils::CreateError(env, context->errCode, context->errMessage, errorObj);
-        context.reset();
         env->ThrowError(static_cast<ani_error>(errorObj));
     } else {
         if (context->aniResult != nullptr) {
             context->aniResult->GetAniResult(env, resultObj);
         }
-        context.reset();
     }
 }
 
@@ -548,6 +566,7 @@ void AVPlayerAni::SetAudioRendererInfo(ani_env *env, ani_object object, ani_obje
             (void)format.PutIntValue(PlayerKeys::CONTENT_TYPE, aVPlayerAni->audioRendererInfo_.contentType);
             (void)format.PutIntValue(PlayerKeys::STREAM_USAGE, aVPlayerAni->audioRendererInfo_.streamUsage);
             (void)format.PutIntValue(PlayerKeys::RENDERER_FLAG, aVPlayerAni->audioRendererInfo_.rendererFlags);
+            (void)format.PutIntValue(PlayerKeys::VOLUME_MODE, aVPlayerAni->audioRendererInfo_.volumeMode);
             (void)aVPlayerAni->player_->SetParameter(format);
         }
     });
@@ -575,7 +594,7 @@ void AVPlayerAni::SetSpeed(ani_env *env, ani_object object, ani_enum_item speed)
             "The stream is live stream, not support speed");
         return;
     }
-    if (aVPlayerAni->IsControllable()) {
+    if (!aVPlayerAni->IsControllable()) {
         aVPlayerAni->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not prepared/playing/paused/completed, unsupport speed operation");
         return;
@@ -611,7 +630,7 @@ void AVPlayerAni::SetVolume(ani_env *env, ani_object object, ani_double volume)
         return;
     }
 
-    if (aVPlayerAni->IsControllable()) {
+    if (!aVPlayerAni->IsControllable()) {
         aVPlayerAni->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not prepared/playing/paused/completed, unsupport volume operation");
         return;
@@ -626,7 +645,7 @@ void AVPlayerAni::SetVolume(ani_env *env, ani_object object, ani_double volume)
     ANI_INFO_LOG("JsSetVolume Out");
 }
 
-std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::GetTrackDescriptionTask(const std::unique_ptr<AVPlayerContext>
+std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::GetTrackDescriptionTask(const std::shared_ptr<AVPlayerContext>
                                                                             &Ctx)
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, &trackInfo = Ctx->trackInfoVec_]() {
@@ -651,7 +670,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::GetTrackDescriptionTask(const
 ani_object AVPlayerAni::GetTrackDescriptionSync(ani_env *env, ani_object object)
 {
     auto aVPlayerAni = AVPlayerAni::Unwrapp(env, object);
-    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
     if (aVPlayerAni == nullptr || aVPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return nullptr;
@@ -686,25 +705,30 @@ void AVPlayerAni::Seekmode(ani_env *env, ani_object object, ani_double timeMs, a
         return;
     }
 
-    int32_t timeMsValue = static_cast<int32_t>(timeMs);
-    if (timeMsValue < 0) {
-        ANI_ERR_LOG("invalid parameters, please check seek time");
-        return;
-    }
+    int32_t time = -1;
+    time = static_cast<int32_t>(timeMs);
 
     int32_t modeValue = SEEK_PREVIOUS_SYNC;
     ani_status status = AVImageGeneratorEnumAni::EnumGetValueInt32(env, mode, modeValue);
-    if (status != ANI_OK || modeValue < SEEK_NEXT_SYNC || modeValue > SEEK_CONTINOUS) {
+    if (status != ANI_OK || modeValue < SEEK_NEXT_SYNC || modeValue > SEEK_CONTINUOUS_TS_ENUM_NUM) {
         ANI_ERR_LOG("invalid parameters, please check seek mode");
+        aVPlayerAni->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek mode");
         return;
     }
 
-    if (aVPlayerAni->IsControllable()) {
+    bool isNegativeTime = time < 0;
+    bool isExitSeekContinuous = time == -1 && modeValue == SEEK_CONTINUOUS_TS_ENUM_NUM;
+    if (isNegativeTime && !isExitSeekContinuous) {
+        aVPlayerAni->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek time");
+        return;
+    }
+
+    if (!aVPlayerAni->IsControllable()) {
         aVPlayerAni->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not prepared/playing/paused/completed, unsupport seek operation");
         return;
     }
-    SeekEnqueueTask(aVPlayerAni, timeMsValue, modeValue);
+    SeekEnqueueTask(aVPlayerAni, time, modeValue);
 }
 
 void AVPlayerAni::SeekEnqueueTask(AVPlayerAni *aniPlayer, int32_t time, int32_t mode)
@@ -728,7 +752,7 @@ void AVPlayerAni::SeekWithoutmode(ani_env *env, ani_object object, ani_double ti
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return;
     }
-    int32_t timeMsValue = static_cast<int32_t>(timeMs);
+    int32_t time = static_cast<int32_t>(timeMs);
     PlayerSeekMode modeValue = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
     if (aVPlayerAni->IsLiveSource()) {
         aVPlayerAni->OnErrorCb(MSERR_EXT_API9_UNSUPPORT_CAPABILITY,
@@ -736,17 +760,18 @@ void AVPlayerAni::SeekWithoutmode(ani_env *env, ani_object object, ani_double ti
         return;
     }
 
-    if (timeMsValue < 0) {
+    if (time < 0) {
+        aVPlayerAni->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek time");
         ANI_ERR_LOG("invalid parameters, please check seek time");
         return;
     }
 
-    if (aVPlayerAni->IsControllable()) {
+    if (!aVPlayerAni->IsControllable()) {
         aVPlayerAni->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not prepared/playing/paused/completed, unsupport seek operation");
         return;
     }
-    SeekEnqueueTask(aVPlayerAni, timeMsValue, modeValue);
+    SeekEnqueueTask(aVPlayerAni, time, modeValue);
 }
 
 PlayerSeekMode AVPlayerAni::TransferSeekMode(int32_t mode)
@@ -808,7 +833,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::ResetTask()
 void AVPlayerAni::ResetSync(ani_env *env, ani_object object)
 {
     auto avPlayerAni = AVPlayerAni::Unwrapp(env, object);
-    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
     if (avPlayerAni == nullptr || avPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return;
@@ -827,7 +852,10 @@ void AVPlayerAni::ResetSync(ani_env *env, ani_object object)
         }
         avPlayerAni->isLiveStream_ = false;
     }
-    context->CheckTaskResult();
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
     CompleteCallback(env, context);
     return;
 }
@@ -870,8 +898,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::PrepareTask()
 void AVPlayerAni::PrepareSync(ani_env *env, ani_object object)
 {
     auto avPlayerAni = AVPlayerAni::Unwrapp(env, object);
-    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
-
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
     if (avPlayerAni == nullptr || avPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return;
@@ -885,7 +912,10 @@ void AVPlayerAni::PrepareSync(ani_env *env, ani_object object)
     } else {
         context->asyncTask = avPlayerAni->PrepareTask();
     }
-    context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    });
+    t1.detach();
     CompleteCallback(env, context);
     return;
 }
@@ -921,7 +951,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::PauseTask()
 void AVPlayerAni::PauseSync(ani_env *env, ani_object object)
 {
     auto avPlayerAni = AVPlayerAni::Unwrapp(env, object);
-    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
     if (avPlayerAni == nullptr || avPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return;
@@ -935,7 +965,10 @@ void AVPlayerAni::PauseSync(ani_env *env, ani_object object)
         context->asyncTask = avPlayerAni->PauseTask();
         ANI_INFO_LOG("0x%{public}06" PRIXPTR " JsPause EnqueueTask Out", FAKE_POINTER(avPlayerAni));
     }
-    context->CheckTaskResult();
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
     CompleteCallback(env, context);
     return;
 }
@@ -964,6 +997,9 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::PlayTask()
                     "failed to play, avplayer enter error status, please check error callback messages!");
             }
         } else if (state == AVPlayerState::STATE_PLAYING) {
+            if (IsSystemApp()) {
+                player_->Seek(-1, SEEK_CONTINOUS);
+            }
             ANI_INFO_LOG("current state is playing, invalid operation");
         } else {
             return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -980,7 +1016,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::PlayTask()
 void AVPlayerAni::PlaySync(ani_env *env, ani_object object)
 {
     auto avPlayerAni = AVPlayerAni::Unwrapp(env, object);
-    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
     if (avPlayerAni == nullptr || avPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return;
@@ -999,7 +1035,10 @@ void AVPlayerAni::PlaySync(ani_env *env, ani_object object)
         context->asyncTask = avPlayerAni->PlayTask();
     }
     ANI_INFO_LOG("Wait JsPlay Task Start");
-    context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    });
+    t1.detach();
     ANI_INFO_LOG("Wait JsPlay Task End");
     CompleteCallback(env, context);
 }
@@ -1034,7 +1073,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerAni::StopTask()
 void AVPlayerAni::StopSync(ani_env *env, ani_object object)
 {
     auto avPlayerAni = AVPlayerAni::Unwrapp(env, object);
-    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
     if (avPlayerAni == nullptr || avPlayerAni->player_ == nullptr) {
         ANI_ERR_LOG("AVPlayerAni is nullptr");
         return;
@@ -1053,7 +1092,10 @@ void AVPlayerAni::StopSync(ani_env *env, ani_object object)
         ANI_INFO_LOG("0x%{public}06" PRIXPTR " JsStop EnqueueTask Out", FAKE_POINTER(avPlayerAni));
     }
     ANI_INFO_LOG("Wait JsStop Task Start");
-    context->CheckTaskResult();
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
     ANI_INFO_LOG("Wait JsStop Task End");
     CompleteCallback(env, context);
     return;
@@ -1188,11 +1230,28 @@ void AVPlayerAni::NotifyDrmInfoUpdated(const std::multimap<std::string, std::vec
 
 int32_t AVPlayerAni::GetJsApiVersion()
 {
-    int32_t apiVersion = -1;
-    if (player_ != nullptr) {
-        player_->GetApiVersion(apiVersion);
+    if (player_ != nullptr && getApiVersionFlag_) {
+        getApiVersionFlag_ = false;
+        player_->GetApiVersion(g_apiVersion);
+        ANI_INFO_LOG("apiVersion is: %{public}d", g_apiVersion);
     }
-    return apiVersion;
+    return g_apiVersion;
+}
+
+bool __attribute__((visibility("default"))) StrToULL(const std::string &str, uint64_t &value)
+{
+    ANI_CHECK_RETURN_RET(!str.empty() && (isdigit(str.front())), false);
+    std::string valStr(str);
+    char* end = nullptr;
+    errno = 0;
+    unsigned long long result = strtoull(valStr.c_str(), &end, DECIMAL);
+    // end will not be nullptr here
+    ANI_CHECK_AND_RETURN_RET_LOG(result <= ULLONG_MAX, false,
+        "call StrToULL func false,  input str is: %{public}s!", valStr.c_str());
+    ANI_CHECK_AND_RETURN_RET_LOG(end != valStr.c_str() && end[0] == '\0' && errno != ERANGE, false,
+        "call StrToULL func false,  input str is: %{public}s!", valStr.c_str());
+    value = result;
+    return true;
 }
 
 ani_string AVPlayerAni::GetState(ani_env *env, ani_object object)
@@ -1203,6 +1262,8 @@ ani_string AVPlayerAni::GetState(ani_env *env, ani_object object)
         return nullptr;
     }
     std::string curState = aVPlayerAni->GetCurrentState();
+    ANI_INFO_LOG("0x%{public}06" PRIXPTR " JsGetState curState: %{public}s ",
+        FAKE_POINTER(aVPlayerAni), curState.c_str());
     ani_string value = {};
     MediaAniUtils::ToAniString(env, curState, value);
     return value;
@@ -1218,7 +1279,11 @@ void AVPlayerAni::SetSurface(const std::string &surfaceStr)
             "Please obtain the surface from XComponentController.getXComponentSurfaceId");
         return;
     }
-    surfaceId = std::stoull(surfaceStr);
+    if (!StrToULL(surfaceStr, surfaceId)) {
+        OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "invalid parameters, failed to obtain surfaceId");
+        return;
+    }
     ANI_INFO_LOG("get surface, surfaceId = (%{public}" PRIu64 ")", surfaceId);
 
     auto surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);

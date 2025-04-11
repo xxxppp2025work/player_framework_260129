@@ -132,7 +132,7 @@ public:
             std::vector<ani_ref> args = {reinterpret_cast<ani_ref>(&arg1)};
 
             ani_ref result;
-            if (ANI_OK != etsEnv->FunctionalObject_Call(fnObject,args.size(), args.data(), &result)) {
+            if (ANI_OK != etsEnv->FunctionalObject_Call(fnObject, args.size(), args.data(), &result)) {
                 return;
             }
 
@@ -169,7 +169,7 @@ public:
             std::vector<ani_ref> args = {reinterpret_cast<ani_ref>(arg1), reinterpret_cast<ani_ref>(arg2)};
 
             ani_ref result;
-            if (ANI_OK != etsEnv->FunctionalObject_Call(fnObject,args.size(), args.data(), &result)) {
+            if (ANI_OK != etsEnv->FunctionalObject_Call(fnObject, args.size(), args.data(), &result)) {
                 return;
             }
 
@@ -498,6 +498,8 @@ void AniAVPlayerCallback::NotifyIsLiveStream(const int32_t extra, const Format &
 void AniAVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &infoBody)
 {
     PlayerStates state = static_cast<PlayerStates>(extra);
+    ANI_INFO_LOG("0x%{public}06" PRIXPTR " Instance OnStateChanged is called, current state: %{public}d",
+        FAKE_POINTER(this), state);
 
     if (listener_ != nullptr) {
         listener_->NotifyState(state);
@@ -859,6 +861,11 @@ void AniAVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const For
     } else {
         ANI_DEBUG_LOG(" OnInfo: %{public}d no member func supporting", type);
     }
+}
+
+AniAVPlayerCallback::~AniAVPlayerCallback()
+{
+    ANI_INFO_LOG("0x%{public}06" PRIXPTR " Instance destroy", FAKE_POINTER(this));
 }
 
 void AniAVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)

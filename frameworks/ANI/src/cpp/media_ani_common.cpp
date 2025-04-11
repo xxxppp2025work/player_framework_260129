@@ -53,23 +53,22 @@ ani_object CommonAni::CreateFormatBuffer(ani_env *env, Format &format)
     std::string strValue;
 
     ani_class cls {};
-    ani_method recordConstructor {};
-    ani_object recordObject {};
+    ani_method mapCtor {};
+    ani_object mapObject {};
     CHECK_COND_RET(env->FindClass("Lescompat/Record;", &cls) == ANI_OK, nullptr, "Can't find Lescompat/Record");
-    CHECK_COND_RET(env->Class_FindMethod(cls, "<ctor>", "Lstd/core/Object;:V", &recordConstructor) == ANI_OK,
+    CHECK_COND_RET(env->Class_FindMethod(cls, "<ctor>", "Lstd/core/Object;:V", &mapCtor) == ANI_OK,
         nullptr, "Can't find method <ctor> in Lescompat/Record");
-    CHECK_COND_RET(env->Object_New(cls, recordConstructor, &recordObject, nullptr) == ANI_OK,
-        nullptr, "New subUriArray failed");
+    CHECK_COND_RET(env->Object_New(cls, mapCtor, &mapObject, nullptr) == ANI_OK, nullptr, "New Map failed");
 
     ani_method setMethod {};
     if (env->Class_FindMethod(cls, "$_set", "Lstd/core/Object;Lstd/core/Object;:V", &setMethod) != ANI_OK) {
-        return recordObject;
+        return mapObject;
     }
     for (auto &iter : format.GetFormatMap()) {
         switch (format.GetValueType(std::string_view(iter.first))) {
             case FORMAT_TYPE_INT32:
                 if (format.GetIntValue(iter.first, intValue)) {
-                    ANI_CHECK_RETURN_RET(SetPropertyInt32(env, recordObject, setMethod, iter.first, intValue), nullptr);
+                    ANI_CHECK_RETURN_RET(SetPropertyInt32(env, mapObject, setMethod, iter.first, intValue), nullptr);
                 }
                 break;
             case FORMAT_TYPE_INT64:
@@ -77,7 +76,7 @@ ani_object CommonAni::CreateFormatBuffer(ani_env *env, Format &format)
                 if (format.GetLongValue(iter.first, longValue) &&
                     longValue >= INT32_MIN && longValue <= INT32_MAX) {
                     intValue = static_cast<int32_t>(longValue);
-                    ANI_CHECK_RETURN_RET(SetPropertyInt32(env, recordObject, setMethod, iter.first, intValue), nullptr);
+                    ANI_CHECK_RETURN_RET(SetPropertyInt32(env, mapObject, setMethod, iter.first, intValue), nullptr);
                 }
                 break;
             case FORMAT_TYPE_DOUBLE:
@@ -85,14 +84,12 @@ ani_object CommonAni::CreateFormatBuffer(ani_env *env, Format &format)
                 if (format.GetDoubleValue(iter.first, doubleValue) &&
                     doubleValue >= INT32_MIN && doubleValue <= INT32_MAX) {
                     intValue = static_cast<int32_t>(doubleValue);
-                    ANI_CHECK_RETURN_RET(SetPropertyInt32(env, recordObject,
-                        setMethod, iter.first, intValue), nullptr);
+                    ANI_CHECK_RETURN_RET(SetPropertyInt32(env, mapObject, setMethod, iter.first, intValue), nullptr);
                 }
                 break;
             case FORMAT_TYPE_STRING:
                 if (format.GetStringValue(iter.first, strValue)) {
-                    ANI_CHECK_RETURN_RET(SetPropertyString(env, recordObject,
-                        setMethod, iter.first, strValue), nullptr);
+                    ANI_CHECK_RETURN_RET(SetPropertyString(env, mapObject, setMethod, iter.first, strValue), nullptr);
                 }
                 break;
             default:
@@ -100,7 +97,7 @@ ani_object CommonAni::CreateFormatBuffer(ani_env *env, Format &format)
                 break;
         }
     }
-    return recordObject;
+    return mapObject;
 }
 }
 }

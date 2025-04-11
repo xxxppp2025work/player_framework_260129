@@ -153,6 +153,7 @@ public:
     static PlayerSeekMode TransferSeekMode(int32_t mode);
     bool IsLiveSource();
     bool IsControllable();
+    bool IsSystemApp();
     void NotifyDuration(int32_t duration) override;
     void NotifyPosition(int32_t position) override;
     void NotifyState(PlayerStates state) override;
@@ -169,7 +170,7 @@ private:
     void PauseListenCurrentResource();
     void ResetUserParameters();
 
-    std::shared_ptr<TaskHandler<TaskRet>> GetTrackDescriptionTask(const std::unique_ptr<AVPlayerContext> &Ctx);
+    std::shared_ptr<TaskHandler<TaskRet>> GetTrackDescriptionTask(const std::shared_ptr<AVPlayerContext> &Ctx);
     std::shared_ptr<TaskHandler<TaskRet>> PrepareTask();
     std::shared_ptr<TaskHandler<TaskRet>> PlayTask();
     std::shared_ptr<TaskHandler<TaskRet>> PauseTask();
@@ -212,6 +213,7 @@ private:
         0
     };
     OHOS::AudioStandard::InterruptMode interruptMode_ = AudioStandard::InterruptMode::SHARE_MODE;
+    bool getApiVersionFlag_ = true;
 };
 
 } // namespace Media

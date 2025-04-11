@@ -182,7 +182,7 @@ ani_status MediaAniUtils::ParseAVDataSrcDescriptor(
     ani_ref objectGRef;
     CHECK_STATUS_RET(env->Class_FindMethod(cls, "<get>callback", nullptr, &callbackGetter),
         "Failed to find method: <get>callback");
-    CHECK_STATUS_RET(env->Object_CallMethod_Ref(src, callbackGetter, &objectGRef), "<get>callback fail"); 
+    CHECK_STATUS_RET(env->Object_CallMethod_Ref(src, callbackGetter, &objectGRef), "<get>callback fail");
     env->GlobalReference_Create(objectGRef, &dataSrcDescriptor.callback);
     return ANI_OK;
 }
@@ -257,19 +257,25 @@ ani_object MediaAniUtils::CreateAudioRendererInfo(ani_env *env, AudioStandard::A
     CHECK_COND_RET(env->Class_FindMethod(cls, "<set>content", nullptr, &contentSetter) == ANI_OK, nullptr,
         "Failed to find method: <set>content");
     CHECK_COND_RET(env->Object_CallMethod_Void(aniObject, contentSetter,
-        (ani_int)audioRendererInfo.contentType) == ANI_OK, nullptr, "<set>fileSize fail");
+        (ani_int)audioRendererInfo.contentType) == ANI_OK, nullptr, "<set>content fail");
 
     ani_method usageSetter {};
     CHECK_COND_RET(env->Class_FindMethod(cls, "<set>usage", nullptr, &usageSetter) == ANI_OK, nullptr,
         "Failed to find method: <set>usage");
     CHECK_COND_RET(env->Object_CallMethod_Void(aniObject, usageSetter,
-        (ani_int)audioRendererInfo.streamUsage) == ANI_OK, nullptr, "<set>fileSize fail");
+        (ani_int)audioRendererInfo.streamUsage) == ANI_OK, nullptr, "<set>usage fail");
 
     ani_method rendererFlagsSetter {};
     CHECK_COND_RET(env->Class_FindMethod(cls, "<set>rendererFlags", nullptr, &rendererFlagsSetter) == ANI_OK, nullptr,
         "Failed to find method: <set>rendererFlags");
     CHECK_COND_RET(env->Object_CallMethod_Void(aniObject, rendererFlagsSetter,
-        (ani_int)audioRendererInfo.rendererFlags) == ANI_OK, nullptr, "<set>fileSize fail");
+        (ani_int)audioRendererInfo.rendererFlags) == ANI_OK, nullptr, "<set>rendererFlags fail");
+    
+    ani_method volumeModeSetter {};
+    CHECK_COND_RET(env->Class_FindMethod(cls, "<set>volumeMode", nullptr, &volumeModeSetter) == ANI_OK, nullptr,
+        "Failed to find method: <set>rendererFlags");
+    CHECK_COND_RET(env->Object_CallMethod_Void(aniObject, volumeModeSetter,
+        (ani_int)audioRendererInfo.volumeMode) == ANI_OK, nullptr, "<set>volumeMode fail");
     return aniObject;
 }
 
@@ -334,7 +340,7 @@ void MediaAniUtils::CreateError(ani_env *env, int32_t errCode, const std::string
     }
 
     ani_method ctor;
-    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>","DLstd/core/String;:V", &ctor)) {
+    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "DLstd/core/String;:V", &ctor)) {
         ANI_ERR_LOG("Can't find <ctor> from class %{public}s", className.c_str());
         return;
     }
@@ -345,7 +351,7 @@ void MediaAniUtils::CreateError(ani_env *env, int32_t errCode, const std::string
     }
 
     if (ANI_OK != env->Object_New(cls, ctor, &errorObj, (ani_double)errCode, error_msg)) {
-        ANI_ERR_LOG("New MediaLibraryAniError object failed.");
+        ANI_ERR_LOG("New MediaAniError object failed.");
         return;
     }
     return;
