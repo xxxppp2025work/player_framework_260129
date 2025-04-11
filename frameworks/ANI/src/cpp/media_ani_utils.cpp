@@ -182,7 +182,7 @@ ani_status MediaAniUtils::ParseAVDataSrcDescriptor(
     ani_ref objectGRef;
     CHECK_STATUS_RET(env->Class_FindMethod(cls, "<get>callback", nullptr, &callbackGetter),
         "Failed to find method: <get>callback");
-    CHECK_STATUS_RET(env->Object_CallMethod_Ref(src, callbackGetter, &objectGRef), "<get>callback fail"); 
+    CHECK_STATUS_RET(env->Object_CallMethod_Ref(src, callbackGetter, &objectGRef), "<get>callback fail");
     env->GlobalReference_Create(objectGRef, &dataSrcDescriptor.callback);
     return ANI_OK;
 }
@@ -334,7 +334,7 @@ void MediaAniUtils::CreateError(ani_env *env, int32_t errCode, const std::string
     }
 
     ani_method ctor;
-    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>","DLstd/core/String;:V", &ctor)) {
+    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "DLstd/core/String;:V", &ctor)) {
         ANI_ERR_LOG("Can't find <ctor> from class %{public}s", className.c_str());
         return;
     }

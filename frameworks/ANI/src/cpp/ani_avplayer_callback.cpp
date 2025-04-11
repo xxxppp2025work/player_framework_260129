@@ -169,7 +169,7 @@ public:
             std::vector<ani_ref> args = {reinterpret_cast<ani_ref>(arg1), reinterpret_cast<ani_ref>(arg2)};
 
             ani_ref result;
-            if (ANI_OK != etsEnv->FunctionalObject_Call(fnObject,args.size(), args.data(), &result)) {
+            if (ANI_OK != etsEnv->FunctionalObject_Call(fnObject, args.size(), args.data(), &result)) {
                 return;
             }
 
