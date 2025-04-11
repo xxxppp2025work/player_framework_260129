@@ -14,6 +14,7 @@
  */
 
 #include "cj_avplayer.h"
+#include "js_common_utils.h"
 
 #include "media_log.h"
 #ifdef SUPPORT_VIDEO
