@@ -127,8 +127,12 @@ napi_value AVRecorderNapi::Constructor(napi_env env, napi_callback_info info)
 
     jsRecorder->env_ = env;
     jsRecorder->recorder_ = RecorderFactory::CreateRecorder();
-    CHECK_AND_RETURN_RET_LOG(jsRecorder->recorder_ != nullptr, result, "failed to CreateRecorder");
-
+   if (jsRecorder->recorder_ == nullptr) {
+        delete jsRecorder;
+        MEDIA_LOGE("failed to CreateRecorder");
+        return result;
+    }
+    
     jsRecorder->taskQue_ = std::make_unique<TaskQueue>("OS_AVRecordNapi");
     (void)jsRecorder->taskQue_->Start();
 
