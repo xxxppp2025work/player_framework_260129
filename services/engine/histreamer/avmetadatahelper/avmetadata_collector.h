@@ -96,6 +96,8 @@ private:
     bool SetStringByValueType(const std::shared_ptr<Meta> &innerMeta,
         Metadata &avmeta, int32_t avKey, std::string innerKey) const;
     Status GetVideoTrackId(uint32_t &trackId);
+    int32_t GetSarVideoWidth(std::shared_ptr<Meta> trackInfo);
+    int32_t GetSarVideoHeight(std::shared_ptr<Meta> trackInfo);
 };
 }  // namespace Media
 }  // namespace OHOS
