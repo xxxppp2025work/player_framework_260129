@@ -119,12 +119,6 @@ int32_t MediaServerManager::Dump(int32_t fd, const std::vector<std::u16string> &
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
         OHOS::INVALID_OPERATION, "Failed to write RecorderServer information");
 
-    dumpString += "------------------CodecServer------------------\n";
-    ret = WriteInfo(fd, dumpString, dumperTbl_[StubType::AVCODEC],
-        argSets.find(u"codec") != argSets.end());
-    CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
-        OHOS::INVALID_OPERATION, "Failed to write CodecServer information");
-
     dumpString += "------------------AVMetaServer------------------\n";
     ret = WriteInfo(fd, dumpString, dumperTbl_[StubType::AVMETADATAHELPER], false);
     CHECK_AND_RETURN_RET_LOG(ret == NO_ERROR,
@@ -169,8 +163,6 @@ MediaServerManager::~MediaServerManager()
     recorderStubMap_.clear();
     playerStubMap_.clear();
     avMetadataHelperStubMap_.clear();
-    avCodecListStubMap_.clear();
-    avCodecStubMap_.clear();
     recorderProfilesStubMap_.clear();
     screenCaptureStubMap_.clear();
     screenCaptureMonitorStubMap_.clear();
@@ -436,38 +428,6 @@ sptr<IRemoteObject> MediaServerManager::GetMonitorStubObject()
     return object;
 }
 
-void MediaServerManager::DestroyAVCodecStub(StubType type, sptr<IRemoteObject> object, pid_t pid)
-{
-    switch (type) {
-        case AVCODEC: {
-            for (auto it = avCodecStubMap_.begin(); it != avCodecStubMap_.end(); it++) {
-                if (it->first == object) {
-                    MEDIA_LOGD("destroy avcodec stub services(%{public}zu) pid(%{public}d).",
-                        avCodecStubMap_.size(), pid);
-                    (void)avCodecStubMap_.erase(it);
-                    return;
-                }
-            }
-            MEDIA_LOGE("find avcodec object failed, pid(%{public}d).", pid);
-            break;
-        }
-        case AVCODECLIST: {
-            for (auto it = avCodecListStubMap_.begin(); it != avCodecListStubMap_.end(); it++) {
-                if (it->first == object) {
-                    MEDIA_LOGD("destroy avcodeclist stub services(%{public}zu) pid(%{public}d).",
-                        avCodecListStubMap_.size(), pid);
-                    (void)avCodecListStubMap_.erase(it);
-                    return;
-                }
-            }
-            MEDIA_LOGE("find avcodeclist object failed, pid(%{public}d).", pid);
-            break;
-        }
-        default:
-            break;
-    }
-}
-
 void MediaServerManager::DestroyAVTransCoderStub(StubType type, sptr<IRemoteObject> object, pid_t pid)
 {
     switch (type) {
@@ -615,10 +575,6 @@ void MediaServerManager::DestroyStubObject(StubType type, sptr<IRemoteObject> ob
         case AVMETADATAHELPER:
             DestroyAVPlayerStub(type, object, pid);
             break;
-        case AVCODEC:
-        case AVCODECLIST:
-            DestroyAVCodecStub(type, object, pid);
-            break;
         case SCREEN_CAPTURE:
         case SCREEN_CAPTURE_MONITOR:
         case SCREEN_CAPTURE_CONTROLLER:
@@ -686,31 +642,6 @@ void MediaServerManager::DestroyAVTranscoderStubForPid(pid_t pid)
     MEDIA_LOGD("AVTranscoder stub services(%{public}zu).", transCoderStubMap_.size());
 }
 
-void MediaServerManager::DestroyAVCodecStubForPid(pid_t pid)
-{
-    MEDIA_LOGD("avcodec stub services(%{public}zu) pid(%{public}d).", avCodecStubMap_.size(), pid);
-    for (auto itAvCodec = avCodecStubMap_.begin(); itAvCodec != avCodecStubMap_.end();) {
-        if (itAvCodec->second == pid) {
-            executor_.Commit(itAvCodec->first);
-            itAvCodec = avCodecStubMap_.erase(itAvCodec);
-        } else {
-            itAvCodec++;
-        }
-    }
-    MEDIA_LOGD("avcodec stub services(%{public}zu).", avCodecStubMap_.size());
-
-    MEDIA_LOGD("avcodeclist stub services(%{public}zu) pid(%{public}d).", avCodecListStubMap_.size(), pid);
-    for (auto itAvCodecList = avCodecListStubMap_.begin(); itAvCodecList != avCodecListStubMap_.end();) {
-        if (itAvCodecList->second == pid) {
-            executor_.Commit(itAvCodecList->first);
-            itAvCodecList = avCodecListStubMap_.erase(itAvCodecList);
-        } else {
-            itAvCodecList++;
-        }
-    }
-    MEDIA_LOGD("avcodeclist stub services(%{public}zu).", avCodecListStubMap_.size());
-}
-
 void MediaServerManager::DestroyAVPlayerStubForPid(pid_t pid)
 {
     MEDIA_LOGD("player stub services(%{public}zu) pid(%{public}d).", playerStubMap_.size(), pid);
@@ -767,7 +698,6 @@ void MediaServerManager::DestroyStubObjectForPid(pid_t pid)
     DestroyDumperForPid(pid);
     DestroyAVRecorderStubForPid(pid);
     DestroyAVPlayerStubForPid(pid);
-    DestroyAVCodecStubForPid(pid);
     DestroyAVTranscoderStubForPid(pid);
     DestroyAVScreenCaptureStubForPid(pid);
     MonitorServiceStub::GetInstance()->OnClientDie(pid);
@@ -910,7 +840,7 @@ int32_t MediaServerManager::GetInstanceCountLocked()
 int32_t MediaServerManager::GetInstanceCount()
 {
     return static_cast<int32_t>(recorderStubMap_.size() + playerStubMap_.size() + avMetadataHelperStubMap_.size() +
-           avCodecListStubMap_.size() + avCodecStubMap_.size() + recorderProfilesStubMap_.size() +
+           recorderProfilesStubMap_.size() +
            screenCaptureStubMap_.size() + screenCaptureControllerStubMap_.size() +
            screenCaptureMonitorStubMap_.size() + transCoderStubMap_.size());
 }
