@@ -123,7 +123,7 @@ HWTEST_F(RecorderProfilesServerMockUnitTest, recorder_profile_IsAudioRecorderCon
     profilesDate.recorderProfile.containerFormatType = ContainerFormatType::CFT_MPEG_4;
     profilesDate.recorderProfile.audioCodec = CodecMimeType::AUDIO_AAC;
     profilesDate.recorderProfile.audioBitrate = DEFAULT_AUDIO_BIT_RATE;
-    profilesDate.recorderProfile.audioSampleRate = DEFAULT_AUDIO_SAMPLE_RATE; 
+    profilesDate.recorderProfile.audioSampleRate = DEFAULT_AUDIO_SAMPLE_RATE;
     profilesDate.recorderProfile.audioChannels = -1; // Invalid channels
     EXPECT_FALSE(recorderProfilesInfoServer_->IsAudioRecorderConfigSupported(profilesDate));
     profilesDate.recorderProfile.audioBitrate = -1; // Invalid bitrate
