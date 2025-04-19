@@ -807,6 +807,13 @@ HWTEST_F(HiplayerImplUnitTest, GetPlaybackInfo_001, TestSize.Level0)
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_CACHED_DURATION, 100});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_BUFFER_PROGRESS, 100});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_AUDIO_SERVICE_DIED, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_RESOLUTION_CHANGE, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_SEI_INFO, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_FLV_AUTO_SELECT_BITRATE, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_AUDIO_DEVICE_CHANGE, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_SOURCE_BITRATE_START, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_VIDEO_TRACK_CHANGE, 1});
+    hiplayer_->OnEvent({"hiplayer", EventType::EVENT_SUBTITLE_TRACK_CHANGE, 1});
 
     Format playbackInfo;
     EXPECT_EQ(hiplayer_->GetPlaybackInfo(playbackInfo), 0);
@@ -1465,6 +1472,21 @@ HWTEST_F(HiplayerImplUnitTest, UpdateFlvLiveParams_001, TestSize.Level0)
     hiplayer_->UpdateFlvLiveParams();
     EXPECT_EQ(hiplayer_->maxLivingDelayTime_, AVPlayStrategyConstant::START_QUICK_PLAY_THRESHOLD_SECONDS);
     EXPECT_EQ(hiplayer_->bufferDurationForPlaying_, AVPlayStrategyConstant::BUFFER_DURATION_FOR_PLAYING_SECONDS);
+}
+
+/**
+* @tc.name    : Test restart live link
+* @tc.number  : DoRestartLiveLink_001
+* @tc.desc    : Test restart live link
+* @tc.require :
+*/
+HWTEST_F(HiplayerImplUnitTest, DoRestartLiveLink_001, TestSize.Level0)
+{
+    int32_t ret = hiplayer_->SetSource(VIDEO_FILE1);
+    EXPECT_EQ(MSERR_OK, ret);
+    hiplayer_->pipelineStates_ = PlayerStates::PLAYER_INITIALIZED;
+    EXPECT_EQ(MSERR_OK, hiplayer_->PrepareAsync());
+    hiplayer_->DoRestartLiveLink();
 }
 } // namespace Media
 } // namespace OHOS
