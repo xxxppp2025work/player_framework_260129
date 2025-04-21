@@ -16,7 +16,6 @@
 #include "incall_observer.h"
 #include <unistd.h>
 #include <functional>
-#include "call_manager_client.h"
 #include "media_log.h"
 #include "media_errors.h"
 #include "hisysevent.h"
@@ -53,19 +52,10 @@ InCallObserver::~InCallObserver()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
-bool InCallObserver::IsInCall(bool refreshState)
+bool InCallObserver::IsInCall()
 {
-    if (refreshState) {
-        UnRegisterObserver();
-        RegisterObserver();
-        std::shared_ptr<OHOS::Telephony::CallManagerClient> callManagerClientPtr =
-            DelayedSingleton<OHOS::Telephony::CallManagerClient>::GetInstance();
-        if (inCall_.load() && !callManagerClientPtr->HasCall()) {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " not in call", FAKE_POINTER(this));
-            OnCallStateUpdated(false); // for call crash scene
-        }
-    }
-    return inCall_.load();
+    UnRegisterObserver();
+    RegisterObserver();
 }
 
 bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> callback)
@@ -116,22 +106,24 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
 
 bool InCallObserver::OnCallStateUpdated(bool inCall)
 {
-    MEDIA_LOGD("InCallObserver::OnCallStateUpdated START.");
+    MEDIA_LOGI("InCallObserver::OnCallStateUpdated START.");
     std::unique_lock<std::mutex> lock(mutex_);
-    if (inCall_.load() == inCall) {
-        return true;
+    if (inCall_.load() != inCall) {
+        MEDIA_LOGI("Update InCall Status %{public}d", static_cast<int32_t>(inCall));
+        inCall_.store(inCall);
     }
-    MEDIA_LOGI("Update InCall Status %{public}d", static_cast<int32_t>(inCall));
-    inCall_.store(inCall);
     bool ret = true;
-    for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
-        auto callbackPtr = (*iter).lock();
-        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
-        if (callbackPtr) {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyTelCallStateUpdated start",
-                FAKE_POINTER(callbackPtr.get()));
-            ret &= callbackPtr->NotifyTelCallStateUpdated(inCall);
-            MEDIA_LOGD("OnCallStateUpdated NotifyTelCallStateUpdated ret: %{public}d.", ret);
+    if (inCall) {
+        for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
+            auto callbackPtr = (*iter).lock();
+            MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
+            if (callbackPtr) {
+                MEDIA_LOGI("0x%{public}06" PRIXPTR "OnCallStateUpdated NotifyStopAndRelease start",
+                    FAKE_POINTER(callbackPtr.get()));
+                ret &= callbackPtr->NotifyStopAndRelease(AVScreenCaptureStateCode::
+                    SCREEN_CAPTURE_STATE_STOPPED_BY_CALL);
+                MEDIA_LOGD("OnCallStateUpdated NotifyStopAndRelease ret: %{public}d.", ret);
+            }
         }
     }
     return ret;

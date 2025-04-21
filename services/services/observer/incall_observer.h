@@ -33,8 +33,6 @@ public:
     virtual ~InCallObserverCallBack() = default;
     virtual bool StopAndRelease(AVScreenCaptureStateCode state);
     virtual bool NotifyStopAndRelease(AVScreenCaptureStateCode state);
-    virtual bool TelCallStateUpdated(bool isInCall);
-    virtual bool NotifyTelCallStateUpdated(bool isInCall);
     virtual void Release();
 };
 
@@ -44,7 +42,7 @@ public:
     bool RegisterObserver();
     void UnRegisterObserver();
     bool OnCallStateUpdated(bool inCall);
-    bool IsInCall(bool refreshState);
+    bool IsInCall();
     bool RegisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> registerInCallObserverCallBack);
     void UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserverCallBack> unRegisterInCallObserverCallBack);
 private:
