@@ -517,6 +517,8 @@ int32_t SystemSoundManagerImpl::SetNoRingToneUri(std::shared_ptr<DataShare::Data
     result += RemoveSourceTypeForRingTone(dataShareHelper, ringtoneType, SOURCE_TYPE_CUSTOMISED);
     // Removes the flag for the preset system tone uri.
     result += RemoveSourceTypeForRingTone(dataShareHelper, ringtoneType, SOURCE_TYPE_PRESET);
+    // 打点：设置来电铃声 无铃声
+    // 内容：调用者pid或uid， 无铃声 RingtoneType
     return result;
 }
 
@@ -565,6 +567,8 @@ int32_t SystemSoundManagerImpl::SetRingtoneUri(const shared_ptr<Context> &contex
     CHECK_AND_RETURN_RET_LOG(IsRingtoneTypeValid(ringtoneType), MSERR_INVALID_VAL, "Invalid ringtone type");
 
     MEDIA_LOGI("SetRingtoneUri: ringtoneType %{public}d, uri %{public}s", ringtoneType, uri.c_str());
+    // 打点：设置来电铃声
+    // 内容：调用者pid或uid， 设置的uri， RingtoneType
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper =
         SystemSoundManagerUtils::CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, ERROR, "Create dataShare failed, datashare or library error.");
@@ -587,6 +591,8 @@ int32_t SystemSoundManagerImpl::SetRingtoneUri(const shared_ptr<Context> &contex
         resultSetByUri == nullptr ? : resultSetByUri->Close();
         dataShareHelper->Release();
         MEDIA_LOGE("Failed to find the uri in ringtone library!");
+    // 打点：设置来电铃声 异常
+    // 内容：调用者pid或uid， 设置的uri， RingtoneType。 Uri在铃音库内未找到，不允许设置
         return ERROR;
     }
     resultSetByUri == nullptr ? : resultSetByUri->Close();
@@ -601,6 +607,8 @@ int32_t SystemSoundManagerImpl::SetRingtoneUri(const shared_ptr<Context> &contex
     if (ringtoneAsset != nullptr) {
         int32_t changedRows = UpdateRingtoneUri(dataShareHelper, ringtoneAsset->GetId(),
             ringtoneType, ringtoneAsset->GetRingtoneType());
+        // 打点：设置来电铃声
+        // 内容：调用者pid或uid， 设置的uri， RingtoneType。 changedRows（可以通过改变了几行，判断是否设置成功）
         resultSet == nullptr ? : resultSet->Close();
         dataShareHelper->Release();
         SetExtRingtoneUri(uri, ringtoneAsset->GetTitle(), ringtoneType, TONE_TYPE_RINGTONE, changedRows);
@@ -879,6 +887,8 @@ int32_t SystemSoundManagerImpl::SetNoSystemToneUri(std::shared_ptr<DataShare::Da
     // Removes the flag for the preset system tone uri.
     result += RemoveSourceTypeForSystemTone(dataShareHelper, systemToneType, SOURCE_TYPE_PRESET);
     MEDIA_LOGI("Set no audio uri for system tone type %{public}d. changedRows %{public}d", systemToneType, result);
+    // 打点：设置短信或通知铃声为  无铃声 ！
+    // 内容：调用者pid或uid， 设置为无铃声， SystemToneType
     return result;
 }
 
@@ -937,6 +947,8 @@ int32_t SystemSoundManagerImpl::SetSystemToneUri(const shared_ptr<Context> &cont
     CHECK_AND_RETURN_RET_LOG(IsSystemToneTypeValid(systemToneType), MSERR_INVALID_VAL, "Invalid system tone type");
 
     MEDIA_LOGI("SetSystemToneUri: systemToneType %{public}d, uri %{public}s", systemToneType, uri.c_str());
+    // 打点：设置短信或通知铃声 SetSystemToneUri
+    // 内容：调用者pid或uid， 设置的uri， SystemToneType
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper =
         SystemSoundManagerUtils::CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, ERROR, "Create dataShare failed.");
@@ -957,6 +969,8 @@ int32_t SystemSoundManagerImpl::SetSystemToneUri(const shared_ptr<Context> &cont
     if (ringtoneAssetByUri == nullptr) {
         resultSetByUri == nullptr ? : resultSetByUri->Close();
         dataShareHelper->Release();
+    // 打点：设置短信或通知铃声 SetSystemToneUri 异常
+    // 内容：调用者pid或uid， 设置的uri， SystemToneType。 Uri在铃音库内未找到，不允许设置
         MEDIA_LOGE("Failed to find the uri in ringtone library!");
         return ERROR;
     }
@@ -977,6 +991,8 @@ int32_t SystemSoundManagerImpl::SetSystemToneUri(const shared_ptr<Context> &cont
             changedRows = UpdateShotToneUri(dataShareHelper, ringtoneAsset->GetId(),
                 systemToneType, ringtoneAsset->GetShottoneType());
         }
+        // 打点：设置短信或通知铃声 SetSystemToneUri
+        // 内容：调用者pid或uid， 设置的uri， SystemToneType。 changedRows（可以通过改变了几行，判断是否设置成功）
         resultSet == nullptr ? : resultSet->Close();
         SetExtRingtoneUri(uri, ringtoneAsset->GetTitle(), systemToneType, TONE_TYPE_NOTIFICATION, changedRows);
         return changedRows > 0 ? SUCCESS : ERROR;
@@ -1229,6 +1245,7 @@ std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultRingtoneAttrs(
         MEDIA_LOGI("RingtoneAttrs_ :  Title = %{public}s", ringtoneAsset->GetTitle().c_str());
     } else {
         MEDIA_LOGE("GetDefaultRingtoneAttrs: no single card default ringtone in the ringtone library!");
+        // 打点记录：来电铃声默认值查询结果为空，打印RingtoneType
     }
     resultSet == nullptr ? : resultSet->Close();
     dataShareHelper->Release();
@@ -1277,6 +1294,7 @@ std::vector<std::shared_ptr<ToneAttrs>> SystemSoundManagerImpl::GetRingtoneAttrL
     }
     if (ringtoneAttrsArray_.empty()) {
         MEDIA_LOGE("GetRingtoneAttrList: no ringtone in the ringtone library!");
+        // 打点记录：来电铃声列表查询结果为空， 打印RingtoneType
     }
     resultSet == nullptr ? : resultSet->Close();
     dataShareHelper->Release();
@@ -1329,6 +1347,7 @@ std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultSystemToneAttrs(
         ringtoneAsset->GetPath(), sourceTypeMap_[ringtoneAsset->GetSourceType()], category);
     } else {
         MEDIA_LOGE("GetDefaultSystemToneAttrs: no single default systemtone in the ringtone library!");
+        // 打点记录：默认systemtone铃声查询结果为空，打印SystemToneType
     }
     resultSet == nullptr ? : resultSet->Close();
     dataShareHelper->Release();
@@ -1378,11 +1397,14 @@ std::vector<std::shared_ptr<ToneAttrs>> SystemSoundManagerImpl::GetSystemToneAtt
     }
     if (systemtoneAttrsArray_.empty()) {
         MEDIA_LOGE("GetSystemToneAttrList: no systemtone in the ringtone library!");
+        // 打点记录：systemtone铃声列表查询结果为空， 打印SystemToneType
     }
     resultSet == nullptr ? : resultSet->Close();
     dataShareHelper->Release();
     return systemtoneAttrsArray_;
 }
+
+// 打点：Alarm的Set、Get函数参考铃声的做类似打点
 
 int32_t SystemSoundManagerImpl::SetAlarmToneUri(const std::shared_ptr<AbilityRuntime::Context> &context,
     const std::string &uri)

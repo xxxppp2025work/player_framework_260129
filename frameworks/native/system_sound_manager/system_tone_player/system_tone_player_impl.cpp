@@ -441,6 +441,7 @@ int32_t SystemTonePlayerImpl::Start(const SystemToneOptions &systemToneOptions)
         "Failed to start audio haptic player: %{public}d", result);
     SendMessageZoneEvent(AudioStandard::ERR_INVALID_PARAM,
         systemToneOptions.muteAudio, systemToneOptions.muteHaptics);
+    // Start打点时把streamId_信息也添加上
     return streamId_;
 }
 
@@ -457,6 +458,7 @@ int32_t SystemTonePlayerImpl::Stop(const int32_t &streamId)
     }
 
     int32_t result = playerMap_[streamId]->Stop();
+    // 打点记录一下streamId调用了stop
     DeletePlayer(streamId);
     CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, MSERR_INVALID_OPERATION,
         "Failed to stop audio haptic player: %{public}d", result);

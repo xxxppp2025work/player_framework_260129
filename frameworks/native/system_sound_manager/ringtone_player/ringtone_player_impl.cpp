@@ -350,12 +350,14 @@ int32_t RingtonePlayerImpl::Configure(const float &volume, const bool &loop)
     if (configuredUri_ == NO_RING_SOUND && ringtoneState_ == STATE_RUNNING) {
         MEDIA_LOGI("Set volume to 0.0 for NO_RING_SOUND. Stop vibrator!");
         SystemSoundVibrator::StopVibrator();
+        // 无铃声场景，流音量设为0，打点记录
         return MSERR_OK;
     }
 
     CHECK_AND_RETURN_RET_LOG(player_ != nullptr && ringtoneState_ != STATE_INVALID, MSERR_INVALID_VAL, "no player_");
     volume_ = volume;
     loop_ = loop;
+    // RingtonePlayer设置铃声及循环，打点记录volume和loop（volume设为0时会停止震动）
     (void)player_->SetVolume(volume_);
     (void)player_->SetLoop(loop_);
 
@@ -387,6 +389,7 @@ int32_t RingtonePlayerImpl::Start()
         ringtoneUri = specifyRingtoneUri_;
     }
     if (ringtoneUri == NO_RING_SOUND) {
+        // 无铃声起播，需打点记录
         AudioHapticPlayerOptions options = {true, true};
         ToneHapticsSettings settings = GetHapticSettings(ringtoneUri, options.muteHaptics);
         InitPlayer(ringtoneUri, settings, options);
@@ -409,6 +412,7 @@ int32_t RingtonePlayerImpl::Start()
         InitPlayer(ringtoneUri, settings, options);
     }
     ReleaseDatabaseTool();
+    // 铃声起播，需打点记录，需打点信息参考systemtonePlayer
     int32_t ret = player_->Start();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_START_FAILED, "Start failed %{public}d", ret);
     ringtoneState_ = STATE_RUNNING;
@@ -425,6 +429,7 @@ int32_t RingtonePlayerImpl::Stop()
     CHECK_AND_RETURN_RET_LOG(player_ != nullptr && ringtoneState_ != STATE_INVALID, MSERR_INVALID_VAL, "no player_");
 
     (void)player_->Stop();
+    // 铃声stop，需打点记录
     if (configuredUri_ == NO_RING_SOUND && ringtoneState_ == STATE_RUNNING) {
         SystemSoundVibrator::StopVibrator();
     }
@@ -538,6 +543,7 @@ void RingtonePlayerCallback::OnEndOfStream(void)
 void RingtonePlayerCallback::OnError(int32_t errorCode)
 {
     MEDIA_LOGI("OnError from audio haptic player. errorCode %{public}d", errorCode);
+    // 播放器回调error，打点记录错误码
 }
 } // namesapce Media
 } // namespace OHOS
