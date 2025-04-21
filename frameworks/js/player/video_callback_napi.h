@@ -31,6 +31,7 @@ enum class AsyncWorkType : int32_t {
     ASYNC_WORK_RESET,
     ASYNC_WORK_SEEK,
     ASYNC_WORK_SPEED,
+    ASYNC_WORK_RATE,
     ASYNC_WORK_VOLUME,
     ASYNC_WORK_BITRATE,
     ASYNC_WORK_INVALID,
@@ -77,6 +78,7 @@ private:
     void OnVideoSizeChangedCb(const Format &infoBody);
     void OnSeekDoneCb(int32_t position);
     void OnSpeedDoneCb(int32_t speedMode);
+    void OnPlaybackRateDoneCb(float rate);
     void OnVolumeDoneCb();
     void OnBitRateDoneCb(int32_t bitRate);
     void OnBitRateCollectedCb(const Format &infoBody) const;

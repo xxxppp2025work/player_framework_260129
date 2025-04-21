@@ -98,6 +98,9 @@ void VideoCallbackNapi::OnInfo(PlayerOnInfoType type, int32_t extra, const Forma
         case INFO_TYPE_SPEEDDONE:
             VideoCallbackNapi::OnSpeedDoneCb(extra);
             break;
+        case INFO_TYPE_RATEDONE:
+            VideoCallbackNapi::OnPlaybackRateDoneCb(extra);
+            break;
         case INFO_TYPE_BITRATEDONE:
             VideoCallbackNapi::OnBitRateDoneCb(extra);
             break;
@@ -158,6 +161,27 @@ void VideoCallbackNapi::OnSpeedDoneCb(int32_t speedMode)
     VideoPlayerAsyncContext *context = contextMap_.at(AsyncWorkType::ASYNC_WORK_SPEED).front();
     CHECK_AND_RETURN_LOG(context != nullptr, "context is nullptr");
     contextMap_.at(AsyncWorkType::ASYNC_WORK_SPEED).pop();
+
+    context->JsResult = std::make_unique<MediaJsResultInt>(context->speedMode);
+    // Switch Napi threads
+    VideoCallbackNapi::OnJsCallBack(context);
+}
+
+void VideoCallbackNapi::OnPlaybackRateDoneCb(float rate)
+{
+    if (rate < 0.125f || rate > 4.0f) {
+        MEDIA_LOGE("OnSpeedDoneCb mode:%{public}f error", rate);
+    }
+
+    if (contextMap_.find(AsyncWorkType::ASYNC_WORK_RATE) == contextMap_.end() ||
+        contextMap_.at(AsyncWorkType::ASYNC_WORK_RATE).empty())  {
+        MEDIA_LOGE("OnSpeedDoneCb is called, But context is empty");
+        return;
+    }
+
+    VideoPlayerAsyncContext *context = contextMap_.at(AsyncWorkType::ASYNC_WORK_RATE).front();
+    CHECK_AND_RETURN_LOG(context != nullptr, "context is nullptr");
+    contextMap_.at(AsyncWorkType::ASYNC_WORK_RATE).pop();
 
     context->JsResult = std::make_unique<MediaJsResultInt>(context->speedMode);
     // Switch Napi threads
