@@ -403,6 +403,12 @@ int32_t RecorderImpl::SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer)
     return recorderService_->SetWatermark(waterMarkBuffer);
 }
 
+int32_t RecorderImpl::SetWillMuteWhenInterrupted(bool isMutedInterrupt)
+{
+    CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_INVALID_OPERATION, "recorder service does not exist..");
+    return recorderService_->SetWillMuteWhenInterrupted(isMutedInterrupt);
+}
+
 int32_t RecorderImpl::SetUserMeta(const std::shared_ptr<Meta> &userMeta)
 {
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_INVALID_OPERATION, "recorder service does not exist..");
