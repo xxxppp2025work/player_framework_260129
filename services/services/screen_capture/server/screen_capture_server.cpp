@@ -279,10 +279,10 @@ bool ScreenCaptureServer::CheckSCServerSpecifiedDataTypeNum(int32_t curAppUid, D
         std::unique_lock<std::shared_mutex> lock(ScreenCaptureServer::mutexServerMapRWGlobal_);
         for (auto iter = ScreenCaptureServer::serverMap_.begin(); iter != ScreenCaptureServer::serverMap_.end();
             iter++) {
-                auto iterPtr = (iter->second).lock();
-                if (iterPtr != nullptr) {
-                    if (curAppUid == iterPtr->GetAppUid() && dataType == iterPtr->GetSCServerDataType()) {
-                        countForUidDataType++;
+                if ((iter->second).lock() != nullptr) {
+                    if (curAppUid == (iter->second).lock()->GetAppUid() &&
+                        dataType == (iter->second).lock()->GetSCServerDataType()) {
+                            countForUidDataType++;
                     }
                     CHECK_AND_RETURN_RET_LOG(countForUidDataType <= ScreenCaptureServer::maxSCServerDataTypePerUid_,
                         false, "CheckSCServerSpecifiedDataTypeNum failed,"
