@@ -147,7 +147,6 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime_001, TestSize.Level0)
     callback_->DoReportCompletedTime();
     EXPECT_TRUE(testObs_->onInfoFlag);
     callback_->Stop();
-    callback_->StartWithTransCoderEngineObs(testObs_);
 }
 
 /**
