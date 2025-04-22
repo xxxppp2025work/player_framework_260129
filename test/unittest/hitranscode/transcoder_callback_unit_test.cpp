@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -31,6 +31,7 @@ namespace Media {
 namespace {
     constexpr int32_t WHAT_NONE = 0;
     constexpr int32_t WHAT_INFO = 2;
+    constexpr int32_t DEFAULT_EVENT = -1;
 }
 void TranscoderCallbackUnitTest::SetUpTestCase(void) {}
 
@@ -40,7 +41,6 @@ void TranscoderCallbackUnitTest::SetUp(void)
 {
     callback_ = std::make_shared<HiTransCoderCallbackLooper>();
     mockTranscoderEngine_ = new MockITransCoderEngine();
-    callback_->transCoderEngine_ = mockTranscoderEngine_;
     testObs_ = std::make_shared<MockITransCoderEngineObs>();
     callback_->task_ = std::make_unique<Task>("callbackTestThread");
     callback_->StartWithTransCoderEngineObs(testObs_);
@@ -113,10 +113,100 @@ HWTEST_F(TranscoderCallbackUnitTest, Enqueue, TestSize.Level0)
 HWTEST_F(TranscoderCallbackUnitTest, LoopOnce, TestSize.Level0)
 {
     std::shared_ptr<HiTransCoderCallbackLooper::Event> event =
-        std::make_shared<HiTransCoderCallbackLooper::Event>(WHAT_INFO,
+        std::make_shared<HiTransCoderCallbackLooper::Event>(DEFAULT_EVENT,
+        SteadyClock::GetCurrentTimeMs(), Any());
+    callback_->LoopOnce(event);
+    event = std::make_shared<HiTransCoderCallbackLooper::Event>(WHAT_INFO,
         SteadyClock::GetCurrentTimeMs() + 100, Any());
     callback_->LoopOnce(event);
     EXPECT_FALSE(testObs_->onInfoFlag);
+}
+
+/**
+ * @tc.name: DoReportCompletedTime_001
+ * @tc.desc: DoReportCompletedTime_001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime_001, TestSize.Level0)
+{
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillOnce(testing::Return(-1));
+    callback_->transCoderEngine_ = mockTranscoderEngine_;
+    callback_->DoReportCompletedTime();
+    EXPECT_FALSE(testObs_->onInfoFlag);
+ 
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillOnce(testing::Return(0));
+    callback_->DoReportCompletedTime();
+    EXPECT_TRUE(testObs_->onInfoFlag);
+ 
+    callback_->Stop();
+    std::shared_ptr<MockITransCoderEngineObs> obs = nullptr;
+    callback_->StartWithTransCoderEngineObs(obs);
+    callback_->DoReportCompletedTime();
+    EXPECT_TRUE(testObs_->onInfoFlag);
+    callback_->Stop();
+}
+
+/**
+ * @tc.name: DoReportMediaProgress_003
+ * @tc.desc: DoReportMediaProgress_003
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_003, TestSize.Level0)
+{
+    callback_->reportMediaProgress_ = true;
+    callback_->isDropMediaProgress_ = false;
+ 
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
+        .WillOnce(testing::Return(-1));
+    callback_->transCoderEngine_ = mockTranscoderEngine_;
+    callback_->DoReportMediaProgress();
+    EXPECT_FALSE(testObs_->onInfoFlag);
+ 
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
+        .WillOnce(testing::Return(0));
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillOnce(testing::Return(-1));
+    callback_->transCoderEngine_ = mockTranscoderEngine_;
+    callback_->DoReportMediaProgress();
+    EXPECT_FALSE(testObs_->onInfoFlag);
+ 
+ 
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
+        .WillOnce(testing::Return(0));
+    int32_t duration = 0;
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillOnce(testing::Invoke([&duration](int32_t &durationParam) {
+            durationParam = 1;
+            duration = durationParam;
+            return 0;
+        }));
+    callback_->transCoderEngine_ = mockTranscoderEngine_;
+    callback_->DoReportMediaProgress();
+    EXPECT_TRUE(testObs_->onInfoFlag);
+}
+
+/**
+ * @tc.name: DoReportErrorAndInfo_001
+ * @tc.desc: DoReportErrorAndInfo_001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportErrorAndInfo_001, TestSize.Level0)
+{
+    Any error = nullptr;
+    callback_->DoReportError(error);
+    EXPECT_FALSE(testObs_->onErrorFlag);
+ 
+    TransCoderOnInfoType infoType = TransCoderOnInfoType::INFO_TYPE_TRANSCODER_COMPLETED;
+    int32_t infoCode = 0;
+    std::shared_ptr<HiTransCoderCallbackLooper::Event> event = std::make_shared<HiTransCoderCallbackLooper::Event>(
+        WHAT_INFO, SteadyClock::GetCurrentTimeMs(), std::make_tuple(infoType, infoCode));
+    callback_->DoReportInfo(event->detail);
+    EXPECT_TRUE(testObs_->onInfoFlag);
 }
 } // namespace Media
 } // namespace OHOS
