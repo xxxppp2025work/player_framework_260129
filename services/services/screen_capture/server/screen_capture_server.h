@@ -215,6 +215,7 @@ private:
     int32_t ReStartMicForVoIPStatusSwitch();
     void RegisterPrivateWindowListener();
     void RegisterScreenConnectListener();
+    void SetSystemScreenRecorderStatus(bool status);
     bool RegisterMMISystemAbilityListener();
     bool UnRegisterMMISystemAbilityListener();
     int32_t RegisterMouseChangeListener(std::string type);
