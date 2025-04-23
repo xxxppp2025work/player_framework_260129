@@ -1016,7 +1016,7 @@ HWTEST_F(HitranscodeUnitTest, ConfigureMetaDataToTrackFormat_001, TestSize.Level
     std::vector<std::shared_ptr<Meta>> trackInfos;
     trackInfos.push_back(std::make_shared<Meta>());
     transcoder_->ConfigureMetaDataToTrackFormat(globalInfo, trackInfos);
- 
+
     trackInfos.clear();
     std::shared_ptr<Meta> audioFirstTrack = std::make_shared<Meta>();
     audioFirstTrack->Set<Tag::MIME_TYPE>(Plugins::MimeType::AUDIO_AAC);
@@ -1025,7 +1025,7 @@ HWTEST_F(HitranscodeUnitTest, ConfigureMetaDataToTrackFormat_001, TestSize.Level
     std::string audioMime;
     transcoder_->audioEncFormat_->GetData(Tag::MIME_TYPE, audioMime);
     EXPECT_EQ(audioMime, Plugins::MimeType::AUDIO_AAC);
- 
+
     std::shared_ptr<Meta> audioSecondTrack = std::make_shared<Meta>();
     audioSecondTrack->Set<Tag::MIME_TYPE>(Plugins::MimeType::AUDIO_RAW);
     trackInfos.push_back(audioSecondTrack);
@@ -1047,24 +1047,24 @@ HWTEST_F(HitranscodeUnitTest, UpdateAudioSampleFormat_001, TestSize.Level0)
     Plugins::AudioSampleFormat sampleFormat;
     std::shared_ptr<Meta> meta = std::make_shared<Meta>();
     transcoder_->UpdateAudioSampleFormat(mime, meta);
- 
+
     meta->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_F32LE);
- 
+
     mime = MediaAVCodec::CodecMimeType::AUDIO_APE;
     transcoder_->UpdateAudioSampleFormat(mime, meta);
     transcoder_->audioEncFormat_->GetData(Tag::AUDIO_SAMPLE_FORMAT, sampleFormat);
     EXPECT_EQ(sampleFormat, Plugins::SAMPLE_S16LE);
- 
+
     meta->Set<Tag::AUDIO_SAMPLE_RATE>(SAMPLE_RATE_32K);
     transcoder_->UpdateAudioSampleFormat(mime, meta);
     transcoder_->audioEncFormat_->GetData(Tag::AUDIO_SAMPLE_FORMAT, sampleFormat);
     EXPECT_EQ(sampleFormat, Plugins::SAMPLE_S16LE);
- 
+
     meta->Set<Tag::AUDIO_SAMPLE_RATE>(SAMPLE_RATE_96K);
     transcoder_->UpdateAudioSampleFormat(mime, meta);
     transcoder_->audioEncFormat_->GetData(Tag::AUDIO_SAMPLE_FORMAT, sampleFormat);
     EXPECT_EQ(sampleFormat, Plugins::SAMPLE_S32LE);
- 
+
     meta->Set<Tag::AUDIO_SAMPLE_FORMAT>(Plugins::AudioSampleFormat::SAMPLE_U8);
     transcoder_->UpdateAudioSampleFormat(mime, meta);
     transcoder_->audioEncFormat_->GetData(Tag::AUDIO_SAMPLE_FORMAT, sampleFormat);
@@ -1082,11 +1082,11 @@ HWTEST_F(HitranscodeUnitTest, Configure_001, TestSize.Level0)
     VideoBitRate videoBitRate(0);
     int32_t ret = transcoder_->Configure(videoBitRate);
     EXPECT_EQ(ret, static_cast<int32_t>(Status::OK));
- 
+
     AudioBitRate audioBitRate(0);
     ret = transcoder_->Configure(audioBitRate);
     EXPECT_EQ(ret, static_cast<int32_t>(Status::ERROR_INVALID_PARAMETER));
-    
+
     std::string url;
     InputUrl inputUrl(url);
     ret = transcoder_->Configure(inputUrl);

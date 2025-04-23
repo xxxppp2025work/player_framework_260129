@@ -41,6 +41,7 @@ void TranscoderCallbackUnitTest::SetUp(void)
 {
     callback_ = std::make_shared<HiTransCoderCallbackLooper>();
     mockTranscoderEngine_ = new MockITransCoderEngine();
+    callback_->transCoderEngine_ = mockTranscoderEngine_;
     testObs_ = std::make_shared<MockITransCoderEngineObs>();
     callback_->task_ = std::make_unique<Task>("callbackTestThread");
     callback_->StartWithTransCoderEngineObs(testObs_);
@@ -131,21 +132,21 @@ HWTEST_F(TranscoderCallbackUnitTest, LoopOnce, TestSize.Level0)
 HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime_001, TestSize.Level0)
 {
     EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
-        .WillOnce(testing::Return(-1));
-    callback_->transCoderEngine_ = mockTranscoderEngine_;
+        .WillRepeatedly(testing::Return(-1));
     callback_->DoReportCompletedTime();
     EXPECT_FALSE(testObs_->onInfoFlag);
- 
+
     EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
-        .WillOnce(testing::Return(0));
+        .WillRepeatedly(testing::Return(0));
     callback_->DoReportCompletedTime();
     EXPECT_TRUE(testObs_->onInfoFlag);
- 
+
     callback_->Stop();
     std::shared_ptr<MockITransCoderEngineObs> obs = nullptr;
     callback_->StartWithTransCoderEngineObs(obs);
     callback_->DoReportCompletedTime();
     EXPECT_TRUE(testObs_->onInfoFlag);
+    callback_->Stop();
 }
 
 /**
@@ -158,32 +159,28 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_003, TestSize.Level0)
 {
     callback_->reportMediaProgress_ = true;
     callback_->isDropMediaProgress_ = false;
- 
+
     EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
-        .WillOnce(testing::Return(-1));
-    callback_->transCoderEngine_ = mockTranscoderEngine_;
+        .WillRepeatedly(testing::Return(-1));
     callback_->DoReportMediaProgress();
     EXPECT_FALSE(testObs_->onInfoFlag);
- 
+
     EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
-        .WillOnce(testing::Return(0));
+        .WillRepeatedly(testing::Return(0));
     EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
-        .WillOnce(testing::Return(-1));
-    callback_->transCoderEngine_ = mockTranscoderEngine_;
+        .WillRepeatedly(testing::Return(-1));
     callback_->DoReportMediaProgress();
     EXPECT_FALSE(testObs_->onInfoFlag);
- 
- 
+
     EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
-        .WillOnce(testing::Return(0));
+        .WillRepeatedly(testing::Return(0));
     int32_t duration = 0;
     EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
-        .WillOnce(testing::Invoke([&duration](int32_t &durationParam) {
+        .WillRepeatedly(testing::Invoke([&duration](int32_t &durationParam) {
             durationParam = 1;
             duration = durationParam;
             return 0;
         }));
-    callback_->transCoderEngine_ = mockTranscoderEngine_;
     callback_->DoReportMediaProgress();
     EXPECT_TRUE(testObs_->onInfoFlag);
 }
@@ -199,7 +196,7 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportErrorAndInfo_001, TestSize.Level0)
     Any error = nullptr;
     callback_->DoReportError(error);
     EXPECT_FALSE(testObs_->onErrorFlag);
- 
+
     TransCoderOnInfoType infoType = TransCoderOnInfoType::INFO_TYPE_TRANSCODER_COMPLETED;
     int32_t infoCode = 0;
     std::shared_ptr<HiTransCoderCallbackLooper::Event> event = std::make_shared<HiTransCoderCallbackLooper::Event>(
