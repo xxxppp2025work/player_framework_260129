@@ -151,6 +151,9 @@ ohos_unittest("screen_capture_native_unit_test") {
     "player_framework:media_client",
     "resource_management:global_resmgr",
     "window_manager:libdm",
+    "window_manager:scene_session",
+    "window_manager:scene_session_manager",
+    "window_manager:session_manager_lite",
   ]
 
   resource_config_file = "../resources/ohos_test.xml"
