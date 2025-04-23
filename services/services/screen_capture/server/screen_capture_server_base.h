@@ -64,6 +64,7 @@
 #include "system_ability_status_change_stub.h"
 #include "i_input_device_listener.h"
 #include "input_manager.h"
+#include "session_lifecycle_listener_stub.h"
 
 namespace OHOS {
 namespace Media {
@@ -324,6 +325,16 @@ public:
     void OnChange(Rosen::ScreenId screenId);
 private:
     uint64_t screenId_ = SCREEN_ID_INVALID;
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
+};
+
+class SCWindowLifecycleListener : public Rosen::SessionLifecycleListenerStub {
+public:
+    explicit SCWindowLifecycleListener(std::weak_ptr<ScreenCaptureServer> screenCaptureServer);
+    ~SCWindowLifecycleListener() override = default;
+    void OnLifecycleEvent(SessionLifecycleEvent event, const LifecycleEventPayload& payload) override;
+
+private:
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
 };
 } // namespace Media
