@@ -582,7 +582,42 @@ int32_t HiTransCoderImpl::Prepare()
         OnEvent({"TranscoderEngine", EventType::EVENT_ERROR, errCode});
         return static_cast<int32_t>(errCode);
     }
+    UpdateMediaFirstPts();
     return static_cast<int32_t>(SetSurfacePipeline(width, height));
+}
+
+void HiTransCoderImpl::UpdateMediaFirstPts()
+{
+    FALSE_RETURN(demuxerFilter_ != nullptr);
+    std::string mime;
+    std::vector<std::shared_ptr<Meta>> metaInfo = demuxerFilter_->GetStreamMetaInfo();
+    int64_t startTime = 0;
+    bool isGetVideoStartTime = false;
+    bool isGetAudioStartTime = false;
+    for (const auto& trackInfo : metaInfo) {
+        if (trackInfo == nullptr || !(trackInfo->GetData(Tag::MIME_TYPE, mime))) {
+            MEDIA_LOG_W("TrackInfo is null or get mime fail");
+            continue;
+        }
+        if (!isGetVideoStartTime && (mime.find("video/") == 0)) {
+            FALSE_RETURN(trackInfo->GetData(Tag::MEDIA_START_TIME, startTime));
+            mediaStartPts_ = startTime < mediaStartPts_? startTime : mediaStartPts_;
+            isGetVideoStartTime = true;
+        } else if (!isGetAudioStartTime && (mime.find("audio/") == 0)) {
+            FALSE_RETURN(trackInfo->GetData(Tag::MEDIA_START_TIME, startTime));
+            mediaStartPts_ = startTime < mediaStartPts_? startTime : mediaStartPts_;
+            isGetAudioStartTime = true;
+        }
+        if (isGetVideoStartTime && isGetAudioStartTime) {
+            break;
+        }
+    }
+    if (videoEncoderFilter_) {
+        (void)videoEncoderFilter_->SetMediaStartPts(mediaStartPts_);
+    }
+    if (audioEncoderFilter_) {
+        (void)audioEncoderFilter_->SetMediaStartPts(mediaStartPts_);
+    }
 }
 
 Status HiTransCoderImpl::SetSurfacePipeline(int32_t outputVideoWidth, int32_t outputVideoHeight)
