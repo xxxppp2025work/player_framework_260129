@@ -17,7 +17,7 @@
 #define MEDIA_SERVER_MANAGER_TEST_H
 
 #include "gtest/gtest.h"
-
+#include "mock/mock_task.h"
 #include "media_server_manager.h"
 
 namespace OHOS {
