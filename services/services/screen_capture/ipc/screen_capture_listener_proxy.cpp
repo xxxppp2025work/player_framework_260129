@@ -184,10 +184,10 @@ void ScreenCaptureListenerCallback::OnDisplaySelected(uint64_t displayId)
 
 void ScreenCaptureListenerCallback::OnCaptureContentChanged(AVScreenCaptureContentChangedEvent event)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances isStopped:%{public}d, event:%{public}d",
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances isStopped:%{public}d, event: %{public}d",
         FAKE_POINTER(this), isStopped_.load(), event);
     if (listener_ != nullptr) {
-        listener_->OnCaptureContentChanged(stateCode);
+        listener_->OnCaptureContentChanged(event);
     }
 }
 } // namespace Media

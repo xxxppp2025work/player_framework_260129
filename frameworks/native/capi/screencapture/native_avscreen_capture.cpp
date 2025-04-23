@@ -298,7 +298,7 @@ public:
 
     void OnCaptureContentChanged(AVScreenCaptureContentChangedEvent event) override
     {
-        MEDIA_LOGI("OnCaptureContentChanged() is called, event %{public}d", event);
+        MEDIA_LOGI("OnCaptureContentChanged() is called, event: %{public}d", event);
         std::shared_lock<std::shared_mutex> lock(mutex_);
         CHECK_AND_RETURN(capture_ != nullptr);
 

@@ -1639,7 +1639,7 @@ SCWindowLifecycleListener::SCWindowLifecycleListener(std::weak_ptr<ScreenCapture
     screenCaptureServer_ = screenCaptureServer;
 }
 
-void SCWindowLifecycleListener::OnLifecycleEvent(SessionLifecycleEvent event, const LifecycleEventPayLoad& payload)
+void SCWindowLifecycleListener::OnLifecycleEvent(SessionLifecycleEvent event, const LifecycleEventPayload& payload)
 {
     MEDIA_LOGD("SCWindowLifecycleListener::OnLifecycleEvent Start.");
     auto SCServer = screenCaptureServer_.lock();

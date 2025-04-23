@@ -332,7 +332,7 @@ class SCWindowLifecycleListener : public Rosen::SessionLifecycleListenerStub {
 public:
     explicit SCWindowLifecycleListener(std::weak_ptr<ScreenCaptureServer> screenCaptureServer);
     ~SCWindowLifecycleListener() override = default;
-    void OnLifecycleEvent(SessionLifecycleEvent event, const LifecycleEventPayLoad& payload) override;
+    void OnLifecycleEvent(SessionLifecycleEvent event, const LifecycleEventPayload& payload) override;
 
 private:
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
