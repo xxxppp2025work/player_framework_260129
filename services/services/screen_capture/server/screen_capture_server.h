@@ -49,7 +49,9 @@
 #include "notification_request.h"
 #include "notification_constant.h"
 #include "notification_slot.h"
+#ifdef SUPPORT_CALL
 #include "incall_observer.h"
+#endif
 #include "account_observer.h"
 #include "media_data_source.h"
 #include "meta/meta.h"
@@ -204,7 +206,11 @@ private:
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
 };
 
+#ifdef SUPPORT_CALL
 class ScreenCaptureObserverCallBack : public InCallObserverCallBack, public AccountObserverCallBack {
+#else
+class ScreenCaptureObserverCallBack : public AccountObserverCallBack {
+#endif
 public:
     explicit ScreenCaptureObserverCallBack(std::weak_ptr<ScreenCaptureServer> screenCaptureServer);
     ~ScreenCaptureObserverCallBack() = default;
