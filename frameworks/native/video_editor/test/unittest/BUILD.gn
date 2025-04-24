@@ -1,0 +1,147 @@
+# Copyright (c) 2024 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/test.gni")
+import("//foundation/multimedia/player_framework/config.gni")
+
+module_output_path = "player_framework/video_editor"
+
+ohos_unittest("video_editor_unit_test") {
+  module_out_path = module_output_path
+  include_dirs = [
+    "./include",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/test/unittest",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/test/unittest/include",
+    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native/video_editor/include",
+    "$MEDIA_PLAYER_ROOT_DIR/services/utils/include",
+  ]
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-Wno-deprecated-declarations",
+    "-fno-access-control",
+  ]
+
+  sources = [
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/audio/decoder/audio_decoder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/audio/encoder/audio_encoder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/audio/pcm_buffer_queue.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/common/codec_decoder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/common/codec_encoder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/util/codec_util.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/decoder/video_decoder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/decoder/video_decoder_engine.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/decoder/video_decoder_engine_impl.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/decoder/video_demuxer.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/encoder/video_encoder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/encoder/video_encoder_engine.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/encoder/video_encoder_engine_impl.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/codec/video/encoder/video_muxer.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/composite_engine/impl/composite_engine.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/composite_engine/impl/video_composite_engine.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/asset/asset.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/asset/asset_factory.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/asset/video_asset.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/effect/effect.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/effect/effect_factory.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/effect/effect_image_effect.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/data_center/impl/data_center_impl.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/gl_utils.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/render_attribute.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/render_context.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/render_surface.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/render_texture.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/render_general_program.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/render_mesh.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/render_program.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/shader_pass.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/shader_pass_on_screen.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/shader_pass_program.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/shader_pass_rotate.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/shader_pass/shader_pass_surface.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/base/surface_texture.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/effect/image_effect_render.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/render_engine/graphics_render_engine.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/render/graphics/render_engine/graphics_render_engine_impl.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/util/task/task_manager.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/video_editor_impl.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/video_editor/video_editor_manager.cpp",
+  ]
+
+  sources += [
+    "codec/audio/decoder/audio_decoder_test.cpp",
+    "codec/audio/encoder/audio_encoder_test.cpp",
+    "codec/util/codec_util_test.cpp",
+    "codec/video/decoder/video_decoder_engine_impl_test.cpp",
+    "codec/video/decoder/video_decoder_engine_test.cpp",
+    "codec/video/decoder/video_decoder_test.cpp",
+    "codec/video/decoder/video_demuxer_test.cpp",
+    "codec/video/encoder/video_encoder_engine_impl_test.cpp",
+    "codec/video/encoder/video_encoder_engine_test.cpp",
+    "codec/video/encoder/video_encoder_test.cpp",
+    "codec/video/encoder/video_muxer_test.cpp",
+    "data_center/asset_test.cpp",
+    "render/base/gl_utils_test.cpp",
+    "render/base/render_context_test.cpp",
+    "render/base/render_surface_test.cpp",
+    "render/base/shader_pass_on_screen_test.cpp",
+    "render/base/shader_pass_rotate_test.cpp",
+    "render/base/shader_pass_surface_test.cpp",
+    "render/base/surface_texture_test.cpp",
+    "render/effect/image_effect_render_test.cpp",
+    "render/render_engine/graphics_render_engine_impl_test.cpp",
+    "render/render_engine/graphics_render_engine_test.cpp",
+    "video_editor_impl_test.cpp",
+    "video_editor_manager_test.cpp",
+  ]
+
+  deps = [
+    "../../../video_editor:video_editor",
+    "//third_party/googletest:gmock_main",
+  ]
+
+  external_deps = [
+    "av_codec:av_codec_client",
+    "av_codec:native_media_acodec",
+    "av_codec:native_media_adec",
+    "av_codec:native_media_aenc",
+    "av_codec:native_media_avcencinfo",
+    "av_codec:native_media_avdemuxer",
+    "av_codec:native_media_avmuxer",
+    "av_codec:native_media_avsource",
+    "av_codec:native_media_codecbase",
+    "av_codec:native_media_vdec",
+    "av_codec:native_media_venc",
+    "ffrt:libffrt",
+    "graphic_2d:EGL",
+    "graphic_2d:GLESv3",
+    "graphic_2d:libnative_image",
+    "graphic_surface:surface",
+    "hilog:libhilog",
+    "media_foundation:native_media_core",
+    "skia:skia_canvaskit",
+  ]
+
+  defines = []
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.multimedia_image_effect) &&
+      global_parts_info.multimedia_image_effect) {
+    defines += [ "IMAGE_EFFECT_SUPPORT" ]
+    external_deps += [ "image_effect:image_effect" ]
+  }
+  resource_config_file =
+      "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
+}
