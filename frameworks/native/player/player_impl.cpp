@@ -218,7 +218,7 @@ int32_t PlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekM
     LISTENER(
         ret = playerService_->SetPlayRangeWithMode(start, end, mode), "SetPlayRangeWithMode", false, TIME_OUT_SECOND);
     hiAppEventAgent_->WriteEndEvent(transId, ret, "SetPlayRange", traceId_);
-    return ret;    
+    return ret;
 }
 
 int32_t PlayerImpl::Prepare()
