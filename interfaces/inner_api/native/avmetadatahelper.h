@@ -493,7 +493,7 @@ public:
     /**
      * all meta data.
      * This method must be called after the SetSource.
-     * * @return Returns the meta data values on success; nullptr on failure.
+     * @return Returns the meta data values on success; nullptr on failure.
      */
     virtual std::shared_ptr<Meta> GetAVMetadata() = 0;
 
