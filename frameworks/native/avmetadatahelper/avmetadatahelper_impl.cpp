@@ -820,18 +820,12 @@ void AVMetadataHelperImpl::ScalePixelMapWithEqualRatio(
     int32_t dstWidth = info.rotation % NUM_180 == 0 ? param.dstWidth : param.dstHeight;
     int32_t dstHeight = info.rotation % NUM_180 == 0 ? param.dstHeight : param.dstWidth;
 
-    bool needScale = dstWidth > 0 || dstHeight > 0;
+    bool needScale = (dstWidth > 0 || dstHeight > 0) && (srcWidth > 0 && srcHeight > 0) &&
+        (dstWidth <= srcWidth && dstHeight <= srcHeight) && (dstWidth < srcWidth || dstHeight < srcHeight);
     CHECK_AND_RETURN(needScale);
 
-    float widthFactor = 1.0f;
-    float heightFactor = 1.0f;
-
-    if (srcWidth != 0) {
-        widthFactor = dstWidth > 0 ? (1.0f * dstWidth) / srcWidth : 1.0f;
-    }
-    if (srcHeight != 0) {
-        heightFactor = dstHeight > 0 ? (1.0f * dstHeight) / srcHeight : 1.0f;
-    }
+    float widthFactor = dstWidth > 0 ? (1.0f * dstWidth) / srcWidth : 1.0f;;
+    float heightFactor = dstHeight > 0 ? (1.0f * dstHeight) / srcHeight : 1.0f;
 
     if (dstWidth == 0) {
         widthFactor = heightFactor;
