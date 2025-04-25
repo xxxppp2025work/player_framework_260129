@@ -824,7 +824,7 @@ void AVMetadataHelperImpl::ScalePixelMapWithEqualRatio(
         (dstWidth <= srcWidth && dstHeight <= srcHeight) && (dstWidth < srcWidth || dstHeight < srcHeight);
     CHECK_AND_RETURN(needScale);
 
-    float widthFactor = dstWidth > 0 ? (1.0f * dstWidth) / srcWidth : 1.0f;;
+    float widthFactor = dstWidth > 0 ? (1.0f * dstWidth) / srcWidth : 1.0f;
     float heightFactor = dstHeight > 0 ? (1.0f * dstHeight) / srcHeight : 1.0f;
 
     if (dstWidth == 0) {
@@ -866,7 +866,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchScaledFrameYuv(int64_t time
 }
 
 std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameBase(int64_t timeUs, int32_t option,
-    const PixelMapParams &param, int32_t scaleMode)
+                                                               const PixelMapParams &param, int32_t scaleMode)
 {
     std::shared_ptr<IAVMetadataHelperService> avMetadataHelperService = avMetadataHelperService_;
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperService != nullptr, nullptr, "avmetadatahelper service does not exist.");
@@ -903,7 +903,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameBase(int64_t timeUs, i
 }
 
 void AVMetadataHelperImpl::ScalePixelMapByMode(std::shared_ptr<PixelMap> &pixelMap, PixelMapInfo &info,
-                                            const PixelMapParams &param, int32_t scaleMode)
+                                               const PixelMapParams &param, int32_t scaleMode)
 {
     CHECK_AND_RETURN_LOG(pixelMap != nullptr, "pixelMap is nullptr");
     switch (scaleMode) {
