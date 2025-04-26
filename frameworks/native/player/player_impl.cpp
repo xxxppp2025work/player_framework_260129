@@ -408,6 +408,14 @@ int32_t PlayerImpl::SetPlaybackSpeed(PlaybackRateMode mode)
     LISTENER(return playerService_->SetPlaybackSpeed(mode), "SetPlaybackSpeed", false, TIME_OUT_SECOND);
 }
 
+int32_t PlayerImpl::SetPlaybackRate(float rate)
+{
+    ScopedTimer timer("SetPlaybackRate", OVERTIME_WARNING_MS);
+    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPlaybackRate in, mode is %{public}f", FAKE_POINTER(this), rate);
+    CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    LISTENER(return playerService_->SetPlaybackRate(rate), "SetPlaybackRate", false, TIME_OUT_SECOND);
+}
+
 int32_t PlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy)
 {
     ScopedTimer timer("SetMediaSource", OVERTIME_WARNING_MS);
