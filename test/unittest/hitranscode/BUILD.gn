@@ -74,6 +74,7 @@ ohos_unittest("hitranscode_unit_test") {
   sanitize = {
     integer_overflow = true
     ubsan = true
+    blocklist = "./cfi_blocklist.txt"
     boundary_sanitize = true
     cfi = true
     cfi_cross_dso = true
