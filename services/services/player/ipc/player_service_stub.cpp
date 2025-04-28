@@ -184,6 +184,22 @@ void PlayerServiceStub::FillPlayerFuncPart2()
         [this](MessageParcel &data, MessageParcel &reply) { return IsSeekContinuousSupported(data, reply); } };
 }
 
+void PlayerServiceStub::FillPlayerFuncPart3()
+{
+    playerFuncs_[GET_PLAY_BACK_POSITION] = { "Player::GetPlaybackPosition",
+        [this](MessageParcel &data, MessageParcel &reply) { return GetPlaybackPosition(data, reply); } };
+    playerFuncs_[SET_SEI_MESSAGE_CB_STATUS] = { "Player::SetSeiMessageCbStatus",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetSeiMessageCbStatus(data, reply); } };
+    playerFuncs_[SET_SOURCE_LOADER] = { "SetSourceLoader",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetSourceLoader(data, reply); } };
+    playerFuncs_[SET_SUPER_RESOLUTION] = { "Player::SetSuperResolution",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetSuperResolution(data, reply); } };
+    playerFuncs_[SET_VIDEO_WINDOW_SIZE] = { "Player::SetVideoWindowSize",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetVideoWindowSize(data, reply); } };
+    playerFuncs_[SET_VOLUME_MODE] = { "Player::SetVolumeMode",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetVolumeMode(data, reply); } };
+}
+
 int32_t PlayerServiceStub::Init()
 {
     if (playerServer_ == nullptr) {
@@ -383,6 +399,13 @@ int32_t PlayerServiceStub::SetVolume(float leftVolume, float rightVolume)
     MediaTrace trace("PlayerServiceStub::SetVolume");
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
     return playerServer_->SetVolume(leftVolume, rightVolume);
+}
+
+int32_t PlayerServiceStub::SetVolumeMode(int32_t mode)
+{
+    MediaTrace trace("PlayerServiceStub::SetVolumeMode");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->SetVolumeMode(mode);
 }
 
 int32_t PlayerServiceStub::Seek(int32_t mSeconds, PlayerSeekMode mode)
@@ -747,6 +770,13 @@ int32_t PlayerServiceStub::SetVolume(MessageParcel &data, MessageParcel &reply)
     float leftVolume = data.ReadFloat();
     float rightVolume = data.ReadFloat();
     reply.WriteInt32(SetVolume(leftVolume, rightVolume));
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetStartFrameRateOptEnabled(MessageParcel &data, MessageParcel &reply)
+{
+    bool enabled = data.ReadBool();
+    reply.WriteInt32(SetStartFrameRateOptEnabled(enabled));
     return MSERR_OK;
 }
 

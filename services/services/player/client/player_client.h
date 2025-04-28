@@ -82,6 +82,7 @@ public:
     int32_t SetMaxAmplitudeCbStatus(bool status) override;
     int32_t SetDeviceChangeCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
+    int32_t SetStartFrameRateOptEnabled(bool enabled) override;
 
 private:
     int32_t CreateListenerObject();
