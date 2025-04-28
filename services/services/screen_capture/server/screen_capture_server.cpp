@@ -393,6 +393,14 @@ void ScreenCaptureServer::OnDMPrivateWindowChange(bool hasPrivate)
         AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_EXIT_PRIVATE_SCENE);
 }
 
+void ScreenCaptureServer::NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent event)
+{
+    if (screenCaptureCb_ != nullptr) {
+        MEDIA_LOGI("NotifyCaptureContentChanged event: %{public}d", event);
+        screenCaptureCb_->OnCaptureContentChanged(event);
+    }
+}
+
 bool ScreenCaptureServer::CanScreenCaptureInstanceBeCreate(int32_t appUid)
 {
     MEDIA_LOGI("CanScreenCaptureInstanceBeCreate start.");
@@ -574,7 +582,7 @@ void ScreenCaptureServer::SetCaptureConfig(CaptureMode captureMode, int32_t miss
 {
     captureConfig_.captureMode = captureMode;
     if (missionId != -1) { // -1 无效值
-        captureConfig_.videoInfo.videoCapInfo.taskIDs.push_back(missionId);
+        captureConfig_.videoInfo.videoCapInfo.taskIDs = { missionId };
     } else {
         captureConfig_.videoInfo.videoCapInfo.taskIDs = {};
     }
