@@ -99,6 +99,8 @@ public:
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
     uint32_t GetMemoryUsage();
+    int32_t SetReopenFd(int32_t fd) override;
+    int32_t EnableCameraPostProcess() override;
 protected:
     PlayerServiceStub();
     virtual int32_t Init();
@@ -167,6 +169,8 @@ private:
     int32_t SetMaxAmplitudeCbStatus(MessageParcel &data, MessageParcel &reply);
     int32_t IsSeekContinuousSupported(MessageParcel &data, MessageParcel &reply);
     int32_t SetSeiMessageCbStatus(MessageParcel &data, MessageParcel &reply);
+    int32_t SetReopenFd(MessageParcel &data, MessageParcel &reply);
+    int32_t EnableCameraPostProcess(MessageParcel &data, MessageParcel &reply);
 
     int32_t ReadMediaStreamListFromMessageParcel(
         MessageParcel &data, const std::shared_ptr<AVMediaSource> &mediaSource);
