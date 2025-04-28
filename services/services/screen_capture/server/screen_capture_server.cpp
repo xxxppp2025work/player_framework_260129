@@ -42,6 +42,8 @@
 #include <unordered_map>
 #include <algorithm>
 #include <set>
+#include "session_manager_lite.h"
+#include "window_manager_lite.h"
 #ifdef PC_STANDARD
 #include <parameters.h>
 #endif
@@ -574,7 +576,7 @@ void ScreenCaptureServer::SetCaptureConfig(CaptureMode captureMode, int32_t miss
 {
     captureConfig_.captureMode = captureMode;
     if (missionId != -1) { // -1 无效值
-        captureConfig_.videoInfo.videoCapInfo.taskIDs.push_back(missionId);
+        captureConfig_.videoInfo.videoCapInfo.taskIDs = { missionId };
     } else {
         captureConfig_.videoInfo.videoCapInfo.taskIDs = {};
     }
@@ -1554,6 +1556,119 @@ void MMISystemAbilityListener::OnRemoveSystemAbility(int32_t systemAbilityId, co
     MEDIA_LOGI("OnRemoveSystemAbility success.");
 }
 
+void ScreenCaptureServer::SetWindowLifecycleListener(sptr<SCWindowLifecycleListener> listener)
+{
+    windowLifecycleListener_ = listener;
+}
+
+sptr<SCWindowLifecycleListener> ScreenCaptureServer::GetWindowLifecycleListener()
+{
+    return windowLifecycleListener_;
+}
+
+void ScreenCaptureServer::SetWindowIdList(int32_t windowId)
+{
+    windowIdList_.push_back(windowId);
+}
+
+std::vector<int32_t> ScreenCaptureServer::GetWindowIdList()
+{
+    return windowIdList_;
+}
+
+int32_t ScreenCaptureServer::RegisterWindowLifecycleListener(std::vector<int32_t> windowIdList)
+{
+    MEDIA_LOGI("RegisterWindowLifecycleListener start, windowIdListSize: %{public}d",
+        static_cast<int32_t>(windowIdList.size()));
+    if (GetWindowLifecycleListener() != nullptr) {
+        MEDIA_LOGI("RegisterWindowLifecycleListener windowLifecycleListener already registered");
+        return MSERR_OK;
+    }
+
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer(shared_from_this());
+    sptr<SCWindowLifecycleListener> listener(new (std::nothrow) SCWindowLifecycleListener(screenCaptureServer));
+    CHECK_AND_RETURN_RET_LOG(listener != nullptr, MSERR_INVALID_OPERATION,
+        "create new windowLifecycleListener failed.");
+    SetWindowLifecycleListener(listener);
+
+    auto sceneSessionManager = SessionManagerLite::GetInstance().GetSceneSessionManagerLiteProxy();
+    CHECK_AND_RETURN_RET_LOG(sceneSessionManager != nullptr, MSERR_INVALID_OPERATION,
+        "sceneSessionManager is nullptr, RegisterWindowLifecycleListener failed.");
+    
+    Rosen::WMError ret = sceneSessionManager->RegisterSessionLifecycleListenerByIds(GetWindowLifecycleListener(),
+        windowIdList);
+    CHECK_AND_RETURN_RET_LOG(ret == Rosen::WMError::WM_OK, MSERR_INVALID_OPERATION,
+        "RegisterSessionLifecycleListenerByIds failed.");
+
+    MEDIA_LOGI("RegisterWindowLifecycleListener end.");
+    return MSERR_OK;
+}
+
+int32_t ScreenCaptureServer::UnRegisterWindowLifecycleListener()
+{
+    MEDIA_LOGI("UnRegisterWindowLifecycleListener start.");
+    if (GetWindowLifecycleListener() == nullptr) {
+        MEDIA_LOGI("windowLifecycleListener already unregistered");
+        return MSERR_OK;
+    }
+
+    auto sceneSessionManager = SessionManagerLite::GetInstance().GetSceneSessionManagerLiteProxy();
+    CHECK_AND_RETURN_RET_LOG(sceneSessionManager != nullptr, MSERR_INVALID_OPERATION,
+        "sceneSessionManager is nullptr, UnRegisterWindowLifecycleListener failed.");
+    
+    Rosen::WMError ret = sceneSessionManager->UnregisterSessionLifecycleListener(GetWindowLifecycleListener());
+    CHECK_AND_RETURN_RET_LOG(ret == Rosen::WMError::WM_OK, MSERR_INVALID_OPERATION,
+        "UnRegisterWindowLifecycleListener failed.");
+    SetWindowLifecycleListener(nullptr);
+
+    MEDIA_LOGI("UnRegisterWindowLifecycleListener end.");
+    return MSERR_OK;
+}
+
+void ScreenCaptureServer::NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent event)
+{
+    if (screenCaptureCb_ != nullptr) {
+        MEDIA_LOGI("NotifyCaptureContentChanged event: %{public}d", event);
+        screenCaptureCb_->OnCaptureContentChanged(event);
+    }
+}
+
+SCWindowLifecycleListener::SCWindowLifecycleListener(std::weak_ptr<ScreenCaptureServer> screenCaptureServer)
+{
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    screenCaptureServer_ = screenCaptureServer;
+}
+
+void SCWindowLifecycleListener::OnLifecycleEvent(SessionLifecycleEvent event, const LifecycleEventPayload& payload)
+{
+    MEDIA_LOGD("SCWindowLifecycleListener::OnLifecycleEvent Start.");
+    auto SCServer = screenCaptureServer_.lock();
+    CHECK_AND_RETURN_LOG(SCServer != nullptr, "screenCaptureServer is nullptr");
+    switch (event) {
+        case SessionLifecycleEvent::FOREGROUND: {
+            MEDIA_LOGI("OnLifecycleEvent: SessionLifecycleEvent::FOREGROUND");
+            SCServer->NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
+            break;
+        }
+        case SessionLifecycleEvent::BACKGROUND: {
+            MEDIA_LOGI("OnLifecycleEvent: SessionLifecycleEvent::BACKGROUND");
+            SCServer->NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+            break;
+        }
+        case SessionLifecycleEvent::DESTROYED: {
+            MEDIA_LOGI("OnLifecycleEvent: SessionLifecycleEvent::DESTROYED");
+            SCServer->NotifyCaptureContentChanged(
+                AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE);
+            break;
+        }
+        default: {
+            MEDIA_LOGD("OnLifecycleEvent: other event");
+            break;
+        }
+    }
+    MEDIA_LOGD("SCWindowLifecycleListener::OnLifecycleEvent End.");
+}
+
 int32_t ScreenCaptureServer::RegisterMouseChangeListener(std::string type)
 {
     MEDIA_LOGI("RegisterMouseChangeListener start.");
@@ -1682,6 +1797,10 @@ void ScreenCaptureServer::PostStartScreenCapture(bool isSuccess)
     }
     RegisterPrivateWindowListener();
     RegisterScreenConnectListener();
+    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW && missionIds_.size() == 1) {
+        SetWindowIdList(missionIds_[0]);
+        RegisterWindowLifecycleListener(GetWindowIdList());
+    }
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStartScreenCapture end.", FAKE_POINTER(this));
 }
 
@@ -3538,6 +3657,7 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
         screenCaptureObserverCb_->Release();
     }
     ScreenManager::GetInstance().UnregisterScreenListener(screenConnectListener_);
+    UnRegisterWindowLifecycleListener();
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
     return ret;
 }
