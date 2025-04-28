@@ -21,6 +21,7 @@
 #include "osal/task/autolock.h"
 #include "i_player_service.h"
 #include "hitrace/tracechain.h"
+#include "scoped_file_descriptor.h"
 
 namespace OHOS {
 namespace Media {
@@ -87,9 +88,12 @@ public:
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
     void ReleaseClientListener() override;
+    int32_t SetReopenFd(int32_t fd) override;
+    int32_t EnableCameraPostProcess() override;
 private:
     void ResetSeekVariables();
     void HandleSeekDoneInfo(PlayerOnInfoType type, int32_t extra);
+    int32_t SetSourceTask(int32_t fd, int64_t offset, int64_t size);
     std::recursive_mutex recMutex_;
     int32_t mCurrentPosition = INT32_MIN;
     PlayerSeekMode mCurrentSeekMode = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
@@ -98,6 +102,7 @@ private:
     std::atomic<bool> isSeeking_{false};
     int32_t prevTrackIndex_ = INT32_MIN;
     std::shared_ptr<PlayerCallback> callback_;
+    std::unique_ptr<ScopedFileDescriptor> ScopedFileDescriptor_ = nullptr;
 
     std::shared_ptr<IPlayerService> playerService_ = nullptr;
     sptr<Surface> surface_ = nullptr;

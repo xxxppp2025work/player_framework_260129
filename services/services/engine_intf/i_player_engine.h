@@ -323,6 +323,17 @@ public:
     {
         return false;
     }
+
+    virtual int32_t SetReopenFd(int32_t fd)
+    {
+        (void)fd;
+        return 0;
+    }
+    
+    virtual int32_t EnableCameraPostProcess()
+    {
+        return 0;
+    }
 };
 } // namespace Media
 } // namespace OHOS
