@@ -892,5 +892,47 @@ HWTEST_F(AVMetadataUnitTest, FetchFrameYuv_API_0200, Level2)
     ASSERT_EQ(pixelMap->GetWidth(), 1080);
     ASSERT_EQ(pixelMap->GetHeight(), 2336);
 }
+
+/**
+    * @tc.number    : SetUrlSource_API_0100
+    * @tc.name      : SetUrlSource test url
+    * @tc.desc      : SetUrlSource API
+*/
+HWTEST_F(AVMetadataUnitTest, SetUrlSource_API_0100, Level2)
+{
+    std::string uri = "";
+    std::map<std::string, std::string> header;
+    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
+    ASSERT_NE(nullptr, helper);
+    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
+    ASSERT_NE(MSERR_OK, helper->SetUrlSource(uri, header));
+    uri = AVMetadataTestBase::GetInstance().GetMountPath() + std::string("HDR.mp4");
+    ASSERT_NE(MSERR_OK, helper->SetUrlSource(uri, header));
+    uri = "http://XXX";
+    ASSERT_EQ(MSERR_OK, helper->SetUrlSource(uri, header));
+    helper->Release();
+}
+
+/**
+    * @tc.number    : SetUrlSource_API_0200
+    * @tc.name      : SetUrlSource test url
+    * @tc.desc      : SetUrlSource API
+*/
+HWTEST_F(AVMetadataUnitTest, SetUrlSource_API_0200, Level2)
+{
+    std::string uri = "";
+    std::map<std::string, std::string> header;
+    header.emplace("User-Agent", "User-Agent-Value");
+    header.emplace("Date", "2025 08:20:45");
+    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
+    ASSERT_NE(nullptr, helper);
+    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
+    ASSERT_NE(MSERR_OK, helper->SetUrlSource(uri, header));
+    uri = AVMetadataTestBase::GetInstance().GetMountPath() + std::string("HDR.mp4");
+    ASSERT_NE(MSERR_OK, helper->SetUrlSource(uri, header));
+    uri = "https://XXX";
+    ASSERT_EQ(MSERR_OK, helper->SetUrlSource(uri, header));
+    helper->Release();
+}
 } // namespace Media
 } // namespace OHOS
