@@ -1037,6 +1037,8 @@ public:
      * @version 1.0
     */
     virtual int32_t SetUserMeta(const std::shared_ptr<Meta> &userMeta) = 0;
+
+    virtual int32_t SetWillMuteWhenInterrupted(bool isMutedInterrupt) = 0;
 };
 
 class __attribute__((visibility("default"))) RecorderFactory {

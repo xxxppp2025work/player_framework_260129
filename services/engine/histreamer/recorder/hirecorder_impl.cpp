@@ -410,6 +410,9 @@ int32_t HiRecorderImpl::PrepareAudioCapture()
         } else {
             audioCaptureFilter_->SetWithVideo(false);
         }
+        if (isMutedInterrupt_) {
+            audioCaptureFilter_->SetWillMuteWhenInterrupted(isMutedInterrupt_);
+        }
     }
     return ERR_NONE;
 }
@@ -1164,6 +1167,12 @@ int32_t HiRecorderImpl::SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer)
     FALSE_RETURN_V_MSG_E(videoEncoderFilter_ != nullptr, static_cast<int32_t>(Status::ERROR_NULL_POINTER),
         "videoEncoderFilter is nullptr, cannot set watermark");
     return static_cast<int32_t>(videoEncoderFilter_->SetWatermark(waterMarkBuffer));
+}
+
+int32_t HiRecorderImpl::SetWillMuteWhenInterrupted(bool isMutedInterrupt)
+{
+    isMutedInterrupt_ = isMutedInterrupt;
+    return static_cast<int32_t>(Status::OK);
 }
 
 int32_t HiRecorderImpl::SetUserMeta(const std::shared_ptr<Meta> &userMeta)
