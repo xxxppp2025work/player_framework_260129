@@ -770,5 +770,11 @@ int32_t PlayerMock::SetMaxAmplitudeCbStatus(bool status)
     UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
     return player_->SetMaxAmplitudeCbStatus(status);
 }
+
+void PlayerMock::ReleaseClientListener()
+{
+    UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
+    player_->ReleaseClientListener();
+}
 } // namespace Media
 } // namespace OHOS

@@ -55,6 +55,14 @@ public:
         return reply.ReadRemoteObject();
     }
 
+    void ReleaseClientListener()
+    {
+        MessageParcel data;
+        MessageParcel reply;
+        MessageOption option;
+        (void)Remote()->SendRequest(MediaServiceMsg::RELEASE_CLIENT_LISTENER, data, reply, option);
+    }
+
 private:
     static inline BrokerDelegator<MediaServiceProxyFuzzer> delegator_;
 };

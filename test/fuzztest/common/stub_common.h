@@ -35,6 +35,7 @@ public:
     virtual ~MediaServiceProxyFuzzer() {}
     sptr<IRemoteObject> GetSubSystemAbility(IStandardMediaService::MediaSystemAbility subSystemId,
         const sptr<IRemoteObject> &listener);
+    void ReleaseClientListener();
 private:
     static inline BrokerDelegator<MediaServiceProxyFuzzer> delegator_;
 };
