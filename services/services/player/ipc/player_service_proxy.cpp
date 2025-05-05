@@ -75,6 +75,7 @@ void PlayerServiceProxy::InitPlayerFuncsPart1()
     playerFuncs_[GET_DURATION] = "Player::GetDuration";
     playerFuncs_[GET_API_VERSION] = "Player::GetApiVersion";
     playerFuncs_[SET_PLAYERBACK_SPEED] = "Player::SetPlaybackSpeed";
+    playerFuncs_[SET_PLAYERBACK_RATE] = "Player::SetPlaybackRate";
     playerFuncs_[GET_PLAYERBACK_SPEED] = "Player::GetPlaybackSpeed";
 #ifdef SUPPORT_VIDEO
     playerFuncs_[SET_VIDEO_SURFACE] = "Player::SetVideoSurface";
@@ -534,10 +535,10 @@ int32_t PlayerServiceProxy::SetSeiMessageCbStatus(bool status, const std::vector
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
- 
+
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
- 
+
     data.WriteBool(status);
     CHECK_AND_RETURN_RET_LOG(
         payloadTypes.size() <= MAX_PAYLOAD_TYPES_SIZE, MSERR_INVALID_OPERATION, "Invalid payloadTypes size");
@@ -700,6 +701,23 @@ int32_t PlayerServiceProxy::SetPlaybackSpeed(PlaybackRateMode mode)
     return reply.ReadInt32();
 }
 
+int32_t PlayerServiceProxy::SetPlaybackRate(float rate)
+{
+    MediaTrace trace("PlayerServiceProxy::SetPlaybackRate");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    data.WriteFloat(rate);
+    int32_t error = SendRequest(SET_PLAYERBACK_RATE, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetPlaybackRate failed, error: %{public}d", error);
+    return reply.ReadFloat();
+}
+
 int32_t PlayerServiceProxy::SetSourceLoader(const sptr<IRemoteObject> &object)
 {
     MediaTrace trace("PlayerServiceProxy::SetSourceLoader");
@@ -709,7 +727,7 @@ int32_t PlayerServiceProxy::SetSourceLoader(const sptr<IRemoteObject> &object)
     MEDIA_LOGI("SetSourceLoader in");
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
- 
+
     (void)data.WriteRemoteObject(object);
     int32_t error = SendRequest(SET_SOURCE_LOADER, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
@@ -1042,10 +1060,10 @@ int32_t PlayerServiceProxy::SetDeviceChangeCbStatus(bool status)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
- 
+
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
- 
+
     data.WriteInt32(status);
     int32_t error = SendRequest(SET_DEVICE_CHANGE_CB_STATUS, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
