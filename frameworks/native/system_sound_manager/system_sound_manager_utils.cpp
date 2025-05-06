@@ -63,6 +63,7 @@ int32_t SystemSoundManagerUtils::GetCurrentUserId()
     }
     if (result != ERR_OK || ids.empty()) {
         MEDIA_LOGW("current userId is empty");
+        // 打点：userId查询失败！
     }
     return currentuserId;
 }
@@ -87,6 +88,7 @@ shared_ptr<DataShare::DataShareHelper> SystemSoundManagerUtils::CreateDataShareH
         DataShare::DataShareHelper::Create(remoteObj, uri, "");
     MEDIA_LOGI("CreateDataShareHelperUri with : %{public}s. errcode : %{public}d", uri.c_str(), dataShare.first);
     return dataShare.second;
+    // 打点：返回前先判断返回值是不是nullptr，如果返回空指针，打点记录
 }
 
 shared_ptr<DataShare::DataShareHelper> SystemSoundManagerUtils::CreateDataShareHelper(int32_t systemAbilityId)
@@ -103,6 +105,7 @@ shared_ptr<DataShare::DataShareHelper> SystemSoundManagerUtils::CreateDataShareH
         return nullptr;
     }
     return DataShare::DataShareHelper::Creator(remoteObj, RINGTONE_URI);
+    // 打点：返回前先判断返回值是不是nullptr，如果返回空指针，打点记录
 }
 
 bool SystemSoundManagerUtils::VerifyCustomPath(const std::string &audioUri)
@@ -154,6 +157,8 @@ bool SystemSoundManagerUtils::CheckCurrentUser()
     int result = SetParameter(RINGTONE_PARAMETER_SCANNER_USERID_KEY, ids.c_str());
     MEDIA_LOGI("CheckCurrentUser End. SetParameter result: %{public}d ,CurrentUserIds: %{private}s .",
         result, ids.c_str());
+    // return false
+    // 打点记录：currentUserId对应的铃音库，尚未完成初始化扫描
     return false;
 }
 
@@ -167,6 +172,8 @@ bool SystemSoundManagerUtils::GetScannerFirstParameter(const char* key, int32_t 
     if (strcmp(paramValue, RINGTONE_PARAMETER_SCANNER_FIRST_TRUE) == 0) {
         return true;
     }
+    // return false
+    // 打点记录：铃音库尚未完成初始化扫描
     if (strcmp(paramValue, RINGTONE_PARAMETER_SCANNER_FIRST_FALSE) == 0) {
         return false;
     }
