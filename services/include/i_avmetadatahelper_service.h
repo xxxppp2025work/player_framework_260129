@@ -89,6 +89,21 @@ public:
     virtual int32_t SetSource(const std::string &uri, int32_t usage) = 0;
 
     /**
+     * Set the media source online uri with header params to resolve. Calling this method before the reset
+     * of the methods in this class. This method maybe time consuming.
+     * @param uri the URI of input http/https on demand media source.
+     * @param header the request parameters of input media source.
+     * @return Returns {@link MSERR_OK} if the setting is successful; returns
+     * an error code otherwise.
+     */
+    virtual int32_t SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
+    {
+        (void)uri;
+        (void)header;
+        return 0;
+    }
+
+    /**
      * @brief Sets the media file descriptor source to resolve. Calling this method
      * before the reset of the methods in this class. This method maybe time consuming.
      * @param fd Indicates the file descriptor of media source.

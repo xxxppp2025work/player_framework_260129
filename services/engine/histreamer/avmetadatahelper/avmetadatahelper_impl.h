@@ -42,6 +42,7 @@ public:
     void OnError(MediaAVCodec::AVCodecErrorType errorType, int32_t errorCode);
     int32_t SetSource(const std::string &uri, int32_t usage) override;
     int32_t SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc) override;
+    int32_t SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header) override;
     std::string ResolveMetadata(int32_t key) override;
     std::unordered_map<int32_t, std::string> ResolveMetadata() override;
     std::shared_ptr<Meta> GetAVMetadata() override;
@@ -68,16 +69,19 @@ private:
 
     Status SetSourceInternel(const std::string &uri, bool isForFrameConvert);
     Status SetSourceInternel(const std::shared_ptr<IMediaDataSource> &dataSrc);
+    Status SetSourceInternel(const std::string &uri, const std::map<std::string, std::string> &header);
     Status SetSourceForFrameConvert(const std::string &uri);
     Status InitMetadataCollector();
     Status InitThumbnailGenerator();
     int32_t GetTimeForFrameConvert(uint32_t index, uint64_t &time);
     int32_t GetIndexForFrameConvert(uint64_t time, uint32_t &index);
+    int64_t GetDurationMs();
 
     void Reset();
     void Destroy();
     std::string groupId_;
     std::atomic<bool> isInterruptNeeded_ = false;
+    bool isNetworkUrl = false;
 };
 }  // namespace Media
 }  // namespace OHOS
