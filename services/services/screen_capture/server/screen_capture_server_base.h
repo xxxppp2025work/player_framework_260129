@@ -352,7 +352,7 @@ public:
 
 private:
     ListenerDiedHandler diedHandler_;
-}
+};
 } // namespace Media
 } // namespace OHOS
 #endif // SCREEN_CAPTURE_SERVICE_SERVER_BASE_H
