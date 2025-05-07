@@ -130,6 +130,9 @@ public:
     void SetSCServerSaUid(int32_t saUid);
     int32_t GetSCServerSaUid();
     DataType GetSCServerDataType();
+    void SetWindowIdList(int32_t windowId);
+    std::vector<int32_t> GetWindowIdList();
+    void OnSceneSessionManagerDied(const wptr<IRemoteObject>& remote);
 
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
@@ -237,6 +240,8 @@ private:
 #endif
     bool DestroyPopWindow();
     void StopNotStartedScreenCapture(AVScreenCaptureStateCode stateCode);
+    int32_t RegisterWindowLifecycleListener(std::vector<int32_t> windowIdList);
+    int32_t UnRegisterWindowLifecycleListener();
 
 private:
     std::mutex mutex_;
@@ -273,6 +278,7 @@ private:
     ScreenId virtualScreenId_ = SCREEN_ID_INVALID;
     ScreenId displayScreenId_ = SCREEN_ID_INVALID;
     std::vector<uint64_t> missionIds_;
+    std::vector<int32_t> windowIdList_ = {};
     ScreenCaptureContentFilter contentFilter_;
     AVScreenCaptureState captureState_ = AVScreenCaptureState::CREATED;
     std::shared_ptr<NotificationLocalLiveViewContent> localLiveViewContent_;
@@ -280,6 +286,8 @@ private:
     sptr<ISystemAbilityStatusChange> mmiListener_ = nullptr;
     std::shared_ptr<MouseChangeListener> mouseChangeListener_ = nullptr;
     sptr<UIExtensionAbilityConnection> connection_ = nullptr;
+    sptr<SCWindowLifecycleListener> windowLifecycleListener_ = nullptr;
+    sptr<SCDeathRecipientListener> lifecycleListenerDeathRecipient_ = nullptr;
 
     /* used for CAPTURE STREAM */
     sptr<IBufferConsumerListener> surfaceCb_ = nullptr;

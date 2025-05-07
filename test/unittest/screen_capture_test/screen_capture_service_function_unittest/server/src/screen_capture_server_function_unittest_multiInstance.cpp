@@ -812,5 +812,73 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckSpecifiedDataTypeNum_002, TestSiz
     ASSERT_EQ(ScreenCaptureServer::CheckSCServerSpecifiedDataTypeNum(server->appInfo_.appUid,
         server->captureConfig_.dataType), false);
 }
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ProcessWindowIdList_001, TestSize.Level2)
+{
+    screenCaptureServer_->windowIdList_ = {};
+    int32_t windowId = 0;
+    screenCaptureServer_->SetWindowIdList(windowId);
+    ASSERT_EQ((screenCaptureServer_->GetWindowIdList()).size(), 1);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, WindowLifecycleListener_001, TestSize.Level2)
+{
+    screenCaptureServer_->windowIdList_ = {};
+    int32_t windowId = 70;
+    screenCaptureServer_->SetWindowIdList(windowId);
+    screenCaptureServer_->windowLifecycleListener_ = nullptr;
+    screenCaptureServer_->lifecycleListenerDeathRecipient_ = nullptr;
+    screenCaptureServer_->RegisterWindowLifecycleListener(screenCaptureServer_->GetWindowIdList());
+    ASSERT_NE(screenCaptureServer_->lifecycleListenerDeathRecipient_, nullptr);
+    ASSERT_NE(screenCaptureServer_->windowLifecycleListener_, nullptr);
+    screenCaptureServer_->UnRegisterWindowLifecycleListener();
+    ASSERT_EQ(screenCaptureServer_->lifecycleListenerDeathRecipient_, nullptr);
+    ASSERT_EQ(screenCaptureServer_->windowLifecycleListener_, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_001, TestSize.Level2)
+{
+    screenCaptureServer_->NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+    screenCaptureServer_->NotifyCaptureContentChanged(
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
+    screenCaptureServer_->NotifyCaptureContentChanged(
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureRegisterListener_001, TestSize.Level2)
+{
+    screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
+    screenCaptureServer_->isScreenCaptureAuthority_ = true;
+    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW;
+    screenCaptureServer_->windowLifecycleListener_ = nullptr;
+    screenCaptureServer_->lifecycleListenerDeathRecipient_ = nullptr;
+
+    screenCaptureServer_->missionIds_ = {};
+    screenCaptureServer_->missionIds_.push_back(70);
+    ASSERT_EQ(screenCaptureServer_->missionIds_.size(), 1);
+    screenCaptureServer_->PostStartScreenCapture(true);
+
+    ASSERT_EQ((screenCaptureServer_->GetWindowIdList()).size(), 1);
+    ASSERT_NE(screenCaptureServer_->lifecycleListenerDeathRecipient_, nullptr);
+    ASSERT_NE(screenCaptureServer_->windowLifecycleListener_, nullptr);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureRegisterListener_002, TestSize.Level2)
+{
+    screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
+    screenCaptureServer_->isScreenCaptureAuthority_ = true;
+    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_SCREEN;
+    screenCaptureServer_->windowLifecycleListener_ = nullptr;
+    screenCaptureServer_->lifecycleListenerDeathRecipient_ = nullptr;
+
+    screenCaptureServer_->missionIds_ = {};
+    screenCaptureServer_->missionIds_.push_back(70);
+    ASSERT_EQ(screenCaptureServer_->missionIds_.size(), 1);
+    screenCaptureServer_->PostStartScreenCapture(true);
+
+    ASSERT_EQ((screenCaptureServer_->GetWindowIdList()).size(), 0);
+    ASSERT_EQ(screenCaptureServer_->lifecycleListenerDeathRecipient_, nullptr);
+    ASSERT_EQ(screenCaptureServer_->windowLifecycleListener_, nullptr);
+}
 } // Media
 } // OHOS
