@@ -60,6 +60,7 @@ public:
     void Release() override;
     int32_t ExcludeContent(ScreenCaptureContentFilter &contentFilter) override;
     int32_t InitStrategy(Strategy strategy) override;
+    int32_t UpdateSurface(sptr surface) override;
 
 private:
     sptr<IStandardScreenCaptureService> screenCaptureProxy_ = nullptr;

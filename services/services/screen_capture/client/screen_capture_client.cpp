@@ -271,5 +271,13 @@ int32_t ScreenCaptureClient::InitStrategy(Strategy strategy)
     CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
     return screenCaptureProxy_->InitStrategy(strategy);
 }
+
+int32_t ScreenCaptureClient::UpdateSurface(sptr surface)
+{
+    std::lock_guardstd::mutex lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
+    CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_INVALID_VAL, "UpdateSurface fail, invalid param");
+    return screenCaptureProxy_->UpdateSurface(surface);
+}
 } // namespace Media
 } // namespace OHOS

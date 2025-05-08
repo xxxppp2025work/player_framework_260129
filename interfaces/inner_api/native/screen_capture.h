@@ -285,6 +285,7 @@ public:
     virtual int32_t SetScreenCaptureCallback(const std::shared_ptr<ScreenCaptureCallBack> &callback) = 0;
     virtual int32_t ExcludeContent(ScreenCaptureContentFilter &contentFilter) = 0;
     virtual int32_t SetPrivacyAuthorityEnabled() = 0;
+    virtual int32_t UpdateSurface(sptr surface) = 0;
 };
 
 class __attribute__((visibility("default"))) ScreenCaptureFactory {

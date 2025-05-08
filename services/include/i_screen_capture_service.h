@@ -57,6 +57,7 @@ public:
     virtual void Release() = 0;
     virtual int32_t ExcludeContent(ScreenCaptureContentFilter &contentFilter) = 0;
     virtual int32_t InitStrategy(Strategy strategy) = 0;
+    virtual int32_t UpdateSurface(sptr surface) = 0;
 };
 } // namespace Media
 } // namespace OHOS
