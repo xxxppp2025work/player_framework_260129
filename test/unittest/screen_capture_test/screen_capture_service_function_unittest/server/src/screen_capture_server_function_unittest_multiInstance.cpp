@@ -821,6 +821,16 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ProcessWindowIdList_001, TestSize.Leve
     ASSERT_EQ((screenCaptureServer_->GetWindowIdList()).size(), 1);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_001, TestSize.Level2)
+{
+    screenCaptureServer_->NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+    screenCaptureServer_->NotifyCaptureContentChanged(
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
+    screenCaptureServer_->NotifyCaptureContentChanged(
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE);
+}
+
+#ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
 HWTEST_F(ScreenCaptureServerFunctionTest, WindowLifecycleListener_001, TestSize.Level2)
 {
     screenCaptureServer_->windowIdList_ = {};
@@ -834,15 +844,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, WindowLifecycleListener_001, TestSize.
     screenCaptureServer_->UnRegisterWindowLifecycleListener();
     ASSERT_EQ(screenCaptureServer_->lifecycleListenerDeathRecipient_, nullptr);
     ASSERT_EQ(screenCaptureServer_->windowLifecycleListener_, nullptr);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_001, TestSize.Level2)
-{
-    screenCaptureServer_->NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
-    screenCaptureServer_->NotifyCaptureContentChanged(
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
-    screenCaptureServer_->NotifyCaptureContentChanged(
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureRegisterListener_001, TestSize.Level2)
@@ -880,5 +881,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureRegisterListener_002
     ASSERT_EQ(screenCaptureServer_->lifecycleListenerDeathRecipient_, nullptr);
     ASSERT_EQ(screenCaptureServer_->windowLifecycleListener_, nullptr);
 }
+#endif
 } // Media
 } // OHOS
