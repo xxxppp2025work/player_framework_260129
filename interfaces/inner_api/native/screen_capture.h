@@ -169,9 +169,10 @@ struct AudioInfo {
     AudioEncInfo audioEncInfo;
 };
 
-struct Strategy {
+struct ScreenCaptureStrategy {
     bool enableDeviceLevelCapture = false;
     bool keepCaptureDuringCall = false;
+    bool setByUser = false;
 };
 
 struct VideoCaptureInfo {
@@ -207,7 +208,7 @@ struct AVScreenCaptureConfig {
     AudioInfo audioInfo;
     VideoInfo videoInfo;
     RecorderInfo recorderInfo;
-    Strategy strategy;
+    ScreenCaptureStrategy strategy;
 };
 
 struct AudioBuffer {
@@ -286,6 +287,7 @@ public:
     virtual int32_t ExcludeContent(ScreenCaptureContentFilter &contentFilter) = 0;
     virtual int32_t SetPrivacyAuthorityEnabled() = 0;
     virtual int32_t UpdateSurface(sptr surface) = 0;
+    virtual int32_t SetScreenCaptureStrategy(ScreenCaptureStrategy strategy) = 0;
 };
 
 class __attribute__((visibility("default"))) ScreenCaptureFactory {
