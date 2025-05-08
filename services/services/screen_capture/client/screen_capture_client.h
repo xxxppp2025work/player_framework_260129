@@ -22,7 +22,6 @@
 
 namespace OHOS {
 namespace Media {
-    aaaa;
 class ScreenCaptureClient : public IScreenCaptureService, public NoCopyable {
 public:
     static std::shared_ptr<ScreenCaptureClient> Create(const sptr<IStandardScreenCaptureService> &ipcProxy);
