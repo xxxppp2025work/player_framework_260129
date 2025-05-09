@@ -149,6 +149,7 @@ public:
     int32_t SetDeviceChangeCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
+    int32_t EnableReportMediaProgress(bool enable) override;
 
 protected:
     class BaseState;
@@ -275,6 +276,7 @@ private:
     bool deviceChangeCallbackflag_ = false;
     bool maxAmplitudeCbStatus_ = false;
     bool seiMessageCbStatus_ = false;
+    bool enableReportMediaProgress_ = false;
     std::vector<int32_t> payloadTypes_ {};
     bool isStreamUsagePauseRequired_ = true;
     std::mutex surfaceMutex_;

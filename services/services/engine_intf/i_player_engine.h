@@ -323,6 +323,12 @@ public:
     {
         return false;
     }
+
+    virtual int32_t EnableReportMediaProgress(bool enable)
+    {
+        (void)enable;
+        return 0;
+    }
 };
 } // namespace Media
 } // namespace OHOS

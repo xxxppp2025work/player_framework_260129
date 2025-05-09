@@ -80,6 +80,12 @@ void HiPlayerCallbackLooper::SetPlayEngine(IPlayerEngine* engine, std::string pl
     task_ = std::make_unique<Task>("callbackThread", playerId, TaskType::GLOBAL, TaskPriority::NORMAL, false);
 }
 
+void HiPlayerCallbackLooper::EnableReportMediaProgress(bool enable)
+{
+    MEDIA_LOG_D("EnableReportMediaProgress, enable: " PUBLIC_LOG_D32, static_cast<int32_t>(enable));
+    enableReportMediaProgress_ = enable;
+}
+
 void HiPlayerCallbackLooper::StartReportMediaProgress(int64_t updateIntervalMs)
 {
     MEDIA_LOG_I("HiPlayerCallbackLooper StartReportMediaProgress");
@@ -157,7 +163,9 @@ void HiPlayerCallbackLooper::DoReportMediaProgress()
         int32_t currentPositionMs;
         if (playerEngine_->GetCurrentTime(currentPositionMs) == 0) {
             MEDIA_LOG_D("EVENT_AUDIO_PROGRESS position updated: " PUBLIC_LOG_D32, currentPositionMs);
-            obs->OnInfo(INFO_TYPE_POSITION_UPDATE, currentPositionMs, format);
+            if (enableReportMediaProgress_) {
+                obs->OnInfo(INFO_TYPE_POSITION_UPDATE, currentPositionMs, format);
+            }
         } else {
             MEDIA_LOG_W("get player engine current time error");
         }
