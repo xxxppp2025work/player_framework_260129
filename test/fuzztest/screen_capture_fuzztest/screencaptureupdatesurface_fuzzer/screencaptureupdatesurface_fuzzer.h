@@ -36,6 +36,7 @@ public:
     bool FuzzScreenCaptureUpdateSurface(uint8_t *data, size_t size);
     std::shared_ptr<TestScreenCapture> screenCapture = nullptr;
 };
+
 bool FuzzTestScreenCaptureUpdateSurface(uint8_t *data, size_t size);
  
 }  // namespace Media
