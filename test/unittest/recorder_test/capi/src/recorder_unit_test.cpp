@@ -43,6 +43,7 @@ const int32_t STUB_STREAM_COUNT = 602;
 const int32_t STRIDE_ALIGN = 8;
 const int32_t FRAME_DURATION = 30000;
 const int32_t SEC_TO_NS = 1000000000;
+const int32_t RECORDING_TIME = 3;
 
 static HapInfoParams hapInfo = {
     .userID = 100, // 100 user ID
@@ -117,6 +118,14 @@ static OH_AVRecorder_Profile profile_ = {
     .enableTemporalScale = false,
 };
 
+static OH_AVRecorder_Profile audioProfile_ = {
+    .audioBitrate = 96000,
+    .audioSampleRate = 48000,
+    .audioChannels = 2,
+    .audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AAC,
+    .fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MPEG_4,
+};
+
 static OH_AVRecorder_Location location_ = {
     .latitude = 31.123456,
     .longitude = 121.123456,
@@ -138,6 +147,14 @@ static OH_AVRecorder_Config config_ = {
     .audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC,
     .videoSourceType = OH_AVRecorder_VideoSourceType::AVRECORDER_SURFACE_YUV,
     .profile = profile_,
+    .url = nullptr,
+    .fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE,
+    .metadata = metadata_,
+};
+
+static OH_AVRecorder_Config audioConfig_ = {
+    .audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC,
+    .profile = audioProfile_,
     .url = nullptr,
     .fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE,
     .metadata = metadata_,
@@ -2274,4 +2291,700 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_SetMaxDuration_007, TestSize.Level2)
     free(config.metadata.customInfo.value);
 
     MEDIA_LOGI("NativeRecorderUnitTest Recorder_SetMaxDuration_007 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_001
+ * @tc.desc: Test audio recording process 001
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_001, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_001 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_001.mp4").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 96000;
+    config.profile.audioChannels = 2;
+    config.profile.audioSampleRate = 48000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AAC;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MPEG_4;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_001 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_002
+ * @tc.desc: Test audio recording process 002
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_002, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_002 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_002.wav").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 64000;
+    config.profile.audioChannels = 1;
+    config.profile.audioSampleRate = 8000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_G711MU;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_WAV;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_002 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_003
+ * @tc.desc: Test audio recording process 003
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_003, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_003 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_003.m4a").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 48000;
+    config.profile.audioChannels = 2;
+    config.profile.audioSampleRate = 96000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AAC;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MPEG_4A;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_003 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_004
+ * @tc.desc: Test audio recording process 004
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_004, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_004 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_004.mp3").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 96000;
+    config.profile.audioChannels = 2;
+    config.profile.audioSampleRate = 16000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_MP3;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MP3;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_004 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_005
+ * @tc.desc: Test audio recording process 005
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_005, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_005 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_005.amr").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 6700;
+    config.profile.audioChannels = 1;
+    config.profile.audioSampleRate = 8000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AMR_NB;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_AMR;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_005 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_006
+ * @tc.desc: Test audio recording process 006
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_006, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_006 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_006.amr").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 4750;
+    config.profile.audioChannels = 1;
+    config.profile.audioSampleRate = 8000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AMR_NB;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_AMR;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_006 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_007
+ * @tc.desc: Test audio recording process 007
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_007, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_007 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_007.amr").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 6600;
+    config.profile.audioChannels = 1;
+    config.profile.audioSampleRate = 16000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AMR_WB;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_AMR;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_007 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_008
+ * @tc.desc: Test audio recording process 008
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_008, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_008 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_008.amr").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 23850;
+    config.profile.audioChannels = 1;
+    config.profile.audioSampleRate = 16000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AMR_WB;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_AMR;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_008 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_009
+ * @tc.desc: Test audio recording process 009, expect failure
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_009, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_009 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_009.amr").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 16000;
+    config.profile.audioChannels = 2;
+    config.profile.audioSampleRate = 8000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AMR_WB;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_AMR;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_NE(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_009 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_010
+ * @tc.desc: Test audio recording process 010, expect failure
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_010, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_010 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_010.amr").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 15850;
+    config.profile.audioChannels = 1;
+    config.profile.audioSampleRate = 8000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_AMR_WB;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_AMR;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_NE(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_NE(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_010 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_011
+ * @tc.desc: Test audio recording process 011
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_011, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_011 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_011.mp3").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 32000;
+    config.profile.audioChannels = 2;
+    config.profile.audioSampleRate = 48000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_MP3;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MP3;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_011 out.");
+}
+
+/**
+ * @tc.name: Recorder_Audio_012
+ * @tc.desc: Test audio recording process 012
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_Audio_012, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_012 in.");
+
+    OH_AVRecorder_Config config = audioConfig_;
+    int32_t outputFd = open((RECORDER_ROOT + "Recorder_Audio_012.mp3").c_str(), O_RDWR);
+    const std::string fdHead = "fd://";
+    config.url = strdup((fdHead + std::to_string(outputFd)).c_str());
+
+    config.metadata.genre = strdup("");
+    config.metadata.customInfo.key = strdup("abc");
+    config.metadata.customInfo.value = strdup("123");
+    config.metadata.location.latitude = 31.791863;
+    config.metadata.location.longitude = 64.574687;
+
+    config.profile.audioBitrate = 64000;
+    config.profile.audioChannels = 2;
+    config.profile.audioSampleRate = 8000;
+    config.audioSourceType = OH_AVRecorder_AudioSourceType::AVRECORDER_MIC;
+    config.profile.audioCodec = OH_AVRecorder_CodecMimeType::AVRECORDER_AUDIO_MP3;
+    config.profile.fileFormat = OH_AVRecorder_ContainerFormatType::AVRECORDER_CFT_MP3;
+    config.fileGenerationMode = OH_AVRecorder_FileGenerationMode::AVRECORDER_APP_CREATE;
+
+    int32_t ret = AV_ERR_OK;
+    ret = OH_AVRecorder_Prepare(recorder_, &config);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Start(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+    
+    ret = OH_AVRecorder_Pause(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME/2);
+
+    ret = OH_AVRecorder_Resume(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    sleep(RECORDING_TIME);
+
+    ret = OH_AVRecorder_Stop(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    ret = OH_AVRecorder_Reset(recorder_);
+    EXPECT_EQ(ret, AV_ERR_OK);
+
+    free(config.url);
+    free(config.metadata.genre);
+    free(config.metadata.customInfo.key);
+    free(config.metadata.customInfo.value);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_Audio_012 out.");
 }
