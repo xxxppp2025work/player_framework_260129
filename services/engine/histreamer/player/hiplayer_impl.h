@@ -183,6 +183,7 @@ public:
     int32_t IsSeekContinuousSupported(bool &isSeekContinuousSupported) override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
     void SetPerfRecEnabled(bool isPerfRecEnabled) override;
+    int32_t EnableReportMediaProgress(bool enable) override;
 
 private:
     enum HiplayerSvpMode : int32_t {

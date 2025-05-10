@@ -2151,6 +2151,13 @@ int32_t PlayerServer::SetSeiMessageCbStatus(bool status, const std::vector<int32
     return MSERR_OK;
 }
 
+int32_t PlayerServer::EnableReportMediaProgress(bool enable)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
+    return playerEngine_->EnableReportMediaProgress(enable);
+}
+
 uint32_t PlayerServer::GetMemoryUsage()
 {
     return totalMemoryUage_.load();
