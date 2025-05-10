@@ -507,6 +507,7 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
     (void)CommonNapi::GetPropertyMap(env, args[1], extractor->header_);
     auto res = extractor->helper_->SetUrlSource(extractor->url_, extractor->header_);
     extractor->state_ = res == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
+    extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_META_DATA_EXTRACTOR);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetUrlSource Out", FAKE_POINTER(extractor));
     return result;
 }
@@ -537,6 +538,7 @@ napi_value AVMetadataExtractorNapi::JsSetAVFileDescriptor(napi_env env, napi_cal
     auto fileDescriptor = extractor->fileDescriptor_;
     auto res = extractor->helper_->SetSource(fileDescriptor.fd, fileDescriptor.offset, fileDescriptor.length);
     extractor->state_ = res == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
+    extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_META_DATA_EXTRACTOR);
     return result;
 }
 
@@ -642,12 +644,12 @@ int32_t AVMetadataExtractorNapi::GetFetchFrameArgs(std::unique_ptr<AVMetadataExt
         return MSERR_INVALID_VAL;
     }
 
-    int32_t width = -1;
+    int32_t width = 0;
     if (!CommonNapi::GetPropertyInt32(env, params, "width", width)) {
         MEDIA_LOGW("failed to get width");
     }
 
-    int32_t height = -1;
+    int32_t height = 0;
     if (!CommonNapi::GetPropertyInt32(env, params, "height", height)) {
         MEDIA_LOGW("failed to get height");
     }

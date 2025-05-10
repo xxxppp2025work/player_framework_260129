@@ -103,6 +103,15 @@ int32_t AVMetadataHelperServer::SetSource(const std::string &uri, int32_t usage)
     return setSourceRes;
 }
 
+int32_t AVMetadataHelperServer::SetAVMetadataCaller(AVMetadataCaller caller)
+{
+    MediaTrace trace("AVMetadataHelperServer::SetAVMetadataCaller");
+    std::unique_lock<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, static_cast<int32_t>(MSERR_INVALID_OPERATION),
+            "avMetadataHelperEngine_ is nullptr");
+    return avMetadataHelperEngine_->SetAVMetadataCaller(caller);
+}
+
 int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
 {
     std::unique_lock<std::mutex> lock(mutex_);

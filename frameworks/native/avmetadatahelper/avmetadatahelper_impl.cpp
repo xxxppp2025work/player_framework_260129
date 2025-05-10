@@ -701,6 +701,14 @@ int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t usage)
     return res;
 }
 
+int32_t AVMetadataHelperImpl::SetAVMetadataCaller(AVMetadataCaller caller)
+{
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, MSERR_NO_MEMORY,
+        "avmetadatahelper service does not exist..");
+    auto res = avMetadataHelperService_->SetAVMetadataCaller(caller);
+    return res;
+}
+
 int32_t AVMetadataHelperImpl::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
 {
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, MSERR_NO_MEMORY,

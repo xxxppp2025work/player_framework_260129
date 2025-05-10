@@ -42,6 +42,7 @@ public:
     void OnError(MediaAVCodec::AVCodecErrorType errorType, int32_t errorCode);
     int32_t SetSource(const std::string &uri, int32_t usage) override;
     int32_t SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc) override;
+    int32_t SetAVMetadataCaller(AVMetadataCaller caller) override;
     int32_t SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header) override;
     std::string ResolveMetadata(int32_t key) override;
     std::unordered_map<int32_t, std::string> ResolveMetadata() override;
@@ -81,7 +82,7 @@ private:
     void Destroy();
     std::string groupId_;
     std::atomic<bool> isInterruptNeeded_ = false;
-    bool isNetworkUrl = false;
+    AVMetadataCaller metadataCaller_ = AVMetadataCaller::AV_META_DATA_DEFAULT;
 };
 }  // namespace Media
 }  // namespace OHOS

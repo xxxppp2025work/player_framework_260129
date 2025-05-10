@@ -29,6 +29,11 @@ class IStandardAVMetadataHelperService : public IRemoteBroker {
 public:
     virtual ~IStandardAVMetadataHelperService() = default;
     virtual int32_t SetSource(const std::string &uri, int32_t usage) = 0;
+    virtual int32_t SetAVMetadataCaller(AVMetadataCaller caller)
+    {
+        (void)caller;
+        return 0;
+    }
     virtual int32_t SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
     {
         (void)uri;
@@ -71,6 +76,7 @@ public:
         GET_AVMETADATA,
         GET_TIME_BY_FRAME_INDEX,
         GET_FRAME_INDEX_BY_TIME,
+        SET_METADATA_CALLER,
         SET_HTTP_URI_SOURCE,
         MAX_IPC_ID,
     };

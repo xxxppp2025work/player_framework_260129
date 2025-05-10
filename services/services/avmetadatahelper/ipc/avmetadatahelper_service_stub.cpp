@@ -87,6 +87,8 @@ int32_t AVMetadataHelperServiceStub::Init()
             [this](MessageParcel &data, MessageParcel &reply) { return GetTimeByFrameIndex(data, reply); } },
         { GET_FRAME_INDEX_BY_TIME,
             [this](MessageParcel &data, MessageParcel &reply) { return GetFrameIndexByTime(data, reply); } },
+        { SET_METADATA_CALLER,
+            [this](MessageParcel &data, MessageParcel &reply) { return SetAVMetadataCaller(data, reply); } },
         { SET_HTTP_URI_SOURCE,
             [this](MessageParcel &data, MessageParcel &reply) { return SetUrlSource(data, reply); } },
     };
@@ -134,6 +136,13 @@ int32_t AVMetadataHelperServiceStub::SetSource(const std::string &uri, int32_t u
     std::unique_lock<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadateHelperServer_ != nullptr, MSERR_NO_MEMORY, "avmetadatahelper server is nullptr");
     return avMetadateHelperServer_->SetSource(uri, usage);
+}
+
+int32_t AVMetadataHelperServiceStub::SetAVMetadataCaller(AVMetadataCaller caller)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(avMetadateHelperServer_ != nullptr, MSERR_NO_MEMORY, "avmetadatahelper server is nullptr");
+    return avMetadateHelperServer_->SetAVMetadataCaller(caller);
 }
 
 int32_t AVMetadataHelperServiceStub::SetUrlSource(const std::string &uri,
@@ -260,6 +269,13 @@ int32_t AVMetadataHelperServiceStub::SetUriSource(MessageParcel &data, MessagePa
     return MSERR_OK;
 }
 
+int32_t AVMetadataHelperServiceStub::SetAVMetadataCaller(MessageParcel &data, MessageParcel &reply)
+{
+    int32_t caller = data.ReadInt32();
+    reply.WriteInt32(SetAVMetadataCaller(static_cast<AVMetadataCaller>(caller)));
+    return MSERR_OK;
+}
+
 int32_t AVMetadataHelperServiceStub::SetUrlSource(MessageParcel &data, MessageParcel &reply)
 {
     std::string url = data.ReadString();
@@ -335,9 +351,9 @@ int32_t AVMetadataHelperServiceStub::GetAVMetadata(MessageParcel &data, MessageP
     auto iter = metadata->Find("customInfo");
     if (iter != metadata->end()) {
         ret &= metadata->GetData("customInfo", customInfo);
-        ret &= reply.WriteString("customInfo");
-        ret &= customInfo->ToParcel(reply);
     }
+    ret &= reply.WriteString("customInfo");
+    ret &= customInfo->ToParcel(reply);
     metadata->Remove("customInfo");
     ret &= reply.WriteString("AVMetadata");
     ret &= metadata->ToParcel(reply);

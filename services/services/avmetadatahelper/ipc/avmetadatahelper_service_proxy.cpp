@@ -72,6 +72,24 @@ int32_t AVMetadataHelperServiceProxy::SetSource(const std::string &uri, int32_t 
     return reply.ReadInt32();
 }
 
+int32_t AVMetadataHelperServiceProxy::SetAVMetadataCaller(AVMetadataCaller caller)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(AVMetadataHelperServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    (void)data.WriteInt32(static_cast<int32_t>(caller));
+
+    int error = Remote()->SendRequest(SET_METADATA_CALLER, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "SetAVMetadataCaller failed, error: %{public}d", error);
+
+    return reply.ReadInt32();
+}
+
 int32_t AVMetadataHelperServiceProxy::SetUrlSource(const std::string &uri,
     const std::map<std::string, std::string> &header)
 {

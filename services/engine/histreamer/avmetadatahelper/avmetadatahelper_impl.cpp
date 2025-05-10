@@ -73,6 +73,14 @@ int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t usage)
     return MSERR_OK;
 }
 
+int32_t AVMetadataHelperImpl::SetAVMetadataCaller(AVMetadataCaller caller)
+{
+    metadataCaller_ = caller;
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetAVMetadataCaller caller: %{public}d", FAKE_POINTER(this),
+        static_cast<int32_t>(metadataCaller_));
+    return MSERR_OK;
+}
+
 int32_t AVMetadataHelperImpl::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
 {
     MEDIA_LOGD("0x%{public}06" PRIXPTR " SetUrlSource uri: %{private}s", FAKE_POINTER(this), uri.c_str());
@@ -86,7 +94,6 @@ int32_t AVMetadataHelperImpl::SetUrlSource(const std::string &uri, const std::ma
         MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR " hls/dash unsupport", FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(GetDurationMs() > 0,
         MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR " live stream unsupport", FAKE_POINTER(this));
-    isNetworkUrl = true;
     return MSERR_OK;
 }
 
@@ -234,7 +241,7 @@ std::shared_ptr<AVBuffer> AVMetadataHelperImpl::FetchFrameYuv(
     auto res = InitThumbnailGenerator();
     CHECK_AND_RETURN_RET_NOLOG(res == Status::OK, nullptr);
     std::shared_ptr<AVBuffer> avBuffer = thumbnailGenerator_->FetchFrameYuv(timeUs, option, param);
-    CHECK_AND_RETURN_RET_NOLOG(!isNetworkUrl || avBuffer == nullptr ||
+    CHECK_AND_RETURN_RET_NOLOG(metadataCaller_ != AVMetadataCaller::AV_META_DATA_EXTRACTOR || avBuffer == nullptr ||
         !(avBuffer->flag_ & (uint32_t)(AVBufferFlag::EOS)), nullptr);
     return avBuffer;
 }
