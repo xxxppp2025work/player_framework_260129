@@ -135,5 +135,363 @@ HWTEST_F(MediaServerManagerTest, DestroyStubObjectByPid, TestSize.Level1)
     pid_t pid = IPCSkeleton::GetCallingPid();
     MediaServerManager::GetInstance().DestroyStubObjectForPid(pid);
 }
+
+/**
+ * @tc.name  : DestroyAVPlayerStubForPid
+ * @tc.number: DestroyAVPlayerStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVPlayerStubForPid, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.avMetadataHelperStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.avMetadataHelperStubMap_.size(), 1);
+    mediaServerManager.DestroyAVPlayerStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.avMetadataHelperStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVRecorderStubForPid
+ * @tc.number: DestroyAVRecorderStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVRecorderStubForPid, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.recorderStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.recorderStubMap_.size(), 1);
+    mediaServerManager.DestroyAVRecorderStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.recorderStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVRecorderStubForPid
+ * @tc.number: DestroyAVRecorderStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVRecorderStubForPid_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.recorderProfilesStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.recorderProfilesStubMap_.size(), 1);
+    mediaServerManager.DestroyAVRecorderStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.recorderProfilesStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVTranscoderStubForPid
+ * @tc.number: DestroyAVTranscoderStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVTranscoderStubForPid, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.transCoderStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.transCoderStubMap_.size(), 1);
+    mediaServerManager.DestroyAVTranscoderStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.transCoderStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVCodecStubForPid
+ * @tc.number: DestroyAVCodecStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVCodecStubForPid, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.avCodecStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 1);
+    mediaServerManager.DestroyAVCodecStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVCodecStubForPid
+ * @tc.number: DestroyAVCodecStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVCodecStubForPid_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.avCodecListStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.avCodecListStubMap_.size(), 1);
+    mediaServerManager.DestroyAVCodecStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.avCodecListStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVScreenCaptureStubForPid
+ * @tc.number: DestroyAVScreenCaptureStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVScreenCaptureStubForPid, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.screenCaptureStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.screenCaptureStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.screenCaptureStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVScreenCaptureStubForPid
+ * @tc.number: DestroyAVScreenCaptureStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVScreenCaptureStubForPid_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.screenCaptureMonitorStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.screenCaptureMonitorStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.screenCaptureMonitorStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVScreenCaptureStubForPid
+ * @tc.number: DestroyAVScreenCaptureStubForPid
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVScreenCaptureStubForPid_003, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.screenCaptureControllerStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.screenCaptureControllerStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStubForPid(testPid);
+    ASSERT_EQ(mediaServerManager.screenCaptureControllerStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyStubObject
+ * @tc.number: DestroyStubObject
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyStubObject_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object = mediaServerManager.GetMonitorStubObject();
+    ASSERT_NE(object, nullptr);
+    pid_t testPid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.avCodecStubMap_[object] = testPid;
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 1);
+    mediaServerManager.DestroyStubObject(MediaServerManager::StubType::AVCODEC, object);
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVScreenCaptureStub
+ * @tc.number: DestroyAVScreenCaptureStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVScreenCaptureStub, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::MONITOR);
+    pid_t testPid = 1;
+    mediaServerManager.screenCaptureControllerStubMap_[object2] = testPid;
+    ASSERT_EQ(mediaServerManager.screenCaptureControllerStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStub(MediaServerManager::StubType::SCREEN_CAPTURE, object1, testPid);
+    ASSERT_EQ(mediaServerManager.screenCaptureControllerStubMap_.size(), 1);
+}
+
+/**
+ * @tc.name  : DestroyAVScreenCaptureStub
+ * @tc.number: DestroyAVScreenCaptureStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVScreenCaptureStub_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::MONITOR);
+    pid_t testPid = 2;
+    mediaServerManager.screenCaptureMonitorStubMap_[object2] = testPid;
+    ASSERT_EQ(mediaServerManager.screenCaptureMonitorStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStub(MediaServerManager::StubType::SCREEN_CAPTURE_MONITOR,
+        object1, testPid);
+    ASSERT_EQ(mediaServerManager.screenCaptureMonitorStubMap_.size(), 1);
+}
+
+/**
+ * @tc.name  : DestroyAVScreenCaptureStub
+ * @tc.number: DestroyAVScreenCaptureStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVScreenCaptureStub_003, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::MONITOR);
+    pid_t testPid = 3;
+    mediaServerManager.screenCaptureControllerStubMap_[object2] = testPid;
+    ASSERT_EQ(mediaServerManager.screenCaptureControllerStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStub(MediaServerManager::StubType::SCREEN_CAPTURE_CONTROLLER,
+        object1, testPid);
+    ASSERT_EQ(mediaServerManager.screenCaptureControllerStubMap_.size(), 1);
+    mediaServerManager.DestroyAVScreenCaptureStub(MediaServerManager::StubType::TRANSCODER, object1, testPid);
+}
+
+/**
+ * @tc.name  : DestroyAVPlayerStub
+ * @tc.number: DestroyAVPlayerStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVPlayerStub, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::MONITOR);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.playerStubMap_[object2] = pid;
+    ASSERT_EQ(mediaServerManager.playerStubMap_.size(), 1);
+    mediaServerManager.DestroyAVPlayerStub(MediaServerManager::StubType::PLAYER, object1, pid);
+    ASSERT_EQ(mediaServerManager.playerStubMap_.size(), 1);
+}
+
+/**
+ * @tc.name  : DestroyAVPlayerStub
+ * @tc.number: DestroyAVPlayerStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVPlayerStub_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::MONITOR);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.avMetadataHelperStubMap_[object2] = pid;
+    ASSERT_EQ(mediaServerManager.avMetadataHelperStubMap_.size(), 1);
+    mediaServerManager.DestroyAVPlayerStub(MediaServerManager::StubType::AVMETADATAHELPER, object1, pid);
+    ASSERT_EQ(mediaServerManager.avMetadataHelperStubMap_.size(), 1);
+    mediaServerManager.DestroyAVPlayerStub(MediaServerManager::StubType::RECORDER, object1, pid);
+}
+
+/**
+ * @tc.name  : DestroyAVRecorderStub
+ * @tc.number: DestroyAVRecorderStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVRecorderStub, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::MONITOR);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.recorderStubMap_[object2] = pid;
+    ASSERT_EQ(mediaServerManager.recorderStubMap_.size(), 1);
+    mediaServerManager.DestroyAVRecorderStub(MediaServerManager::StubType::RECORDER, object1, pid);
+    ASSERT_EQ(mediaServerManager.recorderStubMap_.size(), 1);
+}
+
+/**
+ * @tc.name  : DestroyAVRecorderStub
+ * @tc.number: DestroyAVRecorderStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVRecorderStub_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object =
+        MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::RECORDERPROFILES);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.recorderProfilesStubMap_[object] = pid;
+    ASSERT_EQ(mediaServerManager.recorderProfilesStubMap_.size(), 1);
+    mediaServerManager.DestroyAVRecorderStub(MediaServerManager::StubType::RECORDERPROFILES, object, pid);
+    ASSERT_EQ(mediaServerManager.recorderProfilesStubMap_.size(), 0);
+    mediaServerManager.DestroyAVRecorderStub(MediaServerManager::StubType::SCREEN_CAPTURE, object, pid);
+}
+
+/**
+ * @tc.name  : DestroyAVTransCoderStub
+ * @tc.number: DestroyAVTransCoderStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVTransCoderStub, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = nullptr;
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::TRANSCODER);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.transCoderStubMap_[object2] = pid;
+    ASSERT_EQ(mediaServerManager.transCoderStubMap_.size(), 1);
+    mediaServerManager.DestroyAVTransCoderStub(MediaServerManager::StubType::TRANSCODER, object1, pid);
+    ASSERT_EQ(mediaServerManager.transCoderStubMap_.size(), 1);
+    mediaServerManager.DestroyAVTransCoderStub(MediaServerManager::StubType::SCREEN_CAPTURE_MONITOR, object1, pid);
+}
+
+/**
+ * @tc.name  : DestroyAVCodecStub
+ * @tc.number: DestroyAVCodecStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVCodecStub, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::TRANSCODER);
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::AVCODEC);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.avCodecStubMap_[object2] = pid;
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 1);
+    mediaServerManager.DestroyAVCodecStub(MediaServerManager::StubType::AVCODEC, object1, pid);
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 1);
+    mediaServerManager.DestroyAVCodecStub(MediaServerManager::StubType::AVCODEC, object2, pid);
+    ASSERT_EQ(mediaServerManager.avCodecStubMap_.size(), 0);
+}
+
+/**
+ * @tc.name  : DestroyAVCodecStub
+ * @tc.number: DestroyAVCodecStub
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, DestroyAVCodecStub_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::TRANSCODER);
+    sptr<IRemoteObject> object2 = MediaServerManager::GetInstance().CreateStubObject(MediaServerManager::AVCODECLIST);
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    mediaServerManager.avCodecListStubMap_[object2] = pid;
+    ASSERT_EQ(mediaServerManager.avCodecListStubMap_.size(), 1);
+    mediaServerManager.DestroyAVCodecStub(MediaServerManager::StubType::AVCODECLIST, object1, pid);
+    ASSERT_EQ(mediaServerManager.avCodecListStubMap_.size(), 1);
+    mediaServerManager.DestroyAVCodecStub(MediaServerManager::StubType::AVCODECLIST, object2, pid);
+    ASSERT_EQ(mediaServerManager.avCodecListStubMap_.size(), 0);
+    mediaServerManager.DestroyAVCodecStub(MediaServerManager::StubType::SCREEN_CAPTURE_MONITOR, object2, pid);
+}
+
+/**
+ * @tc.name  : CreateStubObject
+ * @tc.number: CreateStubObject
+ * @tc.desc  : FUNC
+ */
+HWTEST_F(MediaServerManagerTest, CreateStubObject_002, TestSize.Level1)
+{
+    MediaServerManager& mediaServerManager = MediaServerManager::GetInstance();
+    sptr<IRemoteObject> object1 = mediaServerManager.GetMonitorStubObject();
+    pid_t testPid = 12345;
+    mediaServerManager.recorderProfilesStubMap_[object1] = testPid;
+    ASSERT_EQ(mediaServerManager.recorderProfilesStubMap_.size(), 1);
+    sptr<IRemoteObject> object2 = mediaServerManager.CreateStubObject(MediaServerManager::StubType::RECORDERPROFILES);
+    ASSERT_NE(object2, nullptr);
+}
 }
 }
