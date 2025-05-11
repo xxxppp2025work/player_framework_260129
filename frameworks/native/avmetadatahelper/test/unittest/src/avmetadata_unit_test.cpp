@@ -934,5 +934,26 @@ HWTEST_F(AVMetadataUnitTest, SetUrlSource_API_0200, Level2)
     ASSERT_EQ(MSERR_OK, helper->SetUrlSource(uri, header));
     helper->Release();
 }
+
+/**
+    * @tc.number    : SetAVMetadataCaller_API_0100
+    * @tc.name      : SetAVMetadataCaller test url
+    * @tc.desc      : SetAVMetadataCaller API
+*/
+HWTEST_F(AVMetadataUnitTest, SetAVMetadataCaller_API_0100, Level2)
+{
+    std::string uri = AVMetadataTestBase::GetInstance().GetMountPath() +
+        std::string("SDR.mp4");
+    std::shared_ptr<AVMetadataMock> helper = std::make_shared<AVMetadataMock>();
+    ASSERT_NE(nullptr, helper);
+    ASSERT_EQ(true, helper->CreateAVMetadataHelper());
+    ASSERT_EQ(MSERR_OK, helper->SetSource(uri, 0, 0, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
+    ASSERT_EQ(true, helper->SetAVMetadataCaller(AVMetadataCaller::AV_META_DATA_EXTRACTOR));
+    int64_t time = 0;
+    PixelMapParams param;
+    auto pixelMap = helper->FetchFrameYuv(time, 0, param);
+    ASSERT_EQ(pixelMap->GetWidth(), 1920);
+    ASSERT_EQ(pixelMap->GetHeight(), 1080);
+}
 } // namespace Media
 } // namespace OHOS
