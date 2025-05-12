@@ -414,8 +414,9 @@ napi_value AVMetadataExtractorNapi::JsFetchFrameAtTime(napi_env env, napi_callba
         auto pixelMap = asyncCtx->innerHelper_->
             FetchFrameYuv(asyncCtx->timeUs, asyncCtx->option, asyncCtx->param_);
         asyncCtx->pixel_ = pixelMap;
-        CHECK_AND_RETURN(asyncCtx->pixel_ == nullptr);
-        asyncCtx->SignError(MSERR_EXT_API9_UNSUPPORT_FORMAT, "FetchFrameByTime failed.");
+        if (asyncCtx->pixel_ == nullptr) {
+            asyncCtx->SignError(MSERR_EXT_API9_UNSUPPORT_FORMAT, "FetchFrameByTime failed.");
+        }
     }, CreatePixelMapComplete, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
     asyncCtx.release();
@@ -635,12 +636,12 @@ int32_t AVMetadataExtractorNapi::GetFetchFrameArgs(std::unique_ptr<AVMetadataExt
 {
     napi_status ret = napi_get_value_int64(env, timeUs, &asyncCtx->timeUs);
     if (ret != napi_ok) {
-        asyncCtx->SignError(MSERR_INVALID_VAL, "failed to get timeUs");
+        MEDIA_LOGE("failed to get timeUs");
         return MSERR_INVALID_VAL;
     }
     ret = napi_get_value_int32(env, option, &asyncCtx->option);
     if (ret != napi_ok) {
-        asyncCtx->SignError(MSERR_INVALID_VAL, "failed to get option");
+        MEDIA_LOGE("failed to get option");
         return MSERR_INVALID_VAL;
     }
 
@@ -660,7 +661,7 @@ int32_t AVMetadataExtractorNapi::GetFetchFrameArgs(std::unique_ptr<AVMetadataExt
     colorFormat = static_cast<PixelFormat>(formatVal);
     if (colorFormat != PixelFormat::RGB_565 && colorFormat != PixelFormat::RGB_888 &&
         colorFormat != PixelFormat::RGBA_8888) {
-        asyncCtx->SignError(MSERR_INVALID_VAL, "formatVal is invalid");
+        MEDIA_LOGE("formatVal is invalid");
         return MSERR_INVALID_VAL;
     }
 

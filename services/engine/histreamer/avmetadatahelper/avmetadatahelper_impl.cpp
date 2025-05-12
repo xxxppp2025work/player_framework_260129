@@ -90,7 +90,7 @@ int32_t AVMetadataHelperImpl::SetUrlSource(const std::string &uri, const std::ma
         "0x%{public}06" PRIXPTR " Failed to call SetSourceInternel", FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(MetaUtils::CheckFileType(mediaDemuxer_->GetGlobalMetaInfo()),
         MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR "SetSource unsupport", FAKE_POINTER(this));
-    CHECK_AND_RETURN_RET_LOG(!mediaDemuxer_->IsHlsOrDash(),
+    CHECK_AND_RETURN_RET_LOG(!mediaDemuxer_->IsSeekToTimeSupported(),
         MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR " hls/dash unsupport", FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(GetDurationMs() > 0,
         MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR " live stream unsupport", FAKE_POINTER(this));
