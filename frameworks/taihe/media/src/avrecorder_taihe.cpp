@@ -1,18 +1,17 @@
 /*
- * Copyright (C) 2025 Huawei Device Co., Ltd.
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
+* Copyright (C) 2025 Huawei Device Co., Ltd.
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*     http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
 #include "avrecorder_callback_taihe.h"
 #include "media_dfx.h"
 #include "media_log.h"
@@ -44,6 +43,8 @@ std::map<std::string, AVRecorderImpl::AvRecorderTaskqFunc> AVRecorderImpl::taskQ
 
 AVRecorderImpl::AVRecorderImpl()
 {
+    MediaTrace trace("AVRecorder::Constructor");
+    MEDIA_LOGI("Taihe Constructor Start");
     recorder_ = OHOS::Media::RecorderFactory::CreateRecorder();
     taskQue_ = std::make_unique<OHOS::Media::TaskQueue>("OS_AVRecorderTaihe");
     (void)taskQue_->Start();
@@ -54,6 +55,7 @@ AVRecorderImpl::AVRecorderImpl()
 
 string AVRecorderImpl::GetState()
 {
+    MediaTrace trace("AVRecorder::GetState");
     auto recorderCb = std::static_pointer_cast<AVRecorderCallback>(recorderCb_);
     CHECK_AND_RETURN_RET_LOG(recorderCb != nullptr, "", "taiheCb is nullptr!");
     return string(recorderCb->GetState());
@@ -110,6 +112,7 @@ void SetRetInfoError(int32_t errCode, const std::string &operate,
 
 void AVRecorderImpl::PrepareSync(ohos::multimedia::media::AVRecorderConfig const& config)
 {
+    MediaTrace trace("AVRecorder::PrepareSync");
     const std::string &opt = AVRecordergOpt::PREPARE;
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
 
@@ -746,6 +749,7 @@ int32_t AVRecorderImpl::CheckStateMachine(const std::string &opt)
 
 string AVRecorderImpl::GetInputSurfaceSync()
 {
+    MediaTrace trace("AVRecorder::GetInputSurfaceSync");
     MEDIA_LOGI("Taihe GetInputSurface Enter");
     return GetInputSurfaceExecuteByPromise(AVRecordergOpt::GETINPUTSURFACE);
 }
@@ -783,24 +787,28 @@ string AVRecorderImpl::GetInputSurfaceExecuteByPromise(const std::string &opt)
 
 void AVRecorderImpl::PauseSync()
 {
+    MediaTrace trace("AVRecorder::PauseSync");
     MEDIA_LOGI("Taihe Pause Enter");
     return ExecuteByPromise(AVRecordergOpt::PAUSE);
 }
 
 void AVRecorderImpl::StopSync()
 {
+    MediaTrace trace("AVRecorder::StopSync");
     MEDIA_LOGI("Taihe Stop Enter");
     return ExecuteByPromise(AVRecordergOpt::STOP);
 }
 
 void AVRecorderImpl::ReleaseSync()
 {
+    MediaTrace trace("AVRecorder::ReleaseSync");
     MEDIA_LOGI("Taihe Release Enter");
     return ExecuteByPromise(AVRecordergOpt::RELEASE);
 }
 
 void AVRecorderImpl::ResetSync()
 {
+    MediaTrace trace("AVRecorder::ResetSync");
     MEDIA_LOGI("Taihe Reset Enter");
     return ExecuteByPromise(AVRecordergOpt::RESET);
 }
@@ -832,6 +840,8 @@ void AVRecorderImpl::ExecuteByPromise(const std::string &opt)
 
 AVRecorder CreateAVRecorderSync()
 {
+    MediaTrace trace("AVRecorder::JsCreateAVRecorder");
+    MEDIA_LOGI("Taihe CreateAVRecorder Start");
     return make_holder<AVRecorderImpl, AVRecorder>();
 }
 
