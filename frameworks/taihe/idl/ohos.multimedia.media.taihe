@@ -32,6 +32,10 @@ struct AVDataSrcDescriptor {
     callback: (buffer: @arraybuffer Array<u8>, length: f64, pos: Optional<f64>) => f64;
 }
 
+@!sts_inject("""
+type MediaDescription = Record<string, Int>;
+""")
+
 @gen_async("createAVImageGenerator")
 @gen_promise("createAVImageGenerator")  
 function CreateAVImageGeneratorSync(): AVImageGenerator;
@@ -228,12 +232,159 @@ interface AVPlayer {
             this.OnStateChange_inner(callback as (state: String, reason: StateChangeReason)=> void);
         } else if (type === "error") {
             this.OnError_inner(callback as (err: BusinessError<void>)=> void);
-        } else {
+        }
+        else if (type === "audioInterrupt"){
+            this.OnAudioInterrupt_inner(callback as (interruptEvent: audio.InterruptEvent)=> void);
+        } else if (type === "audioOutputDeviceChangeWithInfo"){
+            this.OnAudioOutputDeviceChangeWithInfo_inner(callback as (audioStreamDeviceChangeInfo: audio.AudioStreamDeviceChangeInfo)=> void);
+        } else if (type === "mediaKeySystemInfoUpdate"){
+            this.OnMediaKeySystemInfoUpdate_inner(callback as (mediaKeySystemInfo: Array<drm.MediaKeySystemInfo>) => void);
+        } else if (type === "EndOfStream"){
+            this.OnEndOfStream_inner(callback as ()=> void);
+        } else if (type === "StartRenderFrame"){
+            this.OnStartRenderFrame_inner(callback as ()=> void);
+        } else if (type === "seekdone"){
+          this.OnSeekDone_inner(callback as (data: number)=> void);
+        } else if (type === "durationUpdate"){
+          this.OnDurationUpdate_inner(callback as (data: number)=> void);
+        } else if (type === "timeUpdate"){
+          this.OnTimeUpdate_inner(callback as (data: number)=> void);
+        } else if (type === "volumeChange"){
+          this.OnVolumeChange_inner(callback as (data: number)=> void);
+        } else if (type === "speedDone"){
+          this.OnSpeedDone_inner(callback as (data: number)=> void);
+        } else if (type === "bitrateDone"){
+          this.OnBitrateDone_inner(callback as (data: number)=> void);
+        } else if (type === "availableBitrates"){
+          this.OnAvailableBitrates_inner(callback as (data: Array<number>)=> void);
+        } else if (type === "amplitudeUpdate"){
+          this.OnAmplitudeUpdate_inner(callback as (data: Array<number>)=> void);
+        } else if (type === "bufferingUpdate"){
+          this.OnBufferingUpdate_inner(callback as (infoType: BufferingInfoType, value: number)=> void);
+        } else if (type === "videoSizeChange"){
+          this.OnVideoSizeChange_inner(callback as (width: number, height: number)=> void);
+        } else if (type === "trackChange"){
+          this.OnTrackChange_inner(callback as (index: number, isSelected: boolean)=> void);
+        } else if (type === "subtitleUpdate"){
+          this.OnSubtitleUpdate_inner(callback as (data: SubtitleInfo)=> void);
+        } else if (type === "superResolutionChanged"){
+          this.OnSuperResolutionChanged_inner(callback as (enabled: boolean)=> void);
+        } else if (type === "trackInfoUpdate"){
+          this.OnTrackInfoUpdate_inner(callback as (data: Array<MediaDescription>)=> void);
+        } else if (type === "audioInterrupt"){
+          this.OnAudioInterrupt_inner(callback as (interruptEvent: audio.InterruptEvent)=> void);
+        }
+        else {
             throw new Error(`Unknown type: ${type}`);
         }
     }""")
     OnError(callback: (err: @sts_type("BusinessError<void>") Opaque )=> void): void;
     OnStateChange(callback: (state: String, reason: StateChangeReason)=> void): void;
+    OnEndOfStream(callback: () => void): void;
+    OnStartRenderFrame(callback: () => void): void;
+    OnAudioInterrupt(callback: (data: @sts_type("audio.InterruptEvent") Opaque) => void): void;
+    OnAudioOutputDeviceChangeWithInfo(callback: (data: @sts_type("audio.AudioStreamDeviceChangeInfo") Opaque) => void): void;
+    OnMediaKeySystemInfoUpdate(callback: (data: @sts_type("Array<drm.MediaKeySystemInfo>") Opaque) => void): void;
+    OnSeekDone(callback: (data: f64) => void): void;
+    OnDurationUpdate(callback: (data: f64) => void): void;
+    OnTimeUpdate(callback: (data: f64) => void): void;
+    OnVolumeChange(callback: (data: f64) => void): void;
+    OnSpeedDone(callback: (data: f64) => void): void;
+    OnBitrateDone(callback: (data: f64) => void): void;
+    OnAvailableBitrates(callback: (data: Array<f64>) => void): void;
+    OnAmplitudeUpdate(callback: (data: Array<f64>) => void): void;
+    OnBufferingUpdate(callback: (infoType: BufferingInfoType, value: f64) => void): void;
+    OnVideoSizeChange(callback: (width: f64, height: f64) => void): void;
+    OnTrackChange(callback: (index: f64, isSelected: bool) => void): void;
+    OnSubtitleUpdate(callback: (data: SubtitleInfo) => void): void;
+    OnSuperResolutionChanged(callback: (enabled: bool) => void): void;
+    OnTrackInfoUpdate(callback: (data: Array<@record Map<String, i32>>) => void): void;
+    @on_off OnSeiMessageReceived(payloadTypes: Array<f64>, callback: (messages: Array<SeiMessage>,
+        playbackPosition: Optional<f64>) => void): void;
+
+    @!sts_inject_into_interface("off(type: string, callback?: (state: string, reason: StateChangeReason)=> void): void;")
+    @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
+    @!sts_inject_into_class("""off(type: string, callback?: object): void {
+        if (type === "error") {
+            this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined));
+        } else if (type === "stateChange"){
+            this.OffStateChange_inner(callback as (((state: String, reason: StateChangeReason)=> void)) | undefined);
+        }
+        else if (type === "audioInterrupt"){
+          this.OffAudioInterrupt_inner(callback as (((interruptEvent: audio.InterruptEvent)=> void) | undefined));
+        } else if (type === "audioOutputDeviceChangeWithInfo"){
+          this.OffAudioOutputDeviceChangeWithInfo_inner(callback as (((audioStreamDeviceChangeInfo: audio.AudioStreamDeviceChangeInfo)=> void) | undefined));
+        } else if (type === "mediaKeySystemInfoUpdate"){
+          this.OffMediaKeySystemInfoUpdate_inner(callback as (((mediaKeySystemInfo: Array<drm.MediaKeySystemInfo>)=> void) | undefined));
+        } else if (type === "EndOfStream"){
+          this.OffEndOfStream_inner(callback as ()=> void);
+        } else if (type === "StartRenderFrame"){
+          this.OffStartRenderFrame_inner(callback as ()=> void);
+        } else if (type === "seekDone"){
+          this.OffSeekDone_inner(callback as (((data: Double) => void) | undefined));
+        } else if (type === "durationUpdate"){
+          this.OffDurationUpdate_inner(callback as (((data: Double) => void) | undefined));
+        } else if (type === "timeUpdate"){
+          this.OffTimeUpdate_inner(callback as (((data: Double) => void) | undefined));
+        } else if (type === "volumeChange"){
+          this.OffVolumeChange_inner(callback as (((data: Double) => void) | undefined));
+        } else if (type === "speedDone"){
+          this.OffSpeedDone_inner(callback as (((data: Double) => void) | undefined));
+        } else if (type === "bitrateDone"){
+          this.OffBitrateDone_inner(callback as (((data: Double) => void) | undefined));
+        } 
+        else if (type === "availableBitrates"){
+          this.OffAvailableBitrates_inner(callback as (((data: Array<Double>) => void) | undefined));
+        } 
+        else if (type === "amplitudeUpdate"){
+          this.OffAmplitudeUpdate_inner(callback as (((data: Array<Double>) => void) | undefined));
+        } 
+        else if (type === "bufferingUpdate"){
+          this.OffBufferingUpdate_inner(callback as (((infoType: object, value: Double) => void) | undefined));
+        } else if (type === "videoSizeChange"){
+          this.OffVideoSizeChange_inner(callback as (((width: Double, height: Double) => void) | undefined));
+        } else if (type === "trackChange"){
+          this.OffTrackChange_inner(callback as (((index: Double, isSelected: boolean) => void) | undefined));
+        } else if (type === "subtitleUpdate"){
+          this.OffSubtitleUpdate_inner(callback as (((data: object) => void) | undefined));
+        } else if (type === "superResolutionChanged"){
+          this.OffSuperResolutionChanged_inner(callback as (((enabled: boolean) => void) | undefined));
+        } 
+        else if (type === "trackInfoUpdate"){
+          this.OffTrackInfoUpdate_inner(callback as (((data: Array<Record <string, int>>) => void) | undefined));
+        } 
+        else {
+        throw new Error(`Unknown type: ${type}`);
+        }
+    }""")
+    OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
+    OffStateChange(callback: Optional<(state: String, reason: StateChangeReason)=> void>): void;
+    OffEndOfStream(callback: Optional<() => void>): void;
+    OffStartRenderFrame(callback: Optional<() => void>): void;
+    OffAudioInterrupt(callback: Optional<(data: @sts_type("audio.InterruptEvent") Opaque) => void>): void;
+    OffAudioOutputDeviceChangeWithInfo(callback: Optional<(data: @sts_type("audio.AudioStreamDeviceChangeInfo") Opaque) => void>): void;
+    OffMediaKeySystemInfoUpdate(callback: Optional<(data: @sts_type("Array<drm.MediaKeySystemInfo>") Opaque) => void>): void;
+    OffSeekDone(callback: Optional<(data: f64) => void>): void;
+    OffDurationUpdate(callback: Optional<(data: f64) => void>): void;
+    OffTimeUpdate(callback: Optional<(data: f64) => void>): void;
+    OffVolumeChange(callback: Optional<(data: f64) => void>): void;
+    OffSpeedDone(callback: Optional<(data: f64) => void>): void; 
+    OffBitrateDone(callback: Optional<(data: f64) => void>): void;
+    OffAvailableBitrates(callback: Optional<(data: Array<f64>) => void>): void; 
+    OffAmplitudeUpdate(callback: Optional<(data: Array<f64>) => void>): void;
+    OffBufferingUpdate(callback: Optional<(infoType: BufferingInfoType, value: f64) => void>): void;
+    OffVideoSizeChange(callback: Optional<(width: f64, height: f64) => void>): void;
+    OffTrackChange(callback: Optional<(index: f64, isSelected: bool) => void>): void;
+    OffSubtitleUpdate(callback: Optional<(data: SubtitleInfo) => void>): void;
+    OffSuperResolutionChanged(callback: Optional<(enabled: bool) => void>): void;
+    OffTrackInfoUpdate(callback: Optional<(data: Array<@record Map<String, i32>>) => void>): void;
+    @on_off OffSeiMessageReceived(payloadTypes: Array<f64>, callback: Optional<(messages: Array<SeiMessage>,
+        playbackPosition: Optional<f64>) => void>): void;
+}
+
+struct SeiMessage {
+    payloadType: f64;
+    payload: @arraybuffer Array<u8>;
 }
 
 enum SeekMode: i32{

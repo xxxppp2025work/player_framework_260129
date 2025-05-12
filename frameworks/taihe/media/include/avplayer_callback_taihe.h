@@ -41,6 +41,7 @@ public:
 
 using OnInfoFunc = std::function<void(const int32_t, const Format &)>;
 class AVPlayerCallback : public PlayerCallback {
+    // class AVPlayerCallback : public PlayerCallback, public std::enable_shared_from_this<AVPlayerCallback> {
 public:
     AVPlayerCallback(ani_env *env, AVPlayerNotify *listener);
     virtual ~AVPlayerCallback();
@@ -66,11 +67,20 @@ public:
     void OnMaxAmplitudeCollectedCb(const int32_t extra, const Format &infoBody);
     void OnTrackInfoUpdate(const int32_t extra, const Format &infoBody);
     void OnTrackChangedCb(const int32_t extra, const Format &infoBody);
+    void OnAudioInterruptCb(const int32_t extra, const Format &infoBody);
+    void OnAudioDeviceChangeCb(const int32_t extra, const Format &infoBody);
+    void OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody);
+    void OnSubtitleUpdateCb(const int32_t extra, const Format &infoBody);
+    void OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody);
+    void OnSeiInfoCb(const int32_t extra, const Format &infoBody);
+    int32_t SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
+        std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap);
     void SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref);
     void ClearCallbackReference(const std::string &name);
     void Start();
     void Pause();
     std::atomic<bool> isSetVolume_ = false;
+    // std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 	
 private:
     std::mutex mutex_;

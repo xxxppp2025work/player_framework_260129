@@ -83,6 +83,8 @@ namespace AVPlayerEvent {
     const std::string EVENT_SUBTITLE_UPDATE = "subtitleUpdate";
     const std::string EVENT_ERROR = "error";
     const std::string EVENT_AMPLITUDE_UPDATE = "amplitudeUpdate";
+    const std::string EVENT_SUPER_RESOLUTION_CHANGED = "superResolutionChanged";
+    const std::string EVENT_SEI_MESSAGE_INFO = "seiMessageReceived";
 }
 
 class AVPlayerImpl : public AVPlayerNotify {
@@ -123,7 +125,57 @@ public:
     void PrepareSync();
     void OnError(callback_view<void(uintptr_t)> callback);
     void OnStateChange(callback_view<void(string_view, ohos::multimedia::media::StateChangeReason)> callback);
+    void OnAudioInterrupt(callback_view<void(uintptr_t)> callback);
+    void OnAudioOutputDeviceChangeWithInfo(callback_view<void(uintptr_t)> callback);
+    void OnMediaKeySystemInfoUpdate(callback_view<void(uintptr_t)> callback);
+    void OnEndOfStream(callback_view<void()> callback);
+    void OnStartRenderFrame(callback_view<void()> callback);
+    void OnSeekDone(callback_view<void(double)> callback);
+    void OnDurationUpdate(callback_view<void(double)> callback);
+    void OnTimeUpdate(callback_view<void(double)> callback);
+    void OnVolumeChange(callback_view<void(double)> callback);
+    void OnSpeedDone(callback_view<void(double)> callback);
+    void OnBitrateDone(callback_view<void(double)> callback);
+    void OnAvailableBitrates(callback_view<void(array_view<double>)> callback);
+    void OnAmplitudeUpdate(callback_view<void(array_view<double>)> callback);
+    void OnBufferingUpdate(callback_view<void(ohos::multimedia::media::BufferingInfoType, double)> callback);
+    void OnVideoSizeChange(callback_view<void(double, double)> callback);
+    void OnTrackChange(callback_view<void(double, bool)> callback);
+    void OnSubtitleUpdate(callback_view<void(SubtitleInfo const&)> callback);
+    void OnSuperResolutionChanged(callback_view<void(bool)> callback);
+    void OnTrackInfoUpdate(callback_view<void(array_view<map<string, int32_t>>)> callback);
+    void OnSeiMessageReceived(array_view<double> payloadTypes,
+        callback_view<void(array_view<SeiMessage>, optional_view<double>)> callback);
+
+    void OffError(optional_view<callback<void(uintptr_t)>> callback);
+    void OffStateChange(optional_view<callback<void(string_view,
+            ohos::multimedia::media::StateChangeReason)>> callback);
+    void OffAudioInterrupt(optional_view<callback<void(uintptr_t)>> callback);
+    void OffAudioOutputDeviceChangeWithInfo(optional_view<callback<void(uintptr_t)>> callback);
+    void OffMediaKeySystemInfoUpdate(optional_view<callback<void(uintptr_t)>> callback);
+    void OffEndOfStream(optional_view<callback<void()>> callback);
+    void OffStartRenderFrame(optional_view<callback<void()>> callback);
+    void OffSeekDone(optional_view<callback<void(double)>> callback);
+    void OffDurationUpdate(optional_view<callback<void(double)>> callback);
+    void OffTimeUpdate(optional_view<callback<void(double)>> callback);
+    void OffVolumeChange(optional_view<callback<void(double)>> callback);
+    void OffSpeedDone(optional_view<callback<void(double)>> callback);
+    void OffBitrateDone(optional_view<callback<void(double)>> callback);
+    void OffAvailableBitrates(callback_view<void(array_view<double>)> callback);
+    void OffAmplitudeUpdate(callback_view<void(array_view<double>)> callback);
+    void OffBufferingUpdate(optional_view<callback<void(ohos::multimedia::media::BufferingInfoType, double)>> callback);
+    void OffVideoSizeChange(optional_view<callback<void(double, double)>> callback);
+    void OffTrackChange(optional_view<callback<void(double, bool)>> callback);
+    void OffSubtitleUpdate(optional_view<callback<void(SubtitleInfo const&)>> callback);
+    void OffSuperResolutionChanged(optional_view<callback<void(bool)>> callback);
+    void OffTrackInfoUpdate(callback_view<void(array_view<map<string, int32_t>>)> callback);
+    void OffSeiMessageReceived(array_view<double> payloadTypes,
+        optional_view<callback<void(array_view<SeiMessage>, optional_view<double>)>> callback);
     friend AVPlayer CreateAVPlayerSync();
+    bool GetIntArrayArgument(std::vector<int32_t> &vec, const std::vector<int32_t> &inputArray);
+    void SeiMessageCallbackOff(std::string &callbackName, const std::vector<int32_t> &payloadTypes);
+    void MaxAmplitudeCallbackOff(std::string callbackName);
+    void ClearCallbackReference(const std::string &callbackName);
     void NotifyDuration(int32_t duration) override;
     void NotifyPosition(int32_t position) override;
     void NotifyState(OHOS::Media::PlayerStates state) override;
@@ -193,6 +245,8 @@ private:
     OHOS::AudioStandard::InterruptMode interruptMode_ = OHOS::AudioStandard::InterruptMode::SHARE_MODE;
     std::mutex syncMutex_;
     bool getApiVersionFlag_ = true;
+    bool calMaxAmplitude_ = false;
+    bool seiMessageCallbackflag_ = false;
 };
 } // namespace ANI::Media
 #endif //AVPLAYER_TAIHE_H

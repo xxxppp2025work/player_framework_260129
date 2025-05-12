@@ -49,7 +49,8 @@ template
 bool MediaTaiheUtils::GetEnumKeyByValue<VideoScaleType>(int32_t value, typename VideoScaleType::key_t &key);
 template
 bool MediaTaiheUtils::GetEnumKeyByValue<StateChangeReason>(int32_t value, typename StateChangeReason::key_t &key);
-
+template
+bool MediaTaiheUtils::GetEnumKeyByValue<BufferingInfoType>(int32_t value, typename BufferingInfoType::key_t &key);
 ani_object MediaTaiheUtils::ToBusinessError(ani_env *env, int32_t code, const std::string &message)
 {
     ani_object err {};
@@ -141,6 +142,222 @@ void MediaTaiheUtils::ParseAudioRendererInfo(ani_env *env, ani_object src,
     CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, rendererFlagsGetter, &rendererFlags),
         "<get>rendererFlags fail");
     audioRendererInfo.rendererFlags = static_cast<int32_t>(rendererFlags);
+}
+
+ani_object MediaTaiheUtils::CreateInterruptEvent(ani_env *env, OHOS::AudioStandard::InterruptEvent &InterruptEvent)
+{
+    ani_class cls {};
+    static const char *className = "L@ohos/multimedia/media/audio/InterruptEvent;";
+    CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
+        "Failed to find class: %{public}s", className);
+    ani_method ctorMethod {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<ctor>", nullptr, &ctorMethod) == ANI_OK, nullptr,
+        "Failed to find method: <ctor>");
+    ani_object aniObject {};
+    CHECK_AND_RETURN_RET_LOG(env->Object_New(cls, ctorMethod, &aniObject) == ANI_OK, nullptr, "Call method <ctor> failed.");
+
+
+    ani_method eventTypeSetter {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>eventType", nullptr, &eventTypeSetter) == ANI_OK, nullptr,
+        "Failed to find method: <set>eventType");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, eventTypeSetter,
+        static_cast<ani_int>(InterruptEvent.eventType)) == ANI_OK, nullptr, "<set>eventType fail");
+    
+    ani_method forceTypeSetter {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>forceType", nullptr, &forceTypeSetter) == ANI_OK, nullptr,
+        "Failed to find method: <set>forceType");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, forceTypeSetter,
+        static_cast<ani_int>(InterruptEvent.forceType)) == ANI_OK, nullptr, "<set>forceType fail");    
+
+    ani_method hintTypeSetter {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>hintType", nullptr, &hintTypeSetter) == ANI_OK, nullptr,
+        "Failed to find method: <set>hintType");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, hintTypeSetter,
+        static_cast<ani_int>(InterruptEvent.hintType)) == ANI_OK, nullptr, "<set>hintType fail");
+    return aniObject;
+}
+
+ani_object MediaTaiheUtils::CreateMediaKeySystemInfo(ani_env *env, ANI::Media::MediaKeySystemInfo &mediaKeySystemInfo)
+{
+    ani_class cls {};
+    static const char *className = "L@ohos/multimedia/drm/drm/MediaKeySystemInfo;";
+    CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
+        "Failed to find class: %{public}s", className);
+    ani_method ctorMethod {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<ctor>", nullptr, &ctorMethod) == ANI_OK, nullptr,
+        "Failed to find method: <ctor>");
+    ani_object aniObject {};
+    CHECK_AND_RETURN_RET_LOG(env->Object_New(cls, ctorMethod, &aniObject) == ANI_OK, nullptr, "Call method <ctor> failed.");
+
+    ani_method uuidSetter {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>uuid", nullptr, &uuidSetter) == ANI_OK, nullptr,
+        "Failed to find method: <set>uuid");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, uuidSetter,
+        ToAniString(env, mediaKeySystemInfo.uuid)) == ANI_OK, nullptr, "<set>uuid fail");
+    
+    ani_class clsAry {};
+    static const std::string classNameAry = "Lescompat/Array;";
+    if(env->FindClass(classNameAry.c_str(), &clsAry))
+    {
+        printf("Can't find Lescompat/Array.");
+    }
+
+    ani_method arrayConstructor {};
+    if(env->Class_FindMethod(clsAry, "<ctor>", "I:V", &arrayConstructor))
+    {
+        printf("Can't find method <ctor> in Lescompat/Array.");
+    }
+
+    if(env->Object_New(clsAry, arrayConstructor, &aniObject, mediaKeySystemInfo.pssh.size()))
+    {
+        printf("Call method <ctor> failed.");
+    }
+    
+    ani_method setMethod {};
+    if(env->Class_FindMethod(clsAry, "$_set", "ILstd/core/Object;:V", &setMethod))
+    {
+        printf("Can't find method $_set in Lescompat/Array.");
+    }
+    for (size_t i = 0; i < mediaKeySystemInfo.pssh.size(); i++) {
+        ani_int aniInt = static_cast<ani_int>(mediaKeySystemInfo.pssh[i]);
+        if(env->Object_CallMethod_Void(aniObject, setMethod, (ani_int)i, aniInt))
+        {
+            printf("Call method $_set failed.");
+        }
+    }
+    return aniObject;
+}
+
+void MediaTaiheUtils::SetDeviceProperty(ani_env *env, ani_object &aniObject,
+        OHOS::AudioStandard::AudioDeviceDescriptor& audioDeviceDescriptor)
+{
+    static const char *className = "L@ohos/multimedia/media/audio/AudioDeviceDescriptor";
+    ani_class cls {};
+    CHECK_AND_RETURN_LOG(env->FindClass(className, &cls) == ANI_OK,
+        "Failed to find class: %{public}s", className);
+    ani_method ctorMethod {};
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<ctor>", nullptr, &ctorMethod) == ANI_OK,
+        "Failed to find method: <ctor>");
+    CHECK_AND_RETURN_LOG(env->Object_New(cls, ctorMethod, &aniObject) == ANI_OK,
+        "Call method <ctor> failed.");
+    ani_method Setter {};
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>deviceRole", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>deviceRole");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        (ani_int)audioDeviceDescriptor.deviceRole_) == ANI_OK, "<set>deviceRole fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>deviceType", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>deviceType");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        (ani_int)audioDeviceDescriptor.deviceType_) == ANI_OK, "<set>deviceType fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>id", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>id");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        (ani_int)audioDeviceDescriptor.deviceId_) == ANI_OK, "<set>id fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>name", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>name");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        ToAniString(env, audioDeviceDescriptor.deviceName_)) == ANI_OK, "<set>name fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>address", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>address");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        ToAniString(env, audioDeviceDescriptor.macAddress_)) == ANI_OK, "<set>address fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>networkId", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>networkId");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        ToAniString(env, audioDeviceDescriptor.networkId_)) == ANI_OK, "<set>networkId fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>displayName", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>displayName");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        ToAniString(env, audioDeviceDescriptor.displayName_)) == ANI_OK, "<set>displayName fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>interruptGroupId", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>interruptGroupId");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        (ani_int)audioDeviceDescriptor.interruptGroupId_) == ANI_OK, "<set>interruptGroupId fail");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<set>volumeGroupId", nullptr, &Setter) == ANI_OK,
+        "Failed to find method: <set>volumeGroupId");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        (ani_int)audioDeviceDescriptor.volumeGroupId_) == ANI_OK, "<set>volumeGroupId fail");
+}
+
+ani_object MediaTaiheUtils::SetDeviceInfo(ani_env *env, OHOS::AudioStandard::AudioDeviceDescriptor& audioDeviceDescriptor)
+{
+    static const char *className = "L@ohos/multimedia/media/audio/AudioDeviceDescriptor";
+    ani_class cls {};
+    CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
+        "Failed to find class: %{public}s", className);
+    ani_method ctorMethod {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<ctor>", nullptr, &ctorMethod) == ANI_OK, nullptr,
+        "Failed to find method: <ctor>");
+    ani_object aniObject {};
+    CHECK_AND_RETURN_RET_LOG(env->Object_New(cls, ctorMethod, &aniObject) == ANI_OK, nullptr,
+        "Call method <ctor> failed.");
+    SetDeviceProperty(env, aniObject, audioDeviceDescriptor);
+    ani_method Setter {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>sampleRates", nullptr, &Setter) == ANI_OK, nullptr,
+        "Failed to find method: <set>sampleRates");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        AddArrayInt(env, std::vector<int32_t>(audioDeviceDescriptor.audioStreamInfo_.samplingRate.begin(),
+                audioDeviceDescriptor.audioStreamInfo_.samplingRate.end()))) == ANI_OK,
+                nullptr, "<set>sampleRates fail");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>channelCounts", nullptr, &Setter) == ANI_OK, nullptr,
+        "Failed to find method: <set>channelCounts");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        AddArrayInt(env, std::vector<int32_t>(audioDeviceDescriptor.audioStreamInfo_.channels.begin(),
+                audioDeviceDescriptor.audioStreamInfo_.channels.end()))) == ANI_OK,
+                nullptr, "<set>channelCounts fail");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>channelMasks", nullptr, &Setter) == ANI_OK, nullptr,
+        "Failed to find method: <set>channelMasks");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        AddArrayInt(env, std::vector<int32_t>({audioDeviceDescriptor.channelMasks_}))) == ANI_OK,
+                nullptr, "<set>channelMasks fail");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>channelIndexMasks", nullptr, &Setter) == ANI_OK, nullptr,
+        "Failed to find method: <set>channelIndexMasks");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        AddArrayInt(env, std::vector<int32_t>({audioDeviceDescriptor.channelIndexMasks_}))) == ANI_OK,
+                nullptr, "<set>channelIndexMasks fail");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>encodingTypes", nullptr, &Setter) == ANI_OK, nullptr,
+        "Failed to find method: <set>encodingTypes");
+    CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, Setter,
+        AddArrayInt(env, std::vector<int32_t>({audioDeviceDescriptor.audioStreamInfo_.encoding}))) == ANI_OK,
+                nullptr, "<set>encodingTypes fail");
+    return aniObject;
+}
+
+ani_object MediaTaiheUtils::AddArrayInt(ani_env *env, const std::vector<int32_t> &vec)
+{
+    if (vec.size() == 0) {
+        return nullptr;
+    }
+    ani_class cls {};
+    static const std::string className = "Lescompat/Array;";
+    CHECK_AND_RETURN_RET_LOG(env->FindClass(className.c_str(), &cls), nullptr, "Can't find Lescompat/Array.");
+
+    ani_method arrayConstructor {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<ctor>", "I:V", &arrayConstructor), nullptr,
+        "Can't find method <ctor> in Lescompat/Array.");
+    ani_object aniObjectArray {};
+    CHECK_AND_RETURN_RET_LOG(env->Object_New(cls, arrayConstructor, &aniObjectArray, vec.size()), nullptr,
+        "Call method <ctor> failed.");
+
+    ani_method setMethod {};
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "$_set", "ILstd/core/Object;:V", &setMethod), nullptr,
+        "Can't find method $_set in Lescompat/Array.");
+
+    for (size_t i = 0; i < vec.size(); i++) {
+        ani_int aniInt = static_cast<ani_int>(vec[i]);
+        CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObjectArray, setMethod, (ani_int)i, aniInt), nullptr,
+            "Call method $_set failed.");
+    }
+    return aniObjectArray;
+}
+
+ani_string MediaTaiheUtils::ToAniString(ani_env *env, const std::string &str)
+{
+    ani_string aniString;
+    if (env->String_NewUTF8(str.c_str(), str.size(), &aniString) != ANI_OK) {
+        printf("String_NewUTF8 failed");
+    }
+    return aniString;
 }
 
 void MediaTaiheUtils::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptMode value, ani_enum_item &aniEnumItem)

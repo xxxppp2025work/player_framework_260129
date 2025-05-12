@@ -1258,6 +1258,776 @@ void AVPlayerImpl::OnStateChange(callback_view<void(string_view, ohos::multimedi
     return;
 }
 
+void AVPlayerImpl::OnAudioInterrupt(callback_view<void(uintptr_t)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnAudioInterrupt");
+    MEDIA_LOGD("TaiheOnAudioInterrupt In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_AUDIO_INTERRUPT, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAudioInterrupt callbackName: audioInterrupt success", FAKE_POINTER(this));
+    return;
+}
+void AVPlayerImpl::OnAudioOutputDeviceChangeWithInfo(callback_view<void(uintptr_t)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnAudioOutputDeviceChangeWithInfo");
+    MEDIA_LOGD("TaiheOnAudioOutputDeviceChangeWithInfo In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_AUDIO_DEVICE_CHANGE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAudioOutputDeviceChangeWithInfo callbackName: audioOutputDeviceChange success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnMediaKeySystemInfoUpdate(callback_view<void(uintptr_t)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnMediaKeySystemInfoUpdate");
+    MEDIA_LOGD("OnMediaKeySystemInfoUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_DRM_INFO_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnMediaKeySystemInfoUpdate callbackName: mediaKeySystemInfoUpdate success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnEndOfStream(callback_view<void()> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnEndOfStream");
+    MEDIA_LOGD("TaiheOnEndOfStream In");
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void()>> taiheCallback =
+            std::make_shared<taihe::callback<void()>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_END_OF_STREAM, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnEndOfStream callbackName: endOfStream success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnStartRenderFrame(callback_view<void()> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnStartRenderFrame");
+    MEDIA_LOGD("TaiheOnStartRenderFrame In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void()>> taiheCallback =
+            std::make_shared<taihe::callback<void()>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_START_RENDER_FRAME, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnStartRenderFrame callbackName: startRenderFrame success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnSeekDone(callback_view<void(double)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnSeekDone");
+    MEDIA_LOGD("TaiheOnSeekDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_SEEK_DONE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSeekDone callbackName: seekDone success", FAKE_POINTER(this));
+    return;    
+}
+
+void AVPlayerImpl::OnDurationUpdate(callback_view<void(double)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnDurationUpdate");
+    MEDIA_LOGD("TaiheOnDurationUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_DURATION_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnDurationUpdate callbackName: durationUpdate success", FAKE_POINTER(this));
+    return;                        
+}
+
+void AVPlayerImpl::OnTimeUpdate(callback_view<void(double)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnTimeUpdate");
+    MEDIA_LOGD("TaiheOnTimeUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_TIME_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnTimeUpdate callbackName: timeUpdate success", FAKE_POINTER(this));
+    return;    
+}
+
+void AVPlayerImpl::OnVolumeChange(callback_view<void(double)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnVolumeChange");
+    MEDIA_LOGD("TaiheOnVolumeChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_VOLUME_CHANGE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnVolumeChange callbackName: volumeChange success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnSpeedDone(callback_view<void(double)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnSpeedDone");
+    MEDIA_LOGD("TaiheOnSpeedDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_SPEED_DONE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSpeedDone callbackName: speedDone success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnBitrateDone(callback_view<void(double)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnBitrateDone");
+    MEDIA_LOGD("TaiheOnBitrateDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_BITRATE_DONE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnBitrateDone callbackName: bitrateDone success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnAvailableBitrates(callback_view<void(array_view<double>)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnBitrateDone");
+    MEDIA_LOGD("TaiheOnBitrateDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(array_view<double>)>> taiheCallback =
+            std::make_shared<taihe::callback<void(array_view<double>)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_AVAILABLE_BITRATES, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAvailableBitrates callbackName: availableBitrates success", FAKE_POINTER(this));
+    return;
+}
+void AVPlayerImpl::OnAmplitudeUpdate(callback_view<void(array_view<double>)> callback) 
+{
+    MediaTrace trace("AVPlayerTaihe::OnBitrateDone");
+    MEDIA_LOGD("TaiheOnBitrateDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(array_view<double>)>> taiheCallback =
+            std::make_shared<taihe::callback<void(array_view<double>)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_AMPLITUDE_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAmplitudeUpdate callbackName: amplitudeUpdate success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnBufferingUpdate(callback_view<void(ohos::multimedia::media::BufferingInfoType, double)> callback) 
+{
+    MediaTrace trace("AVPlayerTaihe::OnBufferingUpdate");
+    MEDIA_LOGD("TaiheOnBufferingUpdate In");
+
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_BUFFERING_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnBufferingUpdate callbackName: bufferingUpdate success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnVideoSizeChange(callback_view<void(double, double)> callback) 
+{
+    MediaTrace trace("AVPlayerTaihe::OnVideoSizeChange");
+    MEDIA_LOGD("TaiheOnVideoSizeChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double, double)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double, double)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_VIDEO_SIZE_CHANGE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnVideoSizeChange callbackName: videoSizeChange success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnTrackChange(callback_view<void(double, bool)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnTrackChange");
+    MEDIA_LOGD("TaiheOnTrackChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(double, bool)>> taiheCallback =
+            std::make_shared<taihe::callback<void(double, bool)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_TRACKCHANGE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnTrackChange callbackName: trackChange success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnSubtitleUpdate(callback_view<void(SubtitleInfo const&)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnSubtitleUpdate");
+    MEDIA_LOGD("TaiheOnSubtitleUpdate In");
+
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(SubtitleInfo const&)>> taiheCallback =
+            std::make_shared<taihe::callback<void(SubtitleInfo const&)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_SUBTITLE_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSubtitleUpdate callbackName: subtitleUpdate success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnSuperResolutionChanged(callback_view<void(bool)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OnSuperResolutionChanged");
+    MEDIA_LOGD("TaiheOnSuperResolutionChanged In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(bool)>> taiheCallback =
+            std::make_shared<taihe::callback<void(bool)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSuperResolutionChanged callbackName: superResolutionChanged success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnTrackInfoUpdate(callback_view<void(array_view<map<string, int32_t>>)> callback) {
+    MediaTrace trace("AVPlayerTaihe::OnTrackInfoUpdate");
+    MEDIA_LOGD("TaiheOnTrackInfoUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(array_view<map<string, int32_t>>)>> taiheCallback =
+            std::make_shared<taihe::callback<void(array_view<map<string, int32_t>>)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_TRACK_INFO_UPDATE, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnTrackInfoUpdate callbackName: trackInfoUpdate success", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::OnSeiMessageReceived(array_view<double> payloadTypes,
+    callback_view<void(array_view<SeiMessage>, optional_view<double>)> callback) 
+{
+    MediaTrace trace("AVPlayerTaihe::OnSeiMessageReceived");
+    MEDIA_LOGD("TaiheOnSeiMessageReceived In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return;
+    }
+    bool seiMessageCallbackflag_ = true;
+
+    if (player_ != nullptr && seiMessageCallbackflag_) {
+        MEDIA_LOGI("seiMessageCallbackflag_ = %{public}d", seiMessageCallbackflag_);
+        std::vector<int32_t> payloadTypesInt;
+        payloadTypesInt.reserve(payloadTypes.size());
+        for (double value : payloadTypes) {
+            payloadTypesInt.push_back(static_cast<int32_t>(value));
+        }
+        player_->SetSeiMessageCbStatus(seiMessageCallbackflag_, payloadTypesInt);
+    }
+    ani_env *env = taihe::get_env();
+    std::shared_ptr<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>> taiheCallback =
+            std::make_shared<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SaveCallbackReference(AVPlayerEvent::EVENT_SEI_MESSAGE_INFO, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSeiMessageReceived callbackName: seiMessageReceived success", FAKE_POINTER(this));
+    return;
+
+}
+
+void AVPlayerImpl::OffError(optional_view<callback<void(uintptr_t)>> callback) 
+{
+    MediaTrace trace("AVPlayerTaihe::OffError");
+    MEDIA_LOGD("TaiheOffError In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+    std::string callbackName = "error";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffError End");
+}
+
+void AVPlayerImpl::OffStateChange(optional_view<callback<void(string_view, ohos::multimedia::media::StateChangeReason)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffStateChange");
+    MEDIA_LOGD("OffStateChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "stateChange";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffStateChange End");
+}
+
+void AVPlayerImpl::OffAudioInterrupt(optional_view<callback<void(uintptr_t)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffAudioInterrupt");
+    MEDIA_LOGD("OffAudioInterrupt In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "audioInterrupt";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffAudioInterrupt End");
+}
+
+void AVPlayerImpl::OffAudioOutputDeviceChangeWithInfo(optional_view<callback<void(uintptr_t)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffAudioOutputDeviceChangeWithInfo");
+    MEDIA_LOGD("OffAudioOutputDeviceChangeWithInfo In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "audioOutputDeviceChange";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffAudioOutputDeviceChangeWithInfo End");
+}
+
+void AVPlayerImpl::OffMediaKeySystemInfoUpdate(optional_view<callback<void(uintptr_t)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffMediaKeySystemInfoUpdate");
+    MEDIA_LOGD("OffMediaKeySystemInfoUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "mediaKeySystemInfoUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffMediaKeySystemInfoUpdate End");
+}
+
+void AVPlayerImpl::OffEndOfStream(optional_view<callback<void()>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffEndOfStream");
+    MEDIA_LOGD("OffEndOfStream In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "endOfStream";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffEndOfStream End");
+}
+void AVPlayerImpl::OffStartRenderFrame(optional_view<callback<void()>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffStartRenderFrame");
+    MEDIA_LOGD("OffStartRenderFrame In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "startRenderFrame";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffStartRenderFrame End");
+}
+
+void AVPlayerImpl::OffSeekDone(optional_view<callback<void(double)>> callback) 
+{
+    MediaTrace trace("AVPlayerTaihe::OffSeekDone");
+    MEDIA_LOGD("OffSeekDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "seekDone";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffSeekDone End");
+}
+
+void AVPlayerImpl::OffDurationUpdate(optional_view<callback<void(double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffDurationUpdate");
+    MEDIA_LOGD("OffDurationUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "durationUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffDurationUpdate End");
+}
+
+void AVPlayerImpl::OffTimeUpdate(optional_view<callback<void(double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffTimeUpdate");
+    MEDIA_LOGD("OffTimeUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "timeUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffTimeUpdate End");
+}
+
+void AVPlayerImpl::OffVolumeChange(optional_view<callback<void(double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffVolumeChange");
+    MEDIA_LOGD("OffVolumeChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "volumeChange";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffVolumeChange End");
+}
+
+void AVPlayerImpl::OffSpeedDone(optional_view<callback<void(double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffSpeedDone");
+    MEDIA_LOGD("OffSpeedDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "speedDone";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffSpeedDone End");
+}
+
+void AVPlayerImpl::OffBitrateDone(optional_view<callback<void(double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffBitrateDone");
+    MEDIA_LOGD("OffBitrateDone In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "bitrateDone";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffBitrateDone End");
+}
+
+void AVPlayerImpl::OffAvailableBitrates(callback_view<void(array_view<double>)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffAvailableBitrates");
+    MEDIA_LOGD("OffAvailableBitrates In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "availableBitrates";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffAvailableBitrates End");
+}
+
+void AVPlayerImpl::OffAmplitudeUpdate(callback_view<void(array_view<double>)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffAmplitudeUpdate");
+    MEDIA_LOGD("OffAmplitudeUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "amplitudeUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffAmplitudeUpdate End");
+}
+
+void AVPlayerImpl::OffBufferingUpdate(optional_view<callback<void(ohos::multimedia::media::BufferingInfoType, double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffBufferingUpdate");
+    MEDIA_LOGD("OffBufferingUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "bufferingUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffBufferingUpdate End");
+}
+void AVPlayerImpl::OffVideoSizeChange(optional_view<callback<void(double, double)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffVideoSizeChange");
+    MEDIA_LOGD("OffVideoSizeChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "videoSizeChange";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffVideoSizeChange End");
+}
+
+void AVPlayerImpl::OffTrackChange(optional_view<callback<void(double, bool)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffTrackChange");
+    MEDIA_LOGD("OffTrackChange In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "trackChange";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffTrackChange End");
+}
+
+void AVPlayerImpl::OffSubtitleUpdate(optional_view<callback<void(SubtitleInfo const&)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffSubtitleUpdate");
+    MEDIA_LOGD("OffSubtitleUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "subtitleUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffSubtitleUpdate End");
+}
+
+void AVPlayerImpl::OffSuperResolutionChanged(optional_view<callback<void(bool)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffSuperResolutionChanged");
+    MEDIA_LOGD("OffSuperResolutionChanged In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "superResolutionChanged";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffSuperResolutionChanged End");
+}
+
+void AVPlayerImpl::OffTrackInfoUpdate(callback_view<void(array_view<map<string, int32_t>>)> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffTrackInfoUpdate");
+    MEDIA_LOGD("OffTrackInfoUpdate In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "trackInfoUpdate";
+    MaxAmplitudeCallbackOff(callbackName);
+    ClearCallbackReference(callbackName);
+    MEDIA_LOGI("OffTrackInfoUpdate End");
+}
+
+void AVPlayerImpl::OffSeiMessageReceived(array_view<double> payloadTypes, optional_view<callback<void(array_view<SeiMessage>, optional_view<double>)>> callback)
+{
+    MediaTrace trace("AVPlayerTaihe::OffSeiMessageReceived");
+    MEDIA_LOGD("OffSeiMessageReceived In");
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return;
+    }
+
+    std::string callbackName = "seiMessageReceived";
+    std::vector<int32_t> payloadTypeVec;
+    payloadTypeVec.reserve(payloadTypes.size());
+    for (double value : payloadTypes) {
+        payloadTypeVec.push_back(static_cast<int32_t>(value));
+    }
+    if (!payloadTypes.empty()) {
+        SeiMessageCallbackOff(callbackName, payloadTypeVec);
+        ClearCallbackReference(callbackName);
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " OffSeiMessageReceived success", FAKE_POINTER(this));
+        return;
+    }
+    std::vector<int32_t> payloadTypeVeccc = {};
+    if (GetIntArrayArgument(payloadTypeVec, payloadTypeVeccc)) {
+        SeiMessageCallbackOff(callbackName, payloadTypeVeccc);
+    } else {
+        MEDIA_LOGD("The array is empty, no processing is performed.");
+    }
+    MEDIA_LOGI("OffSeiMessageReceived End");
+    return;
+}
+
+bool AVPlayerImpl::GetIntArrayArgument(std::vector<int32_t> &vec, const std::vector<int32_t> &inputArray)
+{
+    if (inputArray.empty()) {
+        return false;
+    }
+
+    for (const auto &element : inputArray) {
+        vec.push_back(element);
+    }
+
+    return true;
+}
+
+void AVPlayerImpl::SeiMessageCallbackOff(std::string &callbackName, const std::vector<int32_t> &payloadTypes)
+{
+    if (!seiMessageCallbackflag_ || callbackName != "seiMessageReceived") {
+        return;
+    }
+    seiMessageCallbackflag_ = false;
+    if (player_ == nullptr) {
+        return;
+    }
+    (void)player_->SetSeiMessageCbStatus(seiMessageCallbackflag_, payloadTypes);
+}
+
+void AVPlayerImpl::MaxAmplitudeCallbackOff(std::string callbackName)
+{
+    if (calMaxAmplitude_ && callbackName == "amplitudeUpdate") {
+        calMaxAmplitude_ = false;
+        if (player_ != nullptr) {
+            player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
+        }
+    }
+}
+
+void AVPlayerImpl::ClearCallbackReference(const std::string &callbackName)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (playerCb_ != nullptr) {
+        playerCb_->ClearCallbackReference(callbackName);
+    }
+    refMap_.erase(callbackName);
+}
+
 void AVPlayerImpl::NotifyDuration(int32_t duration)
 {
     duration_ = duration;
