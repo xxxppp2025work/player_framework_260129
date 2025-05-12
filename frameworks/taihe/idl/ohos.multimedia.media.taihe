@@ -75,8 +75,8 @@ enum HdrType: i32 {
 }
 
 struct Location {
-    latitude: f64;
-    longitude: f64;
+    latitude: i32;
+    longitude: i32;
 }
 
 struct MediaStream {	
@@ -172,11 +172,11 @@ interface AVPlayer {
     @get GetUrl(): Optional<String>;
     @set SetUrl(url: Optional<String>): void;
 
-    @get GetWidth(): f64;
-    @get GetHeight(): f64;
+    @get GetWidth(): i32;
+    @get GetHeight(): i32;
     @get GetState(): String;
-    @get GetDuration(): f64;
-    @get GetCurrentTime(): f64;
+    @get GetDuration(): i32;
+    @get GetCurrentTime(): i32;
     SetVolume(volume: f64): void;
     @get GetAudioRendererInfo(): Optional<@sts_type("audio.AudioRendererInfo") Opaque>;
     @set SetAudioRendererInfo(audioRendererInfo: Optional<@sts_type("audio.AudioRendererInfo") Opaque>): void;
@@ -191,7 +191,7 @@ interface AVPlayer {
     @get GetFdSrc(): Optional<AVFileDescriptor>;
     @set SetFdSrc(fdSrc: Optional<AVFileDescriptor>): void;
     SetSpeed(speed: PlaybackSpeed): void;
-    Seek(timeMs: f64, mode: Optional<SeekMode>): void;
+    Seek(timeMs: i32, mode: Optional<SeekMode>): void;
     @get GetVideoScaleType(): Optional<VideoScaleType>;
     @set SetVideoScaleType(videoScaleType: Optional<VideoScaleType>): void;
     IsSeekContinuousSupported() : bool;
@@ -715,10 +715,10 @@ struct AVRecorderConfig {
     url: Optional<String>;
     metaSourceTypes: Optional<Array<MetaSourceType>>;
     fileGenerationMode: Optional<FileGenerationMode>;
-    rotation: Optional<f64>;
+    rotation: Optional<i32>;
     location: Optional<Location>;
     metadata: Optional<AVMetadata>;
-    maxDuration: Optional<f64>;
+    maxDuration: Optional<i32>;
 }
 
 struct AVRecorderProfile {

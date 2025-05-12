@@ -93,11 +93,11 @@ public:
     
     optional<string> GetUrl();
     void SetUrl(optional_view<string> url);
-    double GetWidth();
-    double GetHeight();
+    int32_t GetWidth();
+    int32_t GetHeight();
     string GetState();
-    double GetDuration();
-    double GetCurrentTime();
+    int32_t GetDuration();
+    int32_t GetCurrentTime();
     void SetVolume(double volume);
     optional<uintptr_t> GetAudioRendererInfo();
     void SetAudioRendererInfo(optional_view<uintptr_t> audioRendererInfo);
@@ -112,7 +112,7 @@ public:
     optional<ohos::multimedia::media::AVFileDescriptor> GetFdSrc();
     void SetFdSrc(optional_view<ohos::multimedia::media::AVFileDescriptor> fdSrc);
     void SetSpeed(PlaybackSpeed speed);
-    void Seek(double timeMs, optional_view<SeekMode> mode);
+    void Seek(int32_t timeMs, optional_view<SeekMode> mode);
     optional<VideoScaleType> GetVideoScaleType();
     void SetVideoScaleType(optional_view<VideoScaleType> videoScaleType);
     bool IsSeekContinuousSupported();

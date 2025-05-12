@@ -99,7 +99,7 @@ void AVPlayerImpl::SetUrl(optional_view<string> url)
     MEDIA_LOGI("0x%{public}06" PRIXPTR " SetUrl Out", FAKE_POINTER(this));
 }
 
-double AVPlayerImpl::GetWidth()
+int32_t AVPlayerImpl::GetWidth()
 {
     MediaTrace trace("AVPlayerTaihe::get width");
     MEDIA_LOGI("TaiheGetWidth");
@@ -112,7 +112,7 @@ double AVPlayerImpl::GetWidth()
     return width;
 }
 
-double AVPlayerImpl::GetHeight()
+int32_t AVPlayerImpl::GetHeight()
 {
     MediaTrace trace("AVPlayerTaihe::get height");
     MEDIA_LOGI("TaiheGetHeight");
@@ -137,7 +137,7 @@ string AVPlayerImpl::GetState()
     return curState;
 }
 
-double AVPlayerImpl::GetDuration()
+int32_t AVPlayerImpl::GetDuration()
 {
     MediaTrace trace("AVPlayerTaihe::get duration");
     MEDIA_LOGD("TaiheGetDuration In");
@@ -152,7 +152,7 @@ double AVPlayerImpl::GetDuration()
     return duration;
 }
 
-double AVPlayerImpl::GetCurrentTime()
+int32_t AVPlayerImpl::GetCurrentTime()
 {
     MediaTrace trace("AVPlayerTaihe::get currentTime");
     MEDIA_LOGD("TaiheGetCurrentTime In");
@@ -636,7 +636,7 @@ void AVPlayerImpl::SeekEnqueueTask(AVPlayerImpl *taihePlayer, int32_t time, int3
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeek Out", FAKE_POINTER(taihePlayer));
 }
 
-void AVPlayerImpl::Seek(double timeMs, optional_view<SeekMode> mode)
+void AVPlayerImpl::Seek(int32_t timeMs, optional_view<SeekMode> mode)
 {
     MediaTrace trace("AVPlayerTaihe::seek");
     MEDIA_LOGI("TaiheSeek in");
