@@ -1221,7 +1221,7 @@ int32_t PlayerServiceProxy::EnableCameraPostprocessing()
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
  
-    int32_t error = SendRequest(ENABLE_CAMERA_POST_PROCESS, data, reply, option);
+    int32_t error = SendRequest(ENABLE_CAMERA_POSTPROCESSING, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "EnableCameraPostprocessing failed, error: %{public}d", error);
  
