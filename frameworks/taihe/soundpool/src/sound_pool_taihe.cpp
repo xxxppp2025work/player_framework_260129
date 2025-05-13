@@ -108,11 +108,12 @@ SoundPool CreateSoundPoolSync(double maxStreams, uintptr_t audioRendererInfo)
     return make_holder<SoundPoolImpl, SoundPool>(soundPool);
 }
 
-double SoundPoolImpl::PlaySync(double soundID, optional_view<PlayParameters> params)
+int32_t SoundPoolImpl::PlaySync(int32_t soundID, optional_view<PlayParameters> params)
 {
     MediaTrace trace("SoundPool::TaihePlay");
     MEDIA_LOGI("SoundPoolTaihe::TaihePlay");
 
+    soundId_ = soundID;
     if (params.has_value()) {
         int32_t ret = ParserPlayOption(params.value());
         MEDIA_LOGE("failed to SendEvent, ret = %{public}d", ret);
@@ -126,7 +127,7 @@ double SoundPoolImpl::PlaySync(double soundID, optional_view<PlayParameters> par
         SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "play sound failed");
     }
     MEDIA_LOGI("The taihe thread of play finishes execution and returns, streamId: %{public}d", streamId);
-    return static_cast<double>(streamId);
+    return streamId;
 }
 
 int32_t SoundPoolImpl::ParserPlayOption(const PlayParameters &params)
@@ -158,7 +159,7 @@ int32_t SoundPoolImpl::ParserPlayOption(const PlayParameters &params)
     return MSERR_OK;
 }
 
-double SoundPoolImpl::LoadSync(string_view uri)
+int32_t SoundPoolImpl::LoadSync(string_view uri)
 {
     MediaTrace trace("SoundPool::JsLoad");
     MEDIA_LOGI("SoundPoolNapi::JsLoad");
@@ -168,26 +169,26 @@ double SoundPoolImpl::LoadSync(string_view uri)
     if (soundId < 0) {
         SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "load sound failed");
     }
-    return static_cast<double>(soundId);
+    return soundId;
 }
 
-double SoundPoolImpl::LoadWithFdSync(double fd, double offset, double length)
+int32_t SoundPoolImpl::LoadWithFdSync(int32_t fd, double offset, double length)
 {
     MediaTrace trace("SoundPool::JsLoad");
     MEDIA_LOGI("SoundPoolNapi::JsLoad");
     int32_t soundId =
-        soundPool_->Load(static_cast<int32_t>(fd), static_cast<int64_t>(offset), static_cast<int64_t>(length));
+        soundPool_->Load(fd, static_cast<int64_t>(offset), static_cast<int64_t>(length));
     if (soundId < 0) {
         SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "load sound failed");
     }
-    return static_cast<double>(soundId);
+    return soundId;
 }
 
-void SoundPoolImpl::StopSync(double streamID)
+void SoundPoolImpl::StopSync(int32_t streamID)
 {
     MediaTrace trace("SoundPool::JsStop");
     MEDIA_LOGI("SoundPoolNapi::JsStop");
-    int32_t streamID_ = static_cast<int32_t>(streamID);
+    int32_t streamID_ = streamID;
     CHECK_AND_RETURN_LOG(soundPool_ != nullptr, "soundPool_ is nullptr!");
     int32_t ret = soundPool_->Stop(streamID_);
     if (ret != MSERR_OK) {
@@ -196,11 +197,11 @@ void SoundPoolImpl::StopSync(double streamID)
     MEDIA_LOGI("The taihe thread of stop finishes execution and returns");
 }
 
-void SoundPoolImpl::UnloadSync(double soundID)
+void SoundPoolImpl::UnloadSync(int32_t soundID)
 {
     MediaTrace trace("SoundPool::JsUnload");
     MEDIA_LOGI("SoundPoolNapi::JsUnload");
-    int32_t soundID_ = static_cast<int32_t>(soundID);
+    int32_t soundID_ = soundID;
     CHECK_AND_RETURN_LOG(soundPool_ != nullptr, "soundPool_ is nullptr!");
     int32_t ret = soundPool_->Unload(soundID_);
     if (ret != MSERR_OK) {
@@ -248,21 +249,21 @@ void SoundPoolImpl::OffError(optional_view<callback<void(uintptr_t)>> callback)
     MEDIA_LOGI("OffError End");
 }
 
-void SoundPoolImpl::OnPlayFinishedWithStreamId(callback_view<void(double)> callback)
+void SoundPoolImpl::OnPlayFinishedWithStreamId(callback_view<void(int32_t)> callback)
 {
     MediaTrace trace("SoundPoolImpl::OnPlayFinishedWithStreamId");
     MEDIA_LOGI("OnPlayFinishedWithStreamId Start");
     std::string callbackName = SoundPoolEvent::EVENT_PLAY_FINISHED_WITH_STREAM_ID;
     ani_env *env = get_env();
-    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
-            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<taihe::callback<void(int32_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(int32_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
 
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SetCallbackReference(callbackName, autoRef);
 }
 
-void SoundPoolImpl::OffPlayFinishedWithStreamId(optional_view<callback<void(double)>> callback)
+void SoundPoolImpl::OffPlayFinishedWithStreamId(optional_view<callback<void(int32_t)>> callback)
 {
     MediaTrace trace("SoundPoolImpl::OffPlayFinishedWithStreamId");
     MEDIA_LOGI("OffPlayFinishedWithStreamId Start");
@@ -273,21 +274,21 @@ void SoundPoolImpl::OffPlayFinishedWithStreamId(optional_view<callback<void(doub
     MEDIA_LOGI("OffPlayFinishedWithStreamId End");
 }
 
-void SoundPoolImpl::OnLoadComplete(callback_view<void(double)> callback)
+void SoundPoolImpl::OnLoadComplete(callback_view<void(int32_t)> callback)
 {
     MediaTrace trace("SoundPoolImpl::OnLoadComplete");
     MEDIA_LOGI("OnLoadComplete Start");
     std::string callbackName = SoundPoolEvent::EVENT_LOAD_COMPLETED;
     ani_env *env = get_env();
-    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
-            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<taihe::callback<void(int32_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(int32_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
 
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SetCallbackReference(callbackName, autoRef);
 }
 
-void SoundPoolImpl::OffLoadComplete(optional_view<callback<void(double)>> callback)
+void SoundPoolImpl::OffLoadComplete(optional_view<callback<void(int32_t)>> callback)
 {
     MediaTrace trace("SoundPoolImpl::OffLoadComplete");
     MEDIA_LOGI("OffLoadComplete Start");

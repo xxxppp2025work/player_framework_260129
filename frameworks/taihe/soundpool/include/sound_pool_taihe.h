@@ -37,20 +37,20 @@ public:
     SoundPoolImpl();
     SoundPoolImpl(SoundPoolImpl *obj);
 
-    double LoadSync(string_view uri);
-    double LoadWithFdSync(double fd, double offset, double length);
-    double PlaySync(double soundID, optional_view<PlayParameters> params);
-    void StopSync(double streamID);
-    void UnloadSync(double soundID);
+    int32_t LoadSync(string_view uri);
+    int32_t LoadWithFdSync(int32_t fd, double offset, double length);
+    int32_t PlaySync(int32_t soundID, optional_view<PlayParameters> params);
+    void StopSync(int32_t streamID);
+    void UnloadSync(int32_t soundID);
     void ReleaseSync();
     void OnError(callback_view<void(uintptr_t)> callback);
     void OffError(optional_view<callback<void(uintptr_t)>> callback);
 
-    void OnPlayFinishedWithStreamId(callback_view<void(double)> callback);
-    void OffPlayFinishedWithStreamId(optional_view<callback<void(double)>> callback);
+    void OnPlayFinishedWithStreamId(callback_view<void(int32_t)> callback);
+    void OffPlayFinishedWithStreamId(optional_view<callback<void(int32_t)>> callback);
 
-    void OnLoadComplete(callback_view<void(double)> callback);
-    void OffLoadComplete(optional_view<callback<void(double)>> callback);
+    void OnLoadComplete(callback_view<void(int32_t)> callback);
+    void OffLoadComplete(optional_view<callback<void(int32_t)>> callback);
 
     void OnPlayFinished(callback_view<void()> callback);
     void OffPlayFinished(optional_view<callback<void()>> callback);

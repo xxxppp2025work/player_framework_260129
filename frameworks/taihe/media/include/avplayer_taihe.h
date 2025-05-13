@@ -144,7 +144,7 @@ public:
     void OnSubtitleUpdate(::taihe::callback_view<void(SubtitleInfo const&)> callback);
     void OnSuperResolutionChanged(::taihe::callback_view<void(bool)> callback);
     void OnTrackInfoUpdate(::taihe::callback_view<void(::taihe::array_view<map<string, int32_t>>)> callback);
-    void OnSeiMessageReceived(::taihe::array_view<double> payloadTypes,
+    void OnSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
         ::taihe::callback_view<void(array_view<SeiMessage>, ::taihe::optional_view<double>)> callback);
 
     void OffError(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);

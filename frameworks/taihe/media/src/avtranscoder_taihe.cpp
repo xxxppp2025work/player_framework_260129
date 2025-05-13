@@ -365,15 +365,15 @@ void AVTranscoderImpl::OffComplete(optional_view<callback<void()>> callback)
     MEDIA_LOGI("OffComplete End");
 }
 
-void AVTranscoderImpl::OnProgressUpdate(callback_view<void(double)> callback)
+void AVTranscoderImpl::OnProgressUpdate(callback_view<void(int32_t)> callback)
 {
     MediaTrace trace("AVTranscoderImpl::OnProgressUpdate");
     MEDIA_LOGI("OnProgressUpdate Start");
 
     std::string callbackName = STATE_PROGRESSUPDATE;
     ani_env *env = get_env();
-    std::shared_ptr<taihe::callback<void(double)>> taiheCallback =
-            std::make_shared<taihe::callback<void(double)>>(callback);
+    std::shared_ptr<taihe::callback<void(int32_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(int32_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
 
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
@@ -381,7 +381,7 @@ void AVTranscoderImpl::OnProgressUpdate(callback_view<void(double)> callback)
     MEDIA_LOGI("OnProgressUpdate End");
 }
 
-void AVTranscoderImpl::OffProgressUpdate(optional_view<callback<void(double)>> callback)
+void AVTranscoderImpl::OffProgressUpdate(optional_view<callback<void(int32_t)>> callback)
 {
     MediaTrace trace("AVTranscoderImpl::OffProgressUpdate");
     MEDIA_LOGI("OffProgressUpdate Start");
@@ -507,7 +507,7 @@ int32_t AVTranscoderImpl::GetAudioConfig(AVTranscoderConfig const& config,
     }
     (void)GetAudioCodecFormat(audioCodec, configInner->audioCodecFormat);
     if (config.audioBitrate.has_value()) {
-        configInner->audioBitrate = static_cast<int32_t>(config.audioBitrate.value());
+        configInner->audioBitrate = config.audioBitrate.value();
     }
     return MSERR_OK;
 }
@@ -522,13 +522,13 @@ int32_t AVTranscoderImpl::GetVideoConfig(AVTranscoderConfig const& config,
     }
     (void)GetVideoCodecFormat(videoCodec, configInner->videoCodecFormat);
     if (config.videoBitrate.has_value()) {
-        configInner->videoBitrate = static_cast<int32_t>(config.videoBitrate.value());
+        configInner->videoBitrate = config.videoBitrate.value();
     }
     if (config.videoFrameWidth.has_value()) {
-        configInner->videoFrameWidth = static_cast<int32_t>(config.videoFrameWidth.value());
+        configInner->videoFrameWidth = config.videoFrameWidth.value();
     }
     if (config.videoFrameHeight.has_value()) {
-        configInner->videoFrameHeight = static_cast<int32_t>(config.videoFrameHeight.value());
+        configInner->videoFrameHeight = config.videoFrameHeight.value();
     }
     return MSERR_OK;
 }

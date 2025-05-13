@@ -23,7 +23,7 @@ from ohos.multimedia.soundpool use PlayParameters;
 from ohos.multimedia.soundpool use SoundPool;
 
 struct AVFileDescriptor {
-    fd: f64;
+    fd: i32;
     offset: Optional<f64>;
     length: Optional<f64>;
 }
@@ -75,8 +75,8 @@ enum HdrType: i32 {
 }
 
 struct Location {
-    latitude: i32;
-    longitude: i32;
+    latitude: f64;
+    longitude: f64;
 }
 
 struct MediaStream {	
@@ -297,7 +297,7 @@ interface AVPlayer {
     OnSubtitleUpdate(callback: (data: SubtitleInfo) => void): void;
     OnSuperResolutionChanged(callback: (enabled: bool) => void): void;
     OnTrackInfoUpdate(callback: (data: Array<@record Map<String, i32>>) => void): void;
-    @on_off OnSeiMessageReceived(payloadTypes: Array<f64>, callback: (messages: Array<SeiMessage>,
+    @on_off OnSeiMessageReceived(payloadTypes: Array<i32>, callback: (messages: Array<SeiMessage>,
         playbackPosition: Optional<f64>) => void): void;
 
     @!sts_inject_into_interface("off(type: string, callback?: (state: string, reason: StateChangeReason)=> void): void;")
@@ -375,7 +375,7 @@ interface AVPlayer {
 }
 
 struct SeiMessage {
-    payloadType: f64;
+    payloadType: i32;
     payload: @arraybuffer Array<u8>;
 }
 
@@ -402,8 +402,8 @@ enum StateChangeReason: i32 {
 }
 
 struct SubtitleInfo {
-    duration: Optional<f64>;
-    startTime: Optional<f64>;
+    duration: Optional<i32>;
+    startTime: Optional<i32>;
     text: Optional<String>;
 }
 
@@ -477,16 +477,16 @@ enum ContainerFormatType: String {
 }
 
 struct VideoRecorderProfile {
-    @readonly audioBitrate: f64;
-    @readonly audioChannels: f64;
+    @readonly audioBitrate: i32;
+    @readonly audioChannels: i32;
     @readonly audioCodec: CodecMimeType;
-    @readonly audioSampleRate: f64;
+    @readonly audioSampleRate: i32;
     @readonly fileFormat: ContainerFormatType;
-    @readonly videoBitrate: f64;
+    @readonly videoBitrate: i32;
     @readonly videoCodec: CodecMimeType;
-    @readonly videoFrameWidth: f64;
-    @readonly videoFrameHeight: f64;
-    @readonly videoFrameRate: f64;
+    @readonly videoFrameWidth: i32;
+    @readonly videoFrameHeight: i32;
+    @readonly videoFrameRate: i32;
 }
 
 struct VideoRecorderConfig {
@@ -494,7 +494,7 @@ struct VideoRecorderConfig {
     videoSourceType: VideoSourceType;
     profile: VideoRecorderProfile;
     url: String;
-    rotation: Optional<f64>;
+    rotation: Optional<i32>;
     location: Optional<Location>;
 }
 
@@ -647,7 +647,7 @@ interface AVTranscoder {
         } else if (type === "error") {
             this.OnError_inner(callback as (err: BusinessError<void>)=> void);
         } else if (type === "progressUpdate") {
-            this.OnProgressUpdate_inner(callback as (data: double)=> void);
+            this.OnProgressUpdate_inner(callback as (data: int)=> void);
         } else {
             throw new Error(`Unknown type: ${type}`);
         }
@@ -660,7 +660,7 @@ interface AVTranscoder {
         } else if (type === "error") {
             this.OffError_inner(callback as (err: BusinessError<void>)=> void);
         } else if (type === "progressUpdate") {
-            this.OffProgressUpdate_inner(callback as (data: double)=> void);
+            this.OffProgressUpdate_inner(callback as (data: int)=> void);
         } else {
             throw new Error(`Unknown type: ${type}`);
         }
@@ -672,19 +672,19 @@ interface AVTranscoder {
     OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
     OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
 
-    OnProgressUpdate(callback: (data: f64) => void): void;
-    OffProgressUpdate(callback: Optional<(data: f64) => void>);
+    OnProgressUpdate(callback: (data: i32) => void): void;
+    OffProgressUpdate(callback: Optional<(data: i32) => void>);
 
 }
 
 struct AVTranscoderConfig {
-    audioBitrate: Optional<f64>;
+    audioBitrate: Optional<i32>;
     audioCodec: Optional<CodecMimeType>;
     fileFormat: ContainerFormatType;
-    videoBitrate: Optional<f64>;
+    videoBitrate: Optional<i32>;
     videoCodec: Optional<CodecMimeType>;
-    videoFrameWidth: Optional<f64>;
-    videoFrameHeight: Optional<f64>;
+    videoFrameWidth: Optional<i32>;
+    videoFrameHeight: Optional<i32>;
 }
 
 struct AVScreenCaptureRecordConfig {
@@ -714,16 +714,16 @@ struct AVRecorderConfig {
 }
 
 struct AVRecorderProfile {
-    audioBitrate: Optional<f64>;
-    audioChannels: Optional<f64>;
+    audioBitrate: Optional<i32>;
+    audioChannels: Optional<i32>;
     audioCodec: Optional<CodecMimeType>;
-    audioSampleRate: Optional<f64>;
+    audioSampleRate: Optional<i32>;
     fileFormat: ContainerFormatType;
-    videoBitrate: Optional<f64>;
+    videoBitrate: Optional<i32>;
     videoCodec: Optional<CodecMimeType>;
-    videoFrameWidth: Optional<f64>;
-    videoFrameHeight: Optional<f64>;
-    videoFrameRate: Optional<f64>;
+    videoFrameWidth: Optional<i32>;
+    videoFrameHeight: Optional<i32>;
+    videoFrameRate: Optional<i32>;
     isHdr: Optional<bool>;
     enableTemporalScale: Optional<bool>;
     enableStableQualityMode: Optional<bool>;
@@ -747,9 +747,9 @@ enum AudioOutputFormat: i32 {
 
 struct AudioRecorderConfig {
     audioEncoder: Optional<AudioEncoder>;
-    audioEncodeBitRate: Optional<f64>;
-    audioSampleRate: Optional<f64>;
-    numberOfChannels: Optional<f64>;
+    audioEncodeBitRate: Optional<i32>;
+    audioSampleRate: Optional<i32>;
+    numberOfChannels: Optional<i32>;
     format: Optional<AudioOutputFormat>;
     uri: String;
     location: Optional<Location>;

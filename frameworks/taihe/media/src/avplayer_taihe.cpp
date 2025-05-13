@@ -1609,7 +1609,7 @@ void AVPlayerImpl::OnTrackInfoUpdate(::taihe::callback_view<void(::taihe::array_
     return;
 }
 
-void AVPlayerImpl::OnSeiMessageReceived(::taihe::array_view<double> payloadTypes,
+void AVPlayerImpl::OnSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
     ::taihe::callback_view<void(::taihe::array_view<SeiMessage>, ::taihe::optional_view<double>)> callback) 
 {
     MediaTrace trace("AVPlayerTaihe::OnSeiMessageReceived");
@@ -1625,8 +1625,8 @@ void AVPlayerImpl::OnSeiMessageReceived(::taihe::array_view<double> payloadTypes
         MEDIA_LOGI("seiMessageCallbackflag_ = %{public}d", seiMessageCallbackflag_);
         std::vector<int32_t> payloadTypesInt;
         payloadTypesInt.reserve(payloadTypes.size());
-        for (double value : payloadTypes) {
-            payloadTypesInt.push_back(static_cast<int32_t>(value));
+        for (int32_t value : payloadTypes) {
+            payloadTypesInt.push_back(value);
         }
         player_->SetSeiMessageCbStatus(seiMessageCallbackflag_, payloadTypesInt);
     }
