@@ -24,7 +24,6 @@
 #include "avplayer_taihe.h"
 #include "media_taihe_utils.h"
 #include "audio_device_descriptor.h"
-#include "event_handler.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "AVPlayerCallback" };
@@ -42,21 +41,7 @@ public:
         virtual ~Base() = default;
         virtual void UvWork()
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> ref = callback.lock();
-            CHECK_AND_RETURN_LOG(ref != nullptr,
-                "%{public}s AutoRef is nullptr", callbackName.c_str());
-
-            [[maybe_unused]] int res = ref->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = ref->callbackRef_;
             std::shared_ptr<taihe::callback<void()>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void()>>(func);
@@ -75,21 +60,7 @@ public:
         MediaServiceExtErrCodeAPI9 errorCode = MSERR_EXT_API9_UNSUPPORT_FORMAT;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> errorRef = callback.lock();
-            CHECK_AND_RETURN_LOG(errorRef != nullptr,
-                "%{public}s AutoRef is nullptr", callbackName.c_str());
-
-            [[maybe_unused]] int res = errorRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = errorRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
@@ -101,19 +72,7 @@ public:
         int32_t value = 0;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> intRef = callback.lock();
-            [[maybe_unused]] int res = intRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
-
             auto func = intRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(double)>> cacheCallback =
                 std::reinterpret_pointer_cast<taihe::callback<void(double)>>(func);
@@ -125,18 +84,7 @@ public:
         std::vector<uint32_t> valueVec;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> intVecRef = callback.lock();
-            [[maybe_unused]] int res = intVecRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             double firstValueAsDouble = static_cast<double>(valueVec[0]);
             double secondValueAsDouble = static_cast<double>(valueVec[1]);
             double val = 0;
@@ -159,18 +107,7 @@ public:
         std::vector<int32_t> valueVec;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> intVecRef = callback.lock();
-            [[maybe_unused]] int res = intVecRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = intVecRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(array_view<double>)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(array_view<double>)>>(func);
@@ -183,18 +120,7 @@ public:
         double value = 0.0;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> stateChangeRef = callback.lock();
-            [[maybe_unused]] int res = stateChangeRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = stateChangeRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(double)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(double)>>(func);
@@ -206,18 +132,7 @@ public:
         std::vector<float> valueVec;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> floatArrayRef = callback.lock();
-            [[maybe_unused]] int res = floatArrayRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = floatArrayRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(array_view<double>)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(array_view<double>)>>(func);
@@ -230,18 +145,7 @@ public:
         std::vector<Format> trackInfo;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> floatArrayRef = callback.lock();
-            [[maybe_unused]] int res = floatArrayRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = floatArrayRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(array_view<map<string, int32_t>>)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(array_view<map<string, int32_t>>)>>(func);
@@ -306,18 +210,7 @@ public:
         bool isSelect = false;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> intVecRef = callback.lock();
-            [[maybe_unused]] int res = intVecRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = intVecRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(double, bool)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(double, bool)>>(func);
@@ -342,18 +235,7 @@ public:
         std::string text;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> subtitleRef = callback.lock();
-            [[maybe_unused]] int res = subtitleRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = subtitleRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(SubtitleInfo const&)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(SubtitleInfo const&)>>(func);
@@ -368,18 +250,7 @@ public:
         bool value = false;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> boolRef = callback.lock();
-            [[maybe_unused]] int res = boolRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = boolRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(bool)>> cacheCallback =
                 std::reinterpret_pointer_cast<taihe::callback<void(bool)>>(func);
@@ -393,18 +264,7 @@ public:
     
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
             std::shared_ptr<AutoRef> seiInfoRef = callback.lock();
-            [[maybe_unused]] int res = seiInfoRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = seiInfoRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>> cacheCallback =
                 std::reinterpret_pointer_cast<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>>(func);
@@ -439,26 +299,13 @@ public:
         std::map<std::string, int32_t> valueMap;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
+            ani_env *env = new ani_env();
             std::shared_ptr<AutoRef> propertyIntRef = callback.lock();
-            CHECK_AND_RETURN_LOG(propertyIntRef != nullptr,
-                "%{public}s AutoRef is nullptr", callbackName.c_str());
-
-            [[maybe_unused]] int res = propertyIntRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = propertyIntRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
             OHOS::AudioStandard::InterruptEvent interruptEvent;
-            ani_object aniObject = MediaTaiheUtils::CreateInterruptEvent(etsEnv, interruptEvent);
+            ani_object aniObject = MediaTaiheUtils::CreateInterruptEvent(env, interruptEvent);
             uintptr_t valueMapPtr = reinterpret_cast<uintptr_t>(&aniObject);
             (*cacheCallback)(valueMapPtr);
         }
@@ -470,26 +317,13 @@ public:
         int32_t reason;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
+            ani_env *env = new ani_env();
             std::shared_ptr<AutoRef> deviceChangeRef = callback.lock();
-            CHECK_AND_RETURN_LOG(deviceChangeRef != nullptr,
-                "%{public}s AutoRef is nullptr", callbackName.c_str());
-
-            [[maybe_unused]] int res = deviceChangeRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = deviceChangeRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
             OHOS::AudioStandard::AudioDeviceDescriptor audioDeviceDescriptor;
-            ani_object aniObject = MediaTaiheUtils::SetDeviceInfo(etsEnv, audioDeviceDescriptor);
+            ani_object aniObject = MediaTaiheUtils::SetDeviceInfo(env, audioDeviceDescriptor);
             uintptr_t deviceChange = reinterpret_cast<uintptr_t>(&aniObject);
             (*cacheCallback)(deviceChange);
         }
@@ -499,43 +333,30 @@ public:
         std::multimap<std::string, std::vector<uint8_t>> infoMap;
         void UvWork() override
         {
-            ani_vm *etsVm;
-            ani_env *etsEnv;
+            ani_env *env = new ani_env();
             std::shared_ptr<AutoRef> mapRef = callback.lock();
-            CHECK_AND_RETURN_LOG(mapRef != nullptr,
-                "%{public}s AutoRef is nullptr", callbackName.c_str());
-
-            [[maybe_unused]] int res = mapRef->env_->GetVM(&etsVm);
-            if (res != ANI_OK) {
-                return;
-            }
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-                return;
-            }
             auto func = mapRef->callbackRef_;
             std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
                     std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
             ANI::Media::MediaKeySystemInfo mediaKeySystemInfo;
-            ani_object aniObject = MediaTaiheUtils::CreateMediaKeySystemInfo(etsEnv, mediaKeySystemInfo);
+            ani_object aniObject = MediaTaiheUtils::CreateMediaKeySystemInfo(env, mediaKeySystemInfo);
             uintptr_t objectArray = reinterpret_cast<uintptr_t>(&aniObject);
             (*cacheCallback)(objectArray);
 
         }
     };
 
-    static void CompleteCallback([[maybe_unused]] ani_env *env, AniCallback::Base *aniCb)
+    static void CompleteCallback([[maybe_unused]] ani_env *env, AniCallback::Base *aniCb, const AVPlayerCallback *aVPlayerCallback)
     {
-        auto t1 = std::thread([aniCb]() {
-            aniCb->UvWork();
-        });
-        t1.join();
-        // auto sharePtr = shared_from_this();
-        // auto task = [aniCb]() {
+        // auto t1 = std::thread([aniCb]() {
         //     aniCb->UvWork();
-        // };
-        // mainHandler_->PostTask(task, "On", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
+        // });
+        // t1.join();
+        // auto sharePtr = shared_from_this();
+        auto task = [aniCb]() {
+            aniCb->UvWork();
+        };
+        aVPlayerCallback->mainHandler_->PostTask(task, "On", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     }
 };
 
@@ -666,7 +487,7 @@ void AVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &infoBo
             cb->callbackName = AVPlayerEvent::EVENT_STATE_CHANGE;
             cb->state = stateStr;
             cb->reason = reason;
-            AniCallback::CompleteCallback(env_, cb);
+            AniCallback::CompleteCallback(env_, cb, this);
         }
     }
 }
@@ -687,7 +508,7 @@ void AVPlayerCallback::OnSeekDoneCb(const int32_t extra, const Format &infoBody)
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_SEEK_DONE);
     cb->callbackName = AVPlayerEvent::EVENT_SEEK_DONE;
     cb->value = currentPositon;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnSpeedDoneCb(const int32_t extra, const Format &infoBody)
@@ -707,7 +528,7 @@ void AVPlayerCallback::OnSpeedDoneCb(const int32_t extra, const Format &infoBody
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_SPEED_DONE);
     cb->callbackName = AVPlayerEvent::EVENT_SPEED_DONE;
     cb->value = speedMode;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnBitRateDoneCb(const int32_t extra, const Format &infoBody)
@@ -727,7 +548,7 @@ void AVPlayerCallback::OnBitRateDoneCb(const int32_t extra, const Format &infoBo
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_BITRATE_DONE);
     cb->callbackName = AVPlayerEvent::EVENT_BITRATE_DONE;
     cb->value = bitRate;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnPositionUpdateCb(const int32_t extra, const Format &infoBody)
@@ -752,7 +573,7 @@ void AVPlayerCallback::OnPositionUpdateCb(const int32_t extra, const Format &inf
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_TIME_UPDATE);
     cb->callbackName = AVPlayerEvent::EVENT_TIME_UPDATE;
     cb->value = position;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &infoBody)
@@ -777,7 +598,7 @@ void AVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &inf
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_DURATION_UPDATE);
     cb->callbackName = AVPlayerEvent::EVENT_DURATION_UPDATE;
     cb->value = duration;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnVolumeChangeCb(const int32_t extra, const Format &infoBody)
@@ -799,7 +620,7 @@ void AVPlayerCallback::OnVolumeChangeCb(const int32_t extra, const Format &infoB
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_VOLUME_CHANGE);
     cb->callbackName = AVPlayerEvent::EVENT_VOLUME_CHANGE;
     cb->value = static_cast<double>(volumeLevel);
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnBufferingUpdateCb(const int32_t extra, const Format &infoBody)
@@ -837,7 +658,7 @@ void AVPlayerCallback::OnBufferingUpdateCb(const int32_t extra, const Format &in
     cb->callbackName = AVPlayerEvent::EVENT_BUFFERING_UPDATE;
     cb->valueVec.push_back(bufferingType);
     cb->valueVec.push_back(val);
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnMessageCb(const int32_t extra, const Format &infoBody)
@@ -864,7 +685,7 @@ void AVPlayerCallback::OnStartRenderFrameCb() const
 
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_START_RENDER_FRAME);
     cb->callbackName = AVPlayerEvent::EVENT_START_RENDER_FRAME;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format &infoBody)
@@ -892,7 +713,7 @@ void AVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format &i
     cb->callbackName = AVPlayerEvent::EVENT_VIDEO_SIZE_CHANGE;
     cb->valueVec.push_back(width);
     cb->valueVec.push_back(height);
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format &infoBody)
@@ -931,7 +752,7 @@ void AVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format &i
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_AVAILABLE_BITRATES);
     cb->callbackName = AVPlayerEvent::EVENT_AVAILABLE_BITRATES;
     cb->valueVec = bitrateVec;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnTrackInfoUpdate(const int32_t extra, const Format &infoBody)
@@ -950,7 +771,7 @@ void AVPlayerCallback::OnTrackInfoUpdate(const int32_t extra, const Format &info
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_TRACK_INFO_UPDATE);
     cb->callbackName = AVPlayerEvent::EVENT_TRACK_INFO_UPDATE;
     cb->trackInfo = trackInfo;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnTrackChangedCb(const int32_t extra, const Format &infoBody)
@@ -972,7 +793,7 @@ void AVPlayerCallback::OnTrackChangedCb(const int32_t extra, const Format &infoB
     cb->callbackName = AVPlayerEvent::EVENT_TRACKCHANGE;
     cb->number = index;
     cb->isSelect = isSelect ? true : false;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody)
@@ -991,7 +812,7 @@ void AVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody)
 
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_END_OF_STREAM);
     cb->callbackName = AVPlayerEvent::EVENT_END_OF_STREAM;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody)
@@ -1041,13 +862,8 @@ void AVPlayerCallback::OnErrorCb(MediaServiceExtErrCodeAPI9 errorCode, const std
     cb->callbackName = AVPlayerEvent::EVENT_ERROR;
     cb->errorCode = errorCode;
     cb->errorMsg = message;
-    // auto sharePtr = shared_from_this();
-    // auto task = [status, sharePtr, this]() {
-    //     CHECK_EXECUTE(sharePtr != nullptr, sharePtr->CompleteCallback(this->env_, cb));
-    // };
-    // mainHandler_->PostTask(task, "OnError", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnSetDecryptConfigDoneCb(const int32_t extra, const Format &infoBody)
@@ -1064,7 +880,7 @@ void AVPlayerCallback::OnSetDecryptConfigDoneCb(const int32_t extra, const Forma
 
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_SET_DECRYPT_CONFIG_DONE);
     cb->callbackName = AVPlayerEvent::EVENT_SET_DECRYPT_CONFIG_DONE;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Format &infoBody)
@@ -1103,7 +919,7 @@ void AVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Form
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_AMPLITUDE_UPDATE);
     cb->callbackName = AVPlayerEvent::EVENT_AMPLITUDE_UPDATE;
     cb->valueVec = MaxAmplitudeVec;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnAudioInterruptCb(const int32_t extra, const Format &infoBody)
@@ -1132,7 +948,7 @@ void AVPlayerCallback::OnAudioInterruptCb(const int32_t extra, const Format &inf
     cb->valueMap["eventType"] = eventType;
     cb->valueMap["forceType"] = forceType;
     cb->valueMap["hintType"] = hintType;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &infoBody)
@@ -1164,7 +980,7 @@ void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &
     cb->deviceInfo = deviceInfo;
     cb->reason = reason;
 
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody)
@@ -1200,7 +1016,7 @@ void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &inf
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_DRM_INFO_UPDATE);
     cb->callbackName = AVPlayerEvent::EVENT_DRM_INFO_UPDATE;
     cb->infoMap = drmInfoMap;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnSubtitleUpdateCb(const int32_t extra, const Format &infoBody)
@@ -1217,7 +1033,7 @@ void AVPlayerCallback::OnSubtitleUpdateCb(const int32_t extra, const Format &inf
     }
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_SUBTITLE_TEXT_UPDATE);
     cb->callbackName = AVPlayerEvent::EVENT_SUBTITLE_TEXT_UPDATE;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody)
@@ -1239,7 +1055,7 @@ void AVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const For
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED);
     cb->callbackName = AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED;
     cb->value = enabled ? true : false;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 void AVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &infoBody)
@@ -1263,7 +1079,7 @@ void AVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &infoBody)
     cb->callbackName = AVPlayerEvent::EVENT_SEI_MESSAGE_INFO;
     cb->playbackPosition = playbackPosition;
     cb->payloadGroup = formatVec;
-    AniCallback::CompleteCallback(env_, cb);
+    AniCallback::CompleteCallback(env_, cb, this);
 }
 
 int32_t AVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
@@ -1297,8 +1113,8 @@ void AVPlayerCallback::SaveCallbackReference(const std::string &name, std::weak_
 {
     std::lock_guard<std::mutex> lock(mutex_);
     refMap_[name] = ref;
-    // std::shared_ptr<OHOS::AppExecFwk::EventRunner> runner = OHOS::AppExecFwk::EventRunner::GetMainEventRunner();
-    // mainHandler_ = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner);
+    std::shared_ptr<OHOS::AppExecFwk::EventRunner> runner = OHOS::AppExecFwk::EventRunner::GetMainEventRunner();
+    mainHandler_ = std::make_shared<OHOS::AppExecFwk::EventHandler>(runner);
 }
 
 void AVPlayerCallback::ClearCallbackReference(const std::string &name)

@@ -19,7 +19,7 @@
 #include "media_log.h"
 #include "isoundpool.h"
 #include "media_ani_common.h"
-
+#include "event_handler.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -40,6 +40,7 @@ public:
     void SendLoadCompletedCallback(int32_t soundId);
     void SendPlayCompletedCallback(int32_t streamID);
     ani_object ToBusinessError(ani_env *env, int32_t code, const std::string &message) const;
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 protected:
     void OnLoadCompleted(int32_t soundId) override;
     void OnPlayFinished(int32_t streamID) override;

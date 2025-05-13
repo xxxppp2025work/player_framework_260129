@@ -78,7 +78,10 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureStarted(int32_t pid)
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STARTED;
     MEDIA_LOGI("OnScreenCaptureStarted E");
-    return OnTaiheCaptureCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheCaptureCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnSystemScreenRecorder", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     return;
 }
 
@@ -103,7 +106,10 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STOPPED;
     MEDIA_LOGI("OnScreenCaptureFinished E");
-    return OnTaiheCaptureCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheCaptureCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnSystemScreenRecorder", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     return;
 }
 
@@ -113,16 +119,6 @@ void ScreenCaptureMonitorCallback::OnTaiheCaptureCallBack(ScreenCaptureMonitorAn
     do {
         MEDIA_LOGD("OnTaiheCaptureCallBack is called");
         std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
-        CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
-
-        ani_vm *etsVm;
-        ani_env *etsEnv;
-        CHECK_AND_RETURN_LOG(ref->env_->GetVM(&etsVm) != ANI_OK, "Get etsVm fail");
-        ani_option interopEnabled {"--interop=disable", nullptr};
-        ani_options aniArgs {1, &interopEnabled};
-        CHECK_AND_RETURN_LOG(etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv) != ANI_OK,
-            "AttachCurrentThread fail");
-        CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
 
         auto func = ref->callbackRef_;
         std::shared_ptr<taihe::callback<void(ohos::multimedia::media::ScreenCaptureEvent)>> cacheCallback =

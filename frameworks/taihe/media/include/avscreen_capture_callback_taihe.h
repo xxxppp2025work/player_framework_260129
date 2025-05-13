@@ -18,7 +18,7 @@
 #include <uv.h>
 #include "screen_capture.h"
 #include "avscreen_capture_taihe.h"
-
+#include "event_handler.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -33,6 +33,7 @@ public:
     void SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref);
     void CancelCallbackReference(const std::string &name);
     void ClearCallbackReference();
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 protected:
     void OnError(OHOS::Media::ScreenCaptureErrorType errorType, int32_t errorCode) override;
     void OnStateChange(OHOS::Media::AVScreenCaptureStateCode stateCode) override;

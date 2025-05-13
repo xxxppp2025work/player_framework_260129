@@ -116,7 +116,10 @@ void SoundPoolCallBackTaihe::SendErrorCallback(int32_t errCode, const std::strin
     cb->callbackName = SoundPoolEvent::EVENT_ERROR;
     cb->errorCode = errCode;
     cb->errorMsg = msg;
-    return OnTaiheErrorCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheErrorCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnError", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void SoundPoolCallBackTaihe::SendLoadCompletedCallback(int32_t soundId)
@@ -132,7 +135,10 @@ void SoundPoolCallBackTaihe::SendLoadCompletedCallback(int32_t soundId)
     cb->autoRef = refMap_.at(SoundPoolEvent::EVENT_LOAD_COMPLETED);
     cb->callbackName = SoundPoolEvent::EVENT_LOAD_COMPLETED;
     cb->loadSoundId = soundId;
-    return OnTaiheloadCompletedCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheloadCompletedCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnLoadComplete", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void SoundPoolCallBackTaihe::SendPlayCompletedCallback(int32_t streamID)
@@ -165,7 +171,10 @@ void SoundPoolCallBackTaihe::SendPlayCompletedCallback(int32_t streamID)
         cb->autoRef = autoRefFinished;
         cb->callbackName = SoundPoolEvent::EVENT_PLAY_FINISHED;
     }
-    return OnTaiheplayCompletedCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheplayCompletedCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnPlayFinishedWithStreamId", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void SoundPoolCallBackTaihe::OnTaiheErrorCallBack(SoundPoolTaiheCallBack *taiheCb) const
@@ -174,19 +183,10 @@ void SoundPoolCallBackTaihe::OnTaiheErrorCallBack(SoundPoolTaiheCallBack *taiheC
     do {
         MEDIA_LOGD("OnTaiheErrorCallBack is called");
         std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
-        CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
 
-        ani_vm *etsVm;
-        ani_env *etsEnv;
-        CHECK_AND_RETURN_LOG(ref->env_->GetVM(&etsVm) != ANI_OK, "Get etsVm fail");
-        ani_option interopEnabled {"--interop=disable", nullptr};
-        ani_options aniArgs {1, &interopEnabled};
-        CHECK_AND_RETURN_LOG(etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv) != ANI_OK,
-            "AttachCurrentThread fail");
-        CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
-
+        ani_env *env = new ani_env();
         auto func = ref->callbackRef_;
-        auto err = ToBusinessError(etsEnv, taiheCb->errorCode, taiheCb->errorMsg);
+        auto err = ToBusinessError(env, taiheCb->errorCode, taiheCb->errorMsg);
         std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
             std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
         (*cacheCallback)(reinterpret_cast<uintptr_t>(err));
@@ -200,16 +200,6 @@ void SoundPoolCallBackTaihe::OnTaiheloadCompletedCallBack(SoundPoolTaiheCallBack
     do {
         MEDIA_LOGD("OnTaiheloadCompletedCallBack is called");
         std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
-        CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
-
-        ani_vm *etsVm;
-        ani_env *etsEnv;
-        CHECK_AND_RETURN_LOG(ref->env_->GetVM(&etsVm) != ANI_OK, "Get etsVm fail");
-        ani_option interopEnabled {"--interop=disable", nullptr};
-        ani_options aniArgs {1, &interopEnabled};
-        CHECK_AND_RETURN_LOG(etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv) != ANI_OK,
-            "AttachCurrentThread fail");
-        CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
 
         auto func = ref->callbackRef_;
         std::shared_ptr<taihe::callback<void(double)>> cacheCallback =
@@ -226,16 +216,6 @@ void SoundPoolCallBackTaihe::OnTaiheplayCompletedCallBack(SoundPoolTaiheCallBack
         if (request == SoundPoolEvent::EVENT_PLAY_FINISHED_WITH_STREAM_ID) {
             MEDIA_LOGD("OnTaiheloadCompletedCallBack is called");
             std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
-            CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
-    
-            ani_vm *etsVm;
-            ani_env *etsEnv;
-            CHECK_AND_RETURN_LOG(ref->env_->GetVM(&etsVm) != ANI_OK, "Get etsVm fail");
-            ani_option interopEnabled {"--interop=disable", nullptr};
-            ani_options aniArgs {1, &interopEnabled};
-            CHECK_AND_RETURN_LOG(etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv) != ANI_OK,
-                "AttachCurrentThread fail");
-            CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
     
             auto func = ref->callbackRef_;
             std::shared_ptr<taihe::callback<void(double)>> cacheCallback =

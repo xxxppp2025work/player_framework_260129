@@ -22,7 +22,7 @@
 #include "scope_guard.h"
 #include "avtranscoder_taihe.h"
 #include "media_ani_common.h"
-
+#include "event_handler.h"
 namespace ANI {
 namespace Media {
 class AVTransCoderCallback : public TransCoderCallback {
@@ -41,6 +41,7 @@ public:
 protected:
     void OnError(int32_t errCode, const std::string &errorMsg) override;
     void OnInfo(int32_t type, int32_t extra) override;
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 
 private:
     struct AVTransCoderTaiheCallback {

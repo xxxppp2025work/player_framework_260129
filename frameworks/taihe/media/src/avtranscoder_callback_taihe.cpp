@@ -124,7 +124,10 @@ void AVTransCoderCallback::SendErrorCallback(MediaServiceExtErrCodeAPI9 errCode,
     cb->callbackName = AVTransCoderEvent::EVENT_ERROR;
     cb->errorCode = errCode;
     cb->errorMsg = message;
-    return OnTaiheErrorCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheErrorCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnError", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void AVTransCoderCallback::OnTaiheErrorCallBack(AVTransCoderTaiheCallback *taiheCb) const
@@ -133,19 +136,9 @@ void AVTransCoderCallback::OnTaiheErrorCallBack(AVTransCoderTaiheCallback *taihe
     do {
         MEDIA_LOGD("OnTaiheErrorCallBack is called");
         std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
-        CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
-
-        ani_vm *etsVm;
-        ani_env *etsEnv;
-        CHECK_AND_RETURN_LOG(ref->env_->GetVM(&etsVm) != ANI_OK, "Get etsVm fail");
-        ani_option interopEnabled {"--interop=disable", nullptr};
-        ani_options aniArgs {1, &interopEnabled};
-        CHECK_AND_RETURN_LOG(etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv) != ANI_OK,
-            "AttachCurrentThread fail");
-        CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
-
+        ani_env *env = new ani_env();
         auto func = ref->callbackRef_;
-        auto err = MediaTaiheUtils::ToBusinessError(etsEnv, 0, "OnErrorCallback is OK");
+        auto err = MediaTaiheUtils::ToBusinessError(env, 0, "OnErrorCallback is OK");
         std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
             std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
         (*cacheCallback)(reinterpret_cast<uintptr_t>(err));

@@ -17,7 +17,7 @@
 
 #include "screen_capture_monitor.h"
 #include "media_ani_common.h"
-
+#include "event_handler.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -28,6 +28,7 @@ public:
     virtual ~ScreenCaptureMonitorCallback();
     void SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref);
     void CancelCallbackReference(const std::string &name);
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
     struct ScreenCaptureMonitorAniCallback {
         std::weak_ptr<AutoRef> autoRef;

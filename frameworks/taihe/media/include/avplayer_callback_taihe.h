@@ -22,7 +22,7 @@
 #include "event_handler.h"
 #include "player.h"
 #include "media_ani_common.h"
-
+#include "event_handler.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -40,8 +40,8 @@ public:
 };
 
 using OnInfoFunc = std::function<void(const int32_t, const Format &)>;
-class AVPlayerCallback : public PlayerCallback {
-    // class AVPlayerCallback : public PlayerCallback, public std::enable_shared_from_this<AVPlayerCallback> {
+// class AVPlayerCallback : public PlayerCallback {
+    class AVPlayerCallback : public PlayerCallback, public std::enable_shared_from_this<AVPlayerCallback> {
 public:
     AVPlayerCallback(ani_env *env, AVPlayerNotify *listener);
     virtual ~AVPlayerCallback();
@@ -80,7 +80,7 @@ public:
     void Start();
     void Pause();
     std::atomic<bool> isSetVolume_ = false;
-    // std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 	
 private:
     std::mutex mutex_;

@@ -17,7 +17,7 @@
 
 #include "recorder.h"
 #include "media_ani_common.h"
-
+#include "event_handler.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -38,6 +38,7 @@ public:
     void SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref);
     void ClearCallbackReference();
     void SendErrorCallback(int32_t errCode);
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 
 protected:
     void OnError(OHOS::Media::RecorderErrorType errorType, int32_t errCode) override;

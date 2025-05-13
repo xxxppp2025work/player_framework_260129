@@ -54,7 +54,11 @@ void AVRecorderCallback::SendErrorCallback(int32_t errCode, const std::string &m
     cb->callbackName = AVRecorderEvent::EVENT_ERROR;
     cb->errorCode = errCode;
     cb->errorMsg = msg;
-    return OnTaiheErrorCallBack(cb);
+    auto task = [this, cb]() {
+        this->OnTaiheErrorCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnError", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
+    
 }
 
 void AVRecorderCallback::OnTaiheErrorCallBack(AVRecordTaiheCallback *taiheCb) const
@@ -62,20 +66,7 @@ void AVRecorderCallback::OnTaiheErrorCallBack(AVRecordTaiheCallback *taiheCb) co
     std::string request = taiheCb->callbackName;
     do {
         MEDIA_LOGD("OnTaiheErrorCallBack is called");
-        ani_vm *etsVm;
-        ani_env *etsEnv;
         std::shared_ptr<AutoRef> errorRef = taiheCb->autoRef.lock();
-        CHECK_AND_RETURN_LOG(errorRef != nullptr,
-            "%{public}s AutoRef is nullptr", request.c_str());
-        [[maybe_unused]] int res = errorRef->env_->GetVM(&etsVm);
-        if (res != ANI_OK) {
-            return;
-        }
-        ani_option interopEnabled {"--interop=disable", nullptr};
-        ani_options aniArgs {1, &interopEnabled};
-        if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-            return;
-        }
         auto func = errorRef->callbackRef_;
         std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
                 std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
@@ -99,7 +90,11 @@ void AVRecorderCallback::SendStateCallback(const std::string &state, const OHOS:
     cb->callbackName = AVRecorderEvent::EVENT_STATE_CHANGE;
     cb->reason = reason;
     cb->state = state;
-    return OnTaiheStateCallBack(cb);
+
+    auto task = [this, cb]() {
+        this->OnTaiheStateCallBack(cb);
+    };
+    mainHandler_->PostTask(task, "OnStatechange", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void AVRecorderCallback::OnTaiheStateCallBack(AVRecordTaiheCallback *taiheCb) const
@@ -135,20 +130,7 @@ void AVRecorderCallback::OnTaiheAudioCaptureChangeCallback(AVRecordTaiheCallback
     std::string request = taiheCb->callbackName;
     do {
         MEDIA_LOGD("OnTaiheAudioCaptureChangeCallback is called");
-        ani_vm *etsVm;
-        ani_env *etsEnv;
         std::shared_ptr<AutoRef> errorRef = taiheCb->autoRef.lock();
-        CHECK_AND_RETURN_LOG(errorRef != nullptr,
-            "%{public}s AutoRef is nullptr", request.c_str());
-        [[maybe_unused]] int res = errorRef->env_->GetVM(&etsVm);
-        if (res != ANI_OK) {
-            return;
-        }
-        ani_option interopEnabled {"--interop=disable", nullptr};
-        ani_options aniArgs {1, &interopEnabled};
-        if (ANI_OK != etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv)) {
-            return;
-        }
         auto func = errorRef->callbackRef_;
 
         ani_env *env = taihe::get_env();
@@ -177,7 +159,11 @@ void AVRecorderCallback::SendAudioCaptureChangeCallback(const OHOS::Media::Audio
     cb->autoRef = refMap_.at(AVRecorderEvent::EVENT_AUDIO_CAPTURE_CHANGE);
     cb->callbackName = AVRecorderEvent::EVENT_AUDIO_CAPTURE_CHANGE;
     cb->audioRecorderChangeInfo = audioRecorderChangeInfo;
-    return OnTaiheAudioCaptureChangeCallback(cb);
+
+    auto task = [this, cb]() {
+        this->OnTaiheAudioCaptureChangeCallback(cb);
+    };
+    mainHandler_->PostTask(task, "OnAudioCapturerChange", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void AVRecorderCallback::SendPhotoAssertAvailableCallback(const std::string &uri)
@@ -194,7 +180,10 @@ void AVRecorderCallback::SendPhotoAssertAvailableCallback(const std::string &uri
     cb->callbackName = AVRecorderEvent::EVENT_PHOTO_ASSET_AVAILABLE;
     cb->uri = uri;
 #ifdef SUPPORT_RECORDER_CREATE_FILE
-    return OnTaihePhotoAssertAvailableCallback(cb);
+    auto task = [this, cb]() {
+        this->OnTaihePhotoAssertAvailableCallback(cb);
+    };
+    mainHandler_->PostTask(task, "OnPhotoAssetAvailable", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 #endif
 }
 
