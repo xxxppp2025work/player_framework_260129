@@ -23,7 +23,7 @@ from ohos.multimedia.soundpool use PlayParameters;
 from ohos.multimedia.soundpool use SoundPool;
 
 struct AVFileDescriptor {
-    fd: f64;
+    fd: i32;
     offset: Optional<f64>;
     length: Optional<f64>;
 }
@@ -75,8 +75,8 @@ enum HdrType: i32 {
 }
 
 struct Location {
-    latitude: i32;
-    longitude: i32;
+    latitude: f64;
+    longitude: f64;
 }
 
 struct MediaStream {	
