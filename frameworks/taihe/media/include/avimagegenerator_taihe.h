@@ -41,7 +41,7 @@ public:
 private:
     std::shared_ptr<OHOS::Media::AVMetadataHelper> helper_;
     struct OHOS::Media::AVFileDescriptor fileDescriptor_;
-    OHOS::Media::HelperState state_ { OHOS::Media::HelperState::HELPER_STATE_RUNNABLE };
+    OHOS::Media::HelperState state_ { OHOS::Media::HelperState::HELPER_STATE_IDLE };
 };
 } // namespace ANI::Media
 #endif // AVIMAGEGENERATOR_TAIHE_H
