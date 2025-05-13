@@ -163,7 +163,7 @@ napi_value AVPlayerNapi::Constructor(napi_env env, napi_callback_info info)
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to new AVPlayerNapi");
 
     jsPlayer->env_ = env;
-    jsPlayer->player_ = PlayerFactory::CreatePlayer();
+    jsPlayer->player_ = PlayerFactory::CreatePlayer(PlayerProducer::NAPI);
     if (jsPlayer->player_ == nullptr) {
         delete jsPlayer;
         MEDIA_LOGE("failed to CreatePlayer");
@@ -3083,17 +3083,17 @@ void AVPlayerNapi::DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string c
     }
 }
 
-void AVPlayerNapi::MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName)
+void AVPlayerNapi::HandleListenerStateChange(std::string callbackName, bool state)
 {
-    if (jsPlayer == nullptr) {
-        calMaxAmplitude_ = false;
+    if (player_ == nullptr) {
+        MEDIA_LOGE("Set listener %{public}s failed, player is nullptr", callbackName.c_str());
         return;
     }
     if (callbackName == "amplitudeUpdate") {
-        calMaxAmplitude_ = true;
+        return (void)player_->SetMaxAmplitudeCbStatus(state);
     }
-    if (jsPlayer->player_ != nullptr && calMaxAmplitude_) {
-        (void)jsPlayer->player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
+    if (callbackName == "subtitleUpdate") {
+        return (void)player_->SetSubtitleCbStatus(state);
     }
 }
 
@@ -3149,7 +3149,7 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     } else if (argCount == ARGS_TWO) {
         CHECK_AND_RETURN_RET_NOLOG(
             VerifyExpectedType({env, args[1], napi_function}, jsPlayer, "param should be function."), result);
-        jsPlayer->MaxAmplitudeCallbackOn(jsPlayer, callbackName);
+        jsPlayer->HandleListenerStateChange(callbackName, true);
         napi_status status = napi_create_reference(env, args[1], 1, &ref);
         CHECK_AND_RETURN_RET_LOG(status == napi_ok && ref != nullptr, result, "failed to create reference!");
     }
@@ -3167,16 +3167,6 @@ bool AVPlayerNapi::VerifyExpectedType(const NapiTypeCheckUnit &unit, AVPlayerNap
         napi_typeof(unit.env, unit.param, &tmpType) != napi_ok || tmpType != unit.expectedType, true);
     jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, msg);
     return false;
-}
-
-void AVPlayerNapi::MaxAmplitudeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName)
-{
-    if (jsPlayer != nullptr && calMaxAmplitude_ && callbackName == "amplitudeUpdate") {
-        calMaxAmplitude_ = false;
-        if (jsPlayer->player_ != nullptr) {
-            (void)jsPlayer->player_->SetMaxAmplitudeCbStatus(calMaxAmplitude_);
-        }
-    }
 }
 
 void AVPlayerNapi::SeiMessageCallbackOff(AVPlayerNapi *jsPlayer, std::string &callbackName,
@@ -3222,7 +3212,7 @@ napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info
     std::string callbackName = CommonNapi::GetStringArgument(env, args[0]);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
     if (callbackName != "seiMessageReceived") {
-        jsPlayer->MaxAmplitudeCallbackOff(jsPlayer, callbackName);
+        jsPlayer->HandleListenerStateChange(callbackName, false);
         jsPlayer->ClearCallbackReference(callbackName);
         MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
         return result;

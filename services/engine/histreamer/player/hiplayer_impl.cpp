@@ -3507,6 +3507,13 @@ int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)
     return MSERR_OK;
 }
 
+int32_t HiPlayerImpl::SetSubtitleCbStatus(bool status)
+{
+    subtitleCbStatus_ = status;
+    FALSE_RETURN_V_MSG(demuxer_ != nullptr, MSERR_OK, "Demuxer filter is nullptr, maybe not set source yet");
+    return MSERR_OK;
+}
+
 int32_t HiPlayerImpl::IsSeekContinuousSupported(bool &isSeekContinuousSupported)
 {
     FALSE_RETURN_V_MSG_E(demuxer_ != nullptr && videoDecoder_ != nullptr, TransStatus(Status::ERROR_WRONG_STATE),
@@ -3633,7 +3640,8 @@ void HiPlayerImpl::SetFlvObs()
     liveController_.StartWithPlayerEngineObs(playerEngineObs_);
 
     // flv live with play water line max wait 30s.
-    FALSE_RETURN_MSG(isSetBufferDurationForPlaying_, "Flv live stream and no duration water line");
+    FALSE_RETURN_MSG(isSetBufferDurationForPlaying_ && bufferDurationForPlaying_ > 0,
+        "Flv live stream and no duration water line");
     MEDIA_LOG_I("Wait flv live play water line for max 30s");
     std::unique_lock<std::mutex> lock(flvLiveMutex_);
     flvLiveCond_.wait_for(lock, std::chrono::milliseconds(FLV_LIVE_PREPARE_WAIT_TIME),

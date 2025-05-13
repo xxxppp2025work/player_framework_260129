@@ -101,6 +101,7 @@ public:
     int32_t GetDuration(int32_t &duration) override;
     int32_t GetApiVersion(int32_t &apiVersion) override;
     int32_t SetPlaybackSpeed(PlaybackRateMode mode) override;
+    int32_t SetPlayerProducer(const PlayerProducer producer) override;
     int32_t SetSource(const std::string &url) override;
     int32_t SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc) override;
     int32_t SetSource(int32_t fd, int64_t offset, int64_t size) override;
@@ -146,6 +147,7 @@ public:
     std::shared_ptr<CommonEventReceiver> GetCommonEventReceiver();
     bool IsBootCompleted();
     int32_t SetMaxAmplitudeCbStatus(bool status) override;
+    int32_t SetSubtitleCbStatus(bool status) override;
     int32_t SetDeviceChangeCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
@@ -278,12 +280,14 @@ private:
     bool seiMessageCbStatus_ = false;
     std::vector<int32_t> payloadTypes_ {};
     bool isStreamUsagePauseRequired_ = true;
+    bool subtitleCbStatus_ = false;
     std::mutex surfaceMutex_;
     int64_t pauseTimestamp_ {Plugins::HST_TIME_NONE};
     int64_t sumPauseTime_ {0};
     bool isXSpeedPlay_ {false};
     bool isCalledBySystemApp_ = false;
     std::atomic<uint32_t> totalMemoryUage_ {0};
+    PlayerProducer playerProducer_ = PlayerProducer::INNER;
 };
 } // namespace Media
 } // namespace OHOS

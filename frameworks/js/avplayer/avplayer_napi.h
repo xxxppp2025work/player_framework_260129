@@ -353,8 +353,7 @@ private:
     void NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos) override;
     void StopTaskQue();
     void WaitTaskQueStop();
-    void MaxAmplitudeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
-    void MaxAmplitudeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
+    void HandleListenerStateChange(std::string callbackName, bool state);
     void DeviceChangeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
     void DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
     void SeiMessageCallbackOn(
@@ -372,7 +371,6 @@ private:
 
     std::condition_variable stopTaskQueCond_;
     bool taskQueStoped_ = false;
-    bool calMaxAmplitude_ = false;
     bool deviceChangeCallbackflag_ = false;
     bool seiMessageCallbackflag_ = false;
 

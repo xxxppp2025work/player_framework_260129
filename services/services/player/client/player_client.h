@@ -32,6 +32,7 @@ public:
     ~PlayerClient();
 
     // IPlayerService override
+    int32_t SetPlayerProducer(const PlayerProducer producer) override;
     int32_t SetSource(const std::string &url) override;
     int32_t Play() override;
     int32_t Reset() override;
@@ -85,6 +86,7 @@ public:
     // PlayerClient
     void MediaServerDied();
     int32_t SetMaxAmplitudeCbStatus(bool status) override;
+    int32_t SetSubtitleCbStatus(bool status) override;
     int32_t SetDeviceChangeCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;

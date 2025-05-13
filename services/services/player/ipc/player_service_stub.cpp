@@ -185,6 +185,8 @@ void PlayerServiceStub::FillPlayerFuncPart2()
         [this](MessageParcel &data, MessageParcel &reply) { return GetApiVersion(data, reply); } };
     playerFuncs_[IS_SEEK_CONTINUOUS_SUPPORTED] = { "IsSeekContinuousSupported",
         [this](MessageParcel &data, MessageParcel &reply) { return IsSeekContinuousSupported(data, reply); } };
+    playerFuncs_[SET_PLAYER_PRODUCER] = { "SetPlayerProducer",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetPlayerProducer(data, reply); } };
 }
 
 void PlayerServiceStub::FillPlayerFuncPart3()
@@ -282,6 +284,13 @@ int32_t PlayerServiceStub::SetListenerObject(const sptr<IRemoteObject> &object)
 
     playerCallback_ = callback;
     return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetPlayerProducer(const PlayerProducer producer)
+{
+    MediaTrace trace("PlayerServiceStub::SetPlayerProducer");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->SetPlayerProducer(producer);
 }
 
 int32_t PlayerServiceStub::SetSource(const std::string &url)
@@ -690,6 +699,13 @@ int32_t PlayerServiceStub::SetListenerObject(MessageParcel &data, MessageParcel 
 {
     sptr<IRemoteObject> object = data.ReadRemoteObject();
     reply.WriteInt32(SetListenerObject(object));
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetPlayerProducer(MessageParcel &data, MessageParcel &reply)
+{
+    uint32_t producer = data.ReadUint32();
+    reply.WriteInt32(SetPlayerProducer(static_cast<PlayerProducer>(producer)));
     return MSERR_OK;
 }
 
@@ -1266,6 +1282,20 @@ int32_t PlayerServiceStub::SetMaxAmplitudeCbStatus(MessageParcel &data, MessageP
 {
     bool status = data.ReadInt32();
     reply.WriteInt32(SetMaxAmplitudeCbStatus(status));
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetSubtitleCbStatus(bool status)
+{
+    MediaTrace trace("binder::SetSubtitleCbStatus");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->SetSubtitleCbStatus(status);
+}
+
+int32_t PlayerServiceStub::SetSubtitleCbStatus(MessageParcel &data, MessageParcel &reply)
+{
+    bool status = data.ReadInt32();
+    reply.WriteInt32(SetSubtitleCbStatus(status));
     return MSERR_OK;
 }
 
