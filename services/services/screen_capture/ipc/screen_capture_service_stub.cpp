@@ -81,7 +81,8 @@ int32_t ScreenCaptureServiceStub::Init()
     screenCaptureStubFuncs_[SHOW_CURSOR] = &ScreenCaptureServiceStub::ShowCursor;
     screenCaptureStubFuncs_[SET_CHECK_SA_LIMIT] = &ScreenCaptureServiceStub::SetAndCheckSaLimit;
     screenCaptureStubFuncs_[SET_CHECK_LIMIT] = &ScreenCaptureServiceStub::SetAndCheckLimit;
-    screenCaptureStubFuncs_[INIT_STRATEGY] = &ScreenCaptureServiceStub::InitStrategy;
+    screenCaptureStubFuncs_[SET_STRATEGY] = &ScreenCaptureServiceStub::SetScreenCaptureStrategy;
+    screenCaptureStubFuncs_[UPDATE_SURFACE] = &ScreenCaptureServiceStub::UpdateSurface;
 
     return MSERR_OK;
 }
@@ -205,6 +206,13 @@ int32_t ScreenCaptureServiceStub::StartScreenCaptureWithSurface(sptr<Surface> su
 
     return screenCaptureServer_->StartScreenCaptureWithSurface(surface, isPrivacyAuthorityEnabled);
 }
+ 
+int32_t ScreenCaptureServiceStub::UpdateSurface(sptr<Surface> surface)
+{
+    CHECK_AND_RETURN_RET_LOG(screenCaptureServer_ != nullptr, MSERR_INVALID_STATE, "screen capture server is nullptr");
+ 
+    return screenCaptureServer_->UpdateSurface(surface);
+}
 
 int32_t ScreenCaptureServiceStub::StopScreenCapture()
 {
@@ -307,11 +315,11 @@ int32_t ScreenCaptureServiceStub::ReleaseVideoBuffer()
     return screenCaptureServer_->ReleaseVideoBuffer();
 }
 
-int32_t ScreenCaptureServiceStub::InitStrategy(Strategy strategy)
+int32_t ScreenCaptureServiceStub::SetScreenCaptureStrategy(ScreenCaptureStrategy strategy)
 {
     CHECK_AND_RETURN_RET_LOG(screenCaptureServer_ != nullptr, MSERR_INVALID_STATE,
         "screen capture server is nullptr");
-    return screenCaptureServer_->InitStrategy(strategy);
+    return screenCaptureServer_->SetScreenCaptureStrategy(strategy);
 }
 
 int32_t ScreenCaptureServiceStub::ExcludeContent(MessageParcel &data, MessageParcel &reply)
@@ -572,6 +580,25 @@ int32_t ScreenCaptureServiceStub::StartScreenCaptureWithSurface(MessageParcel &d
     reply.WriteInt32(ret);
     return MSERR_OK;
 }
+ 
+int32_t ScreenCaptureServiceStub::UpdateSurface(MessageParcel &data, MessageParcel &reply)
+{
+    CHECK_AND_RETURN_RET_LOG(screenCaptureServer_ != nullptr, MSERR_INVALID_STATE, "screen capture server is nullptr");
+ 
+    sptr<IRemoteObject> object = data.ReadRemoteObject();
+    CHECK_AND_RETURN_RET_LOG(
+        object != nullptr, MSERR_NO_MEMORY, "ScreenCaptureServiceProxy UpdateSurface object is nullptr");
+ 
+    sptr<IBufferProducer> producer = iface_cast<IBufferProducer>(object);
+    CHECK_AND_RETURN_RET_LOG(producer != nullptr, MSERR_NO_MEMORY, "failed to convert object to producer");
+ 
+    sptr<Surface> surface = Surface::CreateSurfaceAsProducer(producer);
+    CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_NO_MEMORY, "failed to create surface");
+ 
+    int32_t ret = UpdateSurface(surface);
+    reply.WriteInt32(ret);
+    return MSERR_OK;
+}
 
 int32_t ScreenCaptureServiceStub::StopScreenCapture(MessageParcel &data, MessageParcel &reply)
 {
@@ -674,14 +701,14 @@ int32_t ScreenCaptureServiceStub::DestroyStub(MessageParcel &data, MessageParcel
     return MSERR_OK;
 }
 
-int32_t ScreenCaptureServiceStub::InitStrategy(MessageParcel &data, MessageParcel &reply)
+int32_t ScreenCaptureServiceStub::SetScreenCaptureStrategy(MessageParcel &data, MessageParcel &reply)
 {
     CHECK_AND_RETURN_RET_LOG(screenCaptureServer_ != nullptr, MSERR_INVALID_STATE,
         "screen capture server is nullptr");
-    Strategy strategy;
+    ScreenCaptureStrategy strategy;
     strategy.enableDeviceLevelCapture = data.ReadBool();
     strategy.keepCaptureDuringCall = data.ReadBool();
-    int32_t ret = InitStrategy(strategy);
+    int32_t ret = SetScreenCaptureStrategy(strategy);
     reply.WriteInt32(ret);
     return MSERR_OK;
 }

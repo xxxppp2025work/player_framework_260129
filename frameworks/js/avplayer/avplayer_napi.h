@@ -254,6 +254,8 @@ private:
 
     static napi_value JsSetVideoWindowSize(napi_env env, napi_callback_info info);
 
+    static napi_value JsSetStartFrameRateOptEnabled(napi_env env, napi_callback_info info);
+
     static napi_value JsEnableCameraPostprocessing(napi_env env, napi_callback_info info);
 
     /**
@@ -334,7 +336,6 @@ private:
     std::shared_ptr<TaskHandler<TaskRet>> SetVideoWindowSizeTask(int32_t width, int32_t height);
     std::shared_ptr<TaskHandler<TaskRet>> EnableCameraPostprocessingTask();
     std::shared_ptr<TaskHandler<TaskRet>> EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode);
-    std::shared_ptr<TaskHandler<bool>> IsSeekContinuousSupportedTask();
 
     std::string GetCurrentState();
     bool IsControllable();
@@ -408,6 +409,7 @@ private:
     std::atomic<bool> isReleased_ = false;
     std::atomic<bool> isInterrupted_ = false;
     std::string url_ = "";
+    bool enabled_ = false;
     struct AVFileDescriptor fileDescriptor_;
     struct AVDataSrcDescriptor dataSrcDescriptor_;
     std::string surface_ = "";
@@ -441,6 +443,8 @@ private:
     int32_t mode_ = SWITCH_SMOOTH;
     std::mutex syncMutex_;
     bool getApiVersionFlag_ = true;
+
+    std::atomic<bool> isReadyReleased_ = false;
 };
 } // namespace Media
 } // namespace OHOS

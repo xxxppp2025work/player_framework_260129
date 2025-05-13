@@ -983,6 +983,20 @@ public:
     }
 
     /**
+     * @brief Set Start Frame Rate Opt Enabled.
+     *
+     * @return Returns {@link MSERR_OK} if enabled is set; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetStartFrameRateOptEnabled(bool enabled)
+    {
+        (void)enabled;
+        return 0;
+    }
+
+    /**
      * @brief Set video reopen fd.
      *
      * @return Returns {@link MSERR_OK} if video reopen fd is set; returns an error code defined

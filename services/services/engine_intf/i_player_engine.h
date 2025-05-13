@@ -324,6 +324,12 @@ public:
         return false;
     }
 
+    virtual int32_t SetStartFrameRateOptEnabled(bool enabled)
+    {
+        (void)enabled;
+        return 0;
+    }
+
     virtual int32_t SetReopenFd(int32_t fd)
     {
         (void)fd;

@@ -21,6 +21,7 @@
 #include "osal/task/autolock.h"
 #include "i_player_service.h"
 #include "hitrace/tracechain.h"
+#include "hiappevent_agent.h"
 #include "scoped_file_descriptor.h"
 
 namespace OHOS {
@@ -87,7 +88,9 @@ public:
     int32_t SetDeviceChangeCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
+    int32_t SetStartFrameRateOptEnabled(bool enabled) override;
     void ReleaseClientListener() override;
+    HiviewDFX::HiTraceId GetTraceId();
     int32_t SetReopenFd(int32_t fd) override;
     int32_t EnableCameraPostprocessing() override;
 private:
@@ -108,6 +111,7 @@ private:
     sptr<Surface> surface_ = nullptr;
     HiviewDFX::HiTraceId traceId_;
     std::mutex cbMutex_;
+    std::shared_ptr<HiAppEventAgent> hiAppEventAgent_ = nullptr;
 };
 
 class PlayerImplCallback : public PlayerCallback {

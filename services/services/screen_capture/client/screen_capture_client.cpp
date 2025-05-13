@@ -265,11 +265,19 @@ int32_t ScreenCaptureClient::ReleaseVideoBuffer()
     return screenCaptureProxy_->ReleaseVideoBuffer();
 }
 
-int32_t ScreenCaptureClient::InitStrategy(Strategy strategy)
+int32_t ScreenCaptureClient::SetScreenCaptureStrategy(ScreenCaptureStrategy strategy)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
-    return screenCaptureProxy_->InitStrategy(strategy);
+    return screenCaptureProxy_->SetScreenCaptureStrategy(strategy);
+}
+ 
+int32_t ScreenCaptureClient::UpdateSurface(sptr<Surface> surface)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureProxy_ != nullptr, MSERR_NO_MEMORY, "screenCapture service does not exist.");
+    CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_INVALID_VAL, "UpdateSurface fail, invalid param");
+    return screenCaptureProxy_->UpdateSurface(surface);
 }
 } // namespace Media
 } // namespace OHOS

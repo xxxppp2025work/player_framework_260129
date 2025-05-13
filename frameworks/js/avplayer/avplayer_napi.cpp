@@ -129,6 +129,7 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_GETTER_SETTER("audioRendererInfo", JsGetAudioRendererInfo, JsSetAudioRendererInfo),
         DECLARE_NAPI_GETTER_SETTER("audioEffectMode", JsGetAudioEffectMode, JsSetAudioEffectMode),
 
+        DECLARE_NAPI_SETTER("enableStartFrameRateOpt", JsSetStartFrameRateOptEnabled),
         DECLARE_NAPI_GETTER("state", JsGetState),
         DECLARE_NAPI_GETTER("currentTime", JsGetCurrentTime),
         DECLARE_NAPI_GETTER("duration", JsGetDuration),
@@ -729,6 +730,7 @@ napi_value AVPlayerNapi::JsRelease(napi_env env, napi_callback_info info)
     size_t argCount = 1;
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
+    jsPlayer->isReadyReleased_.store(true);
     promiseCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " JsRelease EnqueueTask In", FAKE_POINTER(jsPlayer));
@@ -1281,6 +1283,44 @@ napi_value AVPlayerNapi::JsSetUrl(napi_env env, napi_callback_info info)
     jsPlayer->SetSource(jsPlayer->url_);
 
     MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetUrl Out", FAKE_POINTER(jsPlayer));
+    return result;
+}
+
+
+
+napi_value AVPlayerNapi::JsSetStartFrameRateOptEnabled(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("AVPlayerNapi::SetStartFrameRateOptEnabled");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    MEDIA_LOGD("JsSetStartFrameRateOptEnabled");
+
+    napi_value args[1] = { nullptr };
+    size_t argCount = 1; // enable: bool
+    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
+    CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
+
+    napi_valuetype valueType = napi_undefined;
+    if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_boolean) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "enableStartFrameRateOpt is not napi_boolean");
+        return result;
+    }
+
+    napi_status status = napi_get_value_bool(env, args[0], &jsPlayer->enabled_);
+    if (status != napi_ok) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "invalid parameters, please check the input enableStartFrameRateOpt");
+        return result;
+    }
+
+    auto task = std::make_shared<TaskHandler<void>>([jsPlayer]() {
+        MEDIA_LOGD("SetStartFrameRateOptEnabled Task");
+        if (jsPlayer->player_ != nullptr) {
+            (void)jsPlayer->player_->SetStartFrameRateOptEnabled(jsPlayer->enabled_);
+        }
+    });
+    (void)jsPlayer->taskQue_->EnqueueTask(task);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetStartFrameRateOptEnabled Out", FAKE_POINTER(jsPlayer));
     return result;
 }
 
@@ -3479,30 +3519,17 @@ napi_value AVPlayerNapi::JsIsSeekContinuousSupported(napi_env env, napi_callback
     size_t argCount = 0;
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, nullptr);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
-    auto task = jsPlayer->IsSeekContinuousSupportedTask();
-    auto taskResult = task->GetResult();
-    if (taskResult.HasResult()) {
-        isSeekContinuousSupported = taskResult.Value();
+    if (jsPlayer->isReadyReleased_.load()) {
+        status = napi_get_boolean(env, false, &result);
+        CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_get_boolean failed");
+        return result;
     }
-    status = napi_get_boolean(env, isSeekContinuousSupported, &result);
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_get_boolean failed");
+    if (jsPlayer->player_ != nullptr) {
+        isSeekContinuousSupported = jsPlayer->player_->IsSeekContinuousSupported();
+        status = napi_get_boolean(env, isSeekContinuousSupported, &result);
+        CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_get_boolean failed");
+    }
     return result;
-}
- 
-std::shared_ptr<TaskHandler<bool>> AVPlayerNapi::IsSeekContinuousSupportedTask()
-{
-    auto task = std::make_shared<TaskHandler<bool>>([this]() {
-        std::unique_lock<std::mutex> lock(taskMutex_);
-        MEDIA_LOGI("IsSeekContinuousSupported Task In");
-        bool isSupported = false;
-        if (player_ != nullptr) {
-            isSupported = player_->IsSeekContinuousSupported();
-        }
-        MEDIA_LOGI("IsSeekContinuousSupported Task Out");
-        return isSupported;
-    });
-    (void)taskQue_->EnqueueTask(task);
-    return task;
 }
 } // namespace Media
 } // namespace OHOS
