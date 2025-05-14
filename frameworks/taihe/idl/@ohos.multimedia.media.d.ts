@@ -18,7 +18,7 @@
  * @kit MediaKit
  */
 
-import { ErrorCallback, AsyncCallback, Callback, BusinessError, int, double, long } from './@ohos.base';
+import { ErrorCallback, AsyncCallback, Callback, BusinessError } from './@ohos.base';
 import audio from "./@ohos.multimedia.audio";
 import photoAccessHelper from './@ohos.file.photoAccessHelper';
 import image from './@ohos.multimedia.image';
@@ -139,8 +139,7 @@ declare namespace media {
    * Creates an AudioPlayer instance.
    * @returns { AudioPlayer } Returns an AudioPlayer instance if the operation is successful; returns null otherwise.
    * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media#createAVPlayer
    */
@@ -150,8 +149,7 @@ declare namespace media {
    * Creates an AudioRecorder instance.
    * @returns { AudioRecorder } Returns an AudioRecorder instance if the operation is successful; returns null otherwise.
    * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media#createAVRecorder
    */
@@ -178,8 +176,7 @@ declare namespace media {
    * @throws { BusinessError } 5400101 - No memory.
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'13','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 13
    */
   function createMediaSourceWithUrl(url: string, headers?: Record<string, string>): MediaSource;
 
@@ -190,8 +187,7 @@ declare namespace media {
    * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
   function createMediaSourceWithStreamData(streams: Array<MediaStream>): MediaSource;
 
@@ -199,8 +195,7 @@ declare namespace media {
    * Creates an VideoPlayer instance.
    * @param { AsyncCallback<VideoPlayer> } callback - used to return AudioPlayer instance if the operation is successful; returns null otherwise.
    * @syscap SystemCapability.Multimedia.Media.VideoPlayer
-   * @since arkts {'1.1':'8','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 8
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media#createAVPlayer
    */
@@ -210,8 +205,7 @@ declare namespace media {
    * Creates an VideoPlayer instance.
    * @returns { Promise<VideoPlayer> } A Promise instance used to return VideoPlayer instance if the operation is successful; returns null otherwise.
    * @syscap SystemCapability.Multimedia.Media.VideoPlayer
-   * @since arkts {'1.1':'8','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 8
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media#createAVPlayer
    */
@@ -234,8 +228,7 @@ declare namespace media {
    * @throws { BusinessError } 5400101 - No memory. Return by callback.
    * @syscap SystemCapability.Multimedia.Media.VideoRecorder
    * @systemapi
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   function createVideoRecorder(callback: AsyncCallback<VideoRecorder>): void;
 
@@ -256,15 +249,14 @@ declare namespace media {
    * @throws { BusinessError } 5400101 - No memory. Return by promise.
    * @syscap SystemCapability.Multimedia.Media.VideoRecorder
    * @systemapi
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   function createVideoRecorder(): Promise<VideoRecorder>;
 
   /**
    * Creates a soundPool instance.
    *
-   * @param {int} maxStreams The maximum number of simultaneous streams for this soundPool instance
+   * @param {number} maxStreams The maximum number of simultaneous streams for this soundPool instance
    * @param {audio.AudioRendererInfo} audioRenderInfo Audio renderer information
    * @param {AsyncCallback<SoundPool>} callback Callback used to return soundPool instance if the operation is successful; returns null otherwise.
    * @throws { BusinessError } 5400101 - No memory. Return by callback.
@@ -273,7 +265,7 @@ declare namespace media {
    * @arkts 1.1&1.2
    */
   function createSoundPool(
-    maxStreams: int,
+    maxStreams: number,
     audioRenderInfo: audio.AudioRendererInfo,
     callback: AsyncCallback<SoundPool>
   ): void;
@@ -281,7 +273,7 @@ declare namespace media {
   /**
    * Creates a soundPool instance.
    *
-   * @param {int} maxStreams The maximum number of simultaneous streams for this soundPool instance
+   * @param {number} maxStreams The maximum number of simultaneous streams for this soundPool instance
    * @param {audio.AudioRendererInfo} audioRenderInfo Audio renderer information
    * @returns {Promise<SoundPool>} A Promise instance used to return SoundPool instance if the operation is successful; returns null otherwise.
    * @throws { BusinessError } 5400101 - No memory. Return by promise.
@@ -289,7 +281,7 @@ declare namespace media {
    * @since arkts {'1.1':'10','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  function createSoundPool(maxStreams: int, audioRenderInfo: audio.AudioRendererInfo): Promise<SoundPool>;
+  function createSoundPool(maxStreams: number, audioRenderInfo: audio.AudioRendererInfo): Promise<SoundPool>;
 
   /**
    * Creates an AVScreenCaptureRecorder instance.
@@ -297,15 +289,14 @@ declare namespace media {
    * returns null otherwise.
    * @throws { BusinessError } 5400101 - No memory. Return by promise.
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   function createAVScreenCaptureRecorder(): Promise<AVScreenCaptureRecorder>;
 
   /**
    * Report user choice back to AVScreenCapture server
    *
-   * @param {int} sessionId The AVScreenCapture server session ID.
+   * @param {number} sessionId The AVScreenCapture server session ID.
    * @param {string} choice Content chosen by user.
    * @returns { Promise<void> } Promise used to return the result.
    * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
@@ -313,10 +304,9 @@ declare namespace media {
    * @throws { BusinessError } 5400101 - No memory. Return by promise.
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
    * @systemapi
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
-  function reportAVScreenCaptureUserChoice(sessionId: int, choice: string): Promise<void>;
+  function reportAVScreenCaptureUserChoice(sessionId: number, choice: string): Promise<void>;
 
   /**
    * Creates a AVTranscoder instance.
@@ -324,8 +314,7 @@ declare namespace media {
    * @returns {Promise<AVTranscoder>} A Promise instance used to return AVTranscoder instance if the operation is successful; returns null otherwise.
    * @throws { BusinessError } 5400101 - No memory. Return by promise.
    * @syscap SystemCapability.Multimedia.Media.AVTranscoder
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   function createAVTranscoder(): Promise<AVTranscoder>;
 
@@ -367,14 +356,14 @@ declare namespace media {
   /**
    * Enumerates state change reason.
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @since 9
    */
   /**
    * Enumerates state change reason.
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
    * @since 11
@@ -382,7 +371,7 @@ declare namespace media {
   /**
    * Enumerates state change reason.
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
@@ -628,31 +617,29 @@ declare namespace media {
 
     /**
      * Get timestamp according to frame index.
-     * @param { int } index - Index of the frame.
-     * @returns { Promise<int> } A Promise instance used to return frame timestamp, in microseconds.
+     * @param { number } index - Index of the frame.
+     * @returns { Promise<number> } A Promise instance used to return frame timestamp, in microseconds.
      * @throws { BusinessError } 401 - The parameter check failed. Return by promise.
      * @throws { BusinessError } 5400102 - Operation not allowed. Returned by promise.
      * @throws { BusinessError } 5400106 - Unsupported format. Returned by promise.
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    getTimeByFrameIndex(index: int): Promise<int>;
+    getTimeByFrameIndex(index: number): Promise<number>;
 
     /**
      * Get frame index according to the given timestamp.
-     * @param { double } timeUs - Timestamp of the frame, in microseconds.
-     * @returns { Promise<double> } A Promise instance used to return frame index.
+     * @param { number } timeUs - Timestamp of the frame, in microseconds.
+     * @returns { Promise<number> } A Promise instance used to return frame index.
      * @throws { BusinessError } 401 - The parameter check failed. Return by promise.
      * @throws { BusinessError } 5400102 - Operation not allowed. Returned by promise.
      * @throws { BusinessError } 5400106 - Unsupported format. Returned by promise.
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    getFrameIndexByTime(timeUs: double): Promise<double>;
+    getFrameIndexByTime(timeUs: number): Promise<number>;
 
     /**
      * Release resources used for AVMetadataExtractor.
@@ -737,8 +724,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     albumArtist?: string;
 
@@ -773,8 +759,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     author?: string;
 
@@ -791,8 +776,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     dateTime?: string;
 
@@ -809,8 +793,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     dateTimeFormat?: string;
 
@@ -827,8 +810,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     composer?: string;
 
@@ -861,8 +843,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     genre?: string;
 
@@ -877,8 +858,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     hasAudio?: string;
 
@@ -893,8 +873,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     hasVideo?: string;
 
@@ -911,8 +890,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     mimeType?: string;
 
@@ -929,8 +907,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     trackCount?: string;
 
@@ -945,8 +922,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     sampleRate?: string;
 
@@ -1011,8 +987,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     videoOrientation?: string;
 
@@ -1021,8 +996,7 @@ declare namespace media {
      * @type { ?HdrType }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     hdrType?: HdrType;
 
@@ -1039,15 +1013,14 @@ declare namespace media {
      * Custom parameter key-value map read from moov.meta.list.
      * @type { ?Record<string, string> }
      * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     customInfo?: Record<string, string>;
   }
 
   /**
    * Enumerates options about the HDR Type of the video.
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @since arkts {'1.1':'12','1.2':'20'}
@@ -1272,14 +1245,14 @@ declare namespace media {
   /**
     * Enumerates ErrorCode types, return in BusinessError::code.
     *
-    * @enum { int }
+    * @enum { number }
     * @syscap SystemCapability.Multimedia.Media.Core
     * @since 9
     */
   /**
    * Enumerates ErrorCode types, return in BusinessError::code.
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
    * @since 11
@@ -1287,12 +1260,11 @@ declare namespace media {
   /**
    * Enumerates ErrorCode types, return in BusinessError::code.
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   enum AVErrorCode {
     /**
@@ -1311,8 +1283,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_OK = 0,
 
@@ -1332,8 +1303,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_NO_PERMISSION = 201,
 
@@ -1353,8 +1323,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_INVALID_PARAMETER = 401,
 
@@ -1374,8 +1343,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_UNSUPPORT_CAPABILITY = 801,
 
@@ -1395,8 +1363,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_NO_MEMORY = 5400101,
 
@@ -1416,8 +1383,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_OPERATE_NOT_PERMIT = 5400102,
 
@@ -1437,8 +1403,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_IO = 5400103,
 
@@ -1458,8 +1423,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_TIMEOUT = 5400104,
 
@@ -1479,8 +1443,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_SERVICE_DIED = 5400105,
 
@@ -1500,8 +1463,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_UNSUPPORT_FORMAT = 5400106,
 
@@ -1516,8 +1478,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVERR_AUDIO_INTERRUPTED = 5400107,
     /**
@@ -1525,8 +1486,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_HOST_NOT_FOUND = 5411001,
     /**
@@ -1534,8 +1494,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_CONNECTION_TIMEOUT = 5411002,
     /**
@@ -1543,8 +1502,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_NETWORK_ABNORMAL = 5411003,
     /**
@@ -1552,8 +1510,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_NETWORK_UNAVAILABLE = 5411004,
     /**
@@ -1561,8 +1518,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_NO_PERMISSION = 5411005,
     /**
@@ -1570,8 +1526,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_REQUEST_DENIED = 5411006,
     /**
@@ -1579,8 +1534,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_RESOURCE_NOT_FOUND = 5411007,
     /**
@@ -1589,8 +1543,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_SSL_CLIENT_CERT_NEEDED = 5411008,
     /**
@@ -1599,8 +1552,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_SSL_CONNECTION_FAILED = 5411009,
     /**
@@ -1608,8 +1560,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_SSL_SERVER_CERT_UNTRUSTED = 5411010,
     /**
@@ -1617,16 +1568,14 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'14','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 14
      */
     AVERR_IO_UNSUPPORTED_REQUEST = 5411011,
     /**
      * Seek continuous unsupported.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     AVERR_SEEK_CONTINUOUS_UNSUPPORTED = 5410002,
 
@@ -1634,8 +1583,7 @@ declare namespace media {
      * Super-resolution unsupported.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     AVERR_SUPER_RESOLUTION_UNSUPPORTED = 5410003,
 
@@ -1643,8 +1591,7 @@ declare namespace media {
      * No PlaybackStrategy set to enable super-resolution feature.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     AVERR_SUPER_RESOLUTION_NOT_ENABLED = 5410004,
   }
@@ -1678,14 +1625,14 @@ declare namespace media {
   /**
    * Define the TrackChange Event callback.
    * @typedef { function } OnTrackChangeHandler
-   * @param { int } index - index number for change Track.
+   * @param { number } index - index number for change Track.
    * @param { boolean } isSelected - Target index number for moving elements.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @atomicservice
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnTrackChangeHandler = (index: int, isSelected: boolean) => void;
+  type OnTrackChangeHandler = (index: number, isSelected: boolean) => void;
 
   /**
    * Defines the OnStateChange callback.
@@ -1706,28 +1653,28 @@ declare namespace media {
    *
    * @typedef { function } OnBufferingUpdateHandler
    * @param { BufferingInfoType } infoType - define the Buffering info Type.
-   * @param { int } value - define the value of buffering info type if exist.
+   * @param { number } value - define the value of buffering info type if exist.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @crossplatform
    * @atomicservice
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnBufferingUpdateHandler = (infoType: BufferingInfoType, value: int) => void;
+  type OnBufferingUpdateHandler = (infoType: BufferingInfoType, value: number) => void;
 
   /**
    * Defines the OnVideoSizeChangeHandler callback.
    *
    * @typedef { function } OnVideoSizeChangeHandler
-   * @param { int } width - Value of video Width.
-   * @param { int } height - Value of video Height.
+   * @param { number } width - Value of video Width.
+   * @param { number } height - Value of video Height.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @crossplatform
    * @atomicservice
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnVideoSizeChangeHandler = (width: int, height: int) => void;
+  type OnVideoSizeChangeHandler = (width: number, height: number) => void;
 
   /**
    * Defines the OnSuperResolutionChanged callback.
@@ -1753,13 +1700,13 @@ declare namespace media {
   interface SeiMessage {
     /**
      * Payload type of SEI message.
-     * @type { int }
+     * @type { number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
      * @since arkts {'1.1':'18','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    payloadType: int;
+    payloadType: number;
 
     /**
      * Payload data of SEI message.
@@ -1777,13 +1724,13 @@ declare namespace media {
    *
    * @typedef { function } OnSeiMessageHandle
    * @param { Array<SeiMessage> } messages - SEI messages.
-   * @param { ?int } playbackPosition - playback position.
+   * @param { ?number } playbackPosition - playback position.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @atomicservice
    * @since arkts {'1.1':'18','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnSeiMessageHandle = (messages: Array<SeiMessage>, playbackPosition?: int) => void;
+  type OnSeiMessageHandle = (messages: Array<SeiMessage>, playbackPosition?: number) => void;
 
   /**
    * Manages and plays media. Before calling an AVPlayer method, you must use createAVPlayer()
@@ -2244,41 +2191,38 @@ declare namespace media {
 
     /**
      * Get selected tracks, should be called after prepared state.
-     * @returns { Promise<Array<int>> } A Promise instance used to return selected track index.
+     * @returns { Promise<Array<number>> } A Promise instance used to return selected track index.
      * @throws { BusinessError } 5400102 - Operation not allowed.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    getSelectedTracks(): Promise<Array<int>>;
+    getSelectedTracks(): Promise<Array<number>>;
 
     /**
      * Select specific track to play.
-     * @param { int } index - Track index returned by getTrackDescription#MD_KEY_TRACK_INDEX
+     * @param { number } index - Track index returned by getTrackDescription#MD_KEY_TRACK_INDEX
      * @param { SwitchMode } mode - set switchmode for track select behavior.
      * @returns { Promise<void> } A Promise instance used to return when select track completed.
      * @throws { BusinessError } 401 - The parameter check failed. Return by promise.
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    selectTrack(index: int, mode?: SwitchMode): Promise<void>;
+    selectTrack(index: number, mode?: SwitchMode): Promise<void>;
 
     /**
      * Deselect specific track to play.
-     * @param { int } index : Track index returned by getTrackDescription#MD_KEY_TRACK_INDEX
+     * @param { number } index : Track index returned by getTrackDescription#MD_KEY_TRACK_INDEX
      * @returns { Promise<void> } A Promise instance used to return when deselect track completed.
      * @throws { BusinessError } 401 - The parameter check failed. Return by promise.
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    deselectTrack(index: int): Promise<void>;
+    deselectTrack(index: number): Promise<void>;
 
     /**
      * Set MediaSource to AVPlayer, this interface is exclusive with fd/url/dataSrc assign.
@@ -2290,28 +2234,26 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setMediaSource(src: MediaSource, strategy?: PlaybackStrategy): Promise<void>;
 
     /**
      * Add subtitle resource represented by FD to the player.
-     * @param { int } fd : The file descriptor of subtitle source from file system.
+     * @param { number } fd : The file descriptor of subtitle source from file system.
      * The caller is responsible to close the file descriptor.
-     * @param { double } offset : The offset into the file where the data to be read, in bytes.
+     * @param { number } offset : The offset into the file where the data to be read, in bytes.
      * By default, the offset is zero.
-     * @param { double } length : The length in bytes of the data to be read.
+     * @param { number } length : The length in bytes of the data to be read.
      * By default, the length is the rest of bytes in the file from the offset.
      * @returns { Promise<void> } Promise used to return the result.
      * @throws { BusinessError } 401 - The parameter check failed. Return by promise.
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    addSubtitleFromFd(fd: int, offset?: double, length?: double): Promise<void>;
+    addSubtitleFromFd(fd: number, offset?: number, length?: number): Promise<void>;
 
     /**
      * Add subtitle resource represented by url to the player. After the Promise returns,
@@ -2322,8 +2264,7 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     addSubtitleFromUrl(url: string): Promise<void>;
 
@@ -2331,8 +2272,7 @@ declare namespace media {
      * Get statistic infos of current player.
      * @returns { Promise<PlaybackInfo> } Statistic infos of current player.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     getPlaybackInfo(): Promise<Record<string, Object>>;
 
@@ -2344,8 +2284,7 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setPlaybackStrategy(strategy: PlaybackStrategy): Promise<void>;
 
@@ -2358,17 +2297,16 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setMediaMuted(mediaType: MediaType, muted: boolean): Promise<void>;
 
     /**
      * Set playback start position and end position.
-     * @param { int } startTimeMs - Playback start position, should be in [0, duration),
+     * @param { number } startTimeMs - Playback start position, should be in [0, duration),
      *                                 -1 means that the start position is not set,
      *                                 and the playback will start from 0.
-     * @param { int } endTimeMs - Playback end position, which should usually be in (startTimeMs, duration],
+     * @param { number } endTimeMs - Playback end position, which should usually be in (startTimeMs, duration],
      *                               -1 means that the end position is not set,
      *                               and the playback will be ended at the end of the stream.
      * @param { SeekMode } [mode] - Use the specified seek mode to jump to the playback start position,
@@ -2379,10 +2317,9 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    setPlaybackRange(startTimeMs: int, endTimeMs: int, mode?: SeekMode) : Promise<void>;
+    setPlaybackRange(startTimeMs: number, endTimeMs: number, mode?: SeekMode) : Promise<void>;
 
     /**
      * Check whether the media stream currently being played by the player supports seek continuous.
@@ -2398,14 +2335,13 @@ declare namespace media {
 
     /**
      * Get current playback position.
-     * @returns { int } return the time of current playback position - millisecond(ms)
+     * @returns { number } return the time of current playback position - millisecond(ms)
      * @throws { BusinessError } 5400102 - Operation not allowed.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    getPlaybackPosition() : int;
+    getPlaybackPosition() : number;
 
     /**
      * Enable or disable super-resolution dynamically.
@@ -2419,8 +2355,7 @@ declare namespace media {
      *                                     Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setSuperResolution(enabled: boolean) : Promise<void>;
 
@@ -2428,8 +2363,8 @@ declare namespace media {
      * Set video window size for super-resolution.
      * Must enable super-resolution feature in {@link PlaybackStrategy} before calling {@link #prepare}.
      * See {@link #setPlaybackStrategy}, {@link #setMediaSource}.
-     * @param { int } width - width of the window.
-     * @param { int } height - height of the window.
+     * @param { number } width - width of the window.
+     * @param { number } height - height of the window.
      * @returns { Promise<void> } Promise used to return the result.
      * @throws { BusinessError } 5400102 - Operation not allowed. Return by promise.
      * @throws { BusinessError } 401 - Parameter error. Return by promise.
@@ -2438,10 +2373,9 @@ declare namespace media {
      *                                     Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    setVideoWindowSize(width: int, height: int) : Promise<void>;
+    setVideoWindowSize(width: number, height: number) : Promise<void>;
 
     /**
      * Media URI. Mainstream media formats are supported.
@@ -2576,8 +2510,7 @@ declare namespace media {
      * @type { ?audio.AudioEffectMode }
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     audioEffectMode ?: audio.AudioEffectMode;
 
@@ -2735,7 +2668,7 @@ declare namespace media {
      * available bitrate list reported by {@link #on('availableBitrates')}. Set it to select
      * a specified bitrate. If the specified bitrate is not in the list of available bitrate, the player
      * will select the minimal and closest one from the available bitrate list.
-     * @param { int } bitrate - the playback bitrate must be expressed in bits per second.
+     * @param { number } bitrate - the playback bitrate must be expressed in bits per second.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @since 9
      */
@@ -2745,14 +2678,13 @@ declare namespace media {
      * available bitrate list reported by {@link #on('availableBitrates')}. Set it to select
      * a specified bitrate. If the specified bitrate is not in the list of available bitrate, the player
      * will select the minimal and closest one from the available bitrate list.
-     * @param { int } bitrate - the playback bitrate must be expressed in bits per second.
+     * @param { number } bitrate - the playback bitrate must be expressed in bits per second.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    setBitrate(bitrate: int): void;
+    setBitrate(bitrate: number): void;
 
     /**
      * Set decryption session to codec module.
@@ -2771,8 +2703,7 @@ declare namespace media {
      * <br>2. Incorrect parameter types. 3.Parameter verification failed.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setDecryptionConfig(mediaKeySession: drm.MediaKeySession, secureVideoPath: boolean): void;
 
@@ -2787,8 +2718,7 @@ declare namespace media {
      * @returns { Array<drm.MediaKeySystemInfo> } MediaKeySystemInfo with PSSH.
      * @syscap SystemCapability.Multimedia.Media.AVPlayer
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     getMediaKeySystemInfos(): Array<drm.MediaKeySystemInfo>;
 
@@ -3625,15 +3555,13 @@ declare namespace media {
    *
    * @typedef PlaybackInfo
    * @syscap SystemCapability.Multimedia.Media.Core
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   interface PlaybackInfo {
     /**
      * key:value pair, key see @PlaybackInfoKey.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     [key:string]: Object;
   }
@@ -3643,47 +3571,41 @@ declare namespace media {
    *
    * @enum { string }
    * @syscap SystemCapability.Multimedia.Media.Core
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   enum PlaybackInfoKey {
     /**
      * IP address of current network stream.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SERVER_IP_ADDRESS = 'server_ip_address',
 
     /**
      * Average download rate during playing except for suspend downloading.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     AVG_DOWNLOAD_RATE = 'average_download_rate',
 
     /**
      * Current download rate of the last second except for suspend downloading.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     DOWNLOAD_RATE = 'download_rate',
 
     /**
      * Boolean value, true for current is downloading, false for suspend downloading.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     IS_DOWNLOADING = 'is_downloading',
 
     /**
      * Cached duration in milliseconds.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     BUFFER_DURATION = 'buffer_duration',
   }
@@ -3691,10 +3613,9 @@ declare namespace media {
   /**
    * Enumerates ErrorCode types, return in BusinessError::code
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
-   * @since arkts {'1.1':'8','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 8
    * @deprecated since 11
    * @useinstead ohos.multimedia.media/media.AVErrorCode
    */
@@ -3702,8 +3623,7 @@ declare namespace media {
     /**
      * operation success.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_OK
      */
@@ -3712,8 +3632,7 @@ declare namespace media {
     /**
      * malloc or new memory failed. maybe system have no memory.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_NO_MEMORY
      */
@@ -3722,8 +3641,7 @@ declare namespace media {
     /**
      * no permission for the operation.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_OPERATE_NOT_PERMIT
      */
@@ -3732,8 +3650,7 @@ declare namespace media {
     /**
      * invalid argument.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_INVALID_PARAMETER
      */
@@ -3742,8 +3659,7 @@ declare namespace media {
     /**
      * an I/O error occurred.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_IO
      */
@@ -3752,8 +3668,7 @@ declare namespace media {
     /**
      * operation time out.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_TIMEOUT
      */
@@ -3762,8 +3677,7 @@ declare namespace media {
     /**
      * unknown error.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_INVALID_PARAMETER
      */
@@ -3772,8 +3686,7 @@ declare namespace media {
     /**
      * media service died.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_SERVICE_DIED
      */
@@ -3782,8 +3695,7 @@ declare namespace media {
     /**
      * operation is not permit in current state.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_INVALID_PARAMETER
      */
@@ -3792,8 +3704,7 @@ declare namespace media {
     /**
      * operation is not supported in current version.
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 11
      * @useinstead ohos.multimedia.media/media.AVErrorCode#AVERR_UNSUPPORT_CAPABILITY
      */
@@ -3884,52 +3795,48 @@ declare namespace media {
    * and return the unique handle to the open resource.
    * @typedef { function } SourceOpenCallback
    * @param { MediaSourceLoadingRequest } request - open request parameters.
-   * @returns { double } - return the handle of current resource open request.
+   * @returns { number } - return the handle of current resource open request.
    *                       values less than or equal to zero mean failed.
    *                     - client should return immediately.
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
-  type SourceOpenCallback = (request: MediaSourceLoadingRequest) => double;
+  type SourceOpenCallback = (request: MediaSourceLoadingRequest) => number;
 
   /**
    * Defines the SourceReadCallback function which is called by the service. Client should record the read requests
    * and push the data through the {@link #response} method of the request object when there is sufficient data.
    * @typedef { function } SourceReadCallback
-   * @param { double } uuid - label the resource handle.
-   * @param { double } requestedOffset - current media data position from the start of the source.
-   * @param { double } requestedLength - current request length.
+   * @param { number } uuid - label the resource handle.
+   * @param { number } requestedOffset - current media data position from the start of the source.
+   * @param { number } requestedLength - current request length.
    *                                   - -1 means reaching the end of the source, need to inform the player
    *                                     of the end of the push through the {@link #finishLoading} method.
    * @returns { void } - client should return immediately.
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
-  type SourceReadCallback = (uuid: double, requestedOffset: double, requestedLength: double) => void;
+  type SourceReadCallback = (uuid: number, requestedOffset: number, requestedLength: number) => void;
 
   /**
    * Defines the SourceCloseCallback function which is called by the service. Client should release related resources.
    * @typedef { function } SourceCloseCallback
-   * @param { double } uuid - label the resource handle.
+   * @param { number } uuid - label the resource handle.
    * @returns { void } - client should return immediately.
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
-  type SourceCloseCallback = (uuid: double) => void;
+  type SourceCloseCallback = (uuid: number) => void;
 
   /**
    * Media data loader. User can customize media data loader.
    * @typedef MediaSourceLoader
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
   interface MediaSourceLoader {
     /**
@@ -3937,8 +3844,7 @@ declare namespace media {
      * @type { SourceOpenCallback }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     open: SourceOpenCallback;
 
@@ -3947,8 +3853,7 @@ declare namespace media {
      * @type { SourceReadCallback }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     read: SourceReadCallback;
 
@@ -3957,27 +3862,24 @@ declare namespace media {
      * @type { SourceCloseCallback }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     close: SourceCloseCallback;
   }
 
   /**
    * Enumerates state change reason.
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
   enum LoadingRequestError {
     /**
      * If reach the resource end, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     LOADING_ERROR_SUCCESS = 0,
 
@@ -3985,8 +3887,7 @@ declare namespace media {
      * If resource not ready for access, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     LOADING_ERROR_NOT_READY = 1,
 
@@ -3994,8 +3895,7 @@ declare namespace media {
      * If resource url not exist, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     LOADING_ERROR_NO_RESOURCE = 2,
 
@@ -4003,8 +3903,7 @@ declare namespace media {
      * If the uuid of resource handle is valid, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
     */
     LOADING_ERROR_INVAID_HANDLE = 3,
 
@@ -4012,8 +3911,7 @@ declare namespace media {
      * If client has no right to request the resource, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     LOADING_ERROR_ACCESS_DENIED = 4,
 
@@ -4021,8 +3919,7 @@ declare namespace media {
      * If access time out, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     LOADING_ERROR_ACCESS_TIMEOUT = 5,
 
@@ -4030,8 +3927,7 @@ declare namespace media {
      * If authorization failed, client should return.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     LOADING_ERROR_AUTHORIZE_FAILED = 6,
   }
@@ -4061,49 +3957,45 @@ declare namespace media {
      * @type { ?Record<string, string> }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     header?: Record<string, string>;
 
     /**
      * The interface for application used to send requested data to AVPlayer.
-     * @param { double } uuid - label the resource handle.
-     * @param { double } offset - current media data position from start of the source.
+     * @param { number } uuid - label the resource handle.
+     * @param { number } offset - current media data position from start of the source.
      * @param { ArrayBuffer } buffer - media data buffer which respond to the player.
-     * @returns { int } - accept bytes for current read. The value less than zero means failed.
+     * @returns { number } - accept bytes for current read. The value less than zero means failed.
      *                    - 2, means player need current data any more, the client should stop current read process.
      *                    - 3, means player buffer is full, the client should wait for next read.
      * @syscap  SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
-    respondData(uuid: double, offset: double, buffer: ArrayBuffer): int;
+    respondData(uuid: number, offset: number, buffer: ArrayBuffer): number;
 
     /**
      * The interface for application used to send respond header to AVPlayer
      * should be called before calling the {@link #respondData()} for the first time.
-     * @param { double } uuid - label the resource handle.
+     * @param { number } uuid - label the resource handle.
      * @param { ?Record<string, string> } [header] - header info in the http response.
      * @param { ?string } [redirectUrl] - redirect url from the http response if exist.
      * @syscap  SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
-    respondHeader(uuid: double, header?: Record<string, string>, redirectUrl?: string): void;
+    respondHeader(uuid: number, header?: Record<string, string>, redirectUrl?: string): void;
 
     /**
      * The interface for application used to notify player current request state.
-     * @param { double } uuid - label the resource handle.
+     * @param { number } uuid - label the resource handle.
      * @param { LoadingRequestError } state - the request state.
      * @syscap  SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
-    finishLoading(uuid: double, state: LoadingRequestError): void;
+    finishLoading(uuid: number, state: LoadingRequestError): void;
   }
 
   /**
@@ -4162,8 +4054,7 @@ declare namespace media {
    * @typedef MediaSource
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   interface MediaSource {
     /**
@@ -4171,8 +4062,7 @@ declare namespace media {
      * @param { AVMimeTypes } mimeType - for MediaSource define. see @ AVMimeTypes.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setMimeType(mimeType: AVMimeTypes): void;
 
@@ -4181,8 +4071,7 @@ declare namespace media {
      * @param { MediaSourceLoader } resourceLoader - callback function interface set for player use.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     setMediaResourceLoaderDelegate(resourceLoader: MediaSourceLoader): void;
   }
@@ -4192,16 +4081,14 @@ declare namespace media {
    * @enum { string }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   enum AVMimeTypes {
     /**
      * Indicate current file is index file for hls Media.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     APPLICATION_M3U8 = 'application/m3u8',
   }
@@ -4211,45 +4098,40 @@ declare namespace media {
    * @typedef PlaybackStrategy
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   interface PlaybackStrategy {
     /**
      * Choose a stream with width close to it.
-     * @type { ?int }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    preferredWidth?: int;
+    preferredWidth?: number;
     /**
      * Choose a stream with height close to it.
-     * @type { ?int }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    preferredHeight?: int;
+    preferredHeight?: number;
     /**
      * Choose a preferred buffer duration.
-     * @type { ?int }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    preferredBufferDuration?: int;
+    preferredBufferDuration?: number;
 
     /**
      * If true, the player should choose HDR stream if exist.
      * @type { ?boolean }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     preferredHdr?: boolean;
 
@@ -4257,8 +4139,7 @@ declare namespace media {
      * mute the specified media stream when playing.
      * @type { ?MediaType }
      * @syscap SystemCapability.Multimedia.Media.Core
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     mutedMediaType?: MediaType;
 
@@ -4267,8 +4148,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'13','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 13
      */
     preferredAudioLanguage?: string;
 
@@ -4277,8 +4157,7 @@ declare namespace media {
      * @type { ?string }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'13','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 13
      */
     preferredSubtitleLanguage?: string;
 
@@ -4287,20 +4166,18 @@ declare namespace media {
      * @type { ?boolean }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     showFirstFrameOnPrepare?: boolean;
 
     /**
      * Customize the buffering threshold for start or restart playing. The unit is second.
-     * @type { ?double }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
-    preferredBufferDurationForPlaying?: double;
+    preferredBufferDurationForPlaying?: number;
 
     /**
      * Enable super-resolution feature. default is false.
@@ -4308,21 +4185,19 @@ declare namespace media {
      * @type { ?boolean }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     enableSuperResolution?: boolean;
 
     /**
      * set max buffering threshold for liveStreaming or avplayer while change the speed.
      * It is recommended that the value be 2 seconds greater than the starting waterline.
-     * @type { ?double }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
-    thresholdForAutoQuickPlay?: double
+    thresholdForAutoQuickPlay?: number
   }
 
   /**
@@ -4566,8 +4441,7 @@ declare namespace media {
    * Describes audio playback states.
    * @typedef { 'idle' | 'playing' | 'paused' | 'stopped' | 'error' }
    * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media.AVPlayerState
    */
@@ -4579,8 +4453,7 @@ declare namespace media {
    *
    * @typedef AudioPlayer
    * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media.AVPlayer
    */
@@ -4588,8 +4461,7 @@ declare namespace media {
     /**
      * Starts audio playback.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#play
      */
@@ -4598,8 +4470,7 @@ declare namespace media {
     /**
      * Pauses audio playback.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#pause
      */
@@ -4608,8 +4479,7 @@ declare namespace media {
     /**
      * Stops audio playback.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#stop
      */
@@ -4618,8 +4488,7 @@ declare namespace media {
     /**
      * Resets audio playback.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'7','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 7
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#reset
      */
@@ -4627,31 +4496,28 @@ declare namespace media {
 
     /**
      * Jumps to the specified playback position.
-     * @param { int } timeMs - Playback position to jump
+     * @param { number } timeMs - Playback position to jump
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#seek
      */
-    seek(timeMs: int): void;
+    seek(timeMs: number): void;
 
     /**
      * Sets the volume.
-     * @param { double } vol - Relative volume. The value ranges from 0.00 to 1.00. The value 1 indicates the maximum volume (100%).
+     * @param { number } vol - Relative volume. The value ranges from 0.00 to 1.00. The value 1 indicates the maximum volume (100%).
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#setVolume
      */
-    setVolume(vol: double): void;
+    setVolume(vol: number): void;
 
     /**
      * Releases resources used for audio playback.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#release
      */
@@ -4661,8 +4527,7 @@ declare namespace media {
      * Get all track infos in MediaDescription, should be called after data loaded callback.
      * @param { AsyncCallback<Array<MediaDescription>> } callback - async callback return track info in MediaDescription.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#getTrackDescription
      */
@@ -4672,8 +4537,7 @@ declare namespace media {
      * Get all track infos in MediaDescription, should be called after data loaded callback.
      * @returns { Promise<Array<MediaDescription>> } A Promise instance used to return the track info in MediaDescription.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#getTrackDescription
      */
@@ -4685,12 +4549,11 @@ declare namespace media {
      * @param { function } callback - Callback used to listen for the buffering update event,
 	 * return BufferingInfoType and the value.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#event:bufferingUpdate
      */
-    on(type: 'bufferingUpdate', callback: (infoType: BufferingInfoType, value: int) => void): void;
+    on(type: 'bufferingUpdate', callback: (infoType: BufferingInfoType, value: number) => void): void;
 
     /**
      * Audio media URI. Mainstream audio formats are supported.
@@ -4698,8 +4561,7 @@ declare namespace media {
      * @type { string }
      * @permission ohos.permission.READ_MEDIA or ohos.permission.INTERNET
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#url
      */
@@ -4709,8 +4571,7 @@ declare namespace media {
      * Audio file descriptor. Mainstream audio formats are supported.
      * @type { AVFileDescriptor }
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'9','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 9
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#fdSrc
      */
@@ -4720,8 +4581,7 @@ declare namespace media {
      * Whether to loop audio playback. The value true means to loop playback.
      * @type { boolean }
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#loop
      */
@@ -4733,8 +4593,7 @@ declare namespace media {
      * first time in order for the interrupt mode to become effective thereafter.
      * @type { ?audio.InterruptMode }
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'9','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 9
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#audioInterruptMode
      */
@@ -4742,32 +4601,29 @@ declare namespace media {
 
     /**
      * Current playback position.
-     * @type { int }
+     * @type { number }
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#currentTime
      */
-    readonly currentTime: int;
+    readonly currentTime: number;
 
     /**
      * Playback duration, When the data source does not support seek, it returns - 1, such as a live broadcast scenario.
-     * @type { int }
+     * @type { number }
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#duration
      */
-    readonly duration: int;
+    readonly duration: number;
 
     /**
      * Playback state.
      * @type { AudioState }
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#state
      */
@@ -4778,8 +4634,7 @@ declare namespace media {
      * @param { 'play' | 'pause' | 'stop' | 'reset' | 'dataLoad' | 'finish' | 'volumeChange' } type - Type of the playback event to listen for.
      * @param { function } callback - Callback used to listen for the playback event.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#event:stateChange
      */
@@ -4788,22 +4643,20 @@ declare namespace media {
     /**
      * Listens for audio playback events.
      * @param { 'timeUpdate' } type - Type of the playback event to listen for.
-     * @param { Callback<int> } callback - Callback used to listen for the playback event.
+     * @param { Callback<number> } callback - Callback used to listen for the playback event.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#event:timeUpdate
      */
-    on(type: 'timeUpdate', callback: Callback<int>): void;
+    on(type: 'timeUpdate', callback: Callback<number>): void;
 
     /**
      * Listens for audio interrupt event, refer to {@link #audio.InterruptEvent}
      * @param { 'audioInterrupt' } type - Type of the playback event to listen for.
      * @param { function } callback - Callback used to listen for the playback event return audio interrupt info.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'9','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 9
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#event:audioInterrupt
      */
@@ -4814,8 +4667,7 @@ declare namespace media {
      * @param { 'error' } type - Type of the playback error event to listen for.
      * @param { ErrorCallback } callback - Callback used to listen for the playback error event.
      * @syscap SystemCapability.Multimedia.Media.AudioPlayer
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVPlayer#event:error
      */
@@ -4940,8 +4792,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by callback.
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getAVRecorderConfig(callback: AsyncCallback<AVRecorderConfig>): void;
 
@@ -4952,8 +4803,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getAVRecorderConfig(): Promise<AVRecorderConfig>;
 
@@ -4993,8 +4843,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     getInputMetaSurface(type: MetaSourceType): Promise<string>;
 
@@ -5003,8 +4852,7 @@ declare namespace media {
      * @returns { Promise<boolean> } A Promise instance used to return true or false when the function is finished.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @systemapi
-     * @since arkts {'1.1':'13','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 13
      */
     isWatermarkSupported(): Promise<boolean>;
     /**
@@ -5016,13 +4864,12 @@ declare namespace media {
      * @throws { BusinessError } 801 - Capability not supported.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @systemapi
-     * @since arkts {'1.1':'13','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 13
      */
     setWatermark(watermark: image.PixelMap, config: WatermarkConfig): Promise<void>
     /**
      * Update the video orientation before recorder start.
-     * @param { int } rotation - Rotation angle, should be [0, 90, 180, 270].
+     * @param { number } rotation - Rotation angle, should be [0, 90, 180, 270].
      * @returns { Promise<void> } A Promise instance used to return when the function is finished.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
      * <br>2. Incorrect parameter types. 3.Parameter verification failed.
@@ -5030,10 +4877,9 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
-    updateRotation(rotation: int): Promise<void>;
+    updateRotation(rotation: number): Promise<void>;
 
     /**
      * Start AVRecorder, it will to started state.
@@ -5052,8 +4898,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     start(callback: AsyncCallback<void>): void;
 
@@ -5075,8 +4920,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     start(): Promise<void>;
 
@@ -5142,8 +4986,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     resume(callback: AsyncCallback<void>): void;
 
@@ -5165,8 +5008,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     resume(): Promise<void>;
 
@@ -5299,8 +5141,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - I/O error.
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getCurrentAudioCapturerInfo(callback: AsyncCallback<audio.AudioCapturerChangeInfo>): void;
 
@@ -5311,8 +5152,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - I/O error.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getCurrentAudioCapturerInfo(): Promise<audio.AudioCapturerChangeInfo>;
 
@@ -5322,8 +5162,7 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed.
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getAudioCapturerMaxAmplitude(callback: AsyncCallback<number>): void;
 
@@ -5333,8 +5172,7 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getAudioCapturerMaxAmplitude(): Promise<number>;
 
@@ -5344,8 +5182,7 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed.
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getAvailableEncoder(callback: AsyncCallback<Array<EncoderInfo>>): void;
 
@@ -5355,8 +5192,7 @@ declare namespace media {
      * @throws { BusinessError } 5400102 - Operation not allowed.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'11','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 11
      */
     getAvailableEncoder(): Promise<Array<EncoderInfo>>;
 
@@ -5547,8 +5383,7 @@ declare namespace media {
    *
    * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 8
    * @useinstead ohos.multimedia.media/media.CodecMimeType
    */
@@ -5556,8 +5391,7 @@ declare namespace media {
     /**
      * Default audio encoding format, which is AMR-NB.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     DEFAULT = 0,
@@ -5565,8 +5399,7 @@ declare namespace media {
     /**
      * Indicates the AMR-NB audio encoding format.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     AMR_NB = 1,
@@ -5574,8 +5407,7 @@ declare namespace media {
     /**
      * Indicates the AMR-WB audio encoding format.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     AMR_WB = 2,
@@ -5583,8 +5415,7 @@ declare namespace media {
     /**
      * Advanced Audio Coding Low Complexity (AAC-LC).
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     AAC_LC = 3,
@@ -5592,8 +5423,7 @@ declare namespace media {
     /**
      * High-Efficiency Advanced Audio Coding (HE-AAC).
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     HE_AAC = 4
@@ -5602,10 +5432,9 @@ declare namespace media {
   /**
    * Enumerates audio output formats, it will be deprecated after API8, use @ContainerFormatType to replace.
    *
-   * @enum { int }
+   * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 8
    * @useinstead ohos.multimedia.media/media.ContainerFormatType
    */
@@ -5613,8 +5442,7 @@ declare namespace media {
     /**
      * Default audio output format, which is Moving Pictures Expert Group 4 (MPEG-4).
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     DEFAULT = 0,
@@ -5622,8 +5450,7 @@ declare namespace media {
     /**
      * Indicates the Moving Picture Experts Group-4 (MPEG4) media format.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     MPEG_4 = 2,
@@ -5631,8 +5458,7 @@ declare namespace media {
     /**
      * Indicates the Adaptive Multi-Rate Narrowband (AMR-NB) media format.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     AMR_NB = 3,
@@ -5640,8 +5466,7 @@ declare namespace media {
     /**
      * Indicates the Adaptive Multi-Rate Wideband (AMR-WB) media format.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     AMR_WB = 4,
@@ -5649,8 +5474,7 @@ declare namespace media {
     /**
      * Audio Data Transport Stream (ADTS), a transmission stream format of Advanced Audio Coding (AAC) audio.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      */
     AAC_ADTS = 6
@@ -5686,7 +5510,7 @@ declare namespace media {
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    latitude: double;
+    latitude: int;
 
     /**
      * Longitude.
@@ -5701,7 +5525,7 @@ declare namespace media {
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    longitude: double;
+    longitude: int;
   }
   /**
    * Set configures of a watermark to AVRecorder. The position starts at top left corner.
@@ -5709,28 +5533,25 @@ declare namespace media {
    * @typedef WatermarkConfig
    * @syscap SystemCapability.Multimedia.Media.Core
    * @systemapi
-   * @since arkts {'1.1':'13','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 13
    */
   interface WatermarkConfig {
     /**
      * Offset of the watermark to the top line of pixel.
-     * @type { int }
+     * @type { number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @systemapi
-     * @since arkts {'1.1':'13','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 13
      */
-    top: int;
+    top: number;
     /**
      * Offset of the watermark to the left line of pixel.
-     * @type { int }
+     * @type { number }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @systemapi
-     * @since arkts {'1.1':'13','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 13
      */
-    left: int;
+    left: number;
   }
 
   /**
@@ -5738,8 +5559,7 @@ declare namespace media {
    *
    * @typedef AudioRecorderConfig
    * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-   * @since arkts {'1.1':'6','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 6
    * @deprecated since 9
    * @useinstead ohos.multimedia.media/media.AVRecorderConfig
    */
@@ -5749,8 +5569,7 @@ declare namespace media {
      * use "audioEncoderMime" instead.
      * @type { ?AudioEncoder }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      * @useinstead ohos.multimedia.media/media.AudioRecorderConfig.audioEncoderMime
      */
@@ -5758,41 +5577,37 @@ declare namespace media {
 
     /**
      * Audio encoding bit rate.
-     * @type { ?int }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      */
-    audioEncodeBitRate?: int;
+    audioEncodeBitRate?: number;
 
     /**
      * Audio sampling rate.
-     * @type { ?int }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      */
-    audioSampleRate?: int;
+    audioSampleRate?: number;
 
     /**
      * Number of audio channels.
-     * @type { ?int }
+     * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      */
-    numberOfChannels?: int;
+    numberOfChannels?: number;
 
     /**
      * Audio output format. The default value is DEFAULT, it will be deprecated after API8.
      * it will be replaced with "fileFormat".
      * @type { ?AudioOutputFormat }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 8
      * @useinstead ohos.multimedia.media/media.AudioRecorderConfig.fileFormat
      */
@@ -5805,8 +5620,7 @@ declare namespace media {
      * fd:    fd://fd
      * @type { string }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      */
     uri: string;
@@ -5815,8 +5629,7 @@ declare namespace media {
      * Geographical location information.
      * @type { ?Location }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      */
     location?: Location;
@@ -5825,8 +5638,7 @@ declare namespace media {
      * audio encoding format MIME. it used to replace audioEncoder.
      * @type { ?CodecMimeType }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 9
      */
     audioEncoderMime?: CodecMimeType;
@@ -5834,8 +5646,7 @@ declare namespace media {
      * output file format. see @ContainerFormatType , it used to replace "format".
      * @type { ?ContainerFormatType }
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'8','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 8
      * @deprecated since 9
      */
     fileFormat?: ContainerFormatType;
@@ -5867,8 +5678,7 @@ declare namespace media {
      * @param { AudioRecorderConfig } config - Recording parameters.
      * @throws { BusinessError } 201 - permission denied.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#prepare
      */
@@ -5877,8 +5687,7 @@ declare namespace media {
     /**
      * Starts audio recording.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#start
      */
@@ -5887,8 +5696,7 @@ declare namespace media {
     /**
      * Pauses audio recording.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#pause
      */
@@ -5897,8 +5705,7 @@ declare namespace media {
     /**
      * Resumes audio recording.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#resume
      */
@@ -5907,8 +5714,7 @@ declare namespace media {
     /**
      * Stops audio recording.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#stop
      */
@@ -5917,8 +5723,7 @@ declare namespace media {
     /**
      * Releases resources used for audio recording.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#release
      */
@@ -5929,8 +5734,7 @@ declare namespace media {
      * Before resetting audio recording, you must call stop() to stop recording. After audio recording is reset,
      * you must call prepare() to set the recording configurations for another recording.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#reset
      */
@@ -5941,8 +5745,7 @@ declare namespace media {
      * @param { 'prepare' | 'start' | 'pause' | 'resume' | 'stop' | 'release' | 'reset' } type - Type of the audio recording event to listen for.
      * @param { function } callback - Callback used to listen for the audio recording event.
      * @syscap SystemCapability.Multimedia.Media.AudioRecorder
-     * @since arkts {'1.1':'6','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 6
      * @deprecated since 9
      * @useinstead ohos.multimedia.media/media.AVRecorder#on
      */
@@ -6111,8 +5914,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     start(callback: AsyncCallback<void>): void;
     /**
@@ -6134,8 +5936,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     start(): Promise<void>;
     /**
@@ -6203,8 +6004,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by callback.
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     resume(callback: AsyncCallback<void>): void;
     /**
@@ -6226,8 +6026,7 @@ declare namespace media {
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     resume(): Promise<void>;
     /**
@@ -6665,7 +6464,7 @@ declare namespace media {
     /**
      * Jumps to the specified playback position by default SeekMode(SEEK_PREV_SYNC),
      * the performance may be not the best.
-     * @param { int } timeMs - Playback position to jump
+     * @param { number } timeMs - Playback position to jump
      * @param { AsyncCallback<number> } callback - A callback instance used to return when seek completed
      * and return the seeking position result.
      * @syscap SystemCapability.Multimedia.Media.VideoPlayer
@@ -6952,14 +6751,14 @@ declare namespace media {
   /**
    * Enumerates video scale type.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.VideoPlayer
    * @since 9
    */
   /**
    * Enumerates video scale type.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.VideoPlayer
    * @crossplatform
    * @atomicservice
@@ -7009,14 +6808,14 @@ declare namespace media {
   /**
    * Enumerates container format type(The abbreviation for 'container format type' is CFT).
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @since 8
    */
   /**
    * Enumerates container format type(The abbreviation for 'container format type' is CFT).
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
@@ -7079,14 +6878,14 @@ declare namespace media {
   /**
    * Enumerates media data type.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @since 8
    */
   /**
    * Enumerates media data type.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
    * @since 11
@@ -7094,7 +6893,7 @@ declare namespace media {
   /**
    * Enumerates media data type.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
@@ -7155,14 +6954,14 @@ declare namespace media {
   /**
    * Enumerates media description key.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @since 8
    */
   /**
    * Enumerates media description key.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @atomicservice
    * @since 11
@@ -7170,7 +6969,7 @@ declare namespace media {
   /**
    * Enumerates media description key.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
@@ -7437,25 +7236,25 @@ declare namespace media {
   interface VideoRecorderProfile {
     /**
      * Indicates the audio bit rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly audioBitrate: number;
+    readonly audioBitrate: int;
 
     /**
      * Indicates the number of audio channels.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly audioChannels: number;
+    readonly audioChannels: int;
 
     /**
      * Indicates the audio encoding format.
@@ -7470,14 +7269,14 @@ declare namespace media {
 
     /**
      * Indicates the audio sampling rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly audioSampleRate: number;
+    readonly audioSampleRate: int;
 
     /**
      * Indicates the output file format.
@@ -7492,14 +7291,14 @@ declare namespace media {
 
     /**
      * Indicates the video bit rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoBitrate: number;
+    readonly videoBitrate: int;
 
     /**
      * Indicates the video encoding format.
@@ -7514,49 +7313,49 @@ declare namespace media {
 
     /**
      * Indicates the video width.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoFrameWidth: number;
+    readonly videoFrameWidth: int;
 
     /**
      * Indicates the video height.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoFrameHeight: number;
+    readonly videoFrameHeight: int;
 
     /**
      * Indicates the video frame rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoFrameRate: number;
+    readonly videoFrameRate: int;
   }
 
   /**
    * Enumerates audio source type for recorder.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVRecorder
    * @since 9
    */
   /**
    * Enumerates audio source type for recorder.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVRecorder
    * @crossplatform
    * @atomicservice
@@ -7625,14 +7424,14 @@ declare namespace media {
   /**
    * Enumerates video source type for recorder.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVRecorder
    * @since 9
    */
   /**
    * Enumerates video source type for recorder.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVRecorder
    * @crossplatform
    * @since arkts {'1.1':'12','1.2':'20'}
@@ -7670,11 +7469,11 @@ declare namespace media {
   /**
    * Enumerates meta source type for recorder.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVRecorder
    * @systemapi
    * @since arkts {'1.1':'12','1.2':'20'}
-  * @arkts 1.1&1.2
+   * @arkts 1.1&1.2
    */
   enum MetaSourceType {
     /**
@@ -7690,7 +7489,7 @@ declare namespace media {
   /**
    * Enumerates mode of creating recorder file
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVRecorder
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
@@ -7763,13 +7562,13 @@ declare namespace media {
     /**
      * Sets the video rotation angle in output file, and for the file to playback. mp4 support.
      * the range of rotation angle should be {0, 90, 180, 270}, default is 0.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    rotation?: number;
+    rotation?: int;
     /**
      * geographical location information.
      * @type { ?Location }
@@ -7874,21 +7673,21 @@ declare namespace media {
   interface Range {
     /**
      * lower limit of the range
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @since arkts {'1.1':'11','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    min: number;
+    min: int;
 
     /**
      * upper limit of the range
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @since arkts {'1.1':'11','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    max: number;
+    max: int;
   }
 
   /**
@@ -7916,14 +7715,14 @@ declare namespace media {
      */
     /**
      * Indicates the audio bitrate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @atomicservice
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    audioBitrate?: number;
+    audioBitrate?: int;
 
     /**
      * Indicates the number of audio channels.
@@ -7932,14 +7731,14 @@ declare namespace media {
      */
     /**
      * Indicates the number of audio channels.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @atomicservice
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    audioChannels?: number;
+    audioChannels?: int;
 
     /**
      * Indicates the audio encoding format.
@@ -7964,14 +7763,14 @@ declare namespace media {
      */
     /**
      * Indicates the audio sampling rate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @atomicservice
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    audioSampleRate?: number;
+    audioSampleRate?: int;
 
     /**
      * Indicates the output file format.
@@ -7996,13 +7795,13 @@ declare namespace media {
      */
     /**
      * Indicates the video bitrate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoBitrate?: number;
+    videoBitrate?: int;
 
     /**
      * Indicates the video encoding format.
@@ -8026,13 +7825,13 @@ declare namespace media {
      */
     /**
      * Indicates the video width.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameWidth?: number;
+    videoFrameWidth?: int;
  
     /**
      * Indicates the video height.
@@ -8041,13 +7840,13 @@ declare namespace media {
      */
     /**
      * Indicates the video height.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameHeight?: number;
+    videoFrameHeight?: int;
  
     /**
      * Indicates the video frame rate.
@@ -8056,13 +7855,13 @@ declare namespace media {
      */
     /**
      * Indicates the video frame rate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameRate?: number;
+    videoFrameRate?: int;
 
     /**
      * Whether to record HDR video.
@@ -8095,7 +7894,7 @@ declare namespace media {
      * @type { ?boolean }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @systemapi
-     * @since arkts {'1.1':'18','1.2':'20'}
+     * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
     enableStableQualityMode?: boolean
@@ -8185,8 +7984,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     /**
      * File output uri, support a kind of uri now.
@@ -8204,8 +8002,7 @@ declare namespace media {
      * Mode of creating recorder file, details see @FileGenerationMode.
      * @type { ?FileGenerationMode }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     fileGenerationMode?: FileGenerationMode;
     /**
@@ -8213,7 +8010,8 @@ declare namespace media {
      * the range of rotation angle should be {0, 90, 180, 270}, default is 0.
      * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since 9
+     * @since arkts {'1.1':'9','1.2':'20'}
+     * @arkts 1.1&1.2
      * @deprecated since 12
      * @useinstead ohos.multimedia.media/media.AVMetadata#videoOrientation
      */
@@ -8222,7 +8020,8 @@ declare namespace media {
      * Geographical location information.
      * @type { ?Location }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since 9
+     * @since arkts {'1.1':'9','1.2':'20'}
+     * @arkts 1.1&1.2
      * @deprecated since 12
      * @useinstead ohos.multimedia.media/media.AVMetadata#location
      */
@@ -8231,16 +8030,14 @@ declare namespace media {
      * Set global metadata info. Details see @AVMetadata
      * @type { ?AVMetadata }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     metadata?: AVMetadata;
     /**
      * Set the longest duration allowed for current recording.
      * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
     */
     maxDuration?: int;
   }
@@ -8401,8 +8198,7 @@ declare namespace media {
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   enum SwitchMode {
     /**
@@ -8410,8 +8206,7 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SMOOTH = 0,
     /**
@@ -8419,16 +8214,14 @@ declare namespace media {
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SEGMENT = 1,
     /**
      * switch to the closest frame of the given timestamp.
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     CLOSEST = 2,
   }
@@ -8609,22 +8402,19 @@ declare namespace media {
    *
    * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   enum AVScreenCaptureRecordPreset {
     /**
      * Screen record normal type, h264/aac mp4
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREEN_RECORD_PRESET_H264_AAC_MP4 = 0,
     /**
      * Screen record high efficient type, h265/aac mp4
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREEN_RECORD_PRESET_H265_AAC_MP4 = 1,
   }
@@ -8634,22 +8424,19 @@ declare namespace media {
    * 
    * @enum { number }
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-   * @since arkts {'1.1':'18','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 18
    */
   enum AVScreenCaptureFillMode {
     /**
      * Keep the scale the same as that of the original image
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     PRESERVE_ASPECT_RATIO = 0,
     /**
      * Fit the configured width and height
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     SCALE_TO_FILL = 1,
   }
@@ -8657,87 +8444,75 @@ declare namespace media {
   /**
    *  Enumerates AVScreenCapture callback state type.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-   * @since arkts {'1.1':'12','1.2':'20'}
-   * @arkts 1.1&1.2
+   * @since 12
    */
   enum AVScreenCaptureStateCode {
     /**
      * Screen capture started
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_STARTED = 0,
     /**
      * Screen capture canceled
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_CANCELED = 1,
     /**
      * Screen capture stopped by user
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_STOPPED_BY_USER = 2,
     /**
      * Screen capture stopped by interrupt
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_INTERRUPTED_BY_OTHER = 3,
     /**
      * Screen capture stopped by phone call
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_STOPPED_BY_CALL = 4,
     /**
      * Screen capture microphone not available
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_MIC_UNAVAILABLE = 5,
     /**
      * Screen capture microphone is muted by user
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_MIC_MUTED_BY_USER = 6,
     /**
      * Screen capture microphone is unmuted by user
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_MIC_UNMUTED_BY_USER = 7,
     /**
      * Screen capture enter private scene
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_ENTER_PRIVATE_SCENE = 8,
     /**
      * Screen capture exit private scene
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_EXIT_PRIVATE_SCENE = 9,
     /**
      * Screen capture stopped by user switches
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     SCREENCAPTURE_STATE_STOPPED_BY_USER_SWITCHES = 10,
   }
@@ -8753,82 +8528,73 @@ declare namespace media {
   interface AVScreenCaptureRecordConfig {
     /**
      * Indicates record file descriptor.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    fd: number;
+    fd: int;
     /**
      * Indicates video frame width.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     frameWidth?: number;
     /**
      * Indicates video frame height.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     frameHeight?: number;
     /**
      * Indicates video bitrate.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     videoBitrate?: number;
     /**
      * Indicates audio sample rate.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     audioSampleRate?: number;
     /**
      * Indicates audio channel count.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     audioChannelCount?: number;
     /**
      * Indicates audio bitrate.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     audioBitrate?: number;
     /**
      * Indicates AVScreenCaptureRecordPreset, details see @AVScreenCaptureRecordPreset
      * @type { ?AVScreenCaptureRecordPreset }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     preset?: AVScreenCaptureRecordPreset;
     /**
      * Indicates the screen to be recorded.
      * @type { ?number }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'15','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 15
      */
     displayId?: number;
     /**
      * Indicates the fill mode of video, details see @AVScreenCaptureFillMode
      * @type { ?AVScreenCaptureFillMode }
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'18','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 18
      */
     fillMode?: AVScreenCaptureFillMode;
   }
@@ -8852,8 +8618,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     init(config: AVScreenCaptureRecordConfig): Promise<void>;
 
@@ -8863,8 +8628,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     startRecording(): Promise<void>;
 
@@ -8874,8 +8638,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     stopRecording(): Promise<void>;
 
@@ -8886,8 +8649,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     skipPrivacyMode(windowIDs: Array<number>): Promise<void>;
 
@@ -8898,8 +8660,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     setMicEnabled(enable: boolean): Promise<void>;
 
@@ -8969,12 +8730,12 @@ declare namespace media {
   interface AVTranscoderConfig {
     /**
      * Indicates the audio bitrate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    audioBitrate?: number;
+    audioBitrate?: int;
 
     /**
      * Indicates the audio encoding format.
@@ -8996,12 +8757,12 @@ declare namespace media {
 
     /**
      * Indicates the video bitrate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoBitrate?: number;
+    videoBitrate?: int;
 
     /**
      * Indicates the video encoding foramt.
@@ -9014,21 +8775,21 @@ declare namespace media {
 
     /**
      * Indicates the video width.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameWidth?: number;
+    videoFrameWidth?: int;
 
     /**
      * Indicates the video height.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameHeight?: number;
+    videoFrameHeight?: int;
   }
 
   /**
@@ -9055,8 +8816,7 @@ declare namespace media {
      * Destination media file descriptor. Mainstream media formats are supported.
      * @type { number }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     fdDst: number;
 
@@ -9081,8 +8841,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     start(): Promise<void>;
 
@@ -9105,8 +8864,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     resume(): Promise<void>;
 
@@ -9117,8 +8875,7 @@ declare namespace media {
      * @throws { BusinessError } 5400103 - IO error. Return by promise.
      * @throws { BusinessError } 5400105 - Service died. Return by promise.
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
-     * @since arkts {'1.1':'12','1.2':'20'}
-     * @arkts 1.1&1.2
+     * @since 12
      */
     cancel(): Promise<void>;
 
@@ -9194,18 +8951,18 @@ declare namespace media {
     /**
      * Unregister listener for trancoding progressUpdate event.
      * @param { 'progressUpdate' } type - Type of the event to listen for.
-     * @param { Callback<number> } [callback] - Callback used to listen for the progressUpdate event.
+     * @param { Callback<int> } [callback] - Callback used to listen for the progressUpdate event.
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    off(type:'progressUpdate', callback?: Callback<number>):void;
+    off(type:'progressUpdate', callback?: Callback<int>):void;
   }
 
   /**
    * Enumerates event type of Screen Capture.
    * 
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
    * @systemapi
    * @since arkts {'1.1':'18','1.2':'20'}
