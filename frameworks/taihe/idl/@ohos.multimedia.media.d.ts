@@ -8446,73 +8446,85 @@ declare namespace media {
    *
    * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-   * @since 12
+   * @since arkts {'1.1':'12','1.2':'20'}
+   * @arkts 1.1&1.2
    */
   enum AVScreenCaptureStateCode {
     /**
      * Screen capture started
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_STARTED = 0,
     /**
      * Screen capture canceled
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_CANCELED = 1,
     /**
      * Screen capture stopped by user
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_STOPPED_BY_USER = 2,
     /**
      * Screen capture stopped by interrupt
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_INTERRUPTED_BY_OTHER = 3,
     /**
      * Screen capture stopped by phone call
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_STOPPED_BY_CALL = 4,
     /**
      * Screen capture microphone not available
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_MIC_UNAVAILABLE = 5,
     /**
      * Screen capture microphone is muted by user
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_MIC_MUTED_BY_USER = 6,
     /**
      * Screen capture microphone is unmuted by user
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_MIC_UNMUTED_BY_USER = 7,
     /**
      * Screen capture enter private scene
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_ENTER_PRIVATE_SCENE = 8,
     /**
      * Screen capture exit private scene
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_EXIT_PRIVATE_SCENE = 9,
     /**
      * Screen capture stopped by user switches
      * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
-     * @since 12
+     * @since arkts {'1.1':'12','1.2':'20'}
+     * @arkts 1.1&1.2
      */
     SCREENCAPTURE_STATE_STOPPED_BY_USER_SWITCHES = 10,
   }
