@@ -69,6 +69,7 @@ ohos_unittest("system_sound_manager_unit_test") {
     "c_utils:utils",
     "config_policy:configpolicy_util",
     "data_share:datashare_consumer",
+    "googletest:gmock",
     "graphic_surface:surface",
     "hilog:libhilog",
     "ipc:ipc_single",

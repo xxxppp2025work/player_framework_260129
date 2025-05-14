@@ -336,6 +336,17 @@ HWTEST_F(AVThumbnailGeneratorUnitTest, CopySurfaceBufferInfo, TestSize.Level1)
     EXPECT_EQ(surfaceBuffer1, nullptr);
 }
 
+/**
+ * @tc.name: StopTask
+ * @tc.desc: StopTask
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVThumbnailGeneratorUnitTest, StopTask, TestSize.Level1)
+{
+    avThumbnailGenerator_->readTask_ = nullptr;
+    auto ret = avThumbnailGenerator_->StopTask();
+    EXPECT_EQ(ret, 0);
+}
 }  // namespace Test
 }  // namespace Media
 }  // namespace OHOS
