@@ -508,7 +508,7 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
     (void)CommonNapi::GetPropertyMap(env, args[1], extractor->header_);
     auto res = extractor->helper_->SetUrlSource(extractor->url_, extractor->header_);
     extractor->state_ = res == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
-    extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_META_DATA_EXTRACTOR);
+    extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
     MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetUrlSource Out", FAKE_POINTER(extractor));
     return result;
 }
@@ -539,7 +539,7 @@ napi_value AVMetadataExtractorNapi::JsSetAVFileDescriptor(napi_env env, napi_cal
     auto fileDescriptor = extractor->fileDescriptor_;
     auto res = extractor->helper_->SetSource(fileDescriptor.fd, fileDescriptor.offset, fileDescriptor.length);
     extractor->state_ = res == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
-    extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_META_DATA_EXTRACTOR);
+    extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
     return result;
 }
 
@@ -635,15 +635,10 @@ int32_t AVMetadataExtractorNapi::GetFetchFrameArgs(std::unique_ptr<AVMetadataExt
     napi_env env, napi_value timeUs, napi_value option, napi_value params)
 {
     napi_status ret = napi_get_value_int64(env, timeUs, &asyncCtx->timeUs);
-    if (ret != napi_ok) {
-        MEDIA_LOGE("failed to get timeUs");
-        return MSERR_INVALID_VAL;
-    }
+    CHECK_AND_RETURN_RET_LOG(ret == napi_ok, MSERR_INVALID_VAL, "failed to get timeUs");
+
     ret = napi_get_value_int32(env, option, &asyncCtx->option);
-    if (ret != napi_ok) {
-        MEDIA_LOGE("failed to get option");
-        return MSERR_INVALID_VAL;
-    }
+    CHECK_AND_RETURN_RET_LOG(ret == napi_ok, MSERR_INVALID_VAL, "failed to get option");
 
     int32_t width = 0;
     if (!CommonNapi::GetPropertyInt32(env, params, "width", width)) {

@@ -181,7 +181,7 @@ enum AVMetadataCaller : int32_t {
     /**
      * Indicates that the avmetadahelper's instance called by AVMetadataExtractor.
      */
-    AV_META_DATA_EXTRACTOR,
+    AV_METADATA_EXTRACTOR,
     /**
      * Indicates that the avmetadahelper's instance called by AVImageGenerator.
      */

@@ -948,7 +948,7 @@ HWTEST_F(AVMetadataUnitTest, SetAVMetadataCaller_API_0100, Level2)
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(true, helper->CreateAVMetadataHelper());
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, 0, 0, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
-    ASSERT_EQ(MSERR_OK, helper->SetAVMetadataCaller(AVMetadataCaller::AV_META_DATA_EXTRACTOR));
+    ASSERT_EQ(MSERR_OK, helper->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR));
     int64_t time = 0;
     PixelMapParams param;
     auto pixelMap = helper->FetchFrameYuv(time, 0, param);
