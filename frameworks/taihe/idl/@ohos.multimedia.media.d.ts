@@ -7437,25 +7437,25 @@ declare namespace media {
   interface VideoRecorderProfile {
     /**
      * Indicates the audio bit rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly audioBitrate: number;
+    readonly audioBitrate: int;
 
     /**
      * Indicates the number of audio channels.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly audioChannels: number;
+    readonly audioChannels: int;
 
     /**
      * Indicates the audio encoding format.
@@ -7470,14 +7470,14 @@ declare namespace media {
 
     /**
      * Indicates the audio sampling rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly audioSampleRate: number;
+    readonly audioSampleRate: int;
 
     /**
      * Indicates the output file format.
@@ -7492,14 +7492,14 @@ declare namespace media {
 
     /**
      * Indicates the video bit rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoBitrate: number;
+    readonly videoBitrate: int;
 
     /**
      * Indicates the video encoding format.
@@ -7514,36 +7514,36 @@ declare namespace media {
 
     /**
      * Indicates the video width.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoFrameWidth: number;
+    readonly videoFrameWidth: int;
 
     /**
      * Indicates the video height.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoFrameHeight: number;
+    readonly videoFrameHeight: int;
 
     /**
      * Indicates the video frame rate.
-     * @type { number }
+     * @type { int }
      * @readonly
      * @syscap SystemCapability.Multimedia.Media.VideoRecorder
      * @systemapi
      * @since arkts {'1.1':'9','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    readonly videoFrameRate: number;
+    readonly videoFrameRate: int;
   }
 
   /**
@@ -8969,12 +8969,12 @@ declare namespace media {
   interface AVTranscoderConfig {
     /**
      * Indicates the audio bitrate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    audioBitrate?: number;
+    audioBitrate?: int;
 
     /**
      * Indicates the audio encoding format.
@@ -8996,12 +8996,12 @@ declare namespace media {
 
     /**
      * Indicates the video bitrate.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoBitrate?: number;
+    videoBitrate?: int;
 
     /**
      * Indicates the video encoding foramt.
@@ -9014,21 +9014,21 @@ declare namespace media {
 
     /**
      * Indicates the video width.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameWidth?: number;
+    videoFrameWidth?: int;
 
     /**
      * Indicates the video height.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    videoFrameHeight?: number;
+    videoFrameHeight?: int;
   }
 
   /**
@@ -9053,12 +9053,12 @@ declare namespace media {
 
     /**
      * Destination media file descriptor. Mainstream media formats are supported.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    fdDst: number;
+    fdDst: int;
 
     /**
      * Prepares for transcoding.
@@ -9164,12 +9164,12 @@ declare namespace media {
     /**
      * Register listener for trancoding progressUpdate event.
      * @param { 'progressUpdate' } type - Type of the event to listen for.
-     * @param { Callback<number> } callback - Callback used to listen for the progressUpdate event.
+     * @param { Callback<int> } callback - Callback used to listen for the progressUpdate event.
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    on(type:'progressUpdate', callback: Callback<number>):void;
+    on(type:'progressUpdate', callback: Callback<int>):void;
 
     /**
      * Unregister listener for trancoding complete event.
@@ -9194,12 +9194,12 @@ declare namespace media {
     /**
      * Unregister listener for trancoding progressUpdate event.
      * @param { 'progressUpdate' } type - Type of the event to listen for.
-     * @param { Callback<number> } [callback] - Callback used to listen for the progressUpdate event.
+     * @param { Callback<int> } [callback] - Callback used to listen for the progressUpdate event.
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    off(type:'progressUpdate', callback?: Callback<number>):void;
+    off(type:'progressUpdate', callback?: Callback<int>):void;
   }
 
   /**
