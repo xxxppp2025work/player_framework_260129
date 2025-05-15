@@ -249,7 +249,7 @@ interface AVPlayer {
         } else if (type === "timeUpdate"){
           this.OnTimeUpdate_inner(callback as (data: int)=> void);
         } else if (type === "volumeChange"){
-          this.OnVolumeChange_inner(callback as (data: f64)=> void);
+          this.OnVolumeChange_inner(callback as (data: Double)=> void);
         } else if (type === "speedDone"){
           this.OnSpeedDone_inner(callback as (data: int)=> void);
         } else if (type === "bitrateDone"){
@@ -257,7 +257,7 @@ interface AVPlayer {
         } else if (type === "availableBitrates"){
           this.OnAvailableBitrates_inner(callback as (data: Array<int>)=> void);
         } else if (type === "amplitudeUpdate"){
-          this.OnAmplitudeUpdate_inner(callback as (data: Array<f64>)=> void);
+          this.OnAmplitudeUpdate_inner(callback as (data: Array<Double>)=> void);
         } else if (type === "bufferingUpdate"){
           this.OnBufferingUpdate_inner(callback as (infoType: BufferingInfoType, value: int)=> void);
         } else if (type === "videoSizeChange"){

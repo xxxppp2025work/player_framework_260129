@@ -138,14 +138,14 @@ public:
     void OnBitrateDone(::taihe::callback_view<void(int32_t)> callback);
     void OnAvailableBitrates(::taihe::callback_view<void(array_view<int32_t>)> callback);
     void OnAmplitudeUpdate(::taihe::callback_view<void(array_view<double>)> callback);
-    void OnBufferingUpdate(::taihe::callback_view<void(ohos::multimedia::media::BufferingInfoType, double)> callback);
-    void OnVideoSizeChange(::taihe::callback_view<void(double, double)> callback);
-    void OnTrackChange(::taihe::callback_view<void(double, bool)> callback);
+    void OnBufferingUpdate(::taihe::callback_view<void(ohos::multimedia::media::BufferingInfoType, int32_t)> callback);
+    void OnVideoSizeChange(::taihe::callback_view<void(int32_t, int32_t)> callback);
+    void OnTrackChange(::taihe::callback_view<void(int32_t, bool)> callback);
     void OnSubtitleUpdate(::taihe::callback_view<void(SubtitleInfo const&)> callback);
     void OnSuperResolutionChanged(::taihe::callback_view<void(bool)> callback);
     void OnTrackInfoUpdate(::taihe::callback_view<void(::taihe::array_view<map<string, int32_t>>)> callback);
     void OnSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
-        ::taihe::callback_view<void(array_view<SeiMessage>, ::taihe::optional_view<i32>)> callback);
+        ::taihe::callback_view<void(array_view<SeiMessage>, ::taihe::optional_view<int32_t>)> callback);
 
     void OffError(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
     void OffStateChange(::taihe::optional_view<::taihe::callback<void(string_view,
@@ -153,8 +153,8 @@ public:
     void OffAudioInterrupt(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
     void OffAudioOutputDeviceChangeWithInfo(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
     void OffMediaKeySystemInfoUpdate(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
-    void OffEndOfStream(::taihe::optional_view<::taihe::callback<void()>> callback);
-    void OffStartRenderFrame(::taihe::optional_view<::taihe::callback<void()>> callback);
+    void OffEndOfStream(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
+    void OffStartRenderFrame(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
     void OffSeekDone(::taihe::optional_view<::taihe::callback<void(int32_t)>> callback);
     void OffDurationUpdate(::taihe::optional_view<::taihe::callback<void(int32_t)>> callback);
     void OffTimeUpdate(::taihe::optional_view<::taihe::callback<void(int32_t)>> callback);

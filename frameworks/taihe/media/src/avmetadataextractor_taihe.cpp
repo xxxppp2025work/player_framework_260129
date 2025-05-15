@@ -19,7 +19,7 @@
 #include "media_dfx.h"
 
 using namespace ANI::Media;
-using DataSrcCallback = taihe::callback<double(taihe::array_view<uint8_t>, double, taihe::optional_view<double>)>;
+using DataSrcCallback = taihe::callback<int32_t(taihe::array_view<uint8_t>, int32_t, taihe::optional_view<int64_t>)>;
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVMetadataExtractorTaihe"};
@@ -86,7 +86,7 @@ optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
     CHECK_AND_RETURN_RET_LOG(ret == OHOS::Media::MSERR_OK,
         optional<AVDataSrcDescriptor>(std::in_place_t{}, *dataSrc_pt), "failed to GetCallback");
     auto cacheCallback = std::reinterpret_pointer_cast<DataSrcCallback>(callback);
-    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((int64_t)fileSize), std::move(*cacheCallback)};
+    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((double)fileSize), std::move(*cacheCallback)};
     MEDIA_LOGI("JsGetDataSrc Out");
     return optional<AVDataSrcDescriptor>(std::in_place_t{}, fdSrc);
 }

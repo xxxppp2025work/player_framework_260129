@@ -26,8 +26,7 @@
 #include "tokenid_kit.h"
 
 using namespace ANI::Media;
-using DataSrcCallback = taihe::callback<double(taihe::array_view<uint8_t>, double, taihe::optional_view<double>)>;
-
+using DataSrcCallback = taihe::callback<int32_t(taihe::array_view<uint8_t>, int32_t, taihe::optional_view<int64_t>)>;
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVPlayerTaihe"};
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
