@@ -19,6 +19,10 @@
 static { loadLibrary("media_taihe.z"); }
 """)
 
+@!sts_inject("""
+loadLibrary("soundpool_taihe.z");
+""")
+
 from ohos.multimedia.soundpool use PlayParameters;
 from ohos.multimedia.soundpool use SoundPool;
 

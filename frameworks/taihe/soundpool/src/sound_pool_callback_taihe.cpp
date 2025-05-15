@@ -26,6 +26,13 @@ namespace {
 
 namespace ANI {
 namespace Media {
+uintptr_t SoundPoolCallBackTaihe::GetUndefined(ani_env* env) const
+{
+    ani_ref undefinedRef {};
+    env->GetUndefined(&undefinedRef);
+    ani_object undefinedObject = static_cast<ani_object>(undefinedRef);
+    return reinterpret_cast<uintptr_t>(undefinedObject);
+}
 
 ani_object SoundPoolCallBackTaihe::ToBusinessError(ani_env *env, int32_t code, const std::string &message) const
 {
@@ -214,7 +221,7 @@ void SoundPoolCallBackTaihe::OnTaiheplayCompletedCallBack(SoundPoolTaiheCallBack
     std::string request = taiheCb->callbackName;
     do {
         if (request == SoundPoolEvent::EVENT_PLAY_FINISHED_WITH_STREAM_ID) {
-            MEDIA_LOGD("OnTaiheloadCompletedCallBack is called");
+            MEDIA_LOGD("OnTaiheloadCompletedCallBackWithStreamID is called");
             std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
     
             auto func = ref->callbackRef_;
@@ -222,6 +229,14 @@ void SoundPoolCallBackTaihe::OnTaiheplayCompletedCallBack(SoundPoolTaiheCallBack
                 std::reinterpret_pointer_cast<taihe::callback<void(double)>>(func);
             (*cacheCallback)(static_cast<double>(taiheCb->playFinishedStreamID));
         } else if (request == SoundPoolEvent::EVENT_PLAY_FINISHED) {
+            MEDIA_LOGD("OnTaiheloadCompletedCallBack is called");
+            std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
+
+            auto func = ref->callbackRef_;
+            uintptr_t undefined = GetUndefined(get_env());
+            std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
+                std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
+            (*cacheCallback)(static_cast<uintptr_t>(undefined));
         }
     } while (0);
     delete taiheCb;

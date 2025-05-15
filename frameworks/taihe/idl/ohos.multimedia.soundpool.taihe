@@ -20,10 +20,6 @@ import type Context from 'application.BaseContext';
 import { BusinessError, ErrorCallback, AsyncCallback, Callback } from '@ohos.base';
 """)
 
-@!sts_inject("""
-{ loadLibrary("soundpool_taihe.z"); }
-""")
-
 struct PlayParameters {
   loop: Optional<i32>;
   rate: Optional<i32>;
@@ -76,13 +72,13 @@ interface SoundPool {
     @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
     @!sts_inject_into_class("""off(type: string, callback?: object): void {
         if (type === "playFinishedWithStreamId") {
-            this.OffPlayFinishedWithStreamId_inner(callback as (data: int)=> void);
+            this.OffPlayFinishedWithStreamId_inner(callback as (((data: int)=> void) | undefined));
         } else if (type === "error") {
-            this.OffError_inner(callback as (err: BusinessError<void>)=> void);
+            this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined));
         } else if (type === "progressUpdate") {
-            this.OffLoadComplete_inner(callback as (data: int)=> void);
+            this.OffLoadComplete_inner(callback as (((data: int)=> void) | undefined));
         } else if (type === "playFinished") {
-            this.OffPlayFinished_inner(callback as ()=> void);
+            this.OffPlayFinished_inner(callback as (((data: undefined)=> void) | undefined));
         } else {
             throw new Error(`Unknown type: ${type}`);
         }
@@ -97,6 +93,6 @@ interface SoundPool {
     OnLoadComplete(callback: (data: i32) => void): void;
     OffLoadComplete(callback: Optional<(data: i32) => void>);
 
-    OnPlayFinished(callback: () => void): void;
-    OffPlayFinished(callback: Optional<() => void>);
+    OnPlayFinished(callback: (data: @sts_type("undefined") Opaque) => void): void;
+    OffPlayFinished(callback: Optional<(data: @sts_type("undefined") Opaque) => void>);
 }

@@ -28,16 +28,14 @@ namespace Media {
 int32_t SoundPoolImpl::maxStreams = 0;
 OHOS::AudioStandard::AudioRendererInfo SoundPoolImpl::rendererInfo;
 
-SoundPoolImpl::SoundPoolImpl()
+SoundPoolImpl::SoundPoolImpl(int32_t maxStreams, uintptr_t audioRendererInfo)
 {
-}
-
-SoundPoolImpl::SoundPoolImpl(SoundPoolImpl *obj)
-{
-    if (obj != nullptr) {
-        soundPool_ = obj->soundPool_;
-        callbackTaihe_ = obj->callbackTaihe_;
-    }
+    ani_env *env = taihe::get_env();
+    SoundPoolImpl::ParseAudioRendererInfo(env, reinterpret_cast<ani_object>(audioRendererInfo),
+        SoundPoolImpl::rendererInfo);
+    soundPool_ = OHOS::Media::SoundPoolFactory::CreateSoundPool(maxStreams, SoundPoolImpl::rendererInfo);
+    callbackTaihe_ =  std::make_shared<SoundPoolCallBackTaihe>();
+    soundPool_->SetSoundPoolCallback(callbackTaihe_);
 }
 
 void SoundPoolImpl::ParseAudioRendererInfo(ani_env *env, ani_object src,
@@ -94,17 +92,7 @@ RetInfo GetRetInfo(int32_t errCode, const std::string &operate, const std::strin
 
 SoundPool CreateSoundPoolSync(int32_t maxStreams, uintptr_t audioRendererInfo)
 {
-    SoundPoolImpl *soundPool = new SoundPoolImpl();
-
-    ani_env *env = taihe::get_env();
-    SoundPoolImpl::ParseAudioRendererInfo(env, reinterpret_cast<ani_object>(audioRendererInfo),
-        SoundPoolImpl::rendererInfo);
-    soundPool->soundPool_ = OHOS::Media::SoundPoolFactory::CreateSoundPool(maxStreams, SoundPoolImpl::rendererInfo);
-    CHECK_AND_RETURN_RET_LOG(soundPool->soundPool_ != nullptr,
-        (make_holder<SoundPoolImpl, SoundPool>(nullptr)), "failed to CreateSoundPool");
-    soundPool->callbackTaihe_ =  std::make_shared<SoundPoolCallBackTaihe>();
-    soundPool->soundPool_->SetSoundPoolCallback(soundPool->callbackTaihe_);
-    return make_holder<SoundPoolImpl, SoundPool>(soundPool);
+    return make_holder<SoundPoolImpl, SoundPool>(maxStreams, audioRendererInfo);
 }
 
 int32_t SoundPoolImpl::PlaySync(int32_t soundID, optional_view<PlayParameters> params)
@@ -298,11 +286,23 @@ void SoundPoolImpl::OffLoadComplete(optional_view<callback<void(int32_t)>> callb
     MEDIA_LOGI("OffLoadComplete End");
 }
 
-void SoundPoolImpl::OnPlayFinished(callback_view<void()> callback)
+void SoundPoolImpl::OnPlayFinished(callback_view<void(uintptr_t)> callback)
 {
+    MediaTrace trace("SoundPoolImpl::OnPlayFinished");
+    MEDIA_LOGI("OnPlayFinished Start");
+
+    std::string callbackName = SoundPoolEvent::EVENT_PLAY_FINISHED;
+    ani_env *env = get_env();
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SetCallbackReference(callbackName, autoRef);
+    MEDIA_LOGI("OnPlayFinished End");
 }
 
-void SoundPoolImpl::OffPlayFinished(optional_view<callback<void()>> callback)
+void SoundPoolImpl::OffPlayFinished(optional_view<callback<void(uintptr_t)>> callback)
 {
     MediaTrace trace("SoundPoolImpl::OffPlayFinished");
     MEDIA_LOGI("OffPlayFinished Start");
