@@ -51,6 +51,7 @@ public:
         OHOS::AudioStandard::AudioDeviceDescriptor& audioDeviceDescriptor);
     static ani_object SetDeviceInfo(ani_env *env, OHOS::AudioStandard::AudioDeviceDescriptor& audioDeviceDescriptor);
     static ani_object AddArrayInt(ani_env *env, const std::vector<int32_t> &vec);
+    static uintptr_t GetUndefined(ani_env* env);
 };
 }
 }

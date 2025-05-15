@@ -643,7 +643,7 @@ interface AVTranscoder {
     @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
     @!sts_inject_into_class("""on(type: string, callback: object): void {
         if (type === "complete") {
-            this.OnComplete_inner(callback as ()=> void);
+            this.OnComplete_inner(callback as (data: undefined)=> void);
         } else if (type === "error") {
             this.OnError_inner(callback as (err: BusinessError<void>)=> void);
         } else if (type === "progressUpdate") {
@@ -656,7 +656,7 @@ interface AVTranscoder {
     @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
     @!sts_inject_into_class("""off(type: string, callback?: object): void {
         if (type === "complete") {
-            this.OffComplete_inner(callback as ((()=> void) | undefined ));
+            this.OffComplete_inner(callback as (((data: undefined)=> void) | undefined ));
         } else if (type === "error") {
             this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined ));
         } else if (type === "progressUpdate") {
@@ -666,8 +666,8 @@ interface AVTranscoder {
         }
     }""")
 
-    OnComplete(callback: () => void): void;
-    OffComplete(callback: Optional<() => void>);
+    OnComplete(callback: (data: @sts_type("undefined") Opaque) => void): void;
+    OffComplete(callback: Optional<(data: @sts_type("undefined") Opaque) => void>);
 
     OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
     OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;

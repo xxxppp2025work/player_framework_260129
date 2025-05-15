@@ -350,11 +350,23 @@ void AVTranscoderImpl::OffError(optional_view<callback<void(uintptr_t)>> callbac
     MEDIA_LOGI("OffError End");
 }
 
-void AVTranscoderImpl::OnComplete(callback_view<void()> callback)
+void AVTranscoderImpl::OnComplete(callback_view<void(uintptr_t)> callback)
 {
+    MediaTrace trace("AVTranscoderImpl::OnComplete");
+    MEDIA_LOGI("OnComplete Start");
+
+    std::string callbackName = AVTransCoderState::STATE_COMPLETED;
+    ani_env *env = get_env();
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
+    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
+
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
+    SetCallbackReference(callbackName, autoRef);
+    MEDIA_LOGI("OnComplete End");
 }
 
-void AVTranscoderImpl::OffComplete(optional_view<callback<void()>> callback)
+void AVTranscoderImpl::OffComplete(optional_view<callback<void(uintptr_t)>> callback)
 {
     MediaTrace trace("AVTranscoderImpl::OffComplete");
     MEDIA_LOGI("OffComplete Start");

@@ -148,13 +148,9 @@ void AVTransCoderCallback::OnTaiheErrorCallBack(AVTransCoderTaiheCallback *taihe
 
 void AVTransCoderCallback::OnTaiheProgressUpdateCallback(AVTransCoderTaiheCallback *taiheCb) const
 {
-}
-
-void AVTransCoderCallback::OnTaiheCompleteCallBack(AVTransCoderTaiheCallback *taiheCb) const
-{
     std::string request = taiheCb->callbackName;
     do {
-        MEDIA_LOGD("OnTaiheErrorCallBack is called");
+        MEDIA_LOGD("OnTaiheProgressUpdateCallback is called");
         std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
         CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
 
@@ -168,9 +164,35 @@ void AVTransCoderCallback::OnTaiheCompleteCallBack(AVTransCoderTaiheCallback *ta
         CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
 
         auto func = ref->callbackRef_;
-        std::shared_ptr<taihe::callback<void(double)>> cacheCallback =
-            std::reinterpret_pointer_cast<taihe::callback<void(double)>>(func);
-        (*cacheCallback)(static_cast<double>(taiheCb->progress));
+        std::shared_ptr<taihe::callback<void(int32_t)>> cacheCallback =
+            std::reinterpret_pointer_cast<taihe::callback<void(int32_t)>>(func);
+        (*cacheCallback)(static_cast<int32_t>(taiheCb->progress));
+    } while (0);
+    delete taiheCb;
+}
+
+void AVTransCoderCallback::OnTaiheCompleteCallBack(AVTransCoderTaiheCallback *taiheCb) const
+{
+    std::string request = taiheCb->callbackName;
+    do {
+        MEDIA_LOGD("OnTaiheCompleteCallBack is called");
+        std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
+        CHECK_AND_BREAK_LOG(ref != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
+
+        ani_vm *etsVm;
+        ani_env *etsEnv;
+        CHECK_AND_RETURN_LOG(ref->env_->GetVM(&etsVm) != ANI_OK, "Get etsVm fail");
+        ani_option interopEnabled {"--interop=disable", nullptr};
+        ani_options aniArgs {1, &interopEnabled};
+        CHECK_AND_RETURN_LOG(etsVm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &etsEnv) != ANI_OK,
+            "AttachCurrentThread fail");
+        CHECK_AND_RETURN_LOG(etsEnv == nullptr, "OnCameraMuteCallback: etsEnv is nullptr");
+
+        auto func = ref->callbackRef_;
+        uintptr_t undefined = MediaTaiheUtils::GetUndefined(get_env());
+        std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
+            std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
+        (*cacheCallback)(static_cast<uintptr_t>(undefined));
     } while (0);
     delete taiheCb;
 }

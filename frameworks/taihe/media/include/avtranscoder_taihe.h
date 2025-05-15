@@ -142,8 +142,8 @@ public:
     void CancelCallbackReference(const std::string &callbackName);
     friend AVTranscoder CreateAVTranscoderSync();
 
-    void OnComplete(callback_view<void()> callback);
-    void OffComplete(optional_view<callback<void()>> callback);
+    void OnComplete(callback_view<void(uintptr_t)> callback);
+    void OffComplete(optional_view<callback<void(uintptr_t)>> callback);
 
     void OnError(callback_view<void(uintptr_t)> callback);
     void OffError(optional_view<callback<void(uintptr_t)>> callback);

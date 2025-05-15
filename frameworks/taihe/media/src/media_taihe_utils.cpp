@@ -372,5 +372,13 @@ void MediaTaiheUtils::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptMode
     CHECK_AND_RETURN_LOG(env->FindEnum(className, &aniEnum), "Find Enum Fail");
     CHECK_AND_RETURN_LOG(env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem), "Find Enum item Fail");
 }
+
+uintptr_t MediaTaiheUtils::GetUndefined(ani_env* env)
+{
+    ani_ref undefinedRef {};
+    env->GetUndefined(&undefinedRef);
+    ani_object undefinedObject = static_cast<ani_object>(undefinedRef);
+    return reinterpret_cast<uintptr_t>(undefinedObject);
+}
 }
 }
