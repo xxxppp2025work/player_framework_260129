@@ -1632,7 +1632,7 @@ declare namespace media {
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnTrackChangeHandler = (index: number, isSelected: boolean) => void;
+  type OnTrackChangeHandler = (index: int, isSelected: boolean) => void;
 
   /**
    * Defines the OnStateChange callback.
@@ -1660,7 +1660,7 @@ declare namespace media {
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnBufferingUpdateHandler = (infoType: BufferingInfoType, value: number) => void;
+  type OnBufferingUpdateHandler = (infoType: BufferingInfoType, value: int) => void;
 
   /**
    * Defines the OnVideoSizeChangeHandler callback.
@@ -1674,7 +1674,7 @@ declare namespace media {
    * @since arkts {'1.1':'12','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnVideoSizeChangeHandler = (width: number, height: number) => void;
+  type OnVideoSizeChangeHandler = (width: int, height: int) => void;
 
   /**
    * Defines the OnSuperResolutionChanged callback.
@@ -1730,7 +1730,7 @@ declare namespace media {
    * @since arkts {'1.1':'18','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  type OnSeiMessageHandle = (messages: Array<SeiMessage>, playbackPosition?: number) => void;
+  type OnSeiMessageHandle = (messages: Array<SeiMessage>, playbackPosition?: int) => void;
 
   /**
    * Manages and plays media. Before calling an AVPlayer method, you must use createAVPlayer()
