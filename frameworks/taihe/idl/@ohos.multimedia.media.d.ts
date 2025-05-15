@@ -256,7 +256,7 @@ declare namespace media {
   /**
    * Creates a soundPool instance.
    *
-   * @param {number} maxStreams The maximum number of simultaneous streams for this soundPool instance
+   * @param {int} maxStreams The maximum number of simultaneous streams for this soundPool instance
    * @param {audio.AudioRendererInfo} audioRenderInfo Audio renderer information
    * @param {AsyncCallback<SoundPool>} callback Callback used to return soundPool instance if the operation is successful; returns null otherwise.
    * @throws { BusinessError } 5400101 - No memory. Return by callback.
@@ -265,7 +265,7 @@ declare namespace media {
    * @arkts 1.1&1.2
    */
   function createSoundPool(
-    maxStreams: number,
+    maxStreams: int,
     audioRenderInfo: audio.AudioRendererInfo,
     callback: AsyncCallback<SoundPool>
   ): void;
@@ -273,7 +273,7 @@ declare namespace media {
   /**
    * Creates a soundPool instance.
    *
-   * @param {number} maxStreams The maximum number of simultaneous streams for this soundPool instance
+   * @param {int} maxStreams The maximum number of simultaneous streams for this soundPool instance
    * @param {audio.AudioRendererInfo} audioRenderInfo Audio renderer information
    * @returns {Promise<SoundPool>} A Promise instance used to return SoundPool instance if the operation is successful; returns null otherwise.
    * @throws { BusinessError } 5400101 - No memory. Return by promise.
@@ -281,7 +281,7 @@ declare namespace media {
    * @since arkts {'1.1':'10','1.2':'20'}
    * @arkts 1.1&1.2
    */
-  function createSoundPool(maxStreams: number, audioRenderInfo: audio.AudioRendererInfo): Promise<SoundPool>;
+  function createSoundPool(maxStreams: int, audioRenderInfo: audio.AudioRendererInfo): Promise<SoundPool>;
 
   /**
    * Creates an AVScreenCaptureRecorder instance.

@@ -64,7 +64,7 @@ public:
         const std::string &param, const std::string &add = "");
     static void ParseAudioRendererInfo(ani_env *env, ani_object src,
         OHOS::AudioStandard::AudioRendererInfo &audioRendererInfo);
-    friend SoundPool CreateSoundPoolSync(double maxStreams, uintptr_t audioRendererInfo);
+    friend SoundPool CreateSoundPoolSync(int32_t maxStreams, uintptr_t audioRendererInfo);
 private:
     bool errFlag = false;
     int32_t errCode = 0;

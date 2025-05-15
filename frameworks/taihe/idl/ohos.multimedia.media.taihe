@@ -53,7 +53,7 @@ function GetScreenCaptureMonitorSync(): ScreenCaptureMonitor;
 
 @gen_async("createSoundPool")
 @gen_promise("createSoundPool")
-function CreateSoundPoolSync(maxStreams: f64, audioRendererInfo: @sts_type("audio.AudioRendererInfo") Opaque): SoundPool;
+function CreateSoundPoolSync(maxStreams: i32, audioRendererInfo: @sts_type("audio.AudioRendererInfo") Opaque): SoundPool;
 
 @gen_async("createVideoRecorder")
 @gen_promise("createVideoRecorder")

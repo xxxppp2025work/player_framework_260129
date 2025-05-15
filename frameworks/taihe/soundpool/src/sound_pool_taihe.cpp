@@ -92,15 +92,14 @@ RetInfo GetRetInfo(int32_t errCode, const std::string &operate, const std::strin
     return RetInfo(err, message);
 }
 
-SoundPool CreateSoundPoolSync(double maxStreams, uintptr_t audioRendererInfo)
+SoundPool CreateSoundPoolSync(int32_t maxStreams, uintptr_t audioRendererInfo)
 {
     SoundPoolImpl *soundPool = new SoundPoolImpl();
 
     ani_env *env = taihe::get_env();
     SoundPoolImpl::ParseAudioRendererInfo(env, reinterpret_cast<ani_object>(audioRendererInfo),
         SoundPoolImpl::rendererInfo);
-    soundPool->soundPool_ = OHOS::Media::SoundPoolFactory::CreateSoundPool(static_cast<int32_t>(maxStreams),
-        SoundPoolImpl::rendererInfo);
+    soundPool->soundPool_ = OHOS::Media::SoundPoolFactory::CreateSoundPool(maxStreams, SoundPoolImpl::rendererInfo);
     CHECK_AND_RETURN_RET_LOG(soundPool->soundPool_ != nullptr,
         (make_holder<SoundPoolImpl, SoundPool>(nullptr)), "failed to CreateSoundPool");
     soundPool->callbackTaihe_ =  std::make_shared<SoundPoolCallBackTaihe>();
