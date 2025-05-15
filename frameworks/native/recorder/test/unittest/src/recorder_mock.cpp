@@ -214,15 +214,15 @@ int32_t RecorderMock::SetNextOutputFile(int32_t fd)
     return recorder_->SetNextOutputFile(fd);
 }
 
-void RecorderMock::SetLocation(float latitude, float longitude)
+int32_t RecorderMock::SetLocation(float latitude, float longitude)
 {
-    UNITTEST_CHECK_AND_RETURN_LOG(recorder_ != nullptr, "recorder_ == nullptr");
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
     return recorder_->SetLocation(latitude, longitude);
 }
-
-void RecorderMock::SetOrientationHint(int32_t rotation)
+ 
+int32_t RecorderMock::SetOrientationHint(int32_t rotation)
 {
-    UNITTEST_CHECK_AND_RETURN_LOG(recorder_ != nullptr, "recorder_ == nullptr");
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
     return recorder_->SetOrientationHint(rotation);
 }
 
