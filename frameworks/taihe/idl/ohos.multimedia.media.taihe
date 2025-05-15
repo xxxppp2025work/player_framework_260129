@@ -23,6 +23,7 @@ static { loadLibrary("media_taihe.z"); }
 loadLibrary("soundpool_taihe.z");
 """)
 
+// use ohos.multimedia.image.image as image;
 from ohos.multimedia.soundpool use PlayParameters;
 from ohos.multimedia.soundpool use SoundPool;
 
@@ -147,6 +148,9 @@ interface AVMetadataExtractor {
     @gen_promise("fetchMetadata")
     FetchMetadataSync(): AVMetadata;
 
+    // @gen_async("fetchAlbumCover")
+    // @gen_promise("fetchAlbumCover")
+    // FetchAlbumCoverSync(): image.PixelMap;
 }
 
 enum MediaDescriptionKey: String {
