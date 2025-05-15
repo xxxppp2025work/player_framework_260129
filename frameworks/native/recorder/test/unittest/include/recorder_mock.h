@@ -142,8 +142,8 @@ public:
     int32_t SetMaxFileSize(int64_t size);
     int32_t SetOutputFile(int32_t fd);
     int32_t SetNextOutputFile(int32_t fd);
-    void SetLocation(float latitude, float longitude);
-    void SetOrientationHint(int32_t rotation);
+    int32_t SetLocation(float latitude, float longitude);
+    int32_t SetOrientationHint(int32_t rotation);
     int32_t SetGenre(std::string &genre);
     int32_t SetUserCustomInfo(Meta &userCustomInfo);
     int32_t SetRecorderCallback(const std::shared_ptr<RecorderCallback> &callback);
