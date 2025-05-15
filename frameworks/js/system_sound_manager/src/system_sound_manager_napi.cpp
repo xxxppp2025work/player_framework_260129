@@ -1767,7 +1767,7 @@ void SystemSoundManagerNapi::AsyncAddCustomizedTone(napi_env env, void *data)
     if (context->objectInfo->sysSoundMgrClient_ == nullptr) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
-        context->errMessage = "I/O error. SysSoundMgrClient_ is empty.";
+        context->errMessage = "I/O error. System sound manager is empty.";
     } else if (!context->externalUri.empty()) {
         context->uri = context->objectInfo->sysSoundMgrClient_->AddCustomizedToneByExternalUri(
             context->abilityContext_, context->toneAttrsNapi->GetToneAttrs(), context->externalUri);
