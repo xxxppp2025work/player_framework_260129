@@ -371,7 +371,7 @@ declare namespace media {
   /**
    * Enumerates state change reason.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @atomicservice
@@ -1020,7 +1020,7 @@ declare namespace media {
 
   /**
    * Enumerates options about the HDR Type of the video.
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Multimedia.Media.Core
    * @crossplatform
    * @since arkts {'1.1':'12','1.2':'20'}
@@ -1625,7 +1625,7 @@ declare namespace media {
   /**
    * Define the TrackChange Event callback.
    * @typedef { function } OnTrackChangeHandler
-   * @param { number } index - index number for change Track.
+   * @param { int } index - index number for change Track.
    * @param { boolean } isSelected - Target index number for moving elements.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @atomicservice
@@ -1653,7 +1653,7 @@ declare namespace media {
    *
    * @typedef { function } OnBufferingUpdateHandler
    * @param { BufferingInfoType } infoType - define the Buffering info Type.
-   * @param { number } value - define the value of buffering info type if exist.
+   * @param { int } value - define the value of buffering info type if exist.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @crossplatform
    * @atomicservice
@@ -1666,8 +1666,8 @@ declare namespace media {
    * Defines the OnVideoSizeChangeHandler callback.
    *
    * @typedef { function } OnVideoSizeChangeHandler
-   * @param { number } width - Value of video Width.
-   * @param { number } height - Value of video Height.
+   * @param { int } width - Value of video Width.
+   * @param { int } height - Value of video Height.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @crossplatform
    * @atomicservice
@@ -1700,13 +1700,13 @@ declare namespace media {
   interface SeiMessage {
     /**
      * Payload type of SEI message.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @atomicservice
      * @since arkts {'1.1':'18','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    payloadType: number;
+    payloadType: int;
 
     /**
      * Payload data of SEI message.
@@ -1724,7 +1724,7 @@ declare namespace media {
    *
    * @typedef { function } OnSeiMessageHandle
    * @param { Array<SeiMessage> } messages - SEI messages.
-   * @param { ?number } playbackPosition - playback position.
+   * @param { ?int } playbackPosition - playback position.
    * @syscap SystemCapability.Multimedia.Media.AVPlayer
    * @atomicservice
    * @since arkts {'1.1':'18','1.2':'20'}
@@ -5504,13 +5504,13 @@ declare namespace media {
      */
     /**
      * Latitude.
-     * @type { int }
+     * @type { double }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    latitude: int;
+    latitude: double;
 
     /**
      * Longitude.
@@ -5519,13 +5519,13 @@ declare namespace media {
      */
     /**
      * Longitude.
-     * @type { int }
+     * @type { double }
      * @syscap SystemCapability.Multimedia.Media.Core
      * @crossplatform
      * @since arkts {'1.1':'12','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    longitude: int;
+    longitude: double;
   }
   /**
    * Set configures of a watermark to AVRecorder. The position starts at top left corner.
@@ -7654,12 +7654,12 @@ declare namespace media {
 
     /**
      * audio encoder sample rate collection
-     * @type { ?Array<number> }
+     * @type { ?Array<int> }
      * @syscap SystemCapability.Multimedia.Media.AVRecorder
      * @since arkts {'1.1':'11','1.2':'20'}
      * @arkts 1.1&1.2
      */
-    sampleRate?: Array<number>;
+    sampleRate?: Array<int>;
   }
 
   /**
@@ -8826,11 +8826,11 @@ declare namespace media {
 
     /**
      * Destination media file descriptor. Mainstream media formats are supported.
-     * @type { int }
+     * @type { number }
      * @syscap SystemCapability.Multimedia.Media.AVTranscoder
      * @since 12
      */
-    fdDst: int;
+    fdDst: number;
 
     /**
      * Prepares for transcoding.
