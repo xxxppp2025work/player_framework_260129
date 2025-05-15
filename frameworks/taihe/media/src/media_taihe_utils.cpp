@@ -147,7 +147,7 @@ void MediaTaiheUtils::ParseAudioRendererInfo(ani_env *env, ani_object src,
 ani_object MediaTaiheUtils::CreateInterruptEvent(ani_env *env, OHOS::AudioStandard::InterruptEvent &InterruptEvent)
 {
     ani_class cls {};
-    static const char *className = "L@ohos/multimedia/media/audio/InterruptEvent;";
+    static const char *className = "L@ohos/multimedia/audio/audio/InterruptEvent;";
     CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
         "Failed to find class: %{public}s", className);
     ani_method ctorMethod {};
@@ -155,7 +155,6 @@ ani_object MediaTaiheUtils::CreateInterruptEvent(ani_env *env, OHOS::AudioStanda
         "Failed to find method: <ctor>");
     ani_object aniObject {};
     CHECK_AND_RETURN_RET_LOG(env->Object_New(cls, ctorMethod, &aniObject) == ANI_OK, nullptr, "Call method <ctor> failed.");
-
 
     ani_method eventTypeSetter {};
     CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>eventType", nullptr, &eventTypeSetter) == ANI_OK, nullptr,

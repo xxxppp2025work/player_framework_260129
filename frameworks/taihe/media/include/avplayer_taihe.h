@@ -128,8 +128,8 @@ public:
     void OnAudioInterrupt(::taihe::callback_view<void(uintptr_t)> callback);
     void OnAudioOutputDeviceChangeWithInfo(::taihe::callback_view<void(uintptr_t)> callback);
     void OnMediaKeySystemInfoUpdate(::taihe::callback_view<void(uintptr_t)> callback);
-    void OnEndOfStream(::taihe::callback_view<void()> callback);
-    void OnStartRenderFrame(::taihe::callback_view<void()> callback);
+    void OnEndOfStream(::taihe::callback_view<void(uintptr_t)> callback);
+    void OnStartRenderFrame(::taihe::callback_view<void(uintptr_t)> callback);
     void OnSeekDone(::taihe::callback_view<void(int32_t)> callback);
     void OnDurationUpdate(::taihe::callback_view<void(int32_t)> callback);
     void OnTimeUpdate(::taihe::callback_view<void(int32_t)> callback);
@@ -145,7 +145,7 @@ public:
     void OnSuperResolutionChanged(::taihe::callback_view<void(bool)> callback);
     void OnTrackInfoUpdate(::taihe::callback_view<void(::taihe::array_view<map<string, int32_t>>)> callback);
     void OnSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
-        ::taihe::callback_view<void(array_view<SeiMessage>, ::taihe::optional_view<double>)> callback);
+        ::taihe::callback_view<void(array_view<SeiMessage>, ::taihe::optional_view<i32>)> callback);
 
     void OffError(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback);
     void OffStateChange(::taihe::optional_view<::taihe::callback<void(string_view,
@@ -163,14 +163,15 @@ public:
     void OffBitrateDone(::taihe::optional_view<::taihe::callback<void(int32_t)>> callback);
     void OffAvailableBitrates(::taihe::optional_view<::taihe::callback<void(::taihe::array_view<int32_t>)>> callback);
     void OffAmplitudeUpdate(::taihe::optional_view<::taihe::callback<void(::taihe::array_view<double>)>> callback);
-    void OffBufferingUpdate(::taihe::optional_view<::taihe::callback<void(ohos::multimedia::media::BufferingInfoType, double)>> callback);
-    void OffVideoSizeChange(::taihe::optional_view<::taihe::callback<void(double, double)>> callback);
-    void OffTrackChange(::taihe::optional_view<::taihe::callback<void(double, bool)>> callback);
+    void OffBufferingUpdate(::taihe::optional_view<::taihe::callback<void(ohos::multimedia::media::BufferingInfoType, int32_t)>> callback);
+    void OffVideoSizeChange(::taihe::optional_view<::taihe::callback<void(int32_t, int32_t)>> callback);
+    void OffTrackChange(::taihe::optional_view<::taihe::callback<void(int32_t, bool)>> callback);
     void OffSubtitleUpdate(::taihe::optional_view<::taihe::callback<void(SubtitleInfo const&)>> callback);
     void OffSuperResolutionChanged(::taihe::optional_view<::taihe::callback<void(bool)>> callback);
     void OffTrackInfoUpdate(::taihe::optional_view<::taihe::callback<void(::taihe::array_view<::taihe::map<::taihe::string, int32_t>>)>> callback);
-    void OffSeiMessageReceived(array_view<double> payloadTypes,
-        optional_view<callback<void(array_view<SeiMessage>, optional_view<double>)>> callback);
+    void OffSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
+        ::taihe::optional_view<::taihe::callback<void(::taihe::array_view<::ohos::multimedia::media::SeiMessage>,
+        ::taihe::optional_view<int32_t>)>> callback);
     friend AVPlayer CreateAVPlayerSync();
     bool GetIntArrayArgument(std::vector<int32_t> &vec, const std::vector<int32_t> &inputArray);
     void SeiMessageCallbackOff(std::string &callbackName, const std::vector<int32_t> &payloadTypes);
