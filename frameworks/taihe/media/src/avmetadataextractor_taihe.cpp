@@ -86,7 +86,7 @@ optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
     CHECK_AND_RETURN_RET_LOG(ret == OHOS::Media::MSERR_OK,
         optional<AVDataSrcDescriptor>(std::in_place_t{}, *dataSrc_pt), "failed to GetCallback");
     auto cacheCallback = std::reinterpret_pointer_cast<DataSrcCallback>(callback);
-    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((double)fileSize), std::move(*cacheCallback)};
+    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((int64_t)fileSize), std::move(*cacheCallback)};
     MEDIA_LOGI("JsGetDataSrc Out");
     return optional<AVDataSrcDescriptor>(std::in_place_t{}, fdSrc);
 }
