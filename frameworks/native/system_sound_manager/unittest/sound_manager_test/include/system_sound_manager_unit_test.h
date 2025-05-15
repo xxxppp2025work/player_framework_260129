@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,6 +17,7 @@
 #define MEDIA_SOUND_MANAGER_UNIT_TEST_H
 #include "../../../system_sound_manager_impl.h"
 #include <gtest/gtest.h>
+#include <gmock/gmock.h>
 #include "context_impl.h"
 #include "tone_attrs.h"
 
@@ -32,6 +33,20 @@ public:
     void TearDown();
 };
 
+class SystemSoundManagerImplMock : public SystemSoundManagerImpl {
+public:
+    SystemSoundManagerImplMock() = default;
+    ~SystemSoundManagerImplMock() override = default;
+
+    MOCK_METHOD(std::string, GetShotToneUriByType, (const DatabaseTool &databaseTool, const std::string &type), ());
+};
+
+class ContextImplMock : public OHOS::AbilityRuntime::ContextImpl {
+public:
+    ContextImplMock() = default;
+    ~ContextImplMock() = default;
+    MOCK_METHOD(std::string, GetDatabaseDir, (), (override));
+};
 } // namespace Media
 } // namespace OHOS
 

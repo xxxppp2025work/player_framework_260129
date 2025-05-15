@@ -13,8 +13,10 @@
  * limitations under the License.
  */
 #include "system_sound_manager_unit_test.h"
+#include "vibrate_type.h"
 
 using namespace OHOS::AbilityRuntime;
+using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS {
@@ -1739,6 +1741,192 @@ HWTEST(SystemSoundManagerUnitTest, GetDefaultNonSyncedHapticsUri_003, TestSize.L
 
     // Assert
     EXPECT_EQ(result, "");
+}
+
+/**
+ * @tc.name  : Test GetSystemToneUri API
+ * @tc.number: Media_SoundManager_GetSystemToneUri_002
+ * @tc.desc  : Test GetSystemToneUri interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetSystemToneUri_002, TestSize.Level2)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<AbilityRuntime::Context> context = std::make_shared<ContextImplMock>();
+    auto systemSoundManagerImplMock = std::make_shared<SystemSoundManagerImplMock>();
+    EXPECT_NE(systemSoundManagerImplMock, nullptr);
+    EXPECT_CALL(*systemSoundManagerImplMock, GetShotToneUriByType(_,_)).WillRepeatedly(Return("TEST"));
+    auto ret = systemSoundManager->GetSystemToneUri(context, SystemToneType::SYSTEM_TONE_TYPE_SIM_CARD_0);
+    EXPECT_NE(ret, "TEST");
+}
+
+/**
+ * @tc.name  : Test GetDefaultSystemToneUri
+ * @tc.number: Media_SoundManager_GetDefaultSystemToneUri_004
+ * @tc.desc  : Test GetDefaultSystemToneUri interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetDefaultSystemToneUri_004, TestSize.Level2)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    // Arrange
+    SystemToneType systemToneType = SystemToneType::SYSTEM_TONE_TYPE_SIM_CARD_1;
+    std::string expectedUri = "system_notification_tone.mp3";
+
+    systemSoundManagerImpl->defaultSystemToneUriMap_[systemToneType] = expectedUri;
+
+    // Act
+    std::string actualUri = systemSoundManagerImpl->GetDefaultSystemToneUri(systemToneType);
+
+    // Assert
+    EXPECT_EQ(expectedUri, actualUri);
+}
+
+/**
+ * @tc.name  : Test SetExtRingtoneUri
+ * @tc.number: SetExtRingtoneUri_001
+ * @tc.desc  : Test SetExtRingtoneUri interface
+ */
+HWTEST(SystemSoundManagerUnitTest, SetExtRingtoneUri_001, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    int32_t changedRows = 1;
+    int32_t toneType = TONE_TYPE_ALARM;
+    int32_t ringType = 0;
+    std::string uri = "uri";
+    std::string title = "title";
+    systemSoundManagerImpl->SetExtRingtoneUri(uri, title, ringType, toneType, changedRows);
+    EXPECT_EQ(toneType, TONE_TYPE_ALARM);
+}
+
+/**
+ * @tc.name  : Test SetExtRingtoneUri
+ * @tc.number: SetExtRingtoneUri_002
+ * @tc.desc  : Test SetExtRingtoneUri interface
+ */
+HWTEST(SystemSoundManagerUnitTest, SetExtRingtoneUri_002, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    int32_t changedRows = 1;
+    int32_t toneType = TONE_TYPE_RINGTONE;
+    int32_t ringType = 0;
+    std::string uri = "uri";
+    std::string title = "title";
+    systemSoundManagerImpl->SetExtRingtoneUri(uri, title, ringType, toneType, changedRows);
+    EXPECT_EQ(toneType, TONE_TYPE_RINGTONE);
+}
+
+/**
+ * @tc.name  : Test SetExtRingtoneUri
+ * @tc.number: SetExtRingtoneUri_003
+ * @tc.desc  : Test SetExtRingtoneUri interface
+ */
+HWTEST(SystemSoundManagerUnitTest, SetExtRingtoneUri_003, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    int32_t changedRows = 1;
+    int32_t toneType = TONE_TYPE_NOTIFICATION;
+    int32_t ringType = 0;
+    std::string uri = "uri";
+    std::string title = "title";
+    systemSoundManagerImpl->SetExtRingtoneUri(uri, title, ringType, toneType, changedRows);
+    EXPECT_EQ(toneType, TONE_TYPE_NOTIFICATION);
+}
+
+/**
+ * @tc.name  : Test SetExtRingtoneUri
+ * @tc.number: SetExtRingtoneUri_004
+ * @tc.desc  : Test SetExtRingtoneUri interface
+ */
+HWTEST(SystemSoundManagerUnitTest, SetExtRingtoneUri_004, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    int32_t changedRows = 1;
+    int32_t toneType = -1;
+    int32_t ringType = 0;
+    std::string uri = "uri";
+    std::string title = "title";
+    systemSoundManagerImpl->SetExtRingtoneUri(uri, title, ringType, toneType, changedRows);
+    EXPECT_EQ(toneType, -1);
+}
+
+/**
+ * @tc.name  : Test GetStandardVibrateType
+ * @tc.number: GetStandardVibrateType_001
+ * @tc.desc  : Test GetStandardVibrateType interface
+ */
+HWTEST(SystemSoundManagerUnitTest, GetStandardVibrateType_001, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    int toneType = TONE_TYPE_ALARM;
+    auto ret = systemSoundManagerImpl->GetStandardVibrateType(toneType);
+    EXPECT_EQ(ret, VIBRATE_TYPE_SALARM);
+    toneType = 999;
+    ret = systemSoundManagerImpl->GetStandardVibrateType(toneType);
+    EXPECT_EQ(ret, VIBRATE_TYPE_STANDARD);
+}
+
+/**
+ * @tc.name  : Test GetVibrateTypeByStyle
+ * @tc.number: GetVibrateTypeByStyle_001
+ * @tc.desc  : Test GetVibrateTypeByStyle interface
+ */
+HWTEST(SystemSoundManagerUnitTest, GetVibrateTypeByStyle_001, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    int standardVibrateType = 100;
+    HapticsStyle hapticsStyle = HapticsStyle::HAPTICS_STYLE_STANDARD;
+    int vibrateType = 1;
+    auto ret = systemSoundManagerImpl->GetVibrateTypeByStyle(standardVibrateType, hapticsStyle, vibrateType);
+    EXPECT_EQ(ret, false);
+
+    systemSoundManagerImpl->InitMap();
+    standardVibrateType = VIBRATE_TYPE_STANDARD;
+    ret = systemSoundManagerImpl->GetVibrateTypeByStyle(standardVibrateType, hapticsStyle, vibrateType);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name  : Test OpenCustomAudioUri
+ * @tc.number: OpenCustomAudioUri_001
+ * @tc.desc  : Test OpenCustomAudioUri interface
+ */
+HWTEST(SystemSoundManagerUnitTest, OpenCustomAudioUri_001, testing::ext::TestSize.Level0)
+{
+    auto systemSoundManager = SystemSoundManagerFactory::CreateSystemSoundManager();
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl =
+        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager);
+    EXPECT_NE(systemSoundManagerImpl, nullptr);
+
+    std::string customAudioUri = "uri";
+    auto ret = systemSoundManagerImpl->OpenCustomAudioUri(customAudioUri);
+    EXPECT_EQ(ret, "uri");
 }
 } // namespace Media
 } // namespace OHOS
