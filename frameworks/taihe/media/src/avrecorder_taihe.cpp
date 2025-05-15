@@ -776,7 +776,7 @@ string AVRecorderImpl::GetInputSurfaceExecuteByPromise(const std::string &opt)
             set_business_error(result.Value().first, result.Value().second);
         }
         if ((result.Value().first == MSERR_EXT_API9_OK) && (asyncCtx->opt_ == AVRecordergOpt::GETINPUTSURFACE)) {
-            return std::string(result.Value().second);
+            return MediaTaiheUtils::ToTaiheString(result.Value().second);
         }
     }
     asyncCtx.release();
