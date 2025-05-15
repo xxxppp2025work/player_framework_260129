@@ -26,8 +26,7 @@
 #include "tokenid_kit.h"
 
 using namespace ANI::Media;
-using DataSrcCallback = taihe::callback<double(taihe::array_view<uint8_t>, double, taihe::optional_view<double>)>;
-
+using DataSrcCallback = taihe::callback<int32_t(taihe::array_view<uint8_t>, int32_t, taihe::optional_view<int64_t>)>;
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVPlayerTaihe"};
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
@@ -640,7 +639,6 @@ void AVPlayerImpl::Seek(int32_t timeMs, optional_view<SeekMode> mode)
 {
     MediaTrace trace("AVPlayerTaihe::seek");
     MEDIA_LOGI("TaiheSeek in");
-
     if (IsLiveSource()) {
         OnErrorCb(MSERR_EXT_API9_UNSUPPORT_CAPABILITY, "The stream is live stream, not support seek");
         return;
@@ -1315,7 +1313,7 @@ void AVPlayerImpl::OnMediaKeySystemInfoUpdate(::taihe::callback_view<void(uintpt
     return;
 }
 
-void AVPlayerImpl::OnEndOfStream(::taihe::callback_view<void()> callback)
+void AVPlayerImpl::OnEndOfStream(::taihe::callback_view<void(uintptr_t)> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OnEndOfStream");
     MEDIA_LOGD("TaiheOnEndOfStream In");
@@ -1324,8 +1322,8 @@ void AVPlayerImpl::OnEndOfStream(::taihe::callback_view<void()> callback)
         return;
     }
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void()>> taiheCallback =
-            std::make_shared<taihe::callback<void()>>(callback);
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_END_OF_STREAM, autoRef);
@@ -1333,7 +1331,7 @@ void AVPlayerImpl::OnEndOfStream(::taihe::callback_view<void()> callback)
     return;
 }
 
-void AVPlayerImpl::OnStartRenderFrame(::taihe::callback_view<void()> callback)
+void AVPlayerImpl::OnStartRenderFrame(::taihe::callback_view<void(uintptr_t)> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OnStartRenderFrame");
     MEDIA_LOGD("TaiheOnStartRenderFrame In");
@@ -1343,8 +1341,8 @@ void AVPlayerImpl::OnStartRenderFrame(::taihe::callback_view<void()> callback)
         return;
     }
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void()>> taiheCallback =
-            std::make_shared<taihe::callback<void()>>(callback);
+    std::shared_ptr<taihe::callback<void(uintptr_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(uintptr_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_START_RENDER_FRAME, autoRef);
@@ -1503,14 +1501,14 @@ void AVPlayerImpl::OnAmplitudeUpdate(::taihe::callback_view<void(array_view<doub
     return;
 }
 
-void AVPlayerImpl::OnBufferingUpdate(::taihe::callback_view<void(ohos::multimedia::media::BufferingInfoType, double)> callback) 
+void AVPlayerImpl::OnBufferingUpdate(::taihe::callback_view<void(ohos::multimedia::media::BufferingInfoType, int32_t)> callback) 
 {
     MediaTrace trace("AVPlayerTaihe::OnBufferingUpdate");
     MEDIA_LOGD("TaiheOnBufferingUpdate In");
 
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, double)>> taiheCallback =
-            std::make_shared<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, double)>>(callback);
+    std::shared_ptr<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, int32_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, int32_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_BUFFERING_UPDATE, autoRef);
@@ -1518,7 +1516,7 @@ void AVPlayerImpl::OnBufferingUpdate(::taihe::callback_view<void(ohos::multimedi
     return;
 }
 
-void AVPlayerImpl::OnVideoSizeChange(::taihe::callback_view<void(double, double)> callback) 
+void AVPlayerImpl::OnVideoSizeChange(::taihe::callback_view<void(int32_t, int32_t)> callback) 
 {
     MediaTrace trace("AVPlayerTaihe::OnVideoSizeChange");
     MEDIA_LOGD("TaiheOnVideoSizeChange In");
@@ -1528,8 +1526,8 @@ void AVPlayerImpl::OnVideoSizeChange(::taihe::callback_view<void(double, double)
         return;
     }
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void(double, double)>> taiheCallback =
-            std::make_shared<taihe::callback<void(double, double)>>(callback);
+    std::shared_ptr<taihe::callback<void(int32_t, int32_t)>> taiheCallback =
+            std::make_shared<taihe::callback<void(int32_t, int32_t)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_VIDEO_SIZE_CHANGE, autoRef);
@@ -1537,7 +1535,7 @@ void AVPlayerImpl::OnVideoSizeChange(::taihe::callback_view<void(double, double)
     return;
 }
 
-void AVPlayerImpl::OnTrackChange(::taihe::callback_view<void(double, bool)> callback)
+void AVPlayerImpl::OnTrackChange(::taihe::callback_view<void(int32_t, bool)> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OnTrackChange");
     MEDIA_LOGD("TaiheOnTrackChange In");
@@ -1547,8 +1545,8 @@ void AVPlayerImpl::OnTrackChange(::taihe::callback_view<void(double, bool)> call
         return;
     }
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void(double, bool)>> taiheCallback =
-            std::make_shared<taihe::callback<void(double, bool)>>(callback);
+    std::shared_ptr<taihe::callback<void(int32_t, bool)>> taiheCallback =
+            std::make_shared<taihe::callback<void(int32_t, bool)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_TRACKCHANGE, autoRef);
@@ -1556,14 +1554,14 @@ void AVPlayerImpl::OnTrackChange(::taihe::callback_view<void(double, bool)> call
     return;
 }
 
-void AVPlayerImpl::OnSubtitleUpdate(::taihe::callback_view<void(SubtitleInfo const&)> callback)
+void AVPlayerImpl::OnSubtitleUpdate(::taihe::callback_view<void(::ohos::multimedia::media::SubtitleInfo const&)> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OnSubtitleUpdate");
     MEDIA_LOGD("TaiheOnSubtitleUpdate In");
 
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void(SubtitleInfo const&)>> taiheCallback =
-            std::make_shared<taihe::callback<void(SubtitleInfo const&)>>(callback);
+    std::shared_ptr<taihe::callback<void(::ohos::multimedia::media::SubtitleInfo const&)>> taiheCallback =
+            std::make_shared<taihe::callback<void(::ohos::multimedia::media::SubtitleInfo const&)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SUBTITLE_UPDATE, autoRef);
@@ -1610,7 +1608,7 @@ void AVPlayerImpl::OnTrackInfoUpdate(::taihe::callback_view<void(::taihe::array_
 }
 
 void AVPlayerImpl::OnSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
-    ::taihe::callback_view<void(::taihe::array_view<SeiMessage>, ::taihe::optional_view<double>)> callback) 
+    ::taihe::callback_view<void(::taihe::array_view<SeiMessage>, ::taihe::optional_view<int32_t>)> callback) 
 {
     MediaTrace trace("AVPlayerTaihe::OnSeiMessageReceived");
     MEDIA_LOGD("TaiheOnSeiMessageReceived In");
@@ -1631,8 +1629,8 @@ void AVPlayerImpl::OnSeiMessageReceived(::taihe::array_view<int32_t> payloadType
         player_->SetSeiMessageCbStatus(seiMessageCallbackflag_, payloadTypesInt);
     }
     ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>> taiheCallback =
-            std::make_shared<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>>(callback);
+    std::shared_ptr<taihe::callback<void(array_view<SeiMessage>, optional_view<int32_t>)>> taiheCallback =
+            std::make_shared<taihe::callback<void(array_view<SeiMessage>, optional_view<int32_t>)>>(callback);
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SEI_MESSAGE_INFO, autoRef);
@@ -1715,7 +1713,7 @@ void AVPlayerImpl::OffMediaKeySystemInfoUpdate(::taihe::optional_view<::taihe::c
     MEDIA_LOGI("OffMediaKeySystemInfoUpdate End");
 }
 
-void AVPlayerImpl::OffEndOfStream(::taihe::optional_view<::taihe::callback<void()>> callback)
+void AVPlayerImpl::OffEndOfStream(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OffEndOfStream");
     MEDIA_LOGD("OffEndOfStream In");
@@ -1729,7 +1727,7 @@ void AVPlayerImpl::OffEndOfStream(::taihe::optional_view<::taihe::callback<void(
     ClearCallbackReference(callbackName);
     MEDIA_LOGI("OffEndOfStream End");
 }
-void AVPlayerImpl::OffStartRenderFrame(::taihe::optional_view<::taihe::callback<void()>> callback)
+void AVPlayerImpl::OffStartRenderFrame(::taihe::optional_view<::taihe::callback<void(uintptr_t)>> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OffStartRenderFrame");
     MEDIA_LOGD("OffStartRenderFrame In");
@@ -1856,7 +1854,7 @@ void AVPlayerImpl::OffAmplitudeUpdate(::taihe::optional_view<::taihe::callback<v
     MEDIA_LOGI("OffAmplitudeUpdate End");
 }
 
-void AVPlayerImpl::OffBufferingUpdate(optional_view<callback<void(ohos::multimedia::media::BufferingInfoType, double)>> callback)
+void AVPlayerImpl::OffBufferingUpdate(optional_view<callback<void(ohos::multimedia::media::BufferingInfoType, int32_t)>> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OffBufferingUpdate");
     MEDIA_LOGD("OffBufferingUpdate In");
@@ -1870,7 +1868,7 @@ void AVPlayerImpl::OffBufferingUpdate(optional_view<callback<void(ohos::multimed
     ClearCallbackReference(callbackName);
     MEDIA_LOGI("OffBufferingUpdate End");
 }
-void AVPlayerImpl::OffVideoSizeChange(optional_view<callback<void(double, double)>> callback)
+void AVPlayerImpl::OffVideoSizeChange(optional_view<callback<void(int32_t, int32_t)>> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OffVideoSizeChange");
     MEDIA_LOGD("OffVideoSizeChange In");
@@ -1885,7 +1883,7 @@ void AVPlayerImpl::OffVideoSizeChange(optional_view<callback<void(double, double
     MEDIA_LOGI("OffVideoSizeChange End");
 }
 
-void AVPlayerImpl::OffTrackChange(optional_view<callback<void(double, bool)>> callback)
+void AVPlayerImpl::OffTrackChange(optional_view<callback<void(int32_t, bool)>> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OffTrackChange");
     MEDIA_LOGD("OffTrackChange In");
@@ -1944,7 +1942,9 @@ void AVPlayerImpl::OffTrackInfoUpdate(::taihe::optional_view<::taihe::callback<v
     MEDIA_LOGI("OffTrackInfoUpdate End");
 }
 
-void AVPlayerImpl::OffSeiMessageReceived(array_view<double> payloadTypes, optional_view<callback<void(array_view<SeiMessage>, optional_view<double>)>> callback)
+void AVPlayerImpl::OffSeiMessageReceived(::taihe::array_view<int32_t> payloadTypes,
+    ::taihe::optional_view<::taihe::callback<void(::taihe::array_view<::ohos::multimedia::media::SeiMessage>,
+    ::taihe::optional_view<int32_t>)>> callback)
 {
     MediaTrace trace("AVPlayerTaihe::OffSeiMessageReceived");
     MEDIA_LOGD("OffSeiMessageReceived In");
