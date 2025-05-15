@@ -1254,7 +1254,7 @@ void SystemSoundManagerNapi::AsyncGetDefaultSystemToneAttrs(napi_env env, void *
     if (context->toneAttrs == nullptr) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
-        context->errMessage = "I/O error. SystemToneAttrs is empty.";
+        context->errMessage = "I/O error. ToneAttrs is empty.";
     }
 }
 
@@ -1314,7 +1314,7 @@ void SystemSoundManagerNapi::AsyncGetSystemToneAttrList(napi_env env, void *data
     if (context->toneAttrsArray.empty()) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
-        context->errMessage = "I/O error. SystemToneAttrsList is empty.";
+        context->errMessage = "I/O error. ToneAttrsList is empty.";
     }
 }
 
@@ -1379,7 +1379,7 @@ void SystemSoundManagerNapi::AsyncSetAlarmToneUri(napi_env env, void *data)
     if (result == TYPEERROR) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_URI_ERROR;
-        context->errMessage = "Tone type mismatch. Tone of uri is notification instead of alarm.";
+        context->errMessage = "Tone type mismatch. Uri of tone is not alarm.";
     } else if (result == ERROR) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
@@ -1601,7 +1601,7 @@ void SystemSoundManagerNapi::AsyncOpenAlarmTone(napi_env env, void *data)
     if (context->fd == TYPEERROR) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_URI_ERROR;
-        context->errMessage = "Tone type mismatch. Tone of uri is notification instead of alarm.";
+        context->errMessage = "Tone type mismatch. Uri of tone is not alarm.";
     } else if (context->fd == ERROR) {
         context->status = ERROR;
         context->errCode = NAPI_ERR_IO_ERROR;
