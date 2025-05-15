@@ -129,10 +129,14 @@ void AVMetadataExtractorNapi::Destructor(napi_env env, void *nativeObject, void 
     (void)finalize;
     CHECK_AND_RETURN(nativeObject != nullptr);
     AVMetadataExtractorNapi *napi = reinterpret_cast<AVMetadataExtractorNapi *>(nativeObject);
-    if (napi != nullptr && napi->helper_ != nullptr) {
-        napi->helper_->Release();
-    }
-    delete napi;
+    std::thread([napi]() -> void {
+        MEDIA_LOGD("Destructor Release enter");
+        if (napi != nullptr && napi->helper_ != nullptr) {
+            napi->helper_->Release();
+        }
+        delete napi;
+    }).detach();
+    MEDIA_LOGD("Destructor success");
 }
 
 napi_value AVMetadataExtractorNapi::JsCreateAVMetadataExtractor(napi_env env, napi_callback_info info)
