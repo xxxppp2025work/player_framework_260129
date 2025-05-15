@@ -656,11 +656,11 @@ interface AVTranscoder {
     @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
     @!sts_inject_into_class("""off(type: string, callback?: object): void {
         if (type === "complete") {
-            this.OffComplete_inner(callback as ()=> void);
+            this.OffComplete_inner(callback as ((()=> void) | undefined ));
         } else if (type === "error") {
-            this.OffError_inner(callback as (err: BusinessError<void>)=> void);
+            this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined ));
         } else if (type === "progressUpdate") {
-            this.OffProgressUpdate_inner(callback as (data: int)=> void);
+            this.OffProgressUpdate_inner(callback as (((data: int)=> void) | undefined ));
         } else {
             throw new Error(`Unknown type: ${type}`);
         }
@@ -780,7 +780,7 @@ interface ScreenCaptureMonitor {
     @!sts_inject_into_interface("off(type: string, callback?: (data: ScreenCaptureEvent)=> void): void;")
     @!sts_inject_into_class("""off(type: string, callback?: object): void {
         if (type === "systemScreenRecorder") {
-            this.OffSystemScreenRecorder_inner(callback as (data: ScreenCaptureEvent)=> void);
+            this.OffSystemScreenRecorder_inner(callback as (((data: ScreenCaptureEvent)=> void) | undefined ));
         } else {
             throw new Error(`Unknown type: ${type}`);
         }
@@ -822,9 +822,9 @@ interface AVScreenCaptureRecorder {
     @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
     @!sts_inject_into_class("""off(type: string, callback?: object): void {
         if (type === "stateChange") {
-            this.OffStateChange_inner(callback as (data: AVScreenCaptureStateCode)=> void);
+            this.OffStateChange_inner(callback as (((data: AVScreenCaptureStateCode)=> void) | undefined ));
         } else if (type === "error") {
-            this.OffError_inner(callback as (err: BusinessError<void>)=> void);
+            this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined ));
         } else {
             throw new Error(`Unknown type: ${type}`);
         }
