@@ -25,7 +25,7 @@
 #include "native_window.h"
 #include "media_log.h"
 #include "media_errors.h"
-#include "display_type.h"
+#include "display/composer/v1_2/display_composer_type.h"
 
 using namespace std;
 using namespace OHOS;
