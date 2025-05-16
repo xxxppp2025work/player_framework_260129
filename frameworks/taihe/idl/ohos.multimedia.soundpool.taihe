@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@!namespace("@ohos.multimedia.soundpool")
+
+@!sts_inject("""
+import type Context from 'application.BaseContext';
+import { BusinessError, ErrorCallback, AsyncCallback, Callback } from '@ohos.base';
+""")
+
+@!sts_inject("""
+{ loadLibrary("soundpool_taihe.z"); }
+""")
+
+struct PlayParameters {
+  loop: Optional<i32>;
+  rate: Optional<i32>;
+  leftVolume: Optional<f64>;
+  rightVolume: Optional<f64>;
+  priority: Optional<i32>;
+  parallelPlayFlag: Optional<bool>;
+}
+
+interface SoundPool {
+    @gen_async("load")
+    @gen_promise("load")
+    LoadSync(uri: String): i32;
+
+    @gen_async("load")
+    @gen_promise("load")
+    LoadWithFdSync(fd: i32, offset: f64, length: f64): i32;
+
+    @gen_async("play")
+    @gen_promise("play")
+    PlaySync(soundID: i32, params: Optional<PlayParameters>): i32;
+
+    @gen_async("stop")
+    @gen_promise("stop")
+    StopSync(streamID: i32): void;
+
+    @gen_async("unload")
+    @gen_promise("unload")
+    UnloadSync(soundID: i32): void;
+
+    @gen_async("release")
+    @gen_promise("release")
+    ReleaseSync(): void;
+
+    @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
+    @!sts_inject_into_class("""on(type: string, callback: object): void {
+        if (type === "playFinishedWithStreamId") {
+            this.OnPlayFinishedWithStreamId_inner(callback as (data: int)=> void);
+        } else if (type === "error") {
+            this.OnError_inner(callback as (err: BusinessError<void>)=> void);
+        } else if (type === "progressUpdate") {
+            this.OnLoadComplete_inner(callback as (data: int)=> void);
+        } else if (type === "playFinished") {
+            this.OnPlayFinished_inner(callback as ()=> void);
+        } else {
+            throw new Error(`Unknown type: ${type}`);
+        }
+    }""")
+
+    @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
+    @!sts_inject_into_class("""off(type: string, callback?: object): void {
+        if (type === "playFinishedWithStreamId") {
+            this.OffPlayFinishedWithStreamId_inner(callback as (data: int)=> void);
+        } else if (type === "error") {
+            this.OffError_inner(callback as (err: BusinessError<void>)=> void);
+        } else if (type === "progressUpdate") {
+            this.OffLoadComplete_inner(callback as (data: int)=> void);
+        } else if (type === "playFinished") {
+            this.OffPlayFinished_inner(callback as ()=> void);
+        } else {
+            throw new Error(`Unknown type: ${type}`);
+        }
+    }""")
+
+    OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
+    OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
+
+    OnPlayFinishedWithStreamId(callback: (data: i32) => void): void;
+    OffPlayFinishedWithStreamId(callback: Optional<(data: i32) => void>);
+
+    OnLoadComplete(callback: (data: i32) => void): void;
+    OffLoadComplete(callback: Optional<(data: i32) => void>);
+
+    OnPlayFinished(callback: () => void): void;
+    OffPlayFinished(callback: Optional<() => void>);
+}
