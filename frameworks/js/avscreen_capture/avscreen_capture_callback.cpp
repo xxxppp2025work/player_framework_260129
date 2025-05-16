@@ -93,6 +93,7 @@ void AVScreenCaptureCallback::ClearCallbackReference()
 void AVScreenCaptureCallback::OnError(ScreenCaptureErrorType errorType, int32_t errorCode)
 {
     MEDIA_LOGI("OnError is called, name: %{public}d, error message: %{public}d", errorType, errorCode);
+    SendErrorCallback(errorCode, "Screen capture failed.");
     if (errorCode == MSERR_SERVICE_DIED) {
         SendErrorCallback(MSERR_EXT_API9_SERVICE_DIED, "Server died.");
     } else {
