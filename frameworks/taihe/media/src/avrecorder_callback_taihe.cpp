@@ -19,6 +19,7 @@
 #include "media_log.h"
 #include "avrecorder_callback_taihe.h"
 #include "media_taihe_utils.h"
+#include "media_library_comm_ani.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_RECORDER, "AVRecorderCallback"};
@@ -29,6 +30,7 @@ using namespace OHOS::Media;
 namespace ANI {
 namespace Media {
 #ifdef SUPPORT_RECORDER_CREATE_FILE
+const int32_t CAMERA_SHOT_TYPE = 1; // CameraShotType VIDEO
 #endif
 AVRecorderCallback::AVRecorderCallback()
 {
@@ -118,6 +120,14 @@ void AVRecorderCallback::OnTaihePhotoAssertAvailableCallback(AVRecordTaiheCallba
 {
     std::string request = taiheCb->callbackName;
     do {
+        ani_env *env = new ani_env();
+        std::shared_ptr<AutoRef> ref = taiheCb->autoRef.lock();
+        auto func = ref->callbackRef_;
+        std::shared_ptr<taihe::callback<void(uintptr_t)>> cacheCallback =
+            std::reinterpret_pointer_cast<taihe::callback<void(uintptr_t)>>(func);
+        ani_object aniObject = MediaLibraryCommAni::CreatePhotoAssetAni(env, taiheCb->uri, CAMERA_SHOT_TYPE);
+        uintptr_t photoAssetPtr = reinterpret_cast<uintptr_t>(&aniObject);
+        (*cacheCallback)(photoAssetPtr);
     } while (0);
     delete taiheCb;
 }

@@ -146,6 +146,7 @@ taihe_shared_library("media_taihe") {
     "qos_manager:qos",
     "runtime_core:ani",
     "window_manager:libdm",
+    "media_library:medialibrary_ani_utils",
   ]
 }
 
