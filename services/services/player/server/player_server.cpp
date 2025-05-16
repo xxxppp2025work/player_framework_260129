@@ -251,6 +251,7 @@ int32_t PlayerServer::InitPlayEngine(const std::string &url)
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetObs Failed!");
     ret = playerEngine_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     ret = playerEngine_->SetSeiMessageCbStatus(seiMessageCbStatus_, payloadTypes_);
+    ret = playerEngine_->EnableReportMediaProgress(enableReportMediaProgress_);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetMaxAmplitudeCbStatus Failed!");
 
     lastOpStatus_ = PLAYER_INITIALIZED;
@@ -2165,6 +2166,14 @@ int32_t PlayerServer::SetSeiMessageCbStatus(bool status, const std::vector<int32
     CHECK_AND_RETURN_RET_NOLOG(
         playerEngine_ == nullptr, playerEngine_->SetSeiMessageCbStatus(status, payloadTypes));
     return MSERR_OK;
+}
+
+int32_t PlayerServer::EnableReportMediaProgress(bool enable)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    enableReportMediaProgress_ = enable;
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
+    return playerEngine_->EnableReportMediaProgress(enable);
 }
 
 uint32_t PlayerServer::GetMemoryUsage()

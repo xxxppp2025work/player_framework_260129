@@ -163,6 +163,12 @@ public:
         return 0;
     }
 
+    virtual int32_t EnableReportMediaProgress(bool enable)
+    {
+        (void)enable;
+        return 0;
+    }
+
     /**
      * IPC code ID
      */
@@ -220,6 +226,7 @@ public:
         GET_API_VERSION,
         IS_SEEK_CONTINUOUS_SUPPORTED,
         SET_SOURCE_LOADER,
+        ENABLE_REPORT_MEDIA_PROGRESS,
         SET_START_FRAME_RATE_OPT_ENABLED,
         MAX_IPC_ID,                   // all IPC codes should be added before MAX_IPC_ID
     };
