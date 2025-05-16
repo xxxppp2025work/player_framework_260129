@@ -15,6 +15,7 @@
 
 #include "avmetadataextractor_taihe.h"
 #include "media_log.h"
+//#include "pixel_map_taihe.h"
 #include "media_errors.h"
 #include "media_dfx.h"
 
@@ -75,16 +76,27 @@ void AVMetadataExtractorImpl::SetFdSrc(optional_view<AVFileDescriptor> fdSrc)
 
 optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
 {
-    AVDataSrcDescriptor* dataSrc_pt = nullptr;
-    CHECK_AND_RETURN_RET_LOG(dataSrcCb_ != nullptr,
-        optional<AVDataSrcDescriptor>(std::in_place_t{}, *dataSrc_pt), "failed to check dataSrcCb_");
+    if (dataSrcCb_ == nullptr) {
+        std::shared_ptr<uintptr_t> ptr(new uintptr_t); 
+        int32_t errFileSize = -1;
+        auto errorCallback = std::reinterpret_pointer_cast<DataSrcCallback>(ptr);
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to check dataSrcCb_");
+        return optional<AVDataSrcDescriptor>(std::in_place_t{},
+            AVDataSrcDescriptor{std::move(errFileSize), std::move(*errorCallback)});
+    }
     int64_t fileSize;
     (void)dataSrcCb_->GetSize(fileSize);
     const std::string callbackName = "readAt";
     std::shared_ptr<uintptr_t> callback;
     int32_t ret = dataSrcCb_->GetCallback(callbackName, callback);
-    CHECK_AND_RETURN_RET_LOG(ret == OHOS::Media::MSERR_OK,
-        optional<AVDataSrcDescriptor>(std::in_place_t{}, *dataSrc_pt), "failed to GetCallback");
+    if (ret != OHOS::Media::MSERR_OK) {
+        std::shared_ptr<uintptr_t> ptr(new uintptr_t); 
+        int32_t errFileSize = -1;
+        auto errorCallback = std::reinterpret_pointer_cast<DataSrcCallback>(ptr);
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to GetCallback");
+        return optional<AVDataSrcDescriptor>(std::in_place_t{},
+            AVDataSrcDescriptor{std::move(errFileSize), std::move(*errorCallback)});
+    }
     auto cacheCallback = std::reinterpret_pointer_cast<DataSrcCallback>(callback);
     AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((double)fileSize), std::move(*cacheCallback)};
     MEDIA_LOGI("JsGetDataSrc Out");
@@ -128,16 +140,22 @@ void AVMetadataExtractorImpl::SetDataSrc(optional_view<AVDataSrcDescriptor> data
 
 AVMetadata AVMetadataExtractorImpl::FetchMetadataSync()
 {
+    OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::FetchMetadataSync");
+    MEDIA_LOGI("TaiheFetchMetadataSync In");
+
     if (state_ != OHOS::Media::HelperState::HELPER_STATE_RUNNABLE) {
         set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Can't fetchMetadata, please set source.");
     }
+    AVMetadata res;
+
     std::shared_ptr<OHOS::Media::Meta> metadata = helper_->GetAVMetadata();
     if (metadata == nullptr) {
         MEDIA_LOGE("ResolveMetadata AVMetadata is nullptr");
         set_business_error(OHOS::Media::MSERR_EXT_API9_UNSUPPORT_FORMAT,
             "failed to ResolveMetadata, AVMetadata is nullptr!");
+        return res;
     }
-    AVMetadata res;
+    
     Location loc;
     map<string, string> customInfo;
     bool ret = true;
@@ -153,15 +171,13 @@ AVMetadata AVMetadataExtractorImpl::FetchMetadataSync()
             CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
             loc.latitude = value;
             continue;
-        }
-        if (key == "longitude") {
+        } else if (key == "longitude") {
             int32_t value;
             ret = metadata->GetData(key, value);
             CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
             loc.longitude = value;
             continue;
-        }
-        if (key == "customInfo") {
+        } else if (key == "customInfo") {
             std::shared_ptr<OHOS::Media::Meta> customData = std::make_shared<OHOS::Media::Meta>();
             ret = metadata->GetData(key, customData);
             CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
@@ -192,11 +208,39 @@ AVMetadataExtractor CreateAVMetadataExtractorSync()
     return make_holder<AVMetadataExtractorImpl, AVMetadataExtractor>(extractor);
 }
 
-// ohos::multimedia::image::PixelMap FetchAlbumCoverSync()
+// static std::unique_ptr<PixelMap> ConvertMemToPixelMap(std::shared_ptr<AVSharedMemory> sharedMemory)
 // {
-//     // The parameters in the make_holder function should be of the same type
-//     // as the parameters in the constructor of the actual implementation class.
-//     return make_holder<PixelMapImpl, ::ohos::multimedia::image::PixelMap>();
+//     CHECK_AND_RETURN_RET_LOG(sharedMemory != nullptr, nullptr, "SharedMem is nullptr");
+//     MEDIA_LOGI("FetchArtPicture size: %{public}d", sharedMemory->GetSize());
+//     SourceOptions sourceOptions;
+//     uint32_t errorCode = 0;
+//     std::unique_ptr<ImageSource> imageSource =
+//         ImageSource::CreateImageSource(sharedMemory->GetBase(), sharedMemory->GetSize(), sourceOptions, errorCode);
+//     CHECK_AND_RETURN_RET_LOG(imageSource != nullptr, nullptr, "Failed to create imageSource.");
+//     DecodeOptions decodeOptions;
+//     std::unique_ptr<PixelMap> pixelMap = imageSource->CreatePixelMap(decodeOptions, errorCode);
+//     CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Failed to decode imageSource");
+//     return pixelMap;
+// }
+
+// ohos::multimedia::image::image::PixelMap FetchAlbumCoverSync()
+// {
+//     MediaTrace trace("AVMetadataExtractorTaihe::fetchArtPicture");
+//     MEDIA_LOGI("TaiheFetchArtPicture In");
+
+//     if (state_ != OHOS::Media::HelperState::HELPER_STATE_RUNNABLE) {
+//         set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+//             "Can't fetchAlbumCover, please set fdSrc or dataSrc.");
+//     }
+
+//     MEDIA_LOGI("TaiheFetchArtPicture task start");
+//     auto sharedMemory = helper_->FetchArtPicture();
+//     std::unique_ptr<PixelMap> artPicture = ConvertMemToPixelMap(sharedMemory);
+//     if (artPicture == nullptr) {
+//         set_business_error(MSERR_EXT_API9_UNSUPPORT_FORMAT, "Failed to fetchAlbumCover");
+//     }
+//     PixelMapImpl pixelMapImpl = PixelMapImpl::CreatePixelMap(artPicture);
+//     return make_holder<PixelMapImpl, ::ohos::multimedia::image::PixelMap>(pixelMapImpl);
 // }
 
 void AVMetadataExtractorImpl::ReleaseSync()

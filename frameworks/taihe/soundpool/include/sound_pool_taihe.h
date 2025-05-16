@@ -34,8 +34,7 @@ struct SoundPoolAsyncContext;
 
 class SoundPoolImpl {
 public:
-    SoundPoolImpl();
-    SoundPoolImpl(SoundPoolImpl *obj);
+    SoundPoolImpl(int32_t maxStreams, uintptr_t audioRendererInfo);
 
     int32_t LoadSync(string_view uri);
     int32_t LoadWithFdSync(int32_t fd, double offset, double length);
@@ -52,8 +51,8 @@ public:
     void OnLoadComplete(callback_view<void(int32_t)> callback);
     void OffLoadComplete(optional_view<callback<void(int32_t)>> callback);
 
-    void OnPlayFinished(callback_view<void()> callback);
-    void OffPlayFinished(optional_view<callback<void()>> callback);
+    void OnPlayFinished(callback_view<void(uintptr_t)> callback);
+    void OffPlayFinished(optional_view<callback<void(uintptr_t)>> callback);
 
     int32_t ParserPlayOption(const PlayParameters &params);
     void SetCallbackReference(const std::string &callbackName, std::shared_ptr<AutoRef> ref);

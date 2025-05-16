@@ -78,7 +78,7 @@ ani_object MediaTaiheUtils::ToBusinessError(ani_env *env, int32_t code, const st
 ani_object MediaTaiheUtils::CreateAudioRendererInfo(ani_env *env,
     OHOS::AudioStandard::AudioRendererInfo &audioRendererInfo)
 {
-    static const char *className = "L@ohos/multimedia/media/audio/AudioRendererInfo";
+    static const char *className = "L@ohos/multimedia/audio/audio/AudioRendererInfo";
     ani_class cls {};
     CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
         "Failed to find class: %{public}s", className);
@@ -118,7 +118,7 @@ ani_object MediaTaiheUtils::CreateAudioRendererInfo(ani_env *env,
 void MediaTaiheUtils::ParseAudioRendererInfo(ani_env *env, ani_object src,
     OHOS::AudioStandard::AudioRendererInfo &audioRendererInfo)
 {
-    static const char *className = "L@ohos/multimedia/media/audio/AudioRendererInfo";
+    static const char *className = "L@ohos/multimedia/audio/audio/AudioRendererInfo";
     ani_class cls {};
     CHECK_AND_RETURN_LOG(env->FindClass(className, &cls), "Failed to find class: %{public}s", className);
     ani_method contentGetter {};
@@ -147,7 +147,7 @@ void MediaTaiheUtils::ParseAudioRendererInfo(ani_env *env, ani_object src,
 ani_object MediaTaiheUtils::CreateInterruptEvent(ani_env *env, OHOS::AudioStandard::InterruptEvent &InterruptEvent)
 {
     ani_class cls {};
-    static const char *className = "L@ohos/multimedia/audio/audio/InterruptEvent;";
+    static const char *className = "L@ohos/multiaudio/audio/audio/InterruptEvent;";
     CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
         "Failed to find class: %{public}s", className);
     ani_method ctorMethod {};
@@ -230,7 +230,7 @@ ani_object MediaTaiheUtils::CreateMediaKeySystemInfo(ani_env *env, ANI::Media::M
 void MediaTaiheUtils::SetDeviceProperty(ani_env *env, ani_object &aniObject,
         OHOS::AudioStandard::AudioDeviceDescriptor& audioDeviceDescriptor)
 {
-    static const char *className = "L@ohos/multimedia/media/audio/AudioDeviceDescriptor";
+    static const char *className = "L@ohos/multimedia/audio/audio/AudioDeviceDescriptor";
     ani_class cls {};
     CHECK_AND_RETURN_LOG(env->FindClass(className, &cls) == ANI_OK,
         "Failed to find class: %{public}s", className);
@@ -280,7 +280,7 @@ void MediaTaiheUtils::SetDeviceProperty(ani_env *env, ani_object &aniObject,
 
 ani_object MediaTaiheUtils::SetDeviceInfo(ani_env *env, OHOS::AudioStandard::AudioDeviceDescriptor& audioDeviceDescriptor)
 {
-    static const char *className = "L@ohos/multimedia/media/audio/AudioDeviceDescriptor";
+    static const char *className = "L@ohos/multimedia/audio/audio/AudioDeviceDescriptor";
     ani_class cls {};
     CHECK_AND_RETURN_RET_LOG(env->FindClass(className, &cls) == ANI_OK, nullptr,
         "Failed to find class: %{public}s", className);
@@ -366,10 +366,10 @@ void MediaTaiheUtils::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptMode
     auto it = TAIHE_INTERRUPTMODE_INDEX_MAP.find(value);
     CHECK_AND_RETURN_LOG(it != TAIHE_INTERRUPTMODE_INDEX_MAP.end(), "Unsupport enum: %{public}d", value);
     ani_int enumIndex = static_cast<ani_int>(it->second);
-    static const char *className = "L@ohos/multimedia/audio/audio/InterruptMode;";
+    static const char *className = "L@ohos/multiaudio/audio/audio/InterruptMode;";
     ani_enum aniEnum {};
-    CHECK_AND_RETURN_LOG(env->FindEnum(className, &aniEnum), "Find Enum Fail");
-    CHECK_AND_RETURN_LOG(env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem), "Find Enum item Fail");
+    CHECK_AND_RETURN_LOG(env->FindEnum(className, &aniEnum) == ANI_OK, "Find Enum Fail");
+    CHECK_AND_RETURN_LOG(env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem) == ANI_OK, "Find Enum item Fail");
 }
 
 uintptr_t MediaTaiheUtils::GetUndefined(ani_env* env)

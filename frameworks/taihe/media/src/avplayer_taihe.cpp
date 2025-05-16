@@ -27,6 +27,7 @@
 
 using namespace ANI::Media;
 using DataSrcCallback = taihe::callback<int32_t(taihe::array_view<uint8_t>, int32_t, taihe::optional_view<int64_t>)>;
+
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVPlayerTaihe"};
     constexpr uint32_t TASK_TIME_LIMIT_MS = 2000; // ms
@@ -298,20 +299,30 @@ optional<AVDataSrcDescriptor> AVPlayerImpl::GetDataSrc()
     MediaTrace trace("AVPlayerImpl::getDataSrc");
     MEDIA_LOGI("TaiheGetDataSrc In");
 
-    AVDataSrcDescriptor* dataSrc_pt = nullptr;
-    CHECK_AND_RETURN_RET_LOG(dataSrcCb_ != nullptr,
-        optional<AVDataSrcDescriptor>(std::in_place_t{}, *dataSrc_pt), "failed to check dataSrcCb_");
-
+    if (dataSrcCb_ == nullptr) {
+        std::shared_ptr<uintptr_t> ptr(new uintptr_t); 
+        int32_t errFileSize = -1;
+        auto errorCallback = std::reinterpret_pointer_cast<DataSrcCallback>(ptr);
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to check dataSrcCb_");
+        return optional<AVDataSrcDescriptor>(std::in_place_t{},
+            AVDataSrcDescriptor{std::move(errFileSize), std::move(*errorCallback)});
+    }
     int64_t fileSize;
     (void)dataSrcCb_->GetSize(fileSize);
     std::shared_ptr<uintptr_t> callback;
     int32_t ret = dataSrcCb_->GetCallback(READAT_CALLBACK_NAME, callback);
 
-    CHECK_AND_RETURN_RET_LOG(ret == OHOS::Media::MSERR_OK,
-        optional<AVDataSrcDescriptor>(std::in_place_t{}, *dataSrc_pt), "failed to GetCallback");
+    if (ret != OHOS::Media::MSERR_OK) {
+        std::shared_ptr<uintptr_t> ptr(new uintptr_t); 
+        int32_t errFileSize = -1;
+        auto errorCallback = std::reinterpret_pointer_cast<DataSrcCallback>(ptr);
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to GetCallback");
+        return optional<AVDataSrcDescriptor>(std::in_place_t{},
+            AVDataSrcDescriptor{std::move(errFileSize), std::move(*errorCallback)});
+    }
 
     auto cacheCallback = std::reinterpret_pointer_cast<DataSrcCallback>(callback);
-    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((double)fileSize), std::move(*cacheCallback)};
+    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move((int32_t)fileSize), std::move(*cacheCallback)};
     MEDIA_LOGI("TaiheGetDataSrc Out");
     return optional<AVDataSrcDescriptor>(std::in_place_t{}, fdSrc);
 }
