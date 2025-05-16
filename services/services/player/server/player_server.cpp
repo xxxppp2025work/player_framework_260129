@@ -127,6 +127,14 @@ int32_t PlayerServer::Init()
     return MSERR_OK;
 }
 
+int32_t PlayerServer::SetPlayerProducer(const PlayerProducer producer)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    MediaTrace trace("PlayerServer::SetPlayerProducer " + std::to_string(producer));
+    playerProducer_ = producer;
+    return MSERR_OK;
+}
+
 int32_t PlayerServer::SetSource(const std::string &url)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -252,6 +260,10 @@ int32_t PlayerServer::InitPlayEngine(const std::string &url)
     ret = playerEngine_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     ret = playerEngine_->SetSeiMessageCbStatus(seiMessageCbStatus_, payloadTypes_);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "SetMaxAmplitudeCbStatus Failed!");
+
+    // only created from JS interface need handle subtitle track dynamicly
+    ret = playerEngine_->SetSubtitleCbStatus(playerProducer_ == PlayerProducer::NAPI ? subtitleCbStatus_ : true);
+    TRUE_LOG(ret != MSERR_OK, MEDIA_LOGW, "PlayerEngine set subtitle callback status failed, res %{public}d", ret);
 
     lastOpStatus_ = PLAYER_INITIALIZED;
     ChangeState(initializedState_);
@@ -2143,6 +2155,24 @@ bool PlayerServer::CheckState(PlayerOnInfoType type, int32_t extra)
 int32_t PlayerServer::SetMaxAmplitudeCbStatus(bool status)
 {
     maxAmplitudeCbStatus_ = status;
+    return MSERR_OK;
+}
+
+int32_t PlayerServer::SetSubtitleCbStatus(bool status)
+{
+    subtitleCbStatus_ = status;
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_OK, "PlayerEnigne is nullptr");
+
+    auto subtitleCbTask = std::make_shared<TaskHandler<void>>([this]() {
+        MediaTrace::TraceBegin("PlayerServer::SetSubtitleCbStatus", FAKE_POINTER(this));
+        CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr,
+            (void)taskMgr_.MarkTaskDone("SetSubtitleCbStatus done"), "PlayerEngine has been released");
+        playerEngine_->SetSubtitleCbStatus(subtitleCbStatus_);
+        taskMgr_.MarkTaskDone("SetSubtitleCbStatus done");
+    });
+
+    int32_t ret = taskMgr_.LaunchTask(subtitleCbTask, PlayerServerTaskType::LIGHT_TASK, "set subtitle cb status");
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "SetSubtitleCbStatus failed");
     return MSERR_OK;
 }
 

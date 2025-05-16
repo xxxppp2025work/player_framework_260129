@@ -26,6 +26,7 @@ public:
     explicit PlayerServiceProxy(const sptr<IRemoteObject> &impl);
     virtual ~PlayerServiceProxy();
     int32_t SetListenerObject(const sptr<IRemoteObject> &object) override;
+    int32_t SetPlayerProducer(const PlayerProducer producer) override;
     int32_t SetSource(const std::string &url) override;
     int32_t Reset() override;
     int32_t Prepare() override;
@@ -78,6 +79,7 @@ public:
     int32_t SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionService> &keySessionProxy,
         bool svp) override;
     int32_t SetMaxAmplitudeCbStatus(bool status) override;
+    int32_t SetSubtitleCbStatus(bool status) override;
     int32_t SetDeviceChangeCbStatus(bool status) override;
     int32_t GetApiVersion(int32_t &apiVersion) override;
     bool IsSeekContinuousSupported() override;

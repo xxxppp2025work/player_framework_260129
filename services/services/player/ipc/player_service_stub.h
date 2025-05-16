@@ -37,6 +37,7 @@ public:
 
     int OnRemoteRequest(uint32_t code, MessageParcel &data,
         MessageParcel &reply, MessageOption &option) override;
+    int32_t SetPlayerProducer(const PlayerProducer producer) override;
     int32_t AddSubSource(const std::string &url) override;
     int32_t Play() override;
     int32_t SetSource(const sptr<IRemoteObject> &object) override;
@@ -96,6 +97,7 @@ public:
     int32_t DoIpcRecovery(bool fromMonitor) override;
     int32_t SetDeviceChangeCbStatus(bool status) override;
     int32_t SetMaxAmplitudeCbStatus(bool status) override;
+    int32_t SetSubtitleCbStatus(bool status) override;
     bool IsSeekContinuousSupported() override;
     int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes) override;
     int32_t SetStartFrameRateOptEnabled(bool enabled) override;
@@ -114,6 +116,7 @@ protected:
 
 private:
     int32_t SetListenerObject(MessageParcel &data, MessageParcel &reply);
+    int32_t SetPlayerProducer(MessageParcel &data, MessageParcel &reply);
     int32_t SetSource(MessageParcel &data, MessageParcel &reply);
     int32_t SetMediaDataSource(MessageParcel &data, MessageParcel &reply);
     int32_t SetSourceLoader(MessageParcel &data, MessageParcel &reply);
@@ -166,6 +169,7 @@ private:
     int32_t SetVideoWindowSize(MessageParcel &data, MessageParcel &reply);
     int32_t SetDeviceChangeCbStatus(MessageParcel &data, MessageParcel &reply);
     int32_t SetMaxAmplitudeCbStatus(MessageParcel &data, MessageParcel &reply);
+    int32_t SetSubtitleCbStatus(MessageParcel &data, MessageParcel &reply);
     int32_t IsSeekContinuousSupported(MessageParcel &data, MessageParcel &reply);
     int32_t SetSeiMessageCbStatus(MessageParcel &data, MessageParcel &reply);
     int32_t SetStartFrameRateOptEnabled(MessageParcel &data, MessageParcel &reply);
