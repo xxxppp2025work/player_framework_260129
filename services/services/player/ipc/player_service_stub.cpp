@@ -201,6 +201,8 @@ void PlayerServiceStub::FillPlayerFuncPart3()
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoWindowSize(data, reply); } };
     playerFuncs_[SET_VOLUME_MODE] = { "Player::SetVolumeMode",
         [this](MessageParcel &data, MessageParcel &reply) { return SetVolumeMode(data, reply); } };
+    playerFuncs_[ENABLE_REPORT_MEDIA_PROGRESS] = { "Player::EnableReportMediaProgress",
+        [this](MessageParcel &data, MessageParcel &reply) { return EnableReportMediaProgress(data, reply); } };
     playerFuncs_[SET_START_FRAME_RATE_OPT_ENABLED] = { "Player::SetStartFrameRateOptEnabled",
         [this](MessageParcel &data, MessageParcel &reply) { return SetStartFrameRateOptEnabled(data, reply); } };
 }
@@ -1301,6 +1303,20 @@ int32_t PlayerServiceStub::SetSeiMessageCbStatus(MessageParcel &data, MessagePar
         payloadTypes.push_back(data.ReadInt32());
     }
     reply.WriteInt32(SetSeiMessageCbStatus(status, payloadTypes));
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::EnableReportMediaProgress(bool enable)
+{
+    MediaTrace trace("PlayerServiceStub::EnableReportMediaProgress");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->EnableReportMediaProgress(enable);
+}
+
+int32_t PlayerServiceStub::EnableReportMediaProgress(MessageParcel &data, MessageParcel &reply)
+{
+    bool enable = data.ReadBool();
+    reply.WriteInt32(EnableReportMediaProgress(enable));
     return MSERR_OK;
 }
 } // namespace Media

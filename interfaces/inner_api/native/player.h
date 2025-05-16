@@ -983,6 +983,21 @@ public:
     }
 
     /**
+     * @brief Enables or disables the report of media progress.
+     *
+     * @param enable Indicates whether to enable the report of media progress.
+     * @return Returns {@link MSERR_OK} if the report of media progress is enabled or disabled; returns an error code
+     * defined in {@link media_errors.h} otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t EnableReportMediaProgress(bool enable)
+    {
+        (void)enable;
+        return 0;
+    }
+
+    /**
      * @brief Set Start Frame Rate Opt Enabled.
      *
      * @return Returns {@link MSERR_OK} if enabled is set; returns an error code defined
