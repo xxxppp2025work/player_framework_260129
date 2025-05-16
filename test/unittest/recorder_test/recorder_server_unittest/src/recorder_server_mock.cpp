@@ -220,7 +220,7 @@ int32_t RecorderServerMock::SetLocation(float latitude, float longitude)
     UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
     return recorder_->SetLocation(latitude, longitude);
 }
- 
+
 int32_t RecorderServerMock::SetOrientationHint(int32_t rotation)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
