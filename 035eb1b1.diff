@@ -1,0 +1,648 @@
+From 035eb1b1c3152456a11587fe3827d94b90c8b9a2 Mon Sep 17 00:00:00 2001
+From: p00893489 <p00893489@notesmail.huawei.com/>
+Date: Sat, 17 May 2025 14:24:12 +0800
+Subject: [PATCH] =?UTF-8?q?=E5=86=B7=E5=86=BB?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Change-Id: I2e95266dbaf81b927701a3cd196f8db415172117
+Signed-off-by: p00893489 <p00893489@notesmail.huawei.com/>
+---
+ services/services/BUILD.gn                    |   2 +
+ .../audio_background_adapter.cpp              | 137 ++++++++++++++++++
+ .../audio_background_adapter.h                |  50 +++++++
+ .../player/ipc/player_service_stub.cpp        |   4 +-
+ .../services/sa_media/server/media_server.cpp |   6 +-
+ test/BUILD.gn                                 |   1 +
+ .../audio_background_adapter_test/BUILD.gn    |  94 ++++++++++++
+ .../audio_background_adapter_unit_test.cpp    |  81 +++++++++++
+ .../audio_background_adapter_unit_test.h      |  40 +++++
+ test/unittest/avmetadata_helper_test/BUILD.gn |   1 +
+ test/unittest/avmetadatahelper_test/BUILD.gn  |   1 +
+ .../media_server_manager_test/BUILD.gn        |   1 +
+ test/unittest/monitor_server_test/BUILD.gn    |   1 +
+ .../unittest/monitor_server_unittest/BUILD.gn |   1 +
+ .../player_service_stub_test/BUILD.gn         |   3 +-
+ 15 files changed, 420 insertions(+), 3 deletions(-)
+ create mode 100644 services/services/player/audio_background_adapter/audio_background_adapter.cpp
+ create mode 100644 services/services/player/audio_background_adapter/audio_background_adapter.h
+ create mode 100644 test/unittest/audio_background_adapter_test/BUILD.gn
+ create mode 100644 test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.cpp
+ create mode 100644 test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.h
+
+diff --git a/services/services/BUILD.gn b/services/services/BUILD.gn
+index 49d0d7281..b65b850ab 100644
+--- a/services/services/BUILD.gn
++++ b/services/services/BUILD.gn
+@@ -49,6 +49,7 @@ config("media_service_config") {
+     "sa_media/server",
+     "sa_media/server_manager",
+     "common",
++    "player/audio_background_adapter",
+     "player/ipc",
+     "player/player_mem_manage",
+     "player/server",
+@@ -137,6 +138,7 @@ ohos_shared_library("media_service") {
+       "media_data_source/ipc/media_data_source_proxy.cpp",
+       "media_source/ipc/media_source_loader_proxy.cpp",
+       "media_source/ipc/media_source_loading_request_stub.cpp",
++      "player/audio_background_adapter/audio_background_adapter.cpp",
+       "player/ipc/player_listener_proxy.cpp",
+       "player/ipc/player_service_stub.cpp",
+       "player/server/player_server.cpp",
+diff --git a/services/services/player/audio_background_adapter/audio_background_adapter.cpp b/services/services/player/audio_background_adapter/audio_background_adapter.cpp
+new file mode 100644
+index 000000000..8ff26e250
+--- /dev/null
++++ b/services/services/player/audio_background_adapter/audio_background_adapter.cpp
+@@ -0,0 +1,137 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "audio_background_adapter.h"
++#include <unistd.h>
++#include "player.h"
++#include "player_server.h"
++#include "media_dfx.h"
++#include "media_log.h"
++
++namespace {
++constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "AudioBackgroundAdapter"};
++}
++
++namespace OHOS {
++namespace Media {
++std::shared_ptr<AudioBackgroundAdapter> AudioBackgroundAdapter::instance_;
++std::once_flag AudioBackgroundAdapter::onceFlag_;
++
++AudioBackgroundAdapter &AudioBackgroundAdapter::Instance()
++{
++    std::call_once(onceFlag_, [] {
++        instance_ = std::make_shared<AudioBackgroundAdapter>();
++    });
++    return *instance_;
++}
++
++AudioBackgroundAdapter::AudioBackgroundAdapter()
++{
++    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
++}
++
++AudioBackgroundAdapter::~AudioBackgroundAdapter()
++{
++    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
++}
++
++void AudioBackgroundAdapter::Init()
++{
++    if (!init_.load()) {
++        std::lock_guard<std::mutex> lock(initMutex_);
++        if (!init_.load()) {
++            MEDIA_LOGI("Init");
++            auto audioSystemManager = AudioStandard::AudioSystemManager::GetInstance();
++            CHECK_AND_RETURN_LOG(audioSystemManager != nullptr, "AudioSystemManager is nullptr");
++            int32_t ret = audioSystemManager->SetBackgroundMuteCallback(shared_from_this());
++            init_.store(ret == 0);
++            CHECK_AND_RETURN_LOG(ret == 0, "failed to SetBackgroundMuteCallback");
++        }
++    }
++}
++
++void AudioBackgroundAdapter::AddListener(std::weak_ptr<IPlayerService> player, int32_t uid)
++{
++    Init();
++    std::lock_guard<std::mutex> lock(mutex_);
++    // clean map/list from listener list/map
++    for (auto it1 = playerMap_.begin(); it1 != playerMap_.end();) {
++        std::list<std::weak_ptr<IPlayerService>> &playerList = it1->second;
++        for (auto it2 = playerList.begin(); it2 != playerList.end();) {
++            std::weak_ptr<IPlayerService> &temp = *it2;
++            if (temp.lock() == nullptr) {
++                it2 = playerList.erase(it2);
++            } else {
++                ++it2;
++            }
++        }
++        if (playerList.empty()) {
++            it1 = playerMap_.erase(it1);
++        } else {
++            ++it1;
++        }
++    }
++    MEDIA_LOGI("DelListener uid num %{public}zu", playerMap_.size());
++
++    // add player to listener list/map
++    auto it = playerMap_.find(uid);
++    if (it != playerMap_.end()) {
++        std::list<std::weak_ptr<IPlayerService>> &playerList = it->second;
++        playerList.push_back(player);
++        MEDIA_LOGI("AddListener uid %{public}d, player num %{public}zu", uid, playerList.size());
++    } else {
++        std::list<std::weak_ptr<IPlayerService>> playerList;
++        playerList.push_back(player);
++        playerMap_[uid] = playerList;
++        MEDIA_LOGI("AddListener uid %{public}d, player num %{public}zu", uid, playerList.size());
++    }
++}
++
++void AudioBackgroundAdapter::OnAudioRestart()
++{
++    std::lock_guard<std::mutex> lock(initMutex_);
++    MEDIA_LOGI("ReInit");
++    init_.store(false);
++    auto audioSystemManager = AudioStandard::AudioSystemManager::GetInstance();
++    CHECK_AND_RETURN_LOG(audioSystemManager != nullptr, "AudioSystemManager is nullptr");
++    int32_t ret = audioSystemManager->SetBackgroundMuteCallback(shared_from_this());
++    init_.store(ret == 0);
++    CHECK_AND_RETURN_LOG(ret == 0, "failed to SetBackgroundMuteCallback");
++}
++
++void AudioBackgroundAdapter::OnBackgroundMute(const int32_t uid)
++{
++    std::list<std::weak_ptr<IPlayerService>> playerList;
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        auto it1 = playerMap_.find(uid);
++        if (it1 != playerMap_.end()) {
++            playerList = it1->second; // copylist and unlock mutex, Avoid locking the addlist
++        }
++    }
++
++    MEDIA_LOGW("The application uid %{public}d is restricted by audio policy control", uid);
++    for (auto &it2 : playerList) {
++        auto player = it2.lock();
++        if (player != nullptr && player->IsPlaying()) {
++            MediaTrace trace("AudioBackgroundAdapter::Pause");
++            auto playerServer = std::static_pointer_cast<PlayerServer>(player);
++            (void)playerServer->BackGroundChangeState(PlayerStates::PLAYER_PAUSED, true);
++            MEDIA_LOGW("The application has been logged back to the background");
++        }
++    }
++}
++} // namespace Media
++} // namespace OHOS
+\ No newline at end of file
+diff --git a/services/services/player/audio_background_adapter/audio_background_adapter.h b/services/services/player/audio_background_adapter/audio_background_adapter.h
+new file mode 100644
+index 000000000..e6da0a9d1
+--- /dev/null
++++ b/services/services/player/audio_background_adapter/audio_background_adapter.h
+@@ -0,0 +1,50 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#ifndef AUDIO_BACKGROUND_ADAPTER
++#define AUDIO_BACKGROUND_ADAPTER
++
++#include <mutex>
++#include <list>
++#include <map>
++#include "audio_system_manager.h"
++#include "i_player_service.h"
++
++namespace OHOS {
++namespace Media {
++class AudioBackgroundAdapter
++    : public AudioStandard::AudioBackgroundMuteCallback,
++      public std::enable_shared_from_this<AudioBackgroundAdapter>  {
++public:
++    static AudioBackgroundAdapter &Instance();
++    void AddListener(std::weak_ptr<IPlayerService> player, int32_t uid);
++    void OnAudioRestart();
++    AudioBackgroundAdapter();
++    ~AudioBackgroundAdapter();
++
++private:
++    void Init();
++    void OnBackgroundMute(const int32_t uid) override;
++
++    static std::shared_ptr<AudioBackgroundAdapter> instance_;
++    static std::once_flag onceFlag_;
++    std::atomic<bool> init_ = false;
++    std::map<int32_t, std::list<std::weak_ptr<IPlayerService>>> playerMap_;
++    std::mutex mutex_;
++    std::mutex initMutex_;
++};
++}
++}
++#endif // AUDIO_BACKGROUND_ADAPTER
+\ No newline at end of file
+diff --git a/services/services/player/ipc/player_service_stub.cpp b/services/services/player/ipc/player_service_stub.cpp
+index 6bc847896..2fdacf0ba 100755
+--- a/services/services/player/ipc/player_service_stub.cpp
++++ b/services/services/player/ipc/player_service_stub.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (C) 2021 Huawei Device Co., Ltd.
++ * Copyright (C) 2021-2025 Huawei Device Co., Ltd.
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+  * You may obtain a copy of the License at
+@@ -33,6 +33,7 @@
+ #include "avsession_background.h"
+ #endif
+ #include "media_source_loader_proxy.h"
++#include "audio_background_adapter.h"
+ 
+ namespace {
+     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "PlayerServiceStub"};
+@@ -349,6 +350,7 @@ int32_t PlayerServiceStub::Play()
+ #ifdef SUPPORT_AVSESSION
+     AVsessionBackground::Instance().AddListener(playerServer_, appUid_);
+ #endif
++    AudioBackgroundAdapter::Instance().AddListener(playerServer_, appUid_);
+     return playerServer_->Play();
+ }
+ 
+diff --git a/services/services/sa_media/server/media_server.cpp b/services/services/sa_media/server/media_server.cpp
+index 79c3a185e..16301eed3 100644
+--- a/services/services/sa_media/server/media_server.cpp
++++ b/services/services/sa_media/server/media_server.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (C) 2021 Huawei Device Co., Ltd.
++ * Copyright (C) 2021-2025 Huawei Device Co., Ltd.
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+  * You may obtain a copy of the License at
+@@ -21,6 +21,7 @@
+ #include "media_server_manager.h"
+ #include "mem_mgr_client.h"
+ #include "mem_mgr_proxy.h"
++#include "audio_background_adapter.h"
+ 
+ namespace {
+ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServer"};
+@@ -69,6 +70,7 @@ void MediaServer::OnStart()
+     bool res = Publish(this);
+     MEDIA_LOGD("MediaServer OnStart res=%{public}d", res);
+     AddSystemAbilityListener(MEMORY_MANAGER_SA_ID);
++    AddSystemAbilityListener(AUDIO_POLICY_SERVICE_ID);
+ }
+ 
+ void MediaServer::OnStop()
+@@ -127,6 +129,8 @@ void MediaServer::OnAddSystemAbility(int32_t systemAbilityId, const std::string
+         Memory::MemMgrClient::GetInstance().NotifyProcessStatus(getpid(),
+             SYSTEM_PROCESS_TYPE, SYSTEM_STATUS_START, OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
+         MediaServerManager::GetInstance().NotifyMemMgrLoaded();
++    } else if (systemAbilityId == AUDIO_POLICY_SERVICE_ID) {
++        AudioBackgroundAdapter::Instance().OnAudioRestart();
+     }
+ }
+ 
+diff --git a/test/BUILD.gn b/test/BUILD.gn
+index 971d91c32..c3215a2f9 100644
+--- a/test/BUILD.gn
++++ b/test/BUILD.gn
+@@ -28,6 +28,7 @@ group("media_unit_test") {
+       "../frameworks/native/system_sound_manager/unittest/sound_manager_test:system_sound_manager_unit_test",
+       "../frameworks/native/system_sound_manager/unittest/tone_player_test:tone_player_unit_test",
+       "../frameworks/native/video_editor/test/unittest:video_editor_unit_test",
++      "unittest/audio_background_adapter_test:audio_background_adapter_unit_test",
+       "unittest/audio_haptic_test:audio_haptic_player_impl_unit_test",
+       "unittest/audio_haptic_test:audio_haptic_sound_low_latency_impl_unit_test",
+       "unittest/audio_haptic_test:audio_haptic_sound_normal_impl_unit_test",
+diff --git a/test/unittest/audio_background_adapter_test/BUILD.gn b/test/unittest/audio_background_adapter_test/BUILD.gn
+new file mode 100644
+index 000000000..6457baff4
+--- /dev/null
++++ b/test/unittest/audio_background_adapter_test/BUILD.gn
+@@ -0,0 +1,94 @@
++# Copyright (c) 2025 Huawei Device Co., Ltd.
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++import("//build/test.gni")
++import("//foundation/multimedia/player_framework/config.gni")
++
++module_output_path = "player_framework/player_framework/player"
++
++ohos_unittest("audio_background_adapter_unit_test") {
++  module_out_path = module_output_path
++  include_dirs = [
++    "./",
++    "$MEDIA_PLAYER_ROOT_DIR/frameworks/js/avplayer",
++    "$MEDIA_PLAYER_ROOT_DIR/frameworks/js/common",
++    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
++    "$MEDIA_PLAYER_ROOT_DIR/services/engine/histreamer/player",
++    "$MEDIA_PLAYER_ROOT_DIR/services/include",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_data_source/ipc",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/audio_background_adapter",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/client",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/server/",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/subscriber",
++  ]
++
++  cflags = [
++    "-Wall",
++    "-Werror",
++    "-Dprivate=public",
++    "-Dprotected=public",
++  ]
++  sanitize = {
++    cfi = true
++    cfi_cross_dso = true
++  }
++
++  external_deps = [
++    "access_token:libaccesstoken_sdk",
++    "access_token:libnativetoken_shared",
++    "access_token:libprivacy_sdk",
++    "access_token:libtokensetproc_shared",
++    "audio_framework:audio_client",
++    "av_codec:av_codec_client",
++    "c_utils:utils",
++    "hdf_core:libhdi",
++    "hicollie:libhicollie",
++    "hilog:libhilog",
++    "hisysevent:libhisysevent",
++    "hitrace:hitrace_meter",
++    "hitrace:libhitracechain",
++    "init:libbegetutil",
++    "ipc:ipc_single",
++    "media_foundation:media_foundation",
++    "memmgr:memmgrclient",
++    "napi:ace_napi",
++    "os_account:os_account_innerkits",
++    "qos_manager:concurrent_task_client",
++    "qos_manager:qos",
++    "resource_schedule_service:ressched_client",
++    "safwk:system_ability_fwk",
++  ]
++
++  if (player_framework_support_drm) {
++    external_deps += [ "drm_framework:drm_framework" ]
++  }
++
++  sources = [
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/audio_background_adapter/audio_background_adapter.cpp",
++    "audio_background_adapter_unit_test.cpp",
++  ]
++
++  deps = [
++    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client",
++    "$MEDIA_PLAYER_ROOT_DIR/services/engine/histreamer/player:media_engine_histreamer_player",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services:media_service",
++    "$MEDIA_PLAYER_ROOT_DIR/services/utils:media_service_utils",
++  ]
++
++  resource_config_file =
++      "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
++}
+diff --git a/test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.cpp b/test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.cpp
+new file mode 100644
+index 000000000..049492ae7
+--- /dev/null
++++ b/test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.cpp
+@@ -0,0 +1,81 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "audio_background_adapter_unit_test.h"
++#include <unistd.h>
++#include <chrono>
++#include <thread>
++#include <memory>
++#include "player.h"
++#include "player_server.h"
++#include "media_dfx.h"
++#include "media_log.h"
++
++namespace OHOS {
++namespace Media {
++namespace Test {
++using namespace std;
++using namespace testing::ext;
++constexpr int32_t CONSTRUCTED_UID_1 = 999999;
++constexpr int32_t CONSTRUCTED_UID_2 = 1000000;
++void AudioBackGroundAdapterUnitTest::SetUpTestCase(void) {}
++ 
++void AudioBackGroundAdapterUnitTest::TearDownTestCase(void) {}
++ 
++void AudioBackGroundAdapterUnitTest::SetUp(void) {}
++ 
++void AudioBackGroundAdapterUnitTest::TearDown(void) {}
++
++/**
++ * @tc.name  : AddListener
++ * @tc.number: AddListener
++ * @tc.desc  : FUNC
++ */
++HWTEST_F(AudioBackGroundAdapterUnitTest, AddListener, TestSize.Level1)
++{
++    auto playerServer = PlayerServer::Create();
++    EXPECT_NE(playerServer, nullptr);
++    AudioBackgroundAdapter::Instance().AddListener(playerServer, CONSTRUCTED_UID_1);
++    playerServer = nullptr;
++    auto playerServer2 = PlayerServer::Create();
++    EXPECT_NE(playerServer2, nullptr);
++    AudioBackgroundAdapter::Instance().AddListener(playerServer2, CONSTRUCTED_UID_1);
++    auto playerServer3 = PlayerServer::Create();
++    EXPECT_NE(playerServer3, nullptr);
++    AudioBackgroundAdapter::Instance().AddListener(playerServer3, CONSTRUCTED_UID_1);
++    EXPECT_NE(AudioBackgroundAdapter::Instance().playerMap_.size(), 0);
++    playerServer2 = nullptr;
++    playerServer3 = nullptr;
++}
++
++/**
++ * @tc.name  : OnBackgroundMute
++ * @tc.number: OnBackgroundMute
++ * @tc.desc  : FUNC
++ */
++HWTEST_F(AudioBackGroundAdapterUnitTest, OnBackgroundMute, TestSize.Level1)
++{
++    auto playerServer = std::static_pointer_cast<PlayerServer>(PlayerServer::Create());
++    ASSERT_NE(playerServer, nullptr);
++    playerServer->lastOpStatus_ = PLAYER_STARTED;
++    AudioBackgroundAdapter::Instance().AddListener(playerServer, CONSTRUCTED_UID_2);
++    AudioBackgroundAdapter::Instance().OnBackgroundMute(CONSTRUCTED_UID_2);
++    AudioBackgroundAdapter::Instance().OnAudioRestart();
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++}
++
++}  // namespace Test
++}  // namespace Media
++}  // namespace OHOS
+\ No newline at end of file
+diff --git a/test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.h b/test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.h
+new file mode 100644
+index 000000000..24f7d7b72
+--- /dev/null
++++ b/test/unittest/audio_background_adapter_test/audio_background_adapter_unit_test.h
+@@ -0,0 +1,40 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#ifndef AUDIO_BACKGROUND_ADAPTER_UNIT_TEST_H
++#define AUDIO_BACKGROUND_ADAPTER_UNIT_TEST_H
++
++#include "gtest/gtest.h"
++
++#include "audio_background_adapter.h"
++ 
++namespace OHOS {
++namespace Media {
++namespace Test {
++class AudioBackGroundAdapterUnitTest : public testing::Test {
++public:
++    // SetUpTestCase: Called before all test cases
++    static void SetUpTestCase(void);
++    // TearDownTestCase: Called after all test case
++    static void TearDownTestCase(void);
++    // SetUp: Called before each test cases
++    void SetUp(void);
++    // TearDown: Called after each test cases
++    void TearDown(void);
++};
++}  // namespace Test
++}  // namespace Media
++}  // namespace OHOS
++#endif  // AUDIO_BACKGROUND_ADAPTER_UNIT_TEST_H
+\ No newline at end of file
+diff --git a/test/unittest/avmetadata_helper_test/BUILD.gn b/test/unittest/avmetadata_helper_test/BUILD.gn
+index dfe6f0af8..4e0af8bea 100644
+--- a/test/unittest/avmetadata_helper_test/BUILD.gn
++++ b/test/unittest/avmetadata_helper_test/BUILD.gn
+@@ -35,6 +35,7 @@ ohos_unittest("avmetadata_helper_unit_test") {
+     "sa_media/server",
+     "sa_media/server_manager",
+     "common",
++    "player/audio_background_adapter",
+     "player/ipc",
+     "player/player_mem_manage",
+     "player/server",
+diff --git a/test/unittest/avmetadatahelper_test/BUILD.gn b/test/unittest/avmetadatahelper_test/BUILD.gn
+index ef281bfd1..10994cb61 100644
+--- a/test/unittest/avmetadatahelper_test/BUILD.gn
++++ b/test/unittest/avmetadatahelper_test/BUILD.gn
+@@ -34,6 +34,7 @@ ohos_unittest("avmetadatahelper_unit_test") {
+     "sa_media/server",
+     "sa_media/server_manager",
+     "common",
++    "player/audio_background_adapter",
+     "player/ipc",
+     "player/player_mem_manage",
+     "player/server",
+diff --git a/test/unittest/media_server_manager_test/BUILD.gn b/test/unittest/media_server_manager_test/BUILD.gn
+index 8a334b430..f89d5058d 100644
+--- a/test/unittest/media_server_manager_test/BUILD.gn
++++ b/test/unittest/media_server_manager_test/BUILD.gn
+@@ -24,6 +24,7 @@ ohos_unittest("media_server_manager_test") {
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server_manager",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/audio_background_adapter",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/server",
+diff --git a/test/unittest/monitor_server_test/BUILD.gn b/test/unittest/monitor_server_test/BUILD.gn
+index 5c9478341..48abbf31d 100644
+--- a/test/unittest/monitor_server_test/BUILD.gn
++++ b/test/unittest/monitor_server_test/BUILD.gn
+@@ -24,6 +24,7 @@ ohos_unittest("monitor_server_test") {
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server_manager",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/audio_background_adapter",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/server",
+diff --git a/test/unittest/monitor_server_unittest/BUILD.gn b/test/unittest/monitor_server_unittest/BUILD.gn
+index 74b32bbe1..c0faa64cb 100644
+--- a/test/unittest/monitor_server_unittest/BUILD.gn
++++ b/test/unittest/monitor_server_unittest/BUILD.gn
+@@ -24,6 +24,7 @@ ohos_unittest("monitor_server_unittest") {
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server_manager",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/audio_background_adapter",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/server",
+diff --git a/test/unittest/player_service_stub_test/BUILD.gn b/test/unittest/player_service_stub_test/BUILD.gn
+index 0a0def5b6..d22a5c7ab 100644
+--- a/test/unittest/player_service_stub_test/BUILD.gn
++++ b/test/unittest/player_service_stub_test/BUILD.gn
+@@ -9,7 +9,7 @@
+ # distributed under the License is distributed on an "AS IS" BASIS,
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+-# limitations under the License.
++# limitations under the License.
+ 
+ import("//build/test.gni")
+ import("//foundation/multimedia/player_framework/config.gni")
+@@ -24,6 +24,7 @@ ohos_unittest("player_service_stub_test") {
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/server_manager",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
++    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/audio_background_adapter",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/ipc",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/player_mem_manage",
+     "$MEDIA_PLAYER_ROOT_DIR/services/services/player/server",
+-- 
+2.45.2.huawei.8
+
