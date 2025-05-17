@@ -99,7 +99,7 @@ void AudioBackgroundManager::AddListener(std::weak_ptr<IPlayerService> player, i
     }
 }
 
-void OnAudioRestart()
+void AudioBackgroundManager::OnAudioRestart()
 {
     std::lock_guard<std::mutex> lock(initMutex_);
     MEDIA_LOGI("ReInit");
