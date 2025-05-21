@@ -967,10 +967,15 @@ napi_value AVPlayerNapi::JsSetSpeed(napi_env env, napi_callback_info info)
 
 napi_value AVPlayerNapi::JsSetPlaybackRate(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVPlayerNapi::setRate");
+    MediaTrace trace("AVPlayerNapi::JsSetPlaybackRate");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-    MEDIA_LOGI("JsSetRate In");
+    MEDIA_LOGI("JsSetPlaybackRate In");
+
+    auto promiseCtx = std::make_unique<AVPlayerContext>(env);
+    promiseCtx->napi = AVPlayerNapi::GetJsInstance(env, info);
+    CHECK_AND_RETURN_RET_LOG(promiseCtx->napi != nullptr, result, "failed to GetJsInstance");
+    promiseCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
 
     napi_value args[1] = { nullptr };
     size_t argCount = 1;
@@ -978,41 +983,69 @@ napi_value AVPlayerNapi::JsSetPlaybackRate(napi_env env, napi_callback_info info
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
 
     if (jsPlayer->IsLiveSource()) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "The stream is live stream, not support rate");
+        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "The stream is live stream, not support rate");
         return result;
     }
 
     napi_valuetype valueType = napi_undefined;
     if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_number) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "rate is not number");
+        promiseCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "rate is not number");
+        return result;
+    }
+
+    if (!jsPlayer->IsControllable()) {
+        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not prepared/playing/paused/completed, unsupport rate operation");
         return result;
     }
 
     double rate = 1.0f;
     napi_status status = napi_get_value_double(env, args[0], &rate);
     if (status != napi_ok || !jsPlayer->IsRateValid(rate)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
+        promiseCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
             "invalid parameters, please check the rate");
         return result;
+    } else {
+        promiseCtx->asyncTask = jsPlayer->SetPlaybackRateTask(static_cast<float>(rate));
     }
 
-    if (!jsPlayer->IsControllable()) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-            "current state is not prepared/playing/paused/completed, unsupport rate operation");
-        return result;
-    }
-
-    auto task = std::make_shared<TaskHandler<void>>([jsPlayer, rate]() {
-        if (jsPlayer->player_ != nullptr) {
-            (void)jsPlayer->player_->SetPlaybackRate(static_cast<float>(rate));
-        }
-    });
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsSetRate EnqueueTask In", FAKE_POINTER(jsPlayer));
-    if (jsPlayer->player_ != nullptr) {
-        (void)jsPlayer->taskQue_->EnqueueTask(task);
-    }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsSetRate Out", FAKE_POINTER(jsPlayer));
+    napi_value resource = nullptr;
+    napi_create_string_utf8(env, "JsSetPlaybackRate", NAPI_AUTO_LENGTH, &resource);
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource,
+        [](napi_env env, void *data) {
+            auto promiseCtx = reinterpret_cast<AVPlayerContext *>(data);
+            CHECK_AND_RETURN_LOG(promiseCtx != nullptr, "promiseCtx is nullptr!");
+            promiseCtx->CheckTaskResult();
+        },
+        MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
+    napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
+    promiseCtx.release();
     return result;
+}
+
+std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::SetPlaybackRateTask(float rate)
+{
+    auto task = std::make_shared<TaskHandler<TaskRet>>([this, rate]() {
+        std::unique_lock<std::mutex> lock(taskMutex_);
+        auto state = GetCurrentState();
+        if (state == AVPlayerState::STATE_INITIALIZED || IsControllable()) {
+            if(jsPlayer != nullptr) {
+                 int32_t ret = player_->SetPlaybackRate(rate);
+                 if (ret != MSERR_OK) {
+                    auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
+                    return TaskRet(errCode, "failed to set rate");
+                }
+            } else {
+                return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "player_ is nullptr!");
+            }
+        } else {
+            return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+                "current state is not stopped or initialized, unsupport prepare operation");
+        }
+        return TaskRet(MSERR_EXT_API9_OK, "Success");
+    });
+    (void)taskQue_->EnqueueTask(task);
+    return task;
 }
 
 napi_value AVPlayerNapi::JsSetVolume(napi_env env, napi_callback_info info)
