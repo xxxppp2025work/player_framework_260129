@@ -114,7 +114,8 @@
           "data_share",
           "ringtone_library",
           "drivers_interface_display",
-          "i18n"
+          "i18n",
+          "hiappevent"
         ],
         "third_party": []
       },
