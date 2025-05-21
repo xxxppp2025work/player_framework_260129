@@ -1029,7 +1029,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::SetPlaybackRateTask(float ra
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_INITIALIZED || IsControllable()) {
-            if(player != nullptr) {
+            if(player_ != nullptr) {
                  int32_t ret = player_->SetPlaybackRate(rate);
                  if (ret != MSERR_OK) {
                     auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
