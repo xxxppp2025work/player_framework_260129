@@ -988,7 +988,7 @@ napi_value AVPlayerNapi::JsSetPlaybackRate(napi_env env, napi_callback_info info
         return result;
     }
 
-    double rate = 1.0f;
+    double rate = RATE_DEFAULT_VALUE;
     napi_status status = napi_get_value_double(env, args[0], &rate);
     if (status != napi_ok || !jsPlayer->IsRateValid(rate)) {
         jsPlayer->OnErrorCb(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
