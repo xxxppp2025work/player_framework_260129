@@ -340,6 +340,7 @@ private:
     std::shared_ptr<TaskHandler<TaskRet>> SetVideoWindowSizeTask(int32_t width, int32_t height);
     std::shared_ptr<TaskHandler<TaskRet>> EnableCameraPostprocessingTask();
     std::shared_ptr<TaskHandler<TaskRet>> EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode);
+    std::shared_ptr<TaskHandler<TaskRet>> SetPlaybackRateTask(float rate);
 
     std::string GetCurrentState();
     bool IsControllable();
