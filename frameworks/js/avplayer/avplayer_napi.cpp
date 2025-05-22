@@ -59,6 +59,7 @@ namespace {
     constexpr int32_t ARGS_TWO = 2;
     constexpr int32_t ARGS_THREE = 3;
     constexpr int32_t SEEK_CONTINUOUS_TS_ENUM_NUM = 3;
+    constexpr double RATE_DEFAULT_VALUE = 1.0f;
 }
 
 namespace OHOS {
@@ -999,7 +1000,7 @@ napi_value AVPlayerNapi::JsSetPlaybackRate(napi_env env, napi_callback_info info
         return result;
     }
 
-    double rate = 1.0f;
+    double rate = RATE_DEFAULT_VALUE;
     napi_status status = napi_get_value_double(env, args[0], &rate);
     if (status != napi_ok || !jsPlayer->IsRateValid(rate)) {
         promiseCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
@@ -1027,20 +1028,14 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::SetPlaybackRateTask(float ra
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, rate]() {
         std::unique_lock<std::mutex> lock(taskMutex_);
-        auto state = GetCurrentState();
-        if (state == AVPlayerState::STATE_INITIALIZED || IsControllable()) {
-            if(player_ != nullptr) {
-                 int32_t ret = player_->SetPlaybackRate(rate);
-                 if (ret != MSERR_OK) {
-                    auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
-                    return TaskRet(errCode, "failed to set rate");
-                }
-            } else {
-                return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "player_ is nullptr!");
+        if(player_ != nullptr) {
+            int32_t ret = player_->SetPlaybackRate(rate);
+            if (ret != MSERR_OK) {
+                auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
+                return TaskRet(errCode, "failed to set rate");
             }
         } else {
-            return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-                "current state is not stopped or initialized, unsupport prepare operation");
+            return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "player_ is nullptr!");
         }
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
