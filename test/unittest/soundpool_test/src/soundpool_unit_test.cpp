@@ -23,7 +23,7 @@ using namespace testing::ext;
 using namespace std;
 
 static const std::string g_fileName[6] = {
-    {"/data/test/test_06.ogg"
+    {"/data/test/test_06.ogg"},
     {"/data/test/test_02.mp3"},
     {"/data/test/test_01.mp3"},
     {"/data/test/test_05.ogg"},
