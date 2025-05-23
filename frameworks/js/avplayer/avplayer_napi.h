@@ -366,8 +366,7 @@ private:
     void MaxAmplitudeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
     void DeviceChangeCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
     void DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
-    void ReportMediaProgressCallbackOn(AVPlayerNapi *jsPlayer, std::string callbackName);
-    void ReportMediaProgressCallbackOff(AVPlayerNapi *jsPlayer, std::string callbackName);
+    void ReportMediaProgressCallback(AVPlayerNapi *jsPlayer, std::string callbackName, bool enable);
     void SeiMessageCallbackOn(
         AVPlayerNapi *jsPlayer, std::string callbackName, const std::vector<int32_t> &payloadTypes);
     void SeiMessageCallbackOff(
