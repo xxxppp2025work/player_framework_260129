@@ -3521,6 +3521,7 @@ void HiPlayerImpl::HandleDfxEvent(const DfxEvent &event)
 int32_t HiPlayerImpl::SetMaxAmplitudeCbStatus(bool status)
 {
     maxAmplitudeCbStatus_ = status;
+    callbackLooper_.SetMaxAmplitudeCbStatus(status);
     if (audioSink_ != nullptr) {
         return audioSink_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     }
@@ -3561,6 +3562,13 @@ void HiPlayerImpl::SetPerfRecEnabled(bool isPerfRecEnabled)
 {
     MEDIA_LOG_I("SetPerfRecEnabled %{public}d", isPerfRecEnabled);
     isPerfRecEnabled_ = isPerfRecEnabled;
+}
+
+int32_t HiPlayerImpl::EnableReportMediaProgress(bool enable)
+{
+    MEDIA_LOG_I("EnableReportMediaProgress %{public}d", enable);
+    callbackLooper_.EnableReportMediaProgress(enable);
+    return MSERR_OK;
 }
 
 bool HiPlayerImpl::IsNeedChangePlaySpeed(PlaybackRateMode &mode, bool &isXSpeedPlay)
