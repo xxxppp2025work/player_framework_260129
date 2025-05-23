@@ -42,7 +42,7 @@ MediaTelephonyListener::~MediaTelephonyListener()
 void MediaTelephonyListener::OnCallStateUpdated(int32_t slotId, int32_t callState, const std::u16string &phoneNumber)
 {
     MEDIA_LOGI("SC OnCallStateUpdated slotId = %{public}d, callState = %{public}d", slotId, callState);
-    if (slotId != -1) {
+    if (slotId < 0) {
         return;
     }
     // skip no sim card CALL_STATUS_UNKNOWN

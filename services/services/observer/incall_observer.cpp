@@ -23,6 +23,7 @@
 #include "telephony_observer_client.h"
 #include "telephony_types.h"
 #include "telephony_errors.h"
+#include "system_ability_definition.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTURE, "InCallObserver"};
@@ -150,14 +151,16 @@ bool InCallObserver::RegisterObserver()
     MEDIA_LOGI("InCallObserver Register InCall Listener");
     std::unique_lock<std::mutex> lock(mutex_);
     bool ret = false;
-    auto telephonyObserver_ = std::make_unique<MediaTelephonyListener>().release();
-    auto observerRes = TelephonyObserverClient::GetInstance().AddStateObserver(telephonyObserver_, -1,
-        TelephonyObserverBroker::OBSERVER_MASK_CALL_STATE, true);
-    if (observerRes == OHOS::Telephony::TELEPHONY_SUCCESS) {
-        ret = true;
-        mediaTelephonyListeners_.push_back(telephonyObserver_);
-    } else {
-        MEDIA_LOGI("InCallObserver Register  Listener observer ret:%{public}d", observerRes);
+    for (int slotId = 0; slotId < SIM_SLOT_COUNT; slotId++) {
+        MEDIA_LOGI("InCallObserver Register Listener slotId:%{public}d", slotId);
+        auto telephonyObserver_ = std::make_unique<MediaTelephonyListener>().release();
+        auto res = TelephonyObserverClient::GetInstance().AddStateObserver(telephonyObserver_, slotId,
+            TelephonyObserverBroker::OBSERVER_MASK_CALL_STATE, true);
+        MEDIA_LOGI("InCallObserver Register  Listener observer ret:%{public}d", res);
+        if (res == OHOS::Telephony::TELEPHONY_SUCCESS) {
+            ret = true;
+            mediaTelephonyListeners_.push_back(telephonyObserver_);
+        }
     }
     return ret;
 }
@@ -166,8 +169,11 @@ void InCallObserver::UnRegisterObserver()
 {
     MEDIA_LOGI("UnRegister InCall Listener");
     std::unique_lock<std::mutex> lock(mutex_);
-    TelephonyObserverClient::GetInstance().RemoveStateObserver(-1,
-        TelephonyObserverBroker::OBSERVER_MASK_CALL_STATE);
+    for (int slotId = 0; slotId < SIM_SLOT_COUNT; slotId++) {
+        MEDIA_LOGI("UnRegister Listener slotId:%{public}d", slotId);
+        TelephonyObserverClient::GetInstance().RemoveStateObserver(slotId,
+            TelephonyObserverBroker::OBSERVER_MASK_CALL_STATE);
+    }
     mediaTelephonyListeners_.clear();
 }
 }
