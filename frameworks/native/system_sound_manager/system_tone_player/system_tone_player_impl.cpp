@@ -157,8 +157,8 @@ bool SystemTonePlayerImpl::IsSameHapticMaps(const std::map<ToneHapticsFeature, s
 
 int32_t SystemTonePlayerImpl::InitPlayer(const std::string &audioUri)
 {
-    MEDIA_LOGW("Enter InitPlayer() with audio type: %{public}s",
-        SystemSoundManagerUtils::GetTypeForSystemSoundUri(audioUri).c_str());
+    MEDIA_LOGW("Enter InitPlayer() with audio type: %{public}d",
+        SystemSoundManagerUtils::GetTypeForSystemSoundUri(audioUri));
     if (audioUri == NO_SYSTEM_SOUND) {
         ToneHapticsSettings settings;
         int32_t result = systemSoundMgr_.GetToneHapticsSettings(databaseTool_, audioUri,
@@ -850,19 +850,24 @@ void SystemTonePlayerImpl::SendMessageZoneEvent(const int32_t &errorCode, bool m
         return;
     }
 
+    int32_t systemTonrType = SystemSoundManagerUtils::GetTypeForSystemSoundUri(configuredUri_);
+    auto now = std::chrono::system_clock::now();
+    time_t rawtime = std::chrono::system_clock::to_time_t(now);
+    std::string errorReason = "Invalid parameter";
     AudioStandard::AudioRingerMode ringerMode = systemSoundMgr_.GetRingerMode();
     bool vibrateState = systemSoundMgr_.CheckVibrateSwitchStatus();
     int32_t volumeLevel = AudioStandard::AudioSystemManager::GetInstance()->
         GetVolume(AudioStandard::STREAM_NOTIFICATION);
-    
+
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
-        Media::MediaMonitor::ModuleId::AUDIO, Media::MediaMonitor::EventId::MESSAGE_ZONE,
+        Media::MediaMonitor::ModuleId::AUDIO, Media::MediaMonitor::EventId::SYSTEM_TONE_PLAYBACK,
         Media::MediaMonitor::EventType::MESSAGE_ZONE_EVENT);
-    bean->Add("IS_PLAYBACK", 0);
-    bean->Add("CONFIGURED_URI", configuredUri_);
+    bean->Add("TIMES", static_cast<uint64_t>(rawtime));
+    bean->Add("SYSTEM_TONE_TYPE", systemTonrType);
     bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
     bean->Add("DEVICE_TYPE", (desc.size() > 0 ? desc[0]->deviceType_ : AudioStandard::DEVICE_TYPE_NONE));
     bean->Add("ERROR_CODE", errorCode);
+    bean->Add("ERROR_REASON", errorReason);
     bean->Add("MUTE_STATE", muteAudio);
     bean->Add("MUTE_HAPTICS", muteHaptics);
     bean->Add("RING_MODE", ringerMode);

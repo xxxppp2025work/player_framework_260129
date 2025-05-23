@@ -49,6 +49,13 @@ enum ToneHapticsType {
     NOTIFICATION = 40,
 };
 
+enum SystemToneUriType {
+    UNKNOW_RINGTONE = -1,
+    NO_RINGTONE = 0,
+    PRESET_RINGTONES = 1,
+    CUSTOM_RINGTONES = 2,
+};
+
 class SystemSoundManager {
 public:
     virtual ~SystemSoundManager() = default;
