@@ -395,7 +395,6 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_056, TestSize.Level2)
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     sleep(waitTime3);
-    ASSERT_TRUE(ret == 0);
     ASSERT_TRUE(cb->WaitLoadedSoundNum(1));
     cb->ResetHaveLoadedSoundNum();
     struct PlayParams playParameters;
@@ -600,7 +599,6 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_062, TestSize.Level2)
     loadNum_++;
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     sleep(waitTime3);
-    ASSERT_TRUE(ret == 0);
     ASSERT_TRUE(cb->WaitLoadedSoundNum(3));
     cb->ResetHaveLoadedSoundNum();
     struct PlayParams playParameters;
