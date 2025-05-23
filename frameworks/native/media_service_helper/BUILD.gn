@@ -80,7 +80,7 @@ ohos_shared_library("media_helper_client") {
   }
 
   sources = [
-    "$MEDIA_ROOT_DIR/frameworks/native/media_service_helper/media_service_helper_impl.cpp"
+    "$MEDIA_ROOT_DIR/frameworks/native/media_service_helper/media_service_helper.cpp"
   ]
 
   configs = [
