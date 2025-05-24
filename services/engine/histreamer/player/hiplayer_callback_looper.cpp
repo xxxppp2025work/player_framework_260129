@@ -61,6 +61,9 @@ void HiPlayerCallbackLooper::Stop()
         task_->Stop();
         taskStarted_ = false;
     }
+    if (mediaProgressTask_) {
+        mediaProgressTask_->Stop();
+    }   
 }
 
 void HiPlayerCallbackLooper::SetMaxAmplitudeCbStatus(bool status)
@@ -91,6 +94,13 @@ void HiPlayerCallbackLooper::SetPlayEngine(IPlayerEngine* engine, std::string pl
     OHOS::Media::AutoLock lock(loopMutex_);
     playerEngine_ = engine;
     task_ = std::make_unique<Task>("callbackThread", playerId, TaskType::GLOBAL, TaskPriority::NORMAL, false);
+    mediaProgressTask_ = std::make_unique<Task>("mediaProgressThread", playerId,
+        TaskType::GLOBAL, TaskPriority::NORMAL, true);
+    FALSE_RETURN(mediaProgressTask_ != nullptr);
+    mediaProgressTask_->RegisterJob([this]() {
+        DoReportMediaProgress();
+        return reportProgressIntervalMs_.load() * 1000; // * 1000 means ms to us
+    });
 }
 
 void HiPlayerCallbackLooper::EnableReportMediaProgress(bool enable)
@@ -110,14 +120,9 @@ void HiPlayerCallbackLooper::StartReportMediaProgress(int64_t updateIntervalMs)
     MEDIA_LOG_I("HiPlayerCallbackLooper StartReportMediaProgress");
     OHOS::Media::AutoLock lock(loopMutex_);
     reportProgressIntervalMs_ = updateIntervalMs;
-    if (reportMediaProgress_) { // already set
-        return;
+    if (mediaProgressTask_ && !mediaProgressTask_->IsTaskRunning()) {
+        mediaProgressTask_->Start();
     }
-    reportMediaProgress_ = true;
-    FALSE_RETURN(enableReportMediaProgress_);
-    isReportMediaProgressLoopRunning_ = true;
-    Enqueue(std::make_shared<Event>(WHAT_MEDIA_PROGRESS,
-            SteadyClock::GetCurrentTimeMs() + reportProgressIntervalMs_, Any()));
 }
 
 void HiPlayerCallbackLooper::StartCollectMaxAmplitude(int64_t updateIntervalMs)
@@ -144,7 +149,9 @@ void HiPlayerCallbackLooper::StopReportMediaProgress()
 {
     MEDIA_LOG_I("HiPlayerCallbackLooper StopReportMediaProgress");
     OHOS::Media::AutoLock lock(loopMutex_);
-    reportMediaProgress_ = false;
+    if (mediaProgressTask_) {
+        mediaProgressTask_->Pause();
+    }
 }
 
 void HiPlayerCallbackLooper::StopCollectMaxAmplitude()

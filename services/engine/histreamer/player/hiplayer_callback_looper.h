@@ -95,13 +95,13 @@ private:
     void Enqueue(const std::shared_ptr<Event>& event);
 
     std::unique_ptr<OHOS::Media::Task> task_;
+    std::unique_ptr<OHOS::Media::Task> mediaProgressTask_;
     OHOS::Media::Mutex loopMutex_ {};
     bool taskStarted_ {false};
     IPlayerEngine* playerEngine_ {};
     std::weak_ptr<IPlayerEngineObs> obs_ {};
-    bool reportMediaProgress_ {false};
     bool collectMaxAmplitude_ {false};
-    bool isDropMediaProgress_ {false};
+    std::atomic<int64_t> reportProgressIntervalMs_ {100}; // default interval is 100 ms
     bool reportUV_ {true};
     bool reportUVProgressLoopRunning_ {false};
     bool enableReportMediaProgress_ {true};
