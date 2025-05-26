@@ -77,6 +77,7 @@ void PlayerServiceStub::SetPlayerFuncs()
 {
     FillPlayerFuncPart1();
     FillPlayerFuncPart2();
+    FillPlayerFuncPart3();
     (void)RegisterMonitor(appPid_);
 }
 
@@ -186,18 +187,8 @@ void PlayerServiceStub::FillPlayerFuncPart2()
 
 void PlayerServiceStub::FillPlayerFuncPart3()
 {
-    playerFuncs_[GET_PLAY_BACK_POSITION] = { "Player::GetPlaybackPosition",
-        [this](MessageParcel &data, MessageParcel &reply) { return GetPlaybackPosition(data, reply); } };
-    playerFuncs_[SET_SEI_MESSAGE_CB_STATUS] = { "Player::SetSeiMessageCbStatus",
-        [this](MessageParcel &data, MessageParcel &reply) { return SetSeiMessageCbStatus(data, reply); } };
-    playerFuncs_[SET_SOURCE_LOADER] = { "SetSourceLoader",
-        [this](MessageParcel &data, MessageParcel &reply) { return SetSourceLoader(data, reply); } };
-    playerFuncs_[SET_SUPER_RESOLUTION] = { "Player::SetSuperResolution",
-        [this](MessageParcel &data, MessageParcel &reply) { return SetSuperResolution(data, reply); } };
-    playerFuncs_[SET_VIDEO_WINDOW_SIZE] = { "Player::SetVideoWindowSize",
-        [this](MessageParcel &data, MessageParcel &reply) { return SetVideoWindowSize(data, reply); } };
-    playerFuncs_[SET_VOLUME_MODE] = { "Player::SetVolumeMode",
-        [this](MessageParcel &data, MessageParcel &reply) { return SetVolumeMode(data, reply); } };
+    playerFuncs_[SET_START_FRAME_RATE_OPT_ENABLED] = { "Player::SetStartFrameRateOptEnabled",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetStartFrameRateOptEnabled(data, reply); } };
 }
 
 int32_t PlayerServiceStub::Init()
