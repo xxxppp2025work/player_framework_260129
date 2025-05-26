@@ -392,11 +392,11 @@ int32_t PlayerServiceStub::SetVolume(float leftVolume, float rightVolume)
     return playerServer_->SetVolume(leftVolume, rightVolume);
 }
 
-int32_t PlayerServiceStub::SetVolumeMode(int32_t mode)
+int32_t PlayerServiceStub::SetStartFrameRateOptEnabled(bool enabled)
 {
-    MediaTrace trace("PlayerServiceStub::SetVolumeMode");
+    MediaTrace trace("PlayerServiceStub::SetStartFrameRateOptEnabled");
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
-    return playerServer_->SetVolumeMode(mode);
+    return playerServer_->SetStartFrameRateOptEnabled(enabled);
 }
 
 int32_t PlayerServiceStub::Seek(int32_t mSeconds, PlayerSeekMode mode)
