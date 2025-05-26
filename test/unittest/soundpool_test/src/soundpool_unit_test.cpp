@@ -160,7 +160,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_001, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -188,7 +188,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_002, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     // test invalid path
@@ -233,7 +233,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_004, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -266,7 +266,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_005, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadFd(g_fileName[loadNum_], loadNum_);
@@ -294,7 +294,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_006, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     std::string fileName = "/data/test/test_05.mp3";
@@ -339,7 +339,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_008, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadFd(g_fileName[loadNum_], loadNum_);
@@ -372,7 +372,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_009, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -405,7 +405,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_010, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     std::string fileName = "/data/test/test_05.mp3";
@@ -471,7 +471,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_012, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
 
@@ -507,7 +507,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_013, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     sleep(waitTime3);
@@ -549,7 +549,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_014, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     struct PlayParams playParameters;
@@ -573,7 +573,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_015, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     struct PlayParams playParameters;
@@ -597,7 +597,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_016, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -629,7 +629,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_017, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -665,7 +665,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_018, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -707,7 +707,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_019, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -752,7 +752,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_020, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -776,7 +776,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_021, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -813,7 +813,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_022, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -849,7 +849,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_023, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -885,7 +885,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_024, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -921,7 +921,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_025, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -964,7 +964,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_026, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -1007,7 +1007,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_027, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -1046,7 +1046,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_028, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -1088,7 +1088,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_029, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -1131,7 +1131,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_030, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -1167,7 +1167,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_031, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -1205,7 +1205,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_032, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -1240,7 +1240,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_033, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -1275,7 +1275,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_034, TestSize.Level2)
     int maxStreams = 1;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPool_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrl(g_fileName[loadNum_], loadNum_);
@@ -1318,7 +1318,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_035, TestSize.Level2)
     int maxStreams = 1;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPool_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPool_->SetSoundPoolCallback(cb);
     loadUrl(g_fileName[loadNum_], loadNum_);
     loadNum_++;
