@@ -155,7 +155,7 @@ private:
     int32_t SetDeviceChangeCbStatus(MessageParcel &data, MessageParcel &reply);
     int32_t SetMaxAmplitudeCbStatus(MessageParcel &data, MessageParcel &reply);
     int32_t IsSeekContinuousSupported(MessageParcel &data, MessageParcel &reply);
-    int32_t SetStartFrameRateOptEnabled(MessageParcel &data, MessageParcel &reply)
+    int32_t SetStartFrameRateOptEnabled(MessageParcel &data, MessageParcel &reply);
 
     std::map<uint32_t, std::pair<std::string, PlayerStubFunc>> playerFuncs_;
     void FillPlayerFuncPart1();
