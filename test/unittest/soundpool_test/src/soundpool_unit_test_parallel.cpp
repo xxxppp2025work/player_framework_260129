@@ -45,7 +45,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_044, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -73,7 +73,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_045, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
    ASSERT_TRUE(ret == 0);
     // test invalid path
@@ -118,7 +118,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_047, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -151,7 +151,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_048, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadFdParallel(g_fileName[loadNum_], loadNum_);
@@ -179,7 +179,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_049, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     std::string fileName = "/data/test/test_05.mp3";
@@ -224,7 +224,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_051, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadFdParallel(g_fileName[loadNum_], loadNum_);
@@ -257,7 +257,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_052, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -289,7 +289,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_053, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
    ASSERT_TRUE(ret == 0);
     std::string fileName = "/data/test/test_05.mp3";
@@ -355,7 +355,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_055, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
 
@@ -391,7 +391,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_056, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     sleep(waitTime3);
@@ -433,7 +433,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_057, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     struct PlayParams playParameters;
@@ -457,7 +457,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_058, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     struct PlayParams playParameters;
@@ -481,7 +481,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_059, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -513,7 +513,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_060, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -549,7 +549,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_061, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -591,7 +591,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_062, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -636,7 +636,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_063, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -660,7 +660,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_064, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -697,7 +697,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_065, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -733,7 +733,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_066, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -769,7 +769,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_067, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -805,7 +805,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_068, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -848,7 +848,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_069, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -891,7 +891,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_070, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -930,7 +930,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_071, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -972,7 +972,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_072, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -1015,7 +1015,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_073, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     if (ret != 0) {
         cout << "set callback failed" << endl;
@@ -1053,7 +1053,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_074, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1091,7 +1091,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_075, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1126,7 +1126,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_076, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1161,7 +1161,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_077, TestSize.Level2)
     int maxStreams = 1;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1202,7 +1202,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_078, TestSize.Level2)
     int maxStreams = 1;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     soundPoolParallel_->SetSoundPoolCallback(cb);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
     loadNum_++;
@@ -1737,7 +1737,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_089, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1774,7 +1774,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_090, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1814,7 +1814,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_091, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1855,7 +1855,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_092, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
@@ -1896,7 +1896,7 @@ HWTEST_F(SoundPoolUnitTest, soundpool_function_093, TestSize.Level2)
     int maxStreams = 3;
     create(maxStreams);
     std::shared_ptr<SoundPoolCallbackTest> cb = std::make_shared<SoundPoolCallbackTest>(soundPoolParallel_);
-    ASSERT_TRUE(cb!=nullptr);
+    ASSERT_TRUE(cb != nullptr);
     int32_t ret = soundPoolParallel_->SetSoundPoolCallback(cb);
     ASSERT_TRUE(ret == 0);
     loadUrlParallel(g_fileName[loadNum_], loadNum_);
