@@ -19,9 +19,19 @@
 #include <sstream>
 #include <sys/ioctl.h>
 #include "common/fdsan_fd.h"
- 
+#ifdef __linux__
+#include <sys/xattr.h>
+#endif
+
 namespace OHOS {
 namespace Media {
+
+#ifdef __linux__
+namespace {
+constexpr size_t MAX_ATTR_NAME = 64;
+const std::string CLOUD_LOCATION_ATTR = "user.cloud.location";
+}
+#endif
 
 class FdUtils {
 public:
@@ -29,9 +39,7 @@ public:
     static FdsanFd ReOpenFd(int32_t fd)
     {
 #ifdef __linux__
-        int loc;
-        int ioResult = ioctl(fd, HMDFS_IOC_GET_LOCATION, &loc);
-        if (ioResult == 0 && loc != IOCTL_CLOUD) {
+        if (LocalFd(fd)) {
             std::stringstream ss;
             ss << "/proc/self/fd/" << fd;
             std::string fdPathStr = ss.str();
@@ -49,8 +57,30 @@ public:
             return FdsanFd(newFd);
         }
 #endif
+        MEDIA_LOGW("=== fd is cloud");
         return FdsanFd();
     }
+
+#if __linux__
+    static bool LocalFd(int32_t fd)
+    {
+        char value[MAX_ATTR_NAME + 1] = {0};
+        ssize_t size = fgetxattr(fd, CLOUD_LOCATION_ATTR.c_str(), value, MAX_ATTR_NAME);
+        if (size <= 0 || size > MAX_ATTR_NAME) {
+            MEDIA_LOGW("Getxattr value failed, errno is %{public}s", std::strerror(errno));
+            return false;
+        }
+        value[size] = '\0';
+        std::string location(value);
+        MEDIA_LOGD("Getxattr value, location is %{public}s", location.c_str());
+
+        if (!std::all_of(location.begin(), location.end(), ::isdigit)) {
+            return false;
+        }
+        int fileLocation = atoi(location.c_str());
+        return fileLocation == LOCAL;
+    }
+#endif
 
 private:
     // The HMDFS I/O control code
@@ -62,7 +92,8 @@ private:
     static constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "FdUtils"};
     static constexpr ssize_t RESULT_ERROR = -1;
     static constexpr int PATH_MAX_REAL = PATH_MAX + 1;
+    static constexpr int32_t LOCAL = 1;
 };
-} // namespace media
+} // namespace Media
 } // namespace OHOS
 #endif // FD_UTILS_H
