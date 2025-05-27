@@ -44,25 +44,25 @@ void SoundPoolImpl::ParseAudioRendererInfo(ani_env *env, ani_object src,
     ani_class cls {};
     CHECK_AND_RETURN_LOG(env->FindClass(className, &cls), "Failed to find class: %{public}s", className);
     ani_method contentGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>content", nullptr, &contentGetter),
-        "Failed to find method: <get>content");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "%%get-content", nullptr, &contentGetter),
+        "Failed to find method: %%get-content");
     ani_int content {};
-    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, contentGetter, &content), "<get>content fail");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, contentGetter, &content), "%%get-content fail");
     audioRendererInfo.contentType = static_cast<OHOS::AudioStandard::ContentType>(content);
 
     ani_method usageGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>usage", nullptr, &usageGetter),
-        "Failed to find method: <get>usage");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "%%get-usage", nullptr, &usageGetter),
+        "Failed to find method: %%get-usage");
     ani_int usage {};
-    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, usageGetter, &usage), "<get>usage fail");
+    CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, usageGetter, &usage), "%%get-usage fail");
     audioRendererInfo.streamUsage = static_cast<OHOS::AudioStandard::StreamUsage>(usage);
 
     ani_method rendererFlagsGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>rendererFlags", nullptr, &rendererFlagsGetter),
-        "Failed to find method: <get>rendererFlags");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "%%get-rendererFlags", nullptr, &rendererFlagsGetter),
+        "Failed to find method: %%get-rendererFlags");
     ani_int rendererFlags {};
     CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, rendererFlagsGetter, &rendererFlags),
-        "<get>rendererFlags fail");
+        "%%get-rendererFlags fail");
     audioRendererInfo.rendererFlags = static_cast<int32_t>(rendererFlags);
 }
 

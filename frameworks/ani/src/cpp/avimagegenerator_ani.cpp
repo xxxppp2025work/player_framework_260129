@@ -139,7 +139,7 @@ void AVImageGeneratorAni::ParseParamsInner(ani_env *env, ani_object param, int32
         MEDIA_LOGE("Failed to find class: %{public}s", className);
     }
     ani_method widthGetter;
-    if (ANI_OK != env->Class_FindMethod(cls, "<get>width", nullptr, &widthGetter)) {
+    if (ANI_OK != env->Class_FindMethod(cls, "%%get-width", nullptr, &widthGetter)) {
         MEDIA_LOGE("Class_FindMethod Fail");
     }
     ani_double Paramswidth;
@@ -149,7 +149,7 @@ void AVImageGeneratorAni::ParseParamsInner(ani_env *env, ani_object param, int32
     width = static_cast<int32_t>(Paramswidth);
 
     ani_method heightGetter;
-    if (ANI_OK != env->Class_FindMethod(cls, "<get>height", nullptr, &heightGetter)) {
+    if (ANI_OK != env->Class_FindMethod(cls, "%%get-height", nullptr, &heightGetter)) {
         MEDIA_LOGE("Class_FindMethod Fail");
     }
 
