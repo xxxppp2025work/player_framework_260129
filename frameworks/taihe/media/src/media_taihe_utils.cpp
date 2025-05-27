@@ -163,10 +163,10 @@ ani_object MediaTaiheUtils::CreateMediaKeySystemInfo(ani_env *env, ANI::Media::M
         "Call method <ctor> failed.");
 
     ani_method uuidSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>uuid", nullptr, &uuidSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>uuid");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-uuid", nullptr, &uuidSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-uuid");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, uuidSetter,
-        ToAniString(env, mediaKeySystemInfo.uuid)) == ANI_OK, nullptr, "<set>uuid fail");
+        ToAniString(env, mediaKeySystemInfo.uuid)) == ANI_OK, nullptr, "%%set-uuid fail");
     
     ani_class clsAry {};
     static const std::string classNameAry = "Lescompat/Array;";
