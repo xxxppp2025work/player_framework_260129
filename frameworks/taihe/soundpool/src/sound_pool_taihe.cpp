@@ -53,20 +53,20 @@ void SoundPoolImpl::ParseAudioRendererInfo(ani_env *env, ani_object src,
     ani_class cls {};
     CHECK_AND_RETURN_LOG(env->FindClass(className, &cls) == ANI_OK, "Failed to find class: %{public}s", className);
     ani_method usageGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>usage", nullptr, &usageGetter) == ANI_OK,
-        "Failed to find method: <get>usage");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "%%get-usage", nullptr, &usageGetter) == ANI_OK,
+        "Failed to find method: %%get-usage");
     ani_enum_item usage {};
     CHECK_AND_RETURN_LOG(env->Object_CallMethod_Ref(src, usageGetter,
-        reinterpret_cast<ani_ref*>(&usage)) == ANI_OK, "<get>usage fail");
+        reinterpret_cast<ani_ref*>(&usage)) == ANI_OK, "%%get-usage fail");
     ani_size index {};
     env->EnumItem_GetIndex(usage, &index);
     audioRendererInfo.streamUsage = static_cast<OHOS::AudioStandard::StreamUsage>(index);
     ani_method rendererFlagsGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>rendererFlags", nullptr, &rendererFlagsGetter) == ANI_OK,
-        "Failed to find method: <get>rendererFlags");
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "%%get-rendererFlags", nullptr, &rendererFlagsGetter) == ANI_OK,
+        "Failed to find method: %%get-rendererFlags");
     ani_int rendererFlags {};
     CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, rendererFlagsGetter, &rendererFlags) == ANI_OK,
-        "<get>rendererFlags fail");
+        "%%get-rendererFlags fail");
     audioRendererInfo.rendererFlags = static_cast<int32_t>(rendererFlags);
 }
 
