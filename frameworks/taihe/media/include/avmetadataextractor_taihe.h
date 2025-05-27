@@ -31,13 +31,12 @@ using namespace ohos::multimedia::media;
 class AVMetadataExtractorImpl {
 public:
     AVMetadataExtractorImpl();
-    AVMetadataExtractorImpl(AVMetadataExtractorImpl *obj);
+    AVMetadataExtractorImpl(std::shared_ptr<OHOS::Media::AVMetadataHelper> avMetadataHelper);
     optional<AVFileDescriptor> GetFdSrc();
     void SetFdSrc(optional_view<AVFileDescriptor> fdSrc);
     optional<AVDataSrcDescriptor> GetDataSrc();
     void SetDataSrc(optional_view<AVDataSrcDescriptor> dataSrc);
     AVMetadata FetchMetadataSync();
-    // ohos::multimedia::image::PixelMap FetchAlbumCoverSync();
     void ReleaseSync();
     int32_t GetFrameIndexByTimeSync(double timeUs);
     double GetTimeByFrameIndexSync(int32_t index);

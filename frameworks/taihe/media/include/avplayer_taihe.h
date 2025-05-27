@@ -15,6 +15,7 @@
 #ifndef AVPLAYER_TAIHE_H
 #define AVPLAYER_TAIHE_H
 
+#include <shared_mutex>
 #include "audio_info.h"
 #include "audio_effect.h"
 #include "avmetadatahelper.h"

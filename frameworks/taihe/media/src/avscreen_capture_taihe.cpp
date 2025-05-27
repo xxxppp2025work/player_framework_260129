@@ -252,7 +252,7 @@ int32_t AVScreenCaptureRecorderImpl::GetVideoInfo(::ohos::multimedia::media::AVS
         frameWidth = config.frameWidth.value();
     }
     if (config.frameHeight.has_value()) {
-        frameWidth = config.frameHeight.value();
+        frameHeight = config.frameHeight.value();
     }
     MEDIA_LOGI("input frameWidth %{public}d, frameHeight %{public}d", frameWidth, frameHeight);
     ret = CheckVideoFrameFormat(frameWidth, frameHeight, videoConfig.videoFrameWidth, videoConfig.videoFrameHeight);

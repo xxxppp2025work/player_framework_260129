@@ -21,7 +21,6 @@
 #include "media_taihe_utils.h"
 
 using namespace ANI::Media;
-using DataSrcCallback = taihe::callback<int32_t(taihe::array_view<uint8_t>, int64_t, taihe::optional_view<int64_t>)>;
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVMetadataExtractorTaihe"};
@@ -30,11 +29,9 @@ namespace ANI::Media {
 
 AVMetadataExtractorImpl::AVMetadataExtractorImpl() {}
 
-AVMetadataExtractorImpl::AVMetadataExtractorImpl(AVMetadataExtractorImpl *obj)
+AVMetadataExtractorImpl::AVMetadataExtractorImpl(std::shared_ptr<OHOS::Media::AVMetadataHelper> avMetadataHelper)
 {
-    if (obj != nullptr) {
-        helper_ = obj->helper_;
-    }
+    helper_ = avMetadataHelper;
 }
 
 optional<AVFileDescriptor> AVMetadataExtractorImpl::GetFdSrc()
@@ -88,7 +85,7 @@ optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
     if (dataSrcCb_ == nullptr) {
         std::shared_ptr<uintptr_t> ptr = std::make_shared<uintptr_t>();
         int64_t errFileSize = -1;
-        auto errorCallback = std::reinterpret_pointer_cast<DataSrcCallback>(ptr);
+        auto errorCallback = std::reinterpret_pointer_cast<OHOS::Media::DataSrcCallback>(ptr);
         set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to check dataSrcCb_");
         return optional<AVDataSrcDescriptor>(std::in_place_t{},
             AVDataSrcDescriptor{std::move(errFileSize), std::move(*errorCallback)});
@@ -101,12 +98,12 @@ optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
     if (ret != OHOS::Media::MSERR_OK) {
         std::shared_ptr<uintptr_t> ptr = std::make_shared<uintptr_t>();
         int64_t errFileSize = -1;
-        auto errorCallback = std::reinterpret_pointer_cast<DataSrcCallback>(ptr);
+        auto errorCallback = std::reinterpret_pointer_cast<OHOS::Media::DataSrcCallback>(ptr);
         set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "failed to GetCallback");
         return optional<AVDataSrcDescriptor>(std::in_place_t{},
             AVDataSrcDescriptor{std::move(errFileSize), std::move(*errorCallback)});
     }
-    auto cacheCallback = std::reinterpret_pointer_cast<DataSrcCallback>(callback);
+    auto cacheCallback = std::reinterpret_pointer_cast<OHOS::Media::DataSrcCallback>(callback);
     AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move(fileSize), std::move(*cacheCallback)};
     MEDIA_LOGI("TaiheGetDataSrc Out");
     return optional<AVDataSrcDescriptor>(std::in_place_t{}, fdSrc);
@@ -133,7 +130,7 @@ void AVMetadataExtractorImpl::SetDataSrc(optional_view<AVDataSrcDescriptor> data
         }
         MEDIA_LOGI("Recvive filesize is %{public}" PRId64 "", dataSrcDescriptor_.fileSize);
         dataSrcCb_ = std::make_shared<OHOS::Media::HelperDataSourceCallback>(env, dataSrcDescriptor_.fileSize);
-        auto callbackPtr = std::make_shared<DataSrcCallback>(dataSrc.value().callback);
+        auto callbackPtr = std::make_shared<OHOS::Media::DataSrcCallback>(dataSrc.value().callback);
         std::shared_ptr<uintptr_t> callback = std::reinterpret_pointer_cast<uintptr_t>(callbackPtr);
         dataSrcDescriptor_.callback = callback;
         std::shared_ptr<AutoRef> autoRef =
@@ -205,14 +202,12 @@ AVMetadataExtractor CreateAVMetadataExtractorSync()
     OHOS::Media::MediaTrace trace("AVMetadataExtractor::CreateAVMetadataExtractor");
     MEDIA_LOGI("TaiheCreateAVMetadataExtractor In");
 
-    AVMetadataExtractorImpl *extractor = new AVMetadataExtractorImpl();
     std::shared_ptr<OHOS::Media::AVMetadataHelper> avMetadataHelper =
         OHOS::Media::AVMetadataHelperFactory::CreateAVMetadataHelper();
-    extractor->helper_ = avMetadataHelper;
-    CHECK_AND_RETURN_RET_LOG(extractor->helper_ != nullptr,
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelper != nullptr,
         (make_holder<AVMetadataExtractorImpl, AVMetadataExtractor>(nullptr)), "failed to CreateMetadataHelper");
     MEDIA_LOGI("TaiheCreateAVMetadataExtractor Out");
-    return make_holder<AVMetadataExtractorImpl, AVMetadataExtractor>(extractor);
+    return make_holder<AVMetadataExtractorImpl, AVMetadataExtractor>(avMetadataHelper);
 }
 
 void AVMetadataExtractorImpl::ReleaseSync()
