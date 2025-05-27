@@ -238,28 +238,28 @@ ani_status MediaAniUtils::ParseAVDataSrcDescriptor(
         return status;
     }
     ani_method fileSizeGetter {};
-    status = env->Class_FindMethod(cls, "<get>fileSize", nullptr, &fileSizeGetter);
+    status = env->Class_FindMethod(cls, "%%get-fileSize", nullptr, &fileSizeGetter);
     if (status != ANI_OK) {
-        MEDIA_LOGE("Failed to find method: <get>fileSize");
+        MEDIA_LOGE("Failed to find method: %%get-fileSize");
         return status;
     }
     ani_double fileSize {};
     status = env->Object_CallMethod_Double(src, fileSizeGetter, &fileSize);
     if (status != ANI_OK) {
-        MEDIA_LOGE("<get>fileSize fail");
+        MEDIA_LOGE("%%get-fileSize fail");
         return status;
     }
     dataSrcDescriptor.fileSize = static_cast<int32_t>(fileSize);
     ani_method callbackGetter {};
     ani_ref objectGRef;
-    status = env->Class_FindMethod(cls, "<get>callback", nullptr, &callbackGetter);
+    status = env->Class_FindMethod(cls, "%%get-callback", nullptr, &callbackGetter);
     if (status != ANI_OK) {
-        MEDIA_LOGE("Failed to find method: <get>callback");
+        MEDIA_LOGE("Failed to find method: %%get-callback");
         return status;
     }
     status = env->Object_CallMethod_Ref(src, callbackGetter, &objectGRef);
     if (status != ANI_OK) {
-        MEDIA_LOGE("<get>callback fail");
+        MEDIA_LOGE("%%get-callback fail");
         return status;
     }
     env->GlobalReference_Create(objectGRef, &dataSrcDescriptor.callback);
@@ -280,16 +280,16 @@ ani_object MediaAniUtils::CreateAVDataSrcDescriptor(ani_env *env, AVDataSrcDescr
         "Call method <ctor> failed.");
 
     ani_method fileSizeSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>fileSize", nullptr, &fileSizeSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>fileSize");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-fileSize", nullptr, &fileSizeSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-fileSize");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, fileSizeSetter,
-        (ani_double)dataSrcDescriptor.fileSize) == ANI_OK, nullptr, "<set>fileSize fail");
+        (ani_double)dataSrcDescriptor.fileSize) == ANI_OK, nullptr, "%%set-fileSize fail");
     ani_method callbackSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>callback", nullptr, &callbackSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>callback");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-callback", nullptr, &callbackSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-callback");
     CHECK_AND_RETURN_RET_LOG(
         env->Object_CallMethod_Void(aniObject, callbackSetter, dataSrcDescriptor.callback) == ANI_OK,
-        nullptr, "<set>callback fail");
+        nullptr, "%%set-callback fail");
     return aniObject;
 }
 
@@ -301,27 +301,27 @@ ani_status MediaAniUtils::ParseAudioRendererInfo(ani_env *env, ani_object src,
     ani_status status = env->FindClass(className, &cls);
     CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find class: %{public}s", className);
     ani_method contentGetter {};
-    status = env->Class_FindMethod(cls, "<get>content", nullptr, &contentGetter);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find method: <get>content");
+    status = env->Class_FindMethod(cls, "%%get-content", nullptr, &contentGetter);
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find method: %%get-content");
     ani_int content {};
     status = env->Object_CallMethod_Int(src, contentGetter, &content);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "<get>content fail");
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "%%get-content fail");
     audioRendererInfo.contentType = static_cast<AudioStandard::ContentType>(content);
 
     ani_method usageGetter {};
-    status = env->Class_FindMethod(cls, "<get>usage", nullptr, &usageGetter);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find method: <get>usage");
+    status = env->Class_FindMethod(cls, "%%get-usage", nullptr, &usageGetter);
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find method: %%get-usage");
     ani_int usage {};
     status = env->Object_CallMethod_Int(src, usageGetter, &usage);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "<get>usage fail");
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "%%get-usage fail");
     audioRendererInfo.streamUsage = static_cast<AudioStandard::StreamUsage>(usage);
 
     ani_method rendererFlagsGetter {};
-    status = env->Class_FindMethod(cls, "<get>rendererFlags", nullptr, &rendererFlagsGetter);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find method: <get>rendererFlags");
+    status = env->Class_FindMethod(cls, "%%get-rendererFlags", nullptr, &rendererFlagsGetter);
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Failed to find method: %%get-rendererFlags");
     ani_int rendererFlags {};
     status = env->Object_CallMethod_Int(src, rendererFlagsGetter, &rendererFlags);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "<get>rendererFlags fail");
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "%%get-rendererFlags fail");
     audioRendererInfo.rendererFlags = static_cast<int32_t>(rendererFlags);
     return ANI_OK;
 }
@@ -340,28 +340,28 @@ ani_object MediaAniUtils::CreateAudioRendererInfo(ani_env *env, AudioStandard::A
         "Call method <ctor> failed.");
 
     ani_method contentSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>content", nullptr, &contentSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>content");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-content", nullptr, &contentSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-content");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, contentSetter,
-        (ani_int)audioRendererInfo.contentType) == ANI_OK, nullptr, "<set>content fail");
+        (ani_int)audioRendererInfo.contentType) == ANI_OK, nullptr, "%%set-content fail");
 
     ani_method usageSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>usage", nullptr, &usageSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>usage");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-usage", nullptr, &usageSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-usage");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, usageSetter,
-        (ani_int)audioRendererInfo.streamUsage) == ANI_OK, nullptr, "<set>usage fail");
+        (ani_int)audioRendererInfo.streamUsage) == ANI_OK, nullptr, "%%set-usage fail");
 
     ani_method rendererFlagsSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>rendererFlags", nullptr, &rendererFlagsSetter) == ANI_OK,
-        nullptr, "Failed to find method: <set>rendererFlags");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-rendererFlags", nullptr, &rendererFlagsSetter) == ANI_OK,
+        nullptr, "Failed to find method: %%set-rendererFlags");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, rendererFlagsSetter,
-        (ani_int)audioRendererInfo.rendererFlags) == ANI_OK, nullptr, "<set>rendererFlags fail");
+        (ani_int)audioRendererInfo.rendererFlags) == ANI_OK, nullptr, "%%set-rendererFlags fail");
 
     ani_method volumeModeSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>volumeMode", nullptr, &volumeModeSetter) == ANI_OK,
-        nullptr, "Failed to find method: <set>rendererFlags");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-volumeMode", nullptr, &volumeModeSetter) == ANI_OK,
+        nullptr, "Failed to find method: %%set-rendererFlags");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, volumeModeSetter,
-        (ani_int)audioRendererInfo.volumeMode) == ANI_OK, nullptr, "<set>volumeMode fail");
+        (ani_int)audioRendererInfo.volumeMode) == ANI_OK, nullptr, "%%set-volumeMode fail");
     return aniObject;
 }
 
@@ -389,7 +389,7 @@ ani_status MediaAniUtils::GetObjectArray(ani_env *env, ani_object arg, std::vect
 
     ani_double length;
     ani_status status = env->Object_GetPropertyByName_Double(arg, "length", &length);
-    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Call method <get>length failed.");
+    CHECK_AND_RETURN_RET_LOG(status == ANI_OK, status, "Call method %%get-length failed.");
 
     for (ani_int i = 0; i < static_cast<ani_int>(length); i++) {
         ani_ref value {};
@@ -462,22 +462,22 @@ ani_object MediaAniUtils::CreateAVFdSrcDescriptor(ani_env *env, AVFileDescriptor
         "Call method <ctor> failed.");
 
     ani_method fdSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>fd", nullptr, &fdSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>fd");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-fd", nullptr, &fdSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-fd");
     CHECK_AND_RETURN_RET_LOG(env->Object_CallMethod_Void(aniObject, fdSetter, (ani_int)fdSrcDescriptor.fd) == ANI_OK,
-        nullptr, "<set>fd fail");
+        nullptr, "%%set-fd fail");
     ani_method offSetSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>offset", nullptr, &offSetSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>offSetSetter");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-offset", nullptr, &offSetSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-offSetSetter");
     CHECK_AND_RETURN_RET_LOG(
         env->Object_CallMethod_Void(aniObject, offSetSetter, (ani_int)fdSrcDescriptor.offset) == ANI_OK, nullptr,
-        "<set>offset fail");
+        "%%set-offset fail");
     ani_method lengthSetter {};
-    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "<set>length", nullptr, &lengthSetter) == ANI_OK, nullptr,
-        "Failed to find method: <set>lengthSetter");
+    CHECK_AND_RETURN_RET_LOG(env->Class_FindMethod(cls, "%%set-length", nullptr, &lengthSetter) == ANI_OK, nullptr,
+        "Failed to find method: %%set-lengthSetter");
     CHECK_AND_RETURN_RET_LOG(
         env->Object_CallMethod_Void(aniObject, lengthSetter, (ani_int)fdSrcDescriptor.length) == ANI_OK, nullptr,
-        "<set>length fail");
+        "%%set-length fail");
     return aniObject;
 }
 
