@@ -17,7 +17,7 @@
 #define AVMETADATAHELPER_SERVICE_SERVER_H
 
 #include <mutex>
-#include "i_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
 #include "i_avmetadatahelper_engine.h"
 #include "nocopyable.h"
 #include "uri_helper.h"

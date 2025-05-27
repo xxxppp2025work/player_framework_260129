@@ -28,7 +28,7 @@
 #include "mock/avsharedmomorybase.h"
 #include "mock/mock_media_demuxer.h"
 #include "common/status.h"
-#include "i_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
 #include "pipeline/pipeline.h"
 #include "video_decoder_adapter.h"
 #include "av_thumbnail_generator.h"

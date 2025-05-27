@@ -17,7 +17,7 @@
 
 #include "avmetadatahelper.h"
 #include "nocopyable.h"
-#include "i_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
 #include "surface_buffer.h"
 #include <cerrno>
 #include <climits>

@@ -16,8 +16,8 @@
 #ifndef AVMETADATAHELPER_SERVICE_CLIENT_H
 #define AVMETADATAHELPER_SERVICE_CLIENT_H
 
-#include "i_avmetadatahelper_service.h"
-#include "i_standard_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
+#include "istandard_avmetadata_helper_service.h"
 #include "media_data_source_stub.h"
 #include "helper_listener_stub.h"
 
@@ -25,8 +25,8 @@ namespace OHOS {
 namespace Media {
 class AVMetadataHelperClient : public IAVMetadataHelperService, public NoCopyable {
 public:
-    static std::shared_ptr<AVMetadataHelperClient> Create(const sptr<IStandardAVMetadataHelperService> &ipcProxy);
-    explicit AVMetadataHelperClient(const sptr<IStandardAVMetadataHelperService> &ipcProxy);
+    static std::shared_ptr<AVMetadataHelperClient> Create(const sptr<IStandardAvmetadataHelperService> &ipcProxy);
+    explicit AVMetadataHelperClient(const sptr<IStandardAvmetadataHelperService> &ipcProxy);
     ~AVMetadataHelperClient();
 
     // IAVMetadataHelperService override
@@ -53,7 +53,7 @@ public:
 private:
     int32_t CreateListenerObject();
 
-    sptr<IStandardAVMetadataHelperService> avMetadataHelperProxy_ = nullptr;
+    sptr<IStandardAvmetadataHelperService> avMetadataHelperProxy_ = nullptr;
     std::mutex mutex_;
     std::shared_ptr<HelperCallback> callback_ = nullptr;
     sptr<MediaDataSourceStub> dataSrcStub_ = nullptr;

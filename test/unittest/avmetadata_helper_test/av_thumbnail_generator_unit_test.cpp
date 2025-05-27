@@ -66,7 +66,10 @@ void AVThumbnailGeneratorUnitTest::TearDown(void)
 HWTEST_F(AVThumbnailGeneratorUnitTest, FetchFrameAtTime, TestSize.Level1)
 {
     avThumbnailGenerator_->videoDecoder_ = std::make_shared<MediaAVCodec::MockAVCodecVideoDecoder>();
-    struct OutputConfiguration param = {-1, -1, PixelFormat::RGB_565};
+    struct OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = -1;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
 

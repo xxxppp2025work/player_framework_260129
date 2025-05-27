@@ -66,7 +66,10 @@ void AVMetadataUnitTest::GetThumbnail(const std::string uri)
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
 
-    OutputConfiguration param = {-1, -1, PixelFormat::RGB_565};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = -1;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
@@ -76,7 +79,7 @@ void AVMetadataUnitTest::GetThumbnail(const std::string uri)
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     ASSERT_NE(nullptr, frame);
 
-    param = {-1, -1, PixelFormat::RGB_888};
+    param.colorFormat = PixelFormat::RGB_888;
     queryOption = AVMetadataQueryOption::AV_META_QUERY_CLOSEST_SYNC;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     ASSERT_NE(nullptr, frame);
@@ -392,43 +395,47 @@ HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_API_0100, TestSize.Level2)
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
 
-    OutputConfiguration param = {-1, 316, PixelFormat::RGB_565};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {dstWidthMin - 1, 316, PixelFormat::RGB_565};
+    param.dstWidth = dstWidthMin - 1;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {dstWidthMin, 316, PixelFormat::RGB_565};
+    param.dstWidth = dstWidthMin;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {dstWidthMax, 316, PixelFormat::RGB_565};
+    param.dstWidth = dstWidthMax;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {dstWidthMax + 1, 316, PixelFormat::RGB_565};
+    param.dstWidth = dstWidthMax + 1;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {316, -1, PixelFormat::RGB_565};
+    param.dstWidth = 316;
+    param.dstHeight = -1;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {316, 0, PixelFormat::RGB_565};
+    param.dstHeight = 0;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {316, dstHeightMin - 1, PixelFormat::RGB_565};
+    param.dstHeight = dstHeightMin - 1;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {316, dstHeightMin, PixelFormat::RGB_565};
+    param.dstHeight = dstHeightMin;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {316, dstHeightMax, PixelFormat::RGB_565};
+    param.dstHeight = dstHeightMax;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
-    param = {316, dstHeightMax + 1, PixelFormat::RGB_565};
+    param.dstHeight = dstHeightMax + 1;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
     timeUs = -1;
-    param = {316, 316, PixelFormat::RGB_565};
+    param.dstHeight = 316;
     frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
     EXPECT_NE(nullptr, frame);
     helper->Release();
@@ -447,7 +454,10 @@ HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_API_0200, TestSize.Level2)
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
 
-    OutputConfiguration param = {-1, 316, PixelFormat::RGB_565};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption(100);
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
@@ -468,7 +478,10 @@ HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_API_0300, TestSize.Level2)
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
 
-    OutputConfiguration param = {-1, 316, PixelFormat::UNKNOWN};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::UNKNOWN;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
@@ -489,7 +502,10 @@ HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_API_0400, TestSize.Level2)
     ASSERT_NE(nullptr, helper);
     ASSERT_EQ(MSERR_OK, helper->SetSource(uri, AVMetadataUsage::AV_META_USAGE_PIXEL_MAP));
 
-    OutputConfiguration param = {-1, 316, PixelFormat::RGBA_8888};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::RGBA_8888;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
@@ -513,7 +529,10 @@ HWTEST_F(AVMetadataUnitTest, FetchFrameAtTime_API_0500, Level2)
     std::string value = helper->ResolveMetadata(AV_KEY_HAS_VIDEO);
     EXPECT_NE(value, " ");
     helper->ResolveMetadata();
-    OutputConfiguration param = {-1, 316, PixelFormat::RGB_565};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
@@ -547,7 +566,10 @@ HWTEST_F(AVMetadataUnitTest, SetSource_API_0200, Level2)
         std::string("H264_AAC.mp4");
     auto helper = AVMetadataHelperServer::Create();
     ASSERT_NE(nullptr, helper);
-    OutputConfiguration param = {-1, 316, PixelFormat::RGB_565};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);
@@ -575,7 +597,10 @@ HWTEST_F(AVMetadataUnitTest, SetSource_API_0400, Level2)
     helper->ResolveMetadata(AV_KEY_HAS_AUDIO);
     EXPECT_EQ(value, "");
     helper->ResolveMetadata();
-    OutputConfiguration param = {-1, 316, PixelFormat::RGB_565};
+    OutputConfiguration param;
+    param.dstWidth = -1;
+    param.dstHeight = 316;
+    param.colorFormat = PixelFormat::RGB_565;
     int64_t timeUs = 0;
     int32_t queryOption = AVMetadataQueryOption::AV_META_QUERY_NEXT_SYNC;
     auto frame = helper->FetchFrameAtTime(timeUs, queryOption, param);

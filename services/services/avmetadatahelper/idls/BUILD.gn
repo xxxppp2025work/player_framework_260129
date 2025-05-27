@@ -1,0 +1,88 @@
+# Copyright (c) 2025 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/config/components/idl_tool/idl.gni")
+
+idl_gen_interface("player_service_idl_interface") {
+  sources = [
+    "IStandardAvmetadataHelperService.idl",
+  ]
+
+
+  hitrace = "HITRACE_TAG_ABILITY_MANAGER"
+
+  log_domainid = "0xD002B2B"
+  log_tag = "player_service"
+
+  subsystem_name = "multimedia"
+  part_name = "player_framework"
+}
+
+config("player_sa_idl_config") {
+  include_dirs = [
+    "${target_gen_dir}",
+    "//foundation/multimedia/player_framework/interfaces/inner_api/native/",
+    "//foundation/multimedia/player_framework/services/include/"
+  ]
+}
+
+ohos_source_set("player_service_idl_sa") {
+  output_values = get_target_outputs(":player_service_idl_interface")
+  sources = filter_include(output_values,
+                           [
+                             "*_service_proxy.cpp",
+                             "*_service_stub.cpp",
+                           ])
+
+  public_configs = [ ":player_sa_idl_config" ]
+
+  deps = [ ":player_service_idl_interface" ]
+
+  cflags = [
+    "-Wall",
+    "-fPIC",
+    "-fdata-sections",
+    "-ffunction-sections",
+    "-fno-asynchronous-unwind-tables",
+    "-fno-unwind-tables",
+    "-Os",
+  ]
+  if (target_cpu == "arm") {
+    cflags += [ "-DBINDER_IPC_32BIT" ]
+  }
+
+  sanitize = {
+    integer_overflow = true
+    ubsan = true
+    boundary_sanitize = true
+    cfi = true
+    cfi_cross_dso = true
+    cfi_vcall_icall_only = true
+    debug = false
+  }
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "ipc:ipc_single",
+    "media_foundation:media_foundation",
+    "image_framework:pixelmap",
+    "image_framework:image",
+    "image_framework:image_native",
+    "image_framework:image_source",
+  ]
+
+  part_name = "player_framework"
+  subsystem_name = "multimedia"
+}
