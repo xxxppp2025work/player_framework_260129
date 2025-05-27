@@ -20,6 +20,7 @@
 #include "media_dfx.h"
 #include "media_taihe_utils.h"
 #include "sound_pool_callback_taihe.h"
+#include <ani_signature_builder.h>
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SOUNDPOOL, "SoundPoolTaihe"};
@@ -27,6 +28,7 @@ namespace {
 
 namespace ANI {
 namespace Media {
+using namespace arkts::ani_signature;
 int32_t SoundPoolImpl::maxStreams = 0;
 OHOS::AudioStandard::AudioRendererInfo SoundPoolImpl::rendererInfo;
 
@@ -53,20 +55,22 @@ void SoundPoolImpl::ParseAudioRendererInfo(ani_env *env, ani_object src,
     ani_class cls {};
     CHECK_AND_RETURN_LOG(env->FindClass(className, &cls) == ANI_OK, "Failed to find class: %{public}s", className);
     ani_method usageGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>usage", nullptr, &usageGetter) == ANI_OK,
-        "Failed to find method: <get>usage");
+    char *usageGetterName = Builder::BuildGetterName("usage").c_str();
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, usageGetterName, nullptr, &usageGetter) == ANI_OK,
+        "Failed to find method: %{public}s", usageGetterName);
     ani_enum_item usage {};
     CHECK_AND_RETURN_LOG(env->Object_CallMethod_Ref(src, usageGetter,
-        reinterpret_cast<ani_ref*>(&usage)) == ANI_OK, "<get>usage fail");
+        reinterpret_cast<ani_ref*>(&usage)) == ANI_OK, "%{public}s fail", usageGetterName);
     ani_size index {};
     env->EnumItem_GetIndex(usage, &index);
     audioRendererInfo.streamUsage = static_cast<OHOS::AudioStandard::StreamUsage>(index);
     ani_method rendererFlagsGetter {};
-    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, "<get>rendererFlags", nullptr, &rendererFlagsGetter) == ANI_OK,
-        "Failed to find method: <get>rendererFlags");
+    char *rendererFlagsGetterName = Builder::BuildGetterName("rendererFlags").c_str();
+    CHECK_AND_RETURN_LOG(env->Class_FindMethod(cls, rendererFlagsGetterName, nullptr, &rendererFlagsGetter) == ANI_OK,
+        "Failed to find method: %{public}s", rendererFlagsGetterName);
     ani_int rendererFlags {};
     CHECK_AND_RETURN_LOG(env->Object_CallMethod_Int(src, rendererFlagsGetter, &rendererFlags) == ANI_OK,
-        "<get>rendererFlags fail");
+        "%{public}s fail", rendererFlagsGetterName);
     audioRendererInfo.rendererFlags = static_cast<int32_t>(rendererFlags);
 }
 
