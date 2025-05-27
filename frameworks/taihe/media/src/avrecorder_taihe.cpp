@@ -95,7 +95,7 @@ void SetRetInfoError(int32_t errCode, const std::string &operate,
     }
     
     if (errCode == MSERR_UNSUPPORT_AUD_PARAMS) {
-        set_business_error(err, "The video parameter is not supported. Please check the type and range.");
+        set_business_error(err, "The audio parameter is not supported. Please check the type and range.");
         return;
     }
     
@@ -200,6 +200,10 @@ int32_t AVRecorderImpl::CheckRepeatOperation(const std::string &opt)
     CHECK_AND_RETURN_RET_LOG(taiheCb != nullptr, MSERR_INVALID_OPERATION, "taiheCb is nullptr!");
 
     std::string curState = taiheCb->GetState();
+    if (stateCtrl.find(curState) == stateCtrl.end()) {
+        MEDIA_LOGI("Invalid state: %{public}s.", curState.c_str());
+        return MSERR_INVALID_OPERATION;
+    }
     std::vector<std::string> repeatOpt = stateCtrl.at(curState);
     if (find(repeatOpt.begin(), repeatOpt.end(), opt) != repeatOpt.end()) {
         MEDIA_LOGI("Current state is %{public}s. Please do not call %{public}s again!", curState.c_str(), opt.c_str());
@@ -300,8 +304,6 @@ bool StrToInt(const std::string_view& str, T& value)
     errno = 0;
     const char* addr = valStr.c_str();
     long long result = strtoll(addr, &end, 10); /* 10 means decimal */
-    CHECK_AND_RETURN_RET_LOG(result >= LLONG_MIN && result <= LLONG_MAX, false,
-        "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
     CHECK_AND_RETURN_RET_LOG(end != addr && end[0] == '\0' && errno != ERANGE, false,
         "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
     if constexpr (std::is_same<int32_t, T>::value) {
@@ -738,6 +740,10 @@ int32_t AVRecorderImpl::CheckStateMachine(const std::string &opt)
     CHECK_AND_RETURN_RET_LOG(recorderCb != nullptr, MSERR_INVALID_OPERATION, "taiheCb is nullptr!");
 
     std::string curState = recorderCb->GetState();
+    if (stateCtrlList.find(curState) == stateCtrlList.end()) {
+        MEDIA_LOGI("Invalid state: %{public}s.", curState.c_str());
+        return MSERR_INVALID_OPERATION;
+    }
     std::vector<std::string> allowedOpt = stateCtrlList.at(curState);
     if (find(allowedOpt.begin(), allowedOpt.end(), opt) == allowedOpt.end()) {
         MEDIA_LOGE("The %{public}s operation is not allowed in the %{public}s state!", opt.c_str(), curState.c_str());

@@ -21,6 +21,7 @@
 #include "media_ani_common.h"
 #include "event_handler.h"
 namespace ANI {
+
 namespace Media {
 using namespace OHOS::Media;
 

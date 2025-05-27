@@ -28,11 +28,9 @@ namespace ANI::Media {
 
 AVImageGeneratorImpl::AVImageGeneratorImpl() {}
 
-AVImageGeneratorImpl::AVImageGeneratorImpl(AVImageGeneratorImpl *obj)
+AVImageGeneratorImpl::AVImageGeneratorImpl(std::shared_ptr<OHOS::Media::AVMetadataHelper> avMetadataHelper)
 {
-    if (obj != nullptr) {
-        helper_ = obj->helper_;
-    }
+    helper_ = avMetadataHelper;
 }
 
 optional<AVFileDescriptor> AVImageGeneratorImpl::GetFdSrc()
@@ -84,23 +82,27 @@ void AVImageGeneratorImpl::SetFdSrc(optional_view<AVFileDescriptor> fdSrc)
 void AVImageGeneratorImpl::ReleaseSync()
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::ReleaseSync");
+    MEDIA_LOGI("ReleaseSync In");
+    if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+    }
     if (helper_ == nullptr) {
-        MEDIA_LOGE("AVMetadataExtractorTaihe. is nullptr");
+        MEDIA_LOGE("AVImageGenerator is nullptr");
     } else {
         helper_->Release();
     }
+    MEDIA_LOGI("ReleaseSync Out");
 }
 
 AVImageGenerator CreateAVImageGeneratorSync()
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::CreateAVImageGeneratorSync");
-    AVImageGeneratorImpl *extractor = new AVImageGeneratorImpl();
+    MEDIA_LOGI("TaiheCreateAVImageGenerator In");
     std::shared_ptr<OHOS::Media::AVMetadataHelper> avMetadataHelper =
         OHOS::Media::AVMetadataHelperFactory::CreateAVMetadataHelper();
-    extractor->helper_ = avMetadataHelper;
-    CHECK_AND_RETURN_RET_LOG(extractor->helper_ != nullptr,
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelper != nullptr,
         (make_holder<AVImageGeneratorImpl, AVImageGenerator>(nullptr)), "failed to CreateMetadataHelper");
-    return make_holder<AVImageGeneratorImpl, AVImageGenerator>(extractor);
+    return make_holder<AVImageGeneratorImpl, AVImageGenerator>(avMetadataHelper);
 }
 } // namespace ANI::Media
 
