@@ -46,6 +46,8 @@ void MediaServiceStub::Init()
         [this](MessageParcel &data, MessageParcel &reply) { return GetSystemAbility(data, reply); };
     mediaFuncs_[GET_SUBSYSTEM_ASYNC] =
         [this](MessageParcel &data, MessageParcel &reply) { return GetSystemAbilityAync(data, reply); };
+    mediaFuncs_[GET_PLAYER_PIDS] =
+        [this] (MessageParcel &data, MessageParcel &reply) { return GetPlayerPidsStub(data, reply); };
 }
 
 int32_t MediaServiceStub::DestroyStubForPid(pid_t pid)
@@ -145,6 +147,23 @@ int32_t MediaServiceStub::SetDeathListener(const sptr<IRemoteObject> &object)
     mediaListenerMap_[pid] = mediaListener;
     deathRecipientMap_[pid] = deathRecipient;
     return MSERR_OK;
+}
+
+int32_t MediaServiceStub::GetPlayerPidsStub(MessageParcel &data, MessageParcel &reply)
+{
+    (void)data;
+    std::vector<pid_t> res = GetPlayerPids();
+    int64_t vectorSize = static_cast<int64_t>(res.size());
+    reply.WriteInt64(vectorSize);
+    for (auto &pid : res) {
+        reply.WriteInt64(static_cast<int64_t>(pid));
+    }
+    return MSERR_OK;
+}
+
+std::vector<pid_t> MediaServiceStub::GetPlayerPids()
+{
+    return MediaServerManager::GetInstance().GetPlayerPids();
 }
 
 int32_t MediaServiceStub::GetSystemAbility(MessageParcel &data, MessageParcel &reply)

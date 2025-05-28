@@ -66,6 +66,12 @@ sptr<IStandardMonitorService> MediaClient::GetMonitorProxy()
     return nullptr;
 }
 
+std::vector<pid_t> MediaClient::GetPlayerPids()
+{
+    std::vector<pid_t> ret;
+    return ret;
+}
+
 namespace Test {
 void AVMetadtahelperImplUnitTest::SetUpTestCase(void) {}
 

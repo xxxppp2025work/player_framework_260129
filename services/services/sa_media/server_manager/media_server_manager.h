@@ -69,6 +69,7 @@ public:
     void ResetAllInstancesReleasedTime();
     void UpdateAllInstancesReleasedTime();
 #endif
+    std::vector<pid_t> GetPlayerPids();
 private:
     MediaServerManager();
 #ifdef SUPPORT_PLAYER

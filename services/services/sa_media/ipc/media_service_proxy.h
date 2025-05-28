@@ -32,6 +32,7 @@ public:
     sptr<IRemoteObject> GetSubSystemAbilityWithTimeOut(IStandardMediaService::MediaSystemAbility subSystemId,
         const sptr<IRemoteObject> &listener, uint32_t timeoutMs) override;
 
+    std::vector<pid_t> GetPlayerPids() override;
 private:
     bool IsGetSubSystemAbilityASync() const;
     static inline BrokerDelegator<MediaServiceProxy> delegator_;

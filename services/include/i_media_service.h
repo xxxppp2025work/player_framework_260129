@@ -226,6 +226,8 @@ public:
      * @version 1.0
      */
     virtual sptr<IStandardMonitorService> GetMonitorProxy() = 0;
+
+    virtual std::vector<pid_t> GetPlayerPids() = 0;
 };
 
 class __attribute__((visibility("default"))) MediaServiceFactory {

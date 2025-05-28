@@ -50,6 +50,20 @@ int32_t PlayerImpl::Init()
     return MSERR_OK;
 }
 
+std::vector<pid_t> PlayerFactory::GetPlayerPids()
+{
+    std::vector<pid_t> pids = MediaServiceFactory::GetInstance().GetPlayerPids();
+    std::string pidLog = "GetPlayerPids size=" + std::to_string(pids.size());
+    if (pids.size() > 0) {
+        pidLog += ", contents:";
+        for (auto pid : pids) {
+            pidLog += std::to_string(pid) + ", ";
+        }
+    }
+    MEDIA_LOGI("%{public}s", pidLog.c_str());
+    return pids;
+}
+
 PlayerImpl::PlayerImpl()
 {
     MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));

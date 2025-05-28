@@ -45,5 +45,15 @@ sptr<IRemoteObject> MediaServiceProxyFuzzer::GetSubSystemAbilityWithTimeOut(
     (void) timeoutMs;
     return GetSubSystemAbility(subSystemId, listener);
 }
+
+std::vector<pid_t> MediaServiceProxyFuzzer::GetPlayerPids()
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    (void)Remote()->SendRequest(MediaServiceMsg::GET_PLAYER_PIDS, data, reply, option);
+    std::vector<pid_t> res;
+    return res;
+}
 }
 }
