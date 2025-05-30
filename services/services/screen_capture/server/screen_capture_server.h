@@ -99,10 +99,6 @@ public:
     void SetSessionId(int32_t sessionId);
     int32_t OnReceiveUserPrivacyAuthority(bool isAllowed);
     int32_t StopScreenCaptureByEvent(AVScreenCaptureStateCode stateCode);
-#ifdef SUPPORT_CALL
-    int32_t TelCallStateUpdated(bool isInTelCall);
-    int32_t TelCallAudioStateUpdated(bool isInTelCallAudio);
-#endif
     void UpdateMicrophoneEnabled();
 
     int32_t AcquireAudioBufferMix(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
@@ -220,6 +216,7 @@ private:
     int32_t ReStartMicForVoIPStatusSwitch();
     void RegisterPrivateWindowListener();
     void RegisterScreenConnectListener();
+    void SetSystemScreenRecorderStatus(bool status);
     bool RegisterMMISystemAbilityListener();
     bool UnRegisterMMISystemAbilityListener();
     int32_t RegisterMouseChangeListener(std::string type);
@@ -228,11 +225,6 @@ private:
     std::string GetStringByResourceName(const char* name);
     void RefreshResConfig();
     void InitResourceManager();
-    void SetSystemScreenRecorderStatus(bool status);
-#ifdef SUPPORT_CALL
-    int32_t OnTelCallStart();
-    int32_t OnTelCallStop();
-#endif
     bool DestroyPopWindow();
     void StopNotStartedScreenCapture(AVScreenCaptureStateCode stateCode);
 
@@ -303,12 +295,6 @@ private:
     Global::Resource::ResourceManager *resourceManager_ = nullptr;
     Global::Resource::ResConfig *resConfig_ = nullptr;
     OHOS::sptr<Rosen::ScreenManager::IScreenListener> screenConnectListener_ = nullptr;
-    int32_t apiVersion_ = -1;
-#ifdef SUPPORT_CALL
-    std::atomic<bool> isInTelCall_ = false;
-    std::atomic<bool> isInTelCallAudio_ = false;
-#endif
-
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
     static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);
