@@ -117,7 +117,7 @@ napi_value AVTransCoderNapi::Init(napi_env env, napi_value exports)
 
 napi_value AVTransCoderNapi::Constructor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::Constructor");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::Constructor");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
@@ -162,7 +162,7 @@ napi_value AVTransCoderNapi::Constructor(napi_env env, napi_callback_info info)
 
 void AVTransCoderNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MediaTrace trace("AVTransCoder::Destructor");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::Destructor");
     (void)finalize;
     if (nativeObject != nullptr) {
         AVTransCoderNapi *napi = reinterpret_cast<AVTransCoderNapi *>(nativeObject);
@@ -184,7 +184,7 @@ void AVTransCoderNapi::Destructor(napi_env env, void *nativeObject, void *finali
 
 napi_value AVTransCoderNapi::JsCreateAVTransCoder(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsCreateAVTransCoder");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsCreateAVTransCoder");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
@@ -234,7 +234,7 @@ RetInfo GetReturnRet(int32_t errCode, const std::string &operate, const std::str
 
 napi_value AVTransCoderNapi::JsPrepare(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsPrepare");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsPrepare");
     const std::string &opt = AVTransCoderOpt::PREPARE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -310,7 +310,7 @@ std::shared_ptr<TaskHandler<RetInfo>> AVTransCoderNapi::GetPrepareTask(
 
 napi_value AVTransCoderNapi::JsStart(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsStart");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsStart");
 #ifdef SUPPORT_JSSTACK
     HiviewDFX::ReportXPowerJsStackSysEvent(env, "STREAM_CHANGE", "SRC=Media");
 #endif
@@ -319,13 +319,13 @@ napi_value AVTransCoderNapi::JsStart(napi_env env, napi_callback_info info)
 
 napi_value AVTransCoderNapi::JsPause(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsPause");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsPause");
     return ExecuteByPromise(env, info, AVTransCoderOpt::PAUSE);
 }
 
 napi_value AVTransCoderNapi::JsResume(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsResume");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsResume");
 #ifdef SUPPORT_JSSTACK
     HiviewDFX::ReportXPowerJsStackSysEvent(env, "STREAM_CHANGE", "SRC=Media");
 #endif
@@ -334,19 +334,19 @@ napi_value AVTransCoderNapi::JsResume(napi_env env, napi_callback_info info)
 
 napi_value AVTransCoderNapi::JsCancel(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsCancle");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsCancle");
     return ExecuteByPromise(env, info, AVTransCoderOpt::CANCEL);
 }
 
 napi_value AVTransCoderNapi::JsRelease(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsRelease");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsRelease");
     return ExecuteByPromise(env, info, AVTransCoderOpt::RELEASE);
 }
 
 napi_value AVTransCoderNapi::JsSetEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsSetEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsSetEventCallback");
     MEDIA_LOGI("JsSetEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -379,7 +379,7 @@ napi_value AVTransCoderNapi::JsSetEventCallback(napi_env env, napi_callback_info
 
 napi_value AVTransCoderNapi::JsCancelEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoder::JsCancelEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoder::JsCancelEventCallback");
     MEDIA_LOGI("JsCancelEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -491,7 +491,7 @@ napi_value AVTransCoderNapi::ExecuteByPromise(napi_env env, napi_callback_info i
 
 napi_value AVTransCoderNapi::JsGetSrcUrl(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoderNapi::get url");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoderNapi::get url");
     size_t argCount = 1;
     napi_value args[1] = { nullptr };
 
@@ -512,7 +512,7 @@ napi_value AVTransCoderNapi::JsGetSrcUrl(napi_env env, napi_callback_info info)
 
 napi_value AVTransCoderNapi::JsSetSrcFd(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoderNapi::set fd");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoderNapi::set fd");
     const std::string &opt = AVTransCoderOpt::PREPARE;
     size_t argCount = 1;
     napi_value args[1] = { nullptr };
@@ -560,7 +560,7 @@ napi_value AVTransCoderNapi::JsSetSrcFd(napi_env env, napi_callback_info info)
 
 napi_value AVTransCoderNapi::JsGetSrcFd(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoderNapi::get url");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoderNapi::get url");
     size_t argCount = 1;
     napi_value args[1] = { nullptr };
 
@@ -581,7 +581,7 @@ napi_value AVTransCoderNapi::JsGetSrcFd(napi_env env, napi_callback_info info)
 
 napi_value AVTransCoderNapi::JsSetDstFd(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoderNapi::set fd");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoderNapi::set fd");
     const std::string &opt = AVTransCoderOpt::PREPARE;
     size_t argCount = 1;
     napi_value args[1] = { nullptr };
@@ -626,7 +626,7 @@ napi_value AVTransCoderNapi::JsSetDstFd(napi_env env, napi_callback_info info)
 
 napi_value AVTransCoderNapi::JsGetDstFd(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVTransCoderNapi::get url");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVTransCoderNapi::get url");
     size_t argCount = 1;
     napi_value args[1] = { nullptr };
 
