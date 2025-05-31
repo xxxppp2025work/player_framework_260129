@@ -132,7 +132,7 @@ bool SoundPool::CheckInitParam(int maxStreams, AudioStandard::AudioRendererInfo 
 
 int32_t SoundPool::Load(const std::string url)
 {
-    MediaTrace trace("SoundPool::Load url");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::Load url");
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::Load url::%{public}s", url.c_str());
     CHECK_AND_RETURN_RET_LOG(!url.empty(), -1, "Failed to obtain SoundPool for load");
@@ -142,7 +142,7 @@ int32_t SoundPool::Load(const std::string url)
 
 int32_t SoundPool::Load(int32_t fd, int64_t offset, int64_t length)
 {
-    MediaTrace trace("SoundPool::Load fd");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::Load fd");
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::Load fd::%{public}d, offset::%{public}s, length::%{public}s", fd,
         std::to_string(offset).c_str(), std::to_string(length).c_str());
@@ -153,7 +153,7 @@ int32_t SoundPool::Load(int32_t fd, int64_t offset, int64_t length)
 
 int32_t SoundPool::Play(int32_t soundID, PlayParams playParameters)
 {
-    MediaTrace trace("SoundPool::Play");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::Play");
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::Play soundID::%{public}d ,priority::%{public}d", soundID, playParameters.priority);
     CHECK_AND_RETURN_RET_LOG(soundIDManager_ != nullptr, -1, "sound id manager have released.");
@@ -179,7 +179,7 @@ int32_t SoundPool::Play(int32_t soundID, PlayParams playParameters)
 
 int32_t SoundPool::Stop(int32_t streamID)
 {
-    MediaTrace trace("SoundPool::Stop");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::Stop");
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::Stop streamID::%{public}d", streamID);
     if (parallelStreamFlag_) {
@@ -292,7 +292,7 @@ int32_t SoundPool::SetVolume(int32_t streamID, float leftVolume, float rightVolu
 
 int32_t SoundPool::Unload(int32_t soundID)
 {
-    MediaTrace trace("SoundPool::Unload");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::Unload");
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::Unload soundID::%{public}d", soundID);
     CHECK_AND_RETURN_RET_LOG(soundIDManager_ != nullptr, -1, "sound id manager have released.");
@@ -320,7 +320,7 @@ int32_t SoundPool::Release()
 
 int32_t SoundPool::ReleaseInner()
 {
-    MediaTrace trace("SoundPool::ReleaseInner");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::ReleaseInner");
     std::lock_guard lock(soundPoolLock_);
     MEDIA_LOGI("SoundPool::ReleaseInner");
     if (streamIdManager_ != nullptr) {

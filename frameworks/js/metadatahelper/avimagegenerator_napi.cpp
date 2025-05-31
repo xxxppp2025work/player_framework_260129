@@ -141,7 +141,7 @@ void AVImageGeneratorNapi::Destructor(napi_env env, void *nativeObject, void *fi
 
 napi_value AVImageGeneratorNapi::JsCreateAVImageGenerator(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVImageGeneratorNapi::JsCreateAVImageGenerator");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVImageGeneratorNapi::JsCreateAVImageGenerator");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsCreateAVImageGenerator In");
@@ -212,7 +212,7 @@ int32_t AVImageGeneratorNapi::GetFetchFrameArgs(std::unique_ptr<AVImageGenerator
 
 napi_value AVImageGeneratorNapi::JsFetchFrameAtTime(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVImageGeneratorNapi::JsFetchFrameAtTime");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVImageGeneratorNapi::JsFetchFrameAtTime");
     MEDIA_LOGI("JsFetchFrameAtTime  in");
     const int32_t maxArgs = ARG_FOUR;  // args + callback
     const int32_t argCallback = ARG_THREE;  // index three, the 4th param if exist
@@ -343,7 +343,7 @@ napi_value AVImageGeneratorNapi::VerifyTheParameters(napi_env env, napi_callback
 
 napi_value AVImageGeneratorNapi::JsFetchScaledFrameAtTime(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVImageGeneratorNapi::JsFetchScaledFrameAtTime");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVImageGeneratorNapi::JsFetchScaledFrameAtTime");
     MEDIA_LOGI("JsFetchScaledFrameAtTime in");
     std::unique_ptr<AVImageGeneratorAsyncContext> promiseCtx = nullptr;
     napi_value result = VerifyTheParameters(env, info, promiseCtx);
@@ -429,7 +429,7 @@ void AVImageGeneratorNapi::CommonCallbackRoutine(napi_env env, AVImageGeneratorA
 
 napi_value AVImageGeneratorNapi::JsRelease(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVImageGeneratorNapi::release");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVImageGeneratorNapi::release");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsRelease In");
@@ -462,7 +462,7 @@ napi_value AVImageGeneratorNapi::JsRelease(napi_env env, napi_callback_info info
 
 napi_value AVImageGeneratorNapi::JsSetAVFileDescriptor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVImageGeneratorNapi::set fd");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVImageGeneratorNapi::set fd");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsSetAVFileDescriptor In");
@@ -489,7 +489,7 @@ napi_value AVImageGeneratorNapi::JsSetAVFileDescriptor(napi_env env, napi_callba
 
 napi_value AVImageGeneratorNapi::JsGetAVFileDescriptor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVImageGeneratorNapi::get fd");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVImageGeneratorNapi::get fd");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsGetAVFileDescriptor In");
