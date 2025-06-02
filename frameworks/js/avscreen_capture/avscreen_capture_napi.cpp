@@ -83,7 +83,7 @@ napi_value AVScreenCaptureNapi::Init(napi_env env, napi_value exports)
 
 napi_value AVScreenCaptureNapi::Constructor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCaptureNapi::Constructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCaptureNapi::Constructor");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
@@ -123,7 +123,7 @@ napi_value AVScreenCaptureNapi::Constructor(napi_env env, napi_callback_info inf
 
 void AVScreenCaptureNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MediaTrace trace("AVScreenCaptureNapi::Destructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCaptureNapi::Destructor");
     (void)finalize;
     if (nativeObject != nullptr) {
         AVScreenCaptureNapi *napi = reinterpret_cast<AVScreenCaptureNapi *>(nativeObject);
@@ -145,7 +145,7 @@ void AVScreenCaptureNapi::Destructor(napi_env env, void *nativeObject, void *fin
 
 napi_value AVScreenCaptureNapi::JsCreateAVScreenRecorder(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsCreateAVScreenRecorder");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsCreateAVScreenRecorder");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
@@ -194,7 +194,7 @@ RetInfo GetReturnInfo(int32_t errCode, const std::string &operate, const std::st
 
 napi_value AVScreenCaptureNapi::JsReportAVScreenCaptureUserChoice(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsReportAVScreenCaptureUserChoice");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsReportAVScreenCaptureUserChoice");
     const std::string &opt = AVScreenCapturegOpt::REPORT_USER_CHOICE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -273,7 +273,7 @@ void AVScreenCaptureNapi::AsyncJsReportAVScreenCaptureUserChoice(napi_env env, v
 
 napi_value AVScreenCaptureNapi::JsInit(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsInit");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsInit");
     const std::string &opt = AVScreenCapturegOpt::INIT;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -321,13 +321,13 @@ napi_value AVScreenCaptureNapi::JsInit(napi_env env, napi_callback_info info)
 
 napi_value AVScreenCaptureNapi::JsStartRecording(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsStartRecording");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsStartRecording");
     return ExecuteByPromise(env, info,  AVScreenCapturegOpt::START_RECORDING);
 }
 
 napi_value AVScreenCaptureNapi::JsStopRecording(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsStopRecording");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsStopRecording");
     return ExecuteByPromise(env, info,  AVScreenCapturegOpt::STOP_RECORDING);
 }
 
@@ -357,7 +357,7 @@ napi_status AVScreenCaptureNapi::GetWindowIDsVectorParams(std::vector<uint64_t> 
 
 napi_value AVScreenCaptureNapi::JsSkipPrivacyMode(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsSkipPrivacyMode");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsSkipPrivacyMode");
     const std::string &opt = AVScreenCapturegOpt::SKIP_PRIVACY_MODE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
     size_t argCount = 1; // arg[0] vector
@@ -398,7 +398,7 @@ napi_value AVScreenCaptureNapi::JsSkipPrivacyMode(napi_env env, napi_callback_in
 
 napi_value AVScreenCaptureNapi::JsSetMicrophoneEnabled(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsSetMicrophoneEnabled");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsSetMicrophoneEnabled");
     const std::string &opt = AVScreenCapturegOpt::SET_MIC_ENABLE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -456,13 +456,13 @@ napi_value AVScreenCaptureNapi::JsSetMicrophoneEnabled(napi_env env, napi_callba
 
 napi_value AVScreenCaptureNapi::JsRelease(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsRelease");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsRelease");
     return ExecuteByPromise(env, info,  AVScreenCapturegOpt::RELEASE);
 }
 
 napi_value AVScreenCaptureNapi::JsSetEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsSetEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsSetEventCallback");
     MEDIA_LOGI("JsSetEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -500,7 +500,7 @@ napi_value AVScreenCaptureNapi::JsSetEventCallback(napi_env env, napi_callback_i
 
 napi_value AVScreenCaptureNapi::JsCancelEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVScreenCapture::JsCancelEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVScreenCapture::JsCancelEventCallback");
     MEDIA_LOGI("JsCancelEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);

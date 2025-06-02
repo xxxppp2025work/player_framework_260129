@@ -177,7 +177,7 @@ std::string CreateDisplayName()
 
 bool CreateMediaLibrary(int32_t &fd, std::string &uri)
 {
-    MediaTrace trace("RecorderServer::CreateMediaLibrary");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::CreateMediaLibrary");
     MEDIA_LOGI("RecorderServer::CreateMediaLibrary");
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     CHECK_AND_RETURN_RET_LOG(samgr != nullptr, false, "Failed to get System ability manager");

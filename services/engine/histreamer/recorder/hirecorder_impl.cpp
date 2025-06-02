@@ -142,7 +142,7 @@ HiRecorderImpl::~HiRecorderImpl()
 
 int32_t HiRecorderImpl::Init()
 {
-    MediaTrace trace("HiRecorderImpl::Init");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Init");
     MEDIA_LOG_I("HiRecorderImpl Init enter.");
     recorderEventReceiver_ = std::make_shared<RecorderEventReceiver>(this);
     recorderCallback_ = std::make_shared<RecorderFilterCallback>(this);
@@ -152,7 +152,7 @@ int32_t HiRecorderImpl::Init()
 
 int32_t HiRecorderImpl::SetVideoSource(VideoSourceType source, int32_t &sourceId)
 {
-    MediaTrace trace("HiRecorderImpl::SetVideoSource");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::SetVideoSource");
     MEDIA_LOG_I(PUBLIC_LOG_S "SetVideoSource enter, sourceType:" PUBLIC_LOG_D32, avRecorderTag_.c_str(),
         static_cast<int32_t>(source));
     sourceId = INVALID_SOURCE_ID;
@@ -204,7 +204,7 @@ int32_t HiRecorderImpl::SetVideoSource(VideoSourceType source, int32_t &sourceId
 
 int32_t HiRecorderImpl::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 {
-    MediaTrace trace("HiRecorderImpl::SetMetaSource");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::SetMetaSource");
     MEDIA_LOG_I("SetMetaSource enter, sourceType:" PUBLIC_LOG_D32, static_cast<int32_t>(source));
     sourceId = INVALID_SOURCE_ID;
     FALSE_RETURN_V(
@@ -234,7 +234,7 @@ int32_t HiRecorderImpl::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 
 int32_t HiRecorderImpl::SetAudioSource(AudioSourceType source, int32_t &sourceId)
 {
-    MediaTrace trace("HiRecorderImpl::SetAudioSource");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::SetAudioSource");
     MEDIA_LOG_I(PUBLIC_LOG_S "SetAudioSource enter, sourceType:" PUBLIC_LOG_D32, avRecorderTag_.c_str(),
         static_cast<int32_t>(source));
     sourceId = INVALID_SOURCE_ID;
@@ -372,7 +372,7 @@ sptr<Surface> HiRecorderImpl::GetMetaSurface(int32_t sourceId)
 
 int32_t HiRecorderImpl::Prepare()
 {
-    MediaTrace trace("HiRecorderImpl::Prepare");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Prepare");
     MEDIA_LOG_I("Prepare enter.");
     FALSE_RETURN_V_MSG_E(lseek(fd_, 0, SEEK_CUR) != -1,
         (int32_t)Status::ERROR_UNKNOWN, "The fd is invalid.");
@@ -473,7 +473,7 @@ int32_t HiRecorderImpl::PrepareVideoCapture()
 
 int32_t HiRecorderImpl::Start()
 {
-    MediaTrace trace("HiRecorderImpl::Start");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Start");
     MEDIA_LOG_I("Start enter.");
     Status ret = Status::OK;
     if (curState_ == StateId::PAUSE) {
@@ -488,7 +488,7 @@ int32_t HiRecorderImpl::Start()
 
 int32_t HiRecorderImpl::Pause()
 {
-    MediaTrace trace("HiRecorderImpl::Pause");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Pause");
     MEDIA_LOG_I("Pause enter.");
     Status ret = Status::OK;
     if (curState_ != StateId::READY) {
@@ -501,7 +501,7 @@ int32_t HiRecorderImpl::Pause()
 
 int32_t HiRecorderImpl::Resume()
 {
-    MediaTrace trace("HiRecorderImpl::Resume");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Resume");
     MEDIA_LOG_I("Resume enter.");
     Status ret = Status::OK;
     ret = pipeline_->Resume();
@@ -566,7 +566,7 @@ void HiRecorderImpl::ClearAllConfiguration()
 
 int32_t HiRecorderImpl::Stop(bool isDrainAll)
 {
-    MediaTrace trace("HiRecorderImpl::Stop");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Stop");
     MEDIA_LOG_I("Stop enter.");
     if (curState_ == StateId::INIT) {
         MEDIA_LOG_I("Stop exit.the reason is state = INIT");
@@ -582,7 +582,7 @@ int32_t HiRecorderImpl::Stop(bool isDrainAll)
 
 int32_t HiRecorderImpl::Reset()
 {
-    MediaTrace trace("HiRecorderImpl::Reset");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "HiRecorderImpl::Reset");
     MEDIA_LOG_I("Reset enter.");
     return Stop(false);
 }
