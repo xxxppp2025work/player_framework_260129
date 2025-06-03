@@ -20,7 +20,6 @@
 #include <unistd.h>
 
 #include "securec.h"
-#include "hitrace_meter.h"
 #include "hitrace/tracechain.h"
 #include "ipc_skeleton.h"
 #include "media_utils.h"
@@ -502,6 +501,36 @@ MediaTrace::~MediaTrace()
 {
     if (isSync_) {
         FinishTrace(HITRACE_TAG_ZMEDIA);
+    }
+}
+
+MediaTraceEx::MediaTraceEx(const std::string &funcName, HiTraceOutputLevel level, const std::string &customArgs)
+{
+    StartTraceEx(level, HITRACE_TAG_ZMEDIA, funcName.c_str(), customArgs.c_str());
+    isSync_ = true;
+    level_ = level;
+}
+
+void MediaTraceEx::TraceBeginEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level,
+    const std::string &customCategory, const std::string &customArgs)
+{
+    StartAsyncTraceEx(level, HITRACE_TAG_ZMEDIA, funcName.c_str(), taskId, customCategory.c_str(), customArgs.c_str());
+}
+
+void MediaTraceEx::TraceEndEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level)
+{
+    FinishAsyncTraceEx(level, HITRACE_TAG_ZMEDIA, funcName.c_str(), taskId);
+}
+
+void MediaTraceEx::CounterTraceEx(const std::string &varName, int64_t count, HiTraceOutputLevel level)
+{
+    CountTraceEx(level, HITRACE_TAG_ZMEDIA, varName.c_str(), count);
+}
+
+MediaTraceEx::~MediaTraceEx()
+{
+    if (isSync_) {
+        FinishTraceEx(level_, HITRACE_TAG_ZMEDIA);
     }
 }
 } // namespace Media

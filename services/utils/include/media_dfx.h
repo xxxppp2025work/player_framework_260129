@@ -24,6 +24,7 @@
 #include <refbase.h>
 #include "nocopyable.h"
 #include "hisysevent.h"
+#include "hitrace_meter.h"
 #include "meta/meta.h"
 #ifndef CROSS_PLATFORM
 #include "nlohmann/json.hpp"
@@ -104,6 +105,21 @@ public:
     ~MediaTrace();
 private:
     bool isSync_ = false;
+};
+
+class __attribute__((visibility("default"))) MediaTraceEx : public NoCopyable {
+public:
+    explicit MediaTraceEx(const std::string &funcName, HiTraceOutputLevel level = HITRACE_LEVEL_INFO,
+        const std::string &customArgs = "");
+    static void TraceBeginEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level = HITRACE_LEVEL_INFO,
+        const std::string &customCategory = "", const std::string &customArgs = "");
+    static void TraceEndEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
+    static void CounterTraceEx(const std::string &varName, int64_t count,
+        HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
+    ~MediaTraceEx();
+private:
+    bool isSync_ = false;
+    HiTraceOutputLevel level_ = HITRACE_LEVEL_INFO;
 };
 } // namespace Media
 } // namespace OHOS

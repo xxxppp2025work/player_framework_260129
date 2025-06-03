@@ -140,7 +140,7 @@ void ParallelStreamManager::DelSoundId(int32_t soundId)
 
 int32_t ParallelStreamManager::Play(std::shared_ptr<SoundParser> soundParser, PlayParams &playParameters)
 {
-    MediaTrace trace("ParallelStreamManager::Play");
+    MediaTraceEx trace("ParallelStreamManager::Play");
     CHECK_AND_RETURN_RET_LOG(soundParser != nullptr, -1, "Invalid soundParser.");
     int32_t streamId;
     std::shared_ptr<Stream> stream;
@@ -177,7 +177,7 @@ int32_t ParallelStreamManager::Play(std::shared_ptr<SoundParser> soundParser, Pl
 
 int32_t ParallelStreamManager::PreparePlay(std::shared_ptr<Stream> stream, bool waitQueueFlag)
 {
-    MediaTrace trace("ParallelStreamManager::PreparePlay");
+    MediaTraceEx trace("ParallelStreamManager::PreparePlay");
     std::shared_ptr<Stream> lastPlay;
     bool lastPlayStopFlag = false;
     {
@@ -284,7 +284,7 @@ void ParallelStreamManager::AddToWaitingDeque(int32_t streamID, std::shared_ptr<
 
 int32_t ParallelStreamManager::DoPlay(int32_t streamID)
 {
-    MediaTrace trace("ParallelStreamManager::DoPlay");
+    MediaTraceEx trace("ParallelStreamManager::DoPlay");
     std::shared_ptr<Stream> stream;
     {
         std::lock_guard lock(parallelStreamManagerLock_);
@@ -341,7 +341,7 @@ std::shared_ptr<Stream> ParallelStreamManager::FindStreamLock(const int32_t stre
 
 int32_t ParallelStreamManager::UnloadStream(int32_t soundId)
 {
-    MediaTrace trace("ParallelStreamManager::UnloadStream");
+    MediaTraceEx trace("ParallelStreamManager::UnloadStream");
     parallelStreamManagerLock_.lock();
     for (auto it = waitingStream_.begin(); it != waitingStream_.end();) {
         if (it->second->GetSoundID() == soundId) {
@@ -399,7 +399,7 @@ void ParallelStreamManager::ReorderStream()
 
 void ParallelStreamManager::OnPlayFinished(int32_t streamID)
 {
-    MediaTrace trace("ParallelStreamManager::OnPlayFinished");
+    MediaTraceEx trace("ParallelStreamManager::OnPlayFinished");
     std::lock_guard lock(parallelStreamManagerLock_);
     MEDIA_LOGI("ParallelStreamManager::OnPlayFinished streamID:%{public}d", streamID);
     for (auto it = playingStream_.begin(); it != playingStream_.end();) {
