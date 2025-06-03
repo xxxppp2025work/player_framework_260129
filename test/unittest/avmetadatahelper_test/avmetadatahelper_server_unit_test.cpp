@@ -121,6 +121,17 @@ HWTEST_F(AVMetadataHelperServerUnitTest, GetStatusDescription, TestSize.Level1)
     avmetadataHelperServer_->GetStatusDescription(status);
     EXPECT_EQ(avmetadataHelperServer_->isLiveStream_, false);
 }
+
+/**
+ * @tc.name: MediaTraceEx
+ * @tc.desc: MediaTraceEx
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVMetadataHelperServerUnitTest, MediaTraceEx, TestSize.Level1)
+{
+    MediaTraceEx trace("AVMetadataHelperServer::Test", HITRACE_LEVEL_CRITICAL);
+    EXPECT_EQ(HITRACE_LEVEL_CRITICAL, trace.level_);
+}
 }  // namespace Test
 }  // namespace Media
 }  // namespace OHOS
