@@ -149,7 +149,7 @@ void StreamIDManager::DelSoundId(int32_t soundId)
 
 int32_t StreamIDManager::Play(std::shared_ptr<SoundParser> &soundParser, PlayParams &playParameters)
 {
-    MediaTrace trace("StreamIDManager::Play");
+    MediaTraceEx trace("StreamIDManager::Play");
     CHECK_AND_RETURN_RET_LOG(soundParser != nullptr, -1, "Invalid soundParser.");
     int32_t soundID = soundParser->GetSoundID();
     int32_t streamID = GetFreshStreamID(soundID, playParameters);
@@ -191,7 +191,7 @@ int32_t StreamIDManager::Play(std::shared_ptr<SoundParser> &soundParser, PlayPar
 
 int32_t StreamIDManager::SetPlay(const int32_t soundID, const int32_t streamID, const PlayParams playParameters)
 {
-    MediaTrace trace("StreamIDManager::SetPlay");
+    MediaTraceEx trace("StreamIDManager::SetPlay");
     if (!isStreamPlayingThreadPoolStarted_.load()) {
         InitThreadPool();
     }

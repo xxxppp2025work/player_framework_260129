@@ -87,7 +87,7 @@ void Stream::SetGlobalId(int32_t soundID, int32_t globalId)
 
 void Stream::PreparePlay()
 {
-    MediaTrace trace("Stream::PreparePlay");
+    MediaTraceEx trace("Stream::PreparePlay");
     bool result = true;
     while (result) {
         int32_t globalId = GetGlobalId(soundID_);
@@ -166,7 +166,7 @@ void Stream::DealAudioRendererParams(AudioStandard::AudioRendererOptions &render
 std::unique_ptr<AudioStandard::AudioRenderer> Stream::CreateAudioRenderer(
     const AudioStandard::AudioRendererInfo &audioRendererInfo, const PlayParams &playParams)
 {
-    MediaTrace trace("Stream::CreateAudioRenderer");
+    MediaTraceEx trace("Stream::CreateAudioRenderer");
     AudioStandard::AudioRendererOptions rendererOptions = {};
     DealAudioRendererParams(rendererOptions, audioRendererInfo);
     std::string cacheDir = "/data/storage/el2/base/temp";
@@ -200,7 +200,7 @@ std::unique_ptr<AudioStandard::AudioRenderer> Stream::CreateAudioRenderer(
 
 void Stream::PrepareAudioRenderer(std::unique_ptr<AudioStandard::AudioRenderer> &audioRenderer)
 {
-    MediaTrace trace("Stream::PrepareAudioRenderer");
+    MediaTraceEx trace("Stream::PrepareAudioRenderer");
     size_t targetSize = 0;
     int32_t ret = audioRenderer->GetBufferSize(targetSize);
     audioRenderer->SetRenderMode(AudioStandard::AudioRenderMode::RENDER_MODE_CALLBACK);
@@ -238,7 +238,7 @@ AudioStandard::AudioRendererRate Stream::CheckAndAlignRendererRate(const int32_t
 
 void Stream::DealPlayParamsBeforePlay(const PlayParams &playParams)
 {
-    MediaTrace trace("Stream::DealPlayParamsBeforePlay");
+    MediaTraceEx trace("Stream::DealPlayParamsBeforePlay");
     audioRenderer_->SetOffloadAllowed(false);
     loop_ = playParams.loop;
     audioRenderer_->SetRenderRate(CheckAndAlignRendererRate(playParams.rate));
@@ -249,7 +249,7 @@ void Stream::DealPlayParamsBeforePlay(const PlayParams &playParams)
 
 int32_t Stream::DoPlay()
 {
-    MediaTrace trace("Stream::DoPlay");
+    MediaTraceEx trace("Stream::DoPlay");
     std::lock_guard lock(streamLock_);
     PreparePlay();
     if (fullCacheData_ == nullptr || audioRenderer_ == nullptr) {
@@ -299,7 +299,7 @@ int32_t Stream::DoPlay()
 
 int32_t Stream::Stop()
 {
-    MediaTrace trace("Stream::Stop");
+    MediaTraceEx trace("Stream::Stop");
     std::lock_guard lock(streamLock_);
     MEDIA_LOGI("Stream::Stop start streamID:%{public}d", streamID_);
     if (audioRenderer_ != nullptr && isRunning_.load()) {
