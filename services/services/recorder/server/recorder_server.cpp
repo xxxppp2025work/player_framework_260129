@@ -95,7 +95,7 @@ RecorderServer::~RecorderServer()
 
 int32_t RecorderServer::Init()
 {
-    MediaTrace trace("RecorderServer::Init");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Init");
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     uint64_t fullTokenId = IPCSkeleton::GetCallingFullTokenID();
     int32_t appUid = IPCSkeleton::GetCallingUid();
@@ -163,7 +163,7 @@ void RecorderServer::OnAudioCaptureChange(const AudioRecorderChangeInfo &audioRe
 
 int32_t RecorderServer::SetVideoSource(VideoSourceType source, int32_t &sourceId)
 {
-    MediaTrace trace("RecorderServer::SetVideoSource");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::SetVideoSource");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoSource in, source(%{public}d), sourceId(%{public}d)",
         FAKE_POINTER(this), source, sourceId);
     std::lock_guard<std::mutex> lock(mutex_);
@@ -455,7 +455,7 @@ sptr<OHOS::Surface> RecorderServer::GetMetaSurface(int32_t sourceId)
 
 int32_t RecorderServer::SetAudioSource(AudioSourceType source, int32_t &sourceId)
 {
-    MediaTrace trace("RecorderServer::SetAudioSource");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::SetAudioSource");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioSource in, source(%{public}d), sourceId(%{public}d)",
         FAKE_POINTER(this), source, sourceId);
     std::lock_guard<std::mutex> lock(mutex_);
@@ -821,7 +821,7 @@ int32_t RecorderServer::SetRecorderCallback(const std::shared_ptr<RecorderCallba
 int32_t RecorderServer::Prepare()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::Prepare");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Prepare");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Prepare in", FAKE_POINTER(this));
     if (status_ == REC_PREPARED) {
         MEDIA_LOGE("Can not repeat Prepare");
@@ -844,7 +844,7 @@ int32_t RecorderServer::Prepare()
 int32_t RecorderServer::Start()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::Start");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Start");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Start in", FAKE_POINTER(this));
     startTime_ = GetCurrentMillisecond();
     if (status_ == REC_RECORDING) {
@@ -879,7 +879,7 @@ int32_t RecorderServer::Start()
 
 int32_t RecorderServer::Pause()
 {
-    MediaTrace trace("RecorderServer::Pause");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Pause");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Pause in", FAKE_POINTER(this));
     std::lock_guard<std::mutex> lock(mutex_);
     if (status_ == REC_PAUSED) {
@@ -902,7 +902,7 @@ int32_t RecorderServer::Pause()
 
 int32_t RecorderServer::Resume()
 {
-    MediaTrace trace("RecorderServer::Resume");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Resume");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Resume in", FAKE_POINTER(this));
     std::lock_guard<std::mutex> lock(mutex_);
     if (status_ == REC_RECORDING) {
@@ -926,7 +926,7 @@ int32_t RecorderServer::Resume()
 int32_t RecorderServer::Stop(bool block)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::Stop");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Stop");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Stop in", FAKE_POINTER(this));
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_RECORDING && status_ != REC_PAUSED, MSERR_INVALID_OPERATION);
 
@@ -957,7 +957,7 @@ int32_t RecorderServer::Stop(bool block)
 int32_t RecorderServer::Reset()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::Reset");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Reset");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Reset in", FAKE_POINTER(this));
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
@@ -974,7 +974,7 @@ int32_t RecorderServer::Reset()
 
 int32_t RecorderServer::Release()
 {
-    MediaTrace trace("RecorderServer::Release");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::Release");
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Release in", FAKE_POINTER(this));
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1141,7 +1141,7 @@ int32_t RecorderServer::SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer)
 {
     MEDIA_LOGI("SetWatermark in");
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::SetWatermark");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::SetWatermark");
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_PREPARED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
@@ -1158,7 +1158,7 @@ int32_t RecorderServer::SetUserMeta(const std::shared_ptr<Meta> &userMeta)
 {
     MEDIA_LOGI("SetUserMeta in");
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::SetUserMeta");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::SetUserMeta");
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_RECORDING && status_ != REC_PAUSED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
@@ -1175,7 +1175,7 @@ int32_t RecorderServer::SetWillMuteWhenInterrupted(bool muteWhenInterrupted)
 {
     MEDIA_LOGI("SetWillMuteWhenInterrupted in");
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("RecorderServer::SetWillMuteWhenInterrupted");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "RecorderServer::SetWillMuteWhenInterrupted");
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_INITIALIZED && status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {

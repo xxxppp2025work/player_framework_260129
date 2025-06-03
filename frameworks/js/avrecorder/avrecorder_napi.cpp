@@ -118,7 +118,7 @@ napi_value AVRecorderNapi::Init(napi_env env, napi_value exports)
 
 napi_value AVRecorderNapi::Constructor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::Constructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::Constructor");
     MEDIA_LOGI("Js Constructor Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -164,7 +164,7 @@ napi_value AVRecorderNapi::Constructor(napi_env env, napi_callback_info info)
 
 void AVRecorderNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MediaTrace trace("AVRecorder::Destructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::Destructor");
     MEDIA_LOGI("Js Destructor Start");
     (void)finalize;
     if (nativeObject != nullptr) {
@@ -188,7 +188,7 @@ void AVRecorderNapi::Destructor(napi_env env, void *nativeObject, void *finalize
 
 napi_value AVRecorderNapi::JsCreateAVRecorder(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsCreateAVRecorder");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsCreateAVRecorder");
     MEDIA_LOGI("Js CreateAVRecorder Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -244,7 +244,7 @@ RetInfo GetRetInfo(int32_t errCode, const std::string &operate, const std::strin
 
 napi_value AVRecorderNapi::JsPrepare(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsPrepare");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsPrepare");
     const std::string &opt = AVRecordergOpt::PREPARE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -296,7 +296,7 @@ napi_value AVRecorderNapi::JsPrepare(napi_env env, napi_callback_info info)
 
 napi_value AVRecorderNapi::JsSetOrientationHint(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsSetOrientationHint");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsSetOrientationHint");
     const std::string &opt = AVRecordergOpt::SET_ORIENTATION_HINT;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -348,7 +348,7 @@ napi_value AVRecorderNapi::JsSetOrientationHint(napi_env env, napi_callback_info
 
 napi_value AVRecorderNapi::JsSetWatermark(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsSetWatermark");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsSetWatermark");
     const std::string &opt = AVRecordergOpt::SET_WATERMARK;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -399,7 +399,7 @@ napi_value AVRecorderNapi::JsSetWatermark(napi_env env, napi_callback_info info)
 
 napi_value AVRecorderNapi::JsSetMetadata(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsSetMetadata");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsSetMetadata");
     const std::string &opt = AVRecordergOpt::SET_METADATA;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -486,14 +486,14 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderNapi::GetSetOrientationHintTask(
 
 napi_value AVRecorderNapi::JsGetInputSurface(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetInputSurface");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetInputSurface");
     MEDIA_LOGI("Js GetInputSurface Enter");
     return ExecuteByPromise(env, info, AVRecordergOpt::GETINPUTSURFACE);
 }
 
 napi_value AVRecorderNapi::JsGetInputMetaSurface(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetInputMetaSurface");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetInputMetaSurface");
     const std::string &opt = AVRecordergOpt::GETINPUTMETASURFACE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -546,7 +546,7 @@ napi_value AVRecorderNapi::JsGetInputMetaSurface(napi_env env, napi_callback_inf
 
 napi_value AVRecorderNapi::JsStart(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsStart");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsStart");
     MEDIA_LOGI("Js Start Enter");
 #ifdef SUPPORT_JSSTACK
     HiviewDFX::ReportXPowerJsStackSysEvent(env, "STREAM_CHANGE", "SRC=Media");
@@ -556,14 +556,14 @@ napi_value AVRecorderNapi::JsStart(napi_env env, napi_callback_info info)
 
 napi_value AVRecorderNapi::JsPause(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsPause");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsPause");
     MEDIA_LOGI("Js Pause Enter");
     return ExecuteByPromise(env, info, AVRecordergOpt::PAUSE);
 }
 
 napi_value AVRecorderNapi::JsResume(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsResume");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsResume");
     MEDIA_LOGI("Js Resume Enter");
 #ifdef SUPPORT_JSSTACK
     HiviewDFX::ReportXPowerJsStackSysEvent(env, "STREAM_CHANGE", "SRC=Media");
@@ -573,28 +573,28 @@ napi_value AVRecorderNapi::JsResume(napi_env env, napi_callback_info info)
 
 napi_value AVRecorderNapi::JsStop(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsStop");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsStop");
     MEDIA_LOGI("Js Stop Enter");
     return ExecuteByPromise(env, info, AVRecordergOpt::STOP);
 }
 
 napi_value AVRecorderNapi::JsReset(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsReset");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsReset");
     MEDIA_LOGI("Js Reset Enter");
     return ExecuteByPromise(env, info, AVRecordergOpt::RESET);
 }
 
 napi_value AVRecorderNapi::JsRelease(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsRelease");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsRelease");
     MEDIA_LOGI("Js Release Enter");
     return ExecuteByPromise(env, info, AVRecordergOpt::RELEASE);
 }
 
 napi_value AVRecorderNapi::JsGetAVRecorderProfile(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetAVRecorderProfile");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetAVRecorderProfile");
     MEDIA_LOGI("AVRecorder::JsGetAVRecorderProfile");
     const std::string &opt = AVRecordergOpt::GET_AV_RECORDER_PROFILE;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
@@ -696,7 +696,7 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderNapi::SetAVRecorderConfigTask(
 
 napi_value AVRecorderNapi::JsSetAVRecorderConfig(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsSetAVRecorderConfig");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsSetAVRecorderConfig");
     const std::string &opt = AVRecordergOpt::SET_AV_RECORDER_CONFIG;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -746,7 +746,7 @@ napi_value AVRecorderNapi::JsSetAVRecorderConfig(napi_env env, napi_callback_inf
 
 napi_value AVRecorderNapi::JsGetAVRecorderConfig(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetAVRecorderConfig");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetAVRecorderConfig");
     const std::string &opt = AVRecordergOpt::GET_AV_RECORDER_CONFIG;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -799,7 +799,7 @@ napi_value AVRecorderNapi::JsGetAVRecorderConfig(napi_env env, napi_callback_inf
 
 napi_value AVRecorderNapi::JsGetCurrentAudioCapturerInfo(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetCurrentAudioCapturerInfo");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetCurrentAudioCapturerInfo");
     const std::string &opt = AVRecordergOpt::GET_CURRENT_AUDIO_CAPTURER_INFO;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -851,7 +851,7 @@ napi_value AVRecorderNapi::JsGetCurrentAudioCapturerInfo(napi_env env, napi_call
 
 napi_value AVRecorderNapi::JsGetAudioCapturerMaxAmplitude(napi_env env,  napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetAudioCapturerMaxAmplitude");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetAudioCapturerMaxAmplitude");
     const std::string &opt = AVRecordergOpt::GET_MAX_AMPLITUDE;
     MEDIA_LOGD("Js %{public}s Start", opt.c_str());
     napi_value result = nullptr;
@@ -902,7 +902,7 @@ napi_value AVRecorderNapi::JsGetAudioCapturerMaxAmplitude(napi_env env,  napi_ca
 
 napi_value AVRecorderNapi::JsGetAvailableEncoder(napi_env env,  napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetAvailableEncoder");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetAvailableEncoder");
     const std::string &opt = AVRecordergOpt::GET_ENCODER_INFO;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
     napi_value result = nullptr;
@@ -953,7 +953,7 @@ napi_value AVRecorderNapi::JsGetAvailableEncoder(napi_env env,  napi_callback_in
 
 napi_value AVRecorderNapi::JsSetEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsSetEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsSetEventCallback");
     MEDIA_LOGI("JsSetEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -1007,7 +1007,7 @@ napi_value AVRecorderNapi::JsSetEventCallback(napi_env env, napi_callback_info i
 
 napi_value AVRecorderNapi::JsCancelEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsCancelEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsCancelEventCallback");
     MEDIA_LOGI("JsCancelEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -1048,7 +1048,7 @@ napi_value AVRecorderNapi::JsCancelEventCallback(napi_env env, napi_callback_inf
 
 napi_value AVRecorderNapi::JsGetState(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsGetState");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsGetState");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
@@ -1069,7 +1069,7 @@ napi_value AVRecorderNapi::JsGetState(napi_env env, napi_callback_info info)
 
 napi_value AVRecorderNapi::JsIsWatermarkSupported(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorderNapi::JsIsWatermarkSupported");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorderNapi::JsIsWatermarkSupported");
     const std::string &opt = AVRecordergOpt::IS_WATERMARK_SUPPORTED;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
     napi_value result = nullptr;
@@ -1121,7 +1121,7 @@ napi_value AVRecorderNapi::JsIsWatermarkSupported(napi_env env, napi_callback_in
 
 napi_value AVRecorderNapi::JsSetWillMuteWhenInterrupted(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("AVRecorder::JsSetWillMuteWhenInterrupted");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::JsSetWillMuteWhenInterrupted");
     const std::string &opt = AVRecordergOpt::SET_WILL_MUTE_WHEN_INTERRUPTED;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
@@ -2372,7 +2372,7 @@ int32_t AVRecorderNapi::GetSourceIdAndQuality(std::unique_ptr<AVRecorderAsyncCon
 int32_t AVRecorderNapi::GetAVRecorderProfile(std::shared_ptr<AVRecorderProfile> &profile,
     const int32_t sourceId, const int32_t qualityLevel)
 {
-    MediaTrace trace("AVRecorder::GetAVRecorderProfile");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::GetAVRecorderProfile");
     std::shared_ptr<VideoRecorderProfile> videoRecorderProfile =
         OHOS::Media::RecorderProfilesFactory::CreateRecorderProfiles().GetVideoRecorderProfile(sourceId, qualityLevel);
     CHECK_AND_RETURN_RET_LOG(videoRecorderProfile != nullptr, MSERR_INVALID_VAL, "failed to get videoRecorderProfile");

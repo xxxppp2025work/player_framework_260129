@@ -80,7 +80,7 @@ napi_value ScreenCaptureMonitorNapi::Init(napi_env env, napi_value exports)
 
 napi_value ScreenCaptureMonitorNapi::Constructor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("ScreenCaptureMonitorNapi::Constructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorNapi::Constructor");
     MEDIA_LOGI("Js Constructor Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -114,7 +114,7 @@ napi_value ScreenCaptureMonitorNapi::Constructor(napi_env env, napi_callback_inf
 
 void ScreenCaptureMonitorNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MediaTrace trace("ScreenCaptureMonitorNapi::Destructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorNapi::Destructor");
     MEDIA_LOGI("Js Destructor Start");
     (void)finalize;
     if (nativeObject != nullptr) {
@@ -127,7 +127,7 @@ void ScreenCaptureMonitorNapi::Destructor(napi_env env, void *nativeObject, void
 
 napi_value ScreenCaptureMonitorNapi::JsGetScreenCaptureMonitor(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("ScreenCaptureMonitorNapi::JsGetScreenCaptureMonitor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorNapi::JsGetScreenCaptureMonitor");
     MEDIA_LOGI("Js GetScreenCaptureMonitor Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -165,7 +165,7 @@ napi_value ScreenCaptureMonitorNapi::JsGetScreenCaptureMonitor(napi_env env, nap
 
 napi_value ScreenCaptureMonitorNapi::JsSetEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("ScreenCaptureMonitorNapi::JsSetEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorNapi::JsSetEventCallback");
     MEDIA_LOGI("JsSetEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -217,7 +217,7 @@ napi_value ScreenCaptureMonitorNapi::JsSetEventCallback(napi_env env, napi_callb
 
 napi_value ScreenCaptureMonitorNapi::JsCancelEventCallback(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("ScreenCaptureMonitorNapi::JsCancelEventCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorNapi::JsCancelEventCallback");
     MEDIA_LOGI("JsCancelEventCallback Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -259,7 +259,7 @@ napi_value ScreenCaptureMonitorNapi::JsCancelEventCallback(napi_env env, napi_ca
 
 napi_value ScreenCaptureMonitorNapi::JsIsSystemScreenRecorderWorking(napi_env env, napi_callback_info info)
 {
-    MediaTrace trace("ScreenCaptureMonitorNapi::JsIsSystemScreenRecorderWorking");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorNapi::JsIsSystemScreenRecorderWorking");
     MEDIA_LOGI("Js IsSystemScreenRecorderWorking Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);

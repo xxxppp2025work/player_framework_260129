@@ -54,7 +54,7 @@ ScreenCaptureMonitorServer::~ScreenCaptureMonitorServer()
 
 int32_t ScreenCaptureMonitorServer::Init()
 {
-    MediaTrace trace("ScreenCaptureMonitorServer::Init");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorServer::Init");
     return MSERR_OK;
 }
 
@@ -80,7 +80,7 @@ std::list<int32_t> ScreenCaptureMonitorServer::IsScreenCaptureWorking()
 void ScreenCaptureMonitorServer::SetScreenCaptureMonitorCallback(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> callback)
 {
-    MediaTrace trace("ScreenCaptureMonitorServer::SetScreenCaptureCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorServer::SetScreenCaptureCallback");
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(callback != nullptr, "SetScreenCaptureCallback failed, callback is nullptr");
     screenCaptureMonitorCbSet_.insert(callback);
@@ -90,7 +90,7 @@ void ScreenCaptureMonitorServer::SetScreenCaptureMonitorCallback(
 void ScreenCaptureMonitorServer::RemoveScreenCaptureMonitorCallback(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> callback)
 {
-    MediaTrace trace("ScreenCaptureMonitorServer::RemoveScreenCaptureMonitorCallback");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "ScreenCaptureMonitorServer::RemoveScreenCaptureMonitorCallback");
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(callback != nullptr, "RemoveScreenCaptureMonitorCallback failed, callback is nullptr");
     screenCaptureMonitorCbSet_.erase(callback);
