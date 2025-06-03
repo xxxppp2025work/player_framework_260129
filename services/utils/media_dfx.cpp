@@ -504,25 +504,25 @@ MediaTrace::~MediaTrace()
     }
 }
 
-MediaTraceEx::MediaTraceEx(HiTraceOutputLevel level, const std::string &funcName, const std::string &customArgs)
+MediaTraceEx::MediaTraceEx(const std::string &funcName, HiTraceOutputLevel level, const std::string &customArgs)
 {
     StartTraceEx(level, HITRACE_TAG_ZMEDIA, funcName.c_str(), customArgs.c_str());
     isSync_ = true;
     level_ = level;
 }
 
-void MediaTraceEx::TraceBeginEx(HiTraceOutputLevel level, const std::string &funcName, int32_t taskId,
+void MediaTraceEx::TraceBeginEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level,
     const std::string &customCategory, const std::string &customArgs)
 {
     StartAsyncTraceEx(level, HITRACE_TAG_ZMEDIA, funcName.c_str(), taskId, customCategory.c_str(), customArgs.c_str());
 }
 
-void MediaTraceEx::TraceEndEx(HiTraceOutputLevel level, const std::string &funcName, int32_t taskId)
+void MediaTraceEx::TraceEndEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level)
 {
     FinishAsyncTraceEx(level, HITRACE_TAG_ZMEDIA, funcName.c_str(), taskId);
 }
 
-void MediaTraceEx::CounterTraceEx(HiTraceOutputLevel level, const std::string &varName, int64_t count)
+void MediaTraceEx::CounterTraceEx(const std::string &varName, int64_t count, HiTraceOutputLevel level)
 {
     CountTraceEx(level, HITRACE_TAG_ZMEDIA, varName.c_str(), count);
 }

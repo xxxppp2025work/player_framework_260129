@@ -64,7 +64,7 @@ SoundParser::~SoundParser()
 
 int32_t SoundParser::DoParser()
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundParser::DoParser");
+    MediaTraceEx trace("SoundParser::DoParser");
     MEDIA_LOGI("SoundParser::DoParser start, soundID:%{public}d", soundID_);
     std::unique_lock<ffrt::mutex> lock(soundParserLock_);
     CHECK_AND_RETURN_RET_LOG(source_ != nullptr, MSERR_INVALID_VAL, "DoParser source_ is nullptr");
@@ -98,7 +98,7 @@ int32_t SoundParser::DoParser()
 
 int32_t SoundParser::DoDemuxer(MediaAVCodec::Format *trackFormat)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundParser::DoDemuxer");
+    MediaTraceEx trace("SoundParser::DoDemuxer");
     MEDIA_LOGI("SoundParser::DoDemuxer start, soundID:%{public}d", soundID_);
     MediaAVCodec::Format sourceFormat;
     int32_t sourceTrackCountInfo = 0;
@@ -146,7 +146,7 @@ int32_t SoundParser::DoDemuxer(MediaAVCodec::Format *trackFormat)
 
 int32_t SoundParser::DoDecode(MediaAVCodec::Format trackFormat)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundParser::DoDecode");
+    MediaTraceEx trace("SoundParser::DoDecode");
     MEDIA_LOGI("SoundParser::DoDecode start, soundID:%{public}d", soundID_);
     int32_t trackTypeInfo;
     trackFormat.GetIntValue(MediaDescriptionKey::MD_KEY_TRACK_TYPE, trackTypeInfo);
@@ -204,7 +204,7 @@ int64_t SoundParser::GetSourceDuration()
 
 int32_t SoundParser::Release()
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundParser::Release");
+    MediaTraceEx trace("SoundParser::Release");
     MEDIA_LOGI("SoundParser::Release start, soundID:%{public}d", soundID_);
     int32_t ret = MSERR_OK;
     std::shared_ptr<SoundDecoderCallback> audioDecCbRelease;

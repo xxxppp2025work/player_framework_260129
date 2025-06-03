@@ -141,7 +141,7 @@ void AVMetadataExtractorNapi::Destructor(napi_env env, void *nativeObject, void 
 
 napi_value AVMetadataExtractorNapi::JsCreateAVMetadataExtractor(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::JsCreateAVMetadataExtractor");
+    MediaTraceEx trace("AVMetadataExtractorNapi::JsCreateAVMetadataExtractor");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsCreateAVMetadataExtractor In");
@@ -172,7 +172,7 @@ napi_value AVMetadataExtractorNapi::JsCreateAVMetadataExtractor(napi_env env, na
 
 napi_value AVMetadataExtractorNapi::JsResolveMetadata(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::resolveMetadata");
+    MediaTraceEx trace("AVMetadataExtractorNapi::resolveMetadata");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsResolveMetadata In");
@@ -279,7 +279,7 @@ static std::unique_ptr<PixelMap> ConvertMemToPixelMap(std::shared_ptr<AVSharedMe
 
 napi_value AVMetadataExtractorNapi::JsFetchArtPicture(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::fetchArtPicture");
+    MediaTraceEx trace("AVMetadataExtractorNapi::fetchArtPicture");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsFetchArtPicture In");
@@ -380,7 +380,7 @@ void AVMetadataExtractorNapi::CommonCallbackRoutine(napi_env env, AVMetadataExtr
 
 napi_value AVMetadataExtractorNapi::JsFetchFrameAtTime(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::JsFetchFrameAtTime");
+    MediaTraceEx trace("AVMetadataExtractorNapi::JsFetchFrameAtTime");
     MEDIA_LOGI("JsFetchFrameAtTime  in");
     const int32_t maxArgs = ARG_FOUR;  // args + callback
     const int32_t argCallback = ARG_THREE;  // index three, the 4th param if exist
@@ -452,7 +452,7 @@ void AVMetadataExtractorNapi::CreatePixelMapComplete(napi_env env, napi_status s
 
 napi_value AVMetadataExtractorNapi::JsRelease(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::release");
+    MediaTraceEx trace("AVMetadataExtractorNapi::release");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsRelease In");
@@ -491,7 +491,7 @@ napi_value AVMetadataExtractorNapi::JsRelease(napi_env env, napi_callback_info i
 
 napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::setUrlSource");
+    MediaTraceEx trace("AVMetadataExtractorNapi::setUrlSource");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsSetUrlSource In");
@@ -522,7 +522,7 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
 
 napi_value AVMetadataExtractorNapi::JsSetAVFileDescriptor(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::set fd");
+    MediaTraceEx trace("AVMetadataExtractorNapi::set fd");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsSetAVFileDescriptor In");
@@ -552,7 +552,7 @@ napi_value AVMetadataExtractorNapi::JsSetAVFileDescriptor(napi_env env, napi_cal
 
 napi_value AVMetadataExtractorNapi::JsGetAVFileDescriptor(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::get fd");
+    MediaTraceEx trace("AVMetadataExtractorNapi::get fd");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsGetAVFileDescriptor In");
@@ -572,7 +572,7 @@ napi_value AVMetadataExtractorNapi::JsGetAVFileDescriptor(napi_env env, napi_cal
 
 napi_value AVMetadataExtractorNapi::JsSetDataSrc(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::set dataSrc");
+    MediaTraceEx trace("AVMetadataExtractorNapi::set dataSrc");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsSetDataSrc In");
@@ -614,7 +614,7 @@ napi_value AVMetadataExtractorNapi::JsSetDataSrc(napi_env env, napi_callback_inf
 
 napi_value AVMetadataExtractorNapi::JsGetDataSrc(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::get dataSrc");
+    MediaTraceEx trace("AVMetadataExtractorNapi::get dataSrc");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsGetDataSrc In");
@@ -703,7 +703,7 @@ AVMetadataExtractorNapi* AVMetadataExtractorNapi::GetJsInstanceWithParameter(nap
 
 napi_value AVMetadataExtractorNapi::JSGetTimeByFrameIndex(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::JSGetTimeByFrameIndex");
+    MediaTraceEx trace("AVMetadataExtractorNapi::JSGetTimeByFrameIndex");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("frame to time");
@@ -765,7 +765,7 @@ void AVMetadataExtractorNapi::GetTimeByFrameIndexComplete(napi_env env, napi_sta
 
 napi_value AVMetadataExtractorNapi::JSGetFrameIndexByTime(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataExtractorNapi::JSGetFrameIndexByTime");
+    MediaTraceEx trace("AVMetadataExtractorNapi::JSGetFrameIndexByTime");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("time to frame");

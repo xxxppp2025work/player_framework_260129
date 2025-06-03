@@ -109,11 +109,12 @@ private:
 
 class __attribute__((visibility("default"))) MediaTraceEx : public NoCopyable {
 public:
-    explicit MediaTraceEx(HiTraceOutputLevel level, const std::string &funcName, const std::string &customArgs = "");
-    static void TraceBeginEx(HiTraceOutputLevel level, const std::string &funcName, int32_t taskId,
+    explicit MediaTraceEx(const std::string &funcName, HiTraceOutputLevel level = HITRACE_LEVEL_INFO,
+        const std::string &customArgs = "");
+    static void TraceBeginEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level = HITRACE_LEVEL_INFO,
         const std::string &customCategory = "", const std::string &customArgs = "");
-    static void TraceEndEx(HiTraceOutputLevel level, const std::string &funcName, int32_t taskId);
-    static void CounterTraceEx(HiTraceOutputLevel level, const std::string &varName, int64_t count);
+    static void TraceEndEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
+    static void CounterTraceEx(const std::string &varName, int64_t count, HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
     ~MediaTraceEx();
 private:
     bool isSync_ = false;

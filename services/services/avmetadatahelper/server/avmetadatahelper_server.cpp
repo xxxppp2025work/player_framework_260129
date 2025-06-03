@@ -66,14 +66,14 @@ AVMetadataHelperServer::~AVMetadataHelperServer()
 int32_t AVMetadataHelperServer::SetSource(const std::string &uri, int32_t usage)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetSource_uri");
+    MediaTraceEx trace("AVMetadataHelperServer::SetSource_uri");
     MEDIA_LOGD("Current uri is : %{private}s %{public}u", uri.c_str(), usage);
     CHECK_AND_RETURN_RET_LOG(!uri.empty(), MSERR_INVALID_VAL, "uri is empty");
     int32_t setSourceRes = MSERR_OK;
     std::atomic<bool> isInitEngineEnd = false;
 
     auto task = std::make_shared<TaskHandler<int32_t>>([this, usage, uri, &isInitEngineEnd, &setSourceRes] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetSource_uri_task");
+        MediaTraceEx trace("AVMetadataHelperServer::SetSource_uri_task");
         {
             std::unique_lock<std::mutex> lock(mutex_);
             uriHelper_ = std::make_unique<UriHelper>(uri);
@@ -105,7 +105,7 @@ int32_t AVMetadataHelperServer::SetSource(const std::string &uri, int32_t usage)
 
 int32_t AVMetadataHelperServer::SetAVMetadataCaller(AVMetadataCaller caller)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetAVMetadataCaller");
+    MediaTraceEx trace("AVMetadataHelperServer::SetAVMetadataCaller");
     std::unique_lock<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, static_cast<int32_t>(MSERR_INVALID_OPERATION),
         "avMetadataHelperEngine_ is nullptr");
@@ -114,7 +114,7 @@ int32_t AVMetadataHelperServer::SetAVMetadataCaller(AVMetadataCaller caller)
 
 int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetUrlSource");
+    MediaTraceEx trace("AVMetadataHelperServer::SetUrlSource");
     std::unique_lock<std::mutex> lock(mutex_);
     MEDIA_LOGD("Current uri is : %{private}s", uri.c_str());
     CHECK_AND_RETURN_RET_LOG(!uri.empty(), MSERR_INVALID_VAL, "uri is empty");
@@ -122,7 +122,7 @@ int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::
     std::atomic<bool> isInitEngineEnd = false;
 
     auto task = std::make_shared<TaskHandler<int32_t>>([this, header, uri, &isInitEngineEnd, &setSourceRes] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetUrlSource_task");
+        MediaTraceEx trace("AVMetadataHelperServer::SetUrlSource_task");
         {
             std::unique_lock<std::mutex> lock(mutex_);
             int32_t res = InitEngine(uri);
@@ -167,7 +167,7 @@ int32_t AVMetadataHelperServer::CheckSourceByUriHelper()
 int32_t AVMetadataHelperServer::SetSource(int32_t fd, int64_t offset, int64_t size, int32_t usage)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetSource_fd");
+    MediaTraceEx trace("AVMetadataHelperServer::SetSource_fd");
     MEDIA_LOGD("Current is fd source, offset: %{public}" PRIi64 ", size: %{public}" PRIi64 " usage: %{public}u",
                offset, size, usage);
     int32_t setSourceRes = MSERR_OK;
@@ -175,7 +175,7 @@ int32_t AVMetadataHelperServer::SetSource(int32_t fd, int64_t offset, int64_t si
 
     auto task = std::make_shared<TaskHandler<int32_t>>([this, fd, offset, size,
                                                         usage, &isInitEngineEnd, &setSourceRes] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetSource_fd_task");
+        MediaTraceEx trace("AVMetadataHelperServer::SetSource_fd_task");
         {
             std::unique_lock<std::mutex> lock(mutex_);
             uriHelper_ = std::make_unique<UriHelper>(fd, offset, size);
@@ -209,7 +209,7 @@ int32_t AVMetadataHelperServer::SetSource(int32_t fd, int64_t offset, int64_t si
 int32_t AVMetadataHelperServer::SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetSource dataSrc");
+    MediaTraceEx trace("AVMetadataHelperServer::SetSource dataSrc");
     MEDIA_LOGD("AVMetadataHelperServer SetSource");
     CHECK_AND_RETURN_RET_LOG(dataSrc != nullptr, MSERR_INVALID_VAL, "data source is nullptr");
     dataSrc_ = dataSrc;
@@ -217,7 +217,7 @@ int32_t AVMetadataHelperServer::SetSource(const std::shared_ptr<IMediaDataSource
     std::atomic<bool> isInitEngineEnd = false;
     
     auto task = std::make_shared<TaskHandler<int32_t>>([this, dataSrc, &isInitEngineEnd, &setSourceRes] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::SetSource dataSrc_task");
+        MediaTraceEx trace("AVMetadataHelperServer::SetSource dataSrc_task");
         {
             std::unique_lock<std::mutex> lock(mutex_);
             int32_t res = InitEngine("media data source");
@@ -270,10 +270,10 @@ int32_t AVMetadataHelperServer::InitEngine(const std::string &uri)
 std::string AVMetadataHelperServer::ResolveMetadata(int32_t key)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::ResolveMetadata_key");
+    MediaTraceEx trace("AVMetadataHelperServer::ResolveMetadata_key");
     MEDIA_LOGD("Key is %{public}d", key);
     auto task = std::make_shared<TaskHandler<std::string>>([this, key] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::ResolveMetadata_key_task");
+        MediaTraceEx trace("AVMetadataHelperServer::ResolveMetadata_key_task");
         std::string err = "";
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, err, "avMetadataHelperEngine_ is nullptr");
         CHECK_AND_RETURN_RET(currState_ == HELPER_PREPARED || currState_ == HELPER_CALL_DONE, err);
@@ -291,9 +291,9 @@ std::string AVMetadataHelperServer::ResolveMetadata(int32_t key)
 std::unordered_map<int32_t, std::string> AVMetadataHelperServer::ResolveMetadata()
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::ResolveMetadata");
+    MediaTraceEx trace("AVMetadataHelperServer::ResolveMetadata");
     auto task = std::make_shared<TaskHandler<std::unordered_map<int32_t, std::string>>>([this] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::ResolveMetadata_task");
+        MediaTraceEx trace("AVMetadataHelperServer::ResolveMetadata_task");
         std::unordered_map<int32_t, std::string> err;
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, err, "avMetadataHelperEngine_ is nullptr");
         CHECK_AND_RETURN_RET(currState_ == HELPER_PREPARED || currState_ == HELPER_CALL_DONE, err);
@@ -311,9 +311,9 @@ std::unordered_map<int32_t, std::string> AVMetadataHelperServer::ResolveMetadata
 std::shared_ptr<Meta> AVMetadataHelperServer::GetAVMetadata()
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::ResolveMetadata");
+    MediaTraceEx trace("AVMetadataHelperServer::ResolveMetadata");
     auto task = std::make_shared<TaskHandler<std::shared_ptr<Meta>>>([this] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::ResolveMetadata_task");
+        MediaTraceEx trace("AVMetadataHelperServer::ResolveMetadata_task");
         std::shared_ptr<Meta> err = nullptr;
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, err, "avMetadataHelperEngine_ is nullptr");
         CHECK_AND_RETURN_RET(currState_ == HELPER_PREPARED || currState_ == HELPER_CALL_DONE, err);
@@ -331,9 +331,9 @@ std::shared_ptr<Meta> AVMetadataHelperServer::GetAVMetadata()
 std::shared_ptr<AVSharedMemory> AVMetadataHelperServer::FetchArtPicture()
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::FetchArtPicture");
+    MediaTraceEx trace("AVMetadataHelperServer::FetchArtPicture");
     auto task = std::make_shared<TaskHandler<std::shared_ptr<AVSharedMemory>>>([this] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::FetchArtPicture_task");
+        MediaTraceEx trace("AVMetadataHelperServer::FetchArtPicture_task");
         std::shared_ptr<AVSharedMemory> err = nullptr;
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, err, "avMetadataHelperEngine_ is nullptr");
         CHECK_AND_RETURN_RET(currState_ == HELPER_PREPARED || currState_ == HELPER_CALL_DONE, err);
@@ -357,9 +357,9 @@ std::shared_ptr<AVSharedMemory> AVMetadataHelperServer::FetchFrameAtTime(int64_t
     const OutputConfiguration &param)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::FetchFrameAtTime");
+    MediaTraceEx trace("AVMetadataHelperServer::FetchFrameAtTime");
     auto task = std::make_shared<TaskHandler<std::shared_ptr<AVSharedMemory>>>([this, timeUs, option, param] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::FetchFrameAtTime_task");
+        MediaTraceEx trace("AVMetadataHelperServer::FetchFrameAtTime_task");
         std::shared_ptr<AVSharedMemory> err = nullptr;
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, err, "avMetadataHelperEngine_ is nullptr");
         CHECK_AND_RETURN_RET(currState_ == HELPER_PREPARED || currState_ == HELPER_CALL_DONE, err);
@@ -377,10 +377,10 @@ std::shared_ptr<AVSharedMemory> AVMetadataHelperServer::FetchFrameAtTime(int64_t
 std::shared_ptr<AVBuffer> AVMetadataHelperServer::FetchFrameYuv(int64_t timeUs, int32_t option,
     const OutputConfiguration &param)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::FetchFrameAtTime");
+    MediaTraceEx trace("AVMetadataHelperServer::FetchFrameAtTime");
     std::unique_lock<std::mutex> lock(mutex_);
     auto task = std::make_shared<TaskHandler<std::shared_ptr<AVBuffer>>>([this, timeUs, option, param] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::FetchFrameAtTime_task");
+        MediaTraceEx trace("AVMetadataHelperServer::FetchFrameAtTime_task");
         std::shared_ptr<AVBuffer> err = nullptr;
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, err, "avMetadataHelperEngine_ is nullptr");
         CHECK_AND_RETURN_RET(currState_ == HELPER_PREPARED || currState_ == HELPER_CALL_DONE, err);
@@ -395,7 +395,7 @@ std::shared_ptr<AVBuffer> AVMetadataHelperServer::FetchFrameYuv(int64_t timeUs, 
 
 void AVMetadataHelperServer::Release()
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::Release");
+    MediaTraceEx trace("AVMetadataHelperServer::Release");
     {
         auto avMetadataHelperEngine = avMetadataHelperEngine_;
         CHECK_AND_RETURN_LOG(avMetadataHelperEngine != nullptr, "avMetadataHelperEngine_ is nullptr");
@@ -438,10 +438,10 @@ int32_t AVMetadataHelperServer::SetHelperCallback(const std::shared_ptr<HelperCa
 
 int32_t AVMetadataHelperServer::GetTimeByFrameIndex(uint32_t index, uint64_t &time)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::GetTimeByFrameIndex");
+    MediaTraceEx trace("AVMetadataHelperServer::GetTimeByFrameIndex");
     std::unique_lock<std::mutex> lock(mutex_);
     auto task = std::make_shared<TaskHandler<int32_t>>([this, &timeUs = time, index] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::GetTimeByFrameIndex_task");
+        MediaTraceEx trace("AVMetadataHelperServer::GetTimeByFrameIndex_task");
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, static_cast<int32_t>(MSERR_NO_MEMORY),
                                  "avMetadataHelperEngine_ is nullptr");
         int32_t err = static_cast<int32_t>(MSERR_INVALID_STATE);
@@ -457,10 +457,10 @@ int32_t AVMetadataHelperServer::GetTimeByFrameIndex(uint32_t index, uint64_t &ti
 
 int32_t AVMetadataHelperServer::GetFrameIndexByTime(uint64_t time, uint32_t &index)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::GetFrameIndexByTime");
+    MediaTraceEx trace("AVMetadataHelperServer::GetFrameIndexByTime");
     std::unique_lock<std::mutex> lock(mutex_);
     auto task = std::make_shared<TaskHandler<int32_t>>([this, &index = index, time] {
-        MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::GetFrameIndexByTime_task");
+        MediaTraceEx trace("AVMetadataHelperServer::GetFrameIndexByTime_task");
         CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, static_cast<int32_t>(MSERR_NO_MEMORY),
                                  "avMetadataHelperEngine_ is nullptr");
         int32_t err = static_cast<int32_t>(MSERR_INVALID_STATE);

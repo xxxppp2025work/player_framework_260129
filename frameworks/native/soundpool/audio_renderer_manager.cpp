@@ -42,7 +42,7 @@ int32_t AudioRendererManager::GetGlobalId()
 
 std::unique_ptr<AudioStandard::AudioRenderer> AudioRendererManager::GetAudioRendererInstance(int32_t globalId)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AudioRendererManager::GetAudioRendererInstance");
+    MediaTraceEx trace("AudioRendererManager::GetAudioRendererInstance");
     std::lock_guard<std::mutex> lock(renderMgrMutex_);
     std::unique_ptr<AudioStandard::AudioRenderer> findInstance;
     for (auto it = audioRendererVector_.begin(); it != audioRendererVector_.end();) {
@@ -62,7 +62,7 @@ std::unique_ptr<AudioStandard::AudioRenderer> AudioRendererManager::GetAudioRend
 void AudioRendererManager::SetAudioRendererInstance(int32_t globalId,
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AudioRendererManager::SetAudioRendererInstance");
+    MediaTraceEx trace("AudioRendererManager::SetAudioRendererInstance");
     renderMgrMutex_.lock();
     audioRendererVector_.push_back(std::make_pair(globalId, std::move(audioRenderer)));
     int32_t removeGlobalId = -1;
@@ -88,7 +88,7 @@ void AudioRendererManager::SetAudioRendererInstance(int32_t globalId,
 
 void AudioRendererManager::RemoveOldAudioRenderer()
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AudioRendererManager::RemoveOldAudioRenderer");
+    MediaTraceEx trace("AudioRendererManager::RemoveOldAudioRenderer");
     renderMgrMutex_.lock();
     int32_t removeGlobalId = -1;
     if (audioRendererVector_.size() > 0) {

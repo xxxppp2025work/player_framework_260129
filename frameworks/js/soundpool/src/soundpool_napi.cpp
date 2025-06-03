@@ -186,7 +186,7 @@ void SoundPoolNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 
 napi_value SoundPoolNapi::JsCreateSoundPool(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsCreateSoundPool");
+    MediaTraceEx trace("SoundPool::JsCreateSoundPool");
     MEDIA_LOGI("SoundPoolNapi::JsCreateSoundPool");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -215,7 +215,7 @@ napi_value SoundPoolNapi::JsCreateSoundPool(napi_env env, napi_callback_info inf
 
 napi_value SoundPoolNapi::JsCreateParallelSoundPool(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsCreateParallelSoundPool");
+    MediaTraceEx trace("SoundPool::JsCreateParallelSoundPool");
     MEDIA_LOGI("SoundPoolNapi::JsCreateParallelSoundPool");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -246,7 +246,7 @@ napi_value SoundPoolNapi::JsCreateParallelSoundPool(napi_env env, napi_callback_
 
 napi_value SoundPoolNapi::JsLoad(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsLoad");
+    MediaTraceEx trace("SoundPool::JsLoad");
     MEDIA_LOGI("SoundPoolNapi::JsLoad");
     size_t argCount = PARAM4;
     napi_value args[PARAM4] = { nullptr };
@@ -295,7 +295,7 @@ napi_value SoundPoolNapi::JsLoad(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsPlay(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsPlay");
+    MediaTraceEx trace("SoundPool::JsPlay");
     MEDIA_LOGI("SoundPoolNapi::JsPlay");
     size_t argCount = PARAM3;
     napi_value args[PARAM3] = { nullptr };
@@ -340,7 +340,7 @@ napi_value SoundPoolNapi::JsPlay(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsStop(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsStop");
+    MediaTraceEx trace("SoundPool::JsStop");
     MEDIA_LOGI("SoundPoolNapi::JsStop");
     size_t argCount = PARAM2;
     napi_value args[PARAM2] = { nullptr };
@@ -383,7 +383,7 @@ napi_value SoundPoolNapi::JsStop(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsSetLoop(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsSetLoop");
+    MediaTraceEx trace("SoundPool::JsSetLoop");
     MEDIA_LOGI("SoundPoolNapi::JsSetLoop");
     size_t argCount = PARAM3;
     napi_value args[PARAM3] = { nullptr };
@@ -429,7 +429,7 @@ napi_value SoundPoolNapi::JsSetLoop(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsSetPriority(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsSetPriority");
+    MediaTraceEx trace("SoundPool::JsSetPriority");
     MEDIA_LOGI("SoundPoolNapi::JsSetPriority");
     size_t argCount = PARAM3;
     napi_value args[PARAM3] = { nullptr };
@@ -477,7 +477,7 @@ napi_value SoundPoolNapi::JsSetPriority(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsSetRate(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsSetRate");
+    MediaTraceEx trace("SoundPool::JsSetRate");
     MEDIA_LOGI("SoundPoolNapi::JsSetRate");
     size_t argCount = PARAM3;
     napi_value args[PARAM3] = { nullptr };
@@ -516,7 +516,7 @@ napi_value SoundPoolNapi::JsSetRate(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsSetVolume(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsSetVolume");
+    MediaTraceEx trace("SoundPool::JsSetVolume");
     MEDIA_LOGI("SoundPoolNapi::JsSetVolume");
     size_t argCount = PARAM4;
     napi_value args[PARAM4] = { nullptr };
@@ -556,7 +556,7 @@ napi_value SoundPoolNapi::JsSetVolume(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsUnload(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsUnload");
+    MediaTraceEx trace("SoundPool::JsUnload");
     MEDIA_LOGI("SoundPoolNapi::JsUnload");
     size_t argCount = PARAM2;
     napi_value args[PARAM2] = { nullptr };
@@ -601,7 +601,7 @@ napi_value SoundPoolNapi::JsUnload(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsRelease(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsRelease");
+    MediaTraceEx trace("SoundPool::JsRelease");
     MEDIA_LOGI("SoundPoolNapi::JsRelease");
     size_t argCount = PARAM1;
     napi_value args[PARAM1] = { nullptr };
@@ -639,7 +639,7 @@ napi_value SoundPoolNapi::JsRelease(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsSetOnCallback");
+    MediaTraceEx trace("SoundPool::JsSetOnCallback");
     MEDIA_LOGI("SoundPoolNapi::JsSetOnCallback");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -679,7 +679,7 @@ napi_value SoundPoolNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
 
 napi_value SoundPoolNapi::JsClearOnCallback(napi_env env, napi_callback_info info)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "SoundPool::JsClearOnCallback");
+    MediaTraceEx trace("SoundPool::JsClearOnCallback");
     MEDIA_LOGI("SoundPoolNapi::JsClearOnCallback");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);

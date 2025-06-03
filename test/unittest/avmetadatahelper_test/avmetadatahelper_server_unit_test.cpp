@@ -129,8 +129,8 @@ HWTEST_F(AVMetadataHelperServerUnitTest, GetStatusDescription, TestSize.Level1)
  */
 HWTEST_F(AVMetadataHelperServerUnitTest, MediaTraceEx, TestSize.Level1)
 {
-    MediaTraceEx trace1(HITRACE_LEVEL_CRITICAL, "AVMetadataHelperServer::Test1");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "AVMetadataHelperServer::Test");
+    MediaTraceEx trace1("AVMetadataHelperServer::Test1", HITRACE_LEVEL_CRITICAL);
+    MediaTraceEx trace("AVMetadataHelperServer::Test");
     trace.isSync_ = false;
     EXPECT_EQ(true, trace1.isSync_);
     EXPECT_EQ(HITRACE_LEVEL_INFO, trace.level_);

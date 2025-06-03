@@ -166,7 +166,7 @@ void HiTransCoderImpl::SetInstanceId(uint64_t instanceId)
 int32_t HiTransCoderImpl::Init()
 {
     MEDIA_LOG_I("HiTransCoderImpl::Init()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Init()");
+    MediaTraceEx trace("HiTransCoderImpl::Init()");
     transCoderEventReceiver_ = std::make_shared<TransCoderEventReceiver>(this, transCoderId_);
     transCoderFilterCallback_ = std::make_shared<TransCoderFilterCallback>(this);
     FALSE_RETURN_V_MSG_E(transCoderEventReceiver_ != nullptr && transCoderFilterCallback_ != nullptr,
@@ -201,7 +201,7 @@ int32_t HiTransCoderImpl::GetRealPath(const std::string &url, std::string &realU
 int32_t HiTransCoderImpl::SetInputFile(const std::string &url)
 {
     MEDIA_LOG_I("HiTransCoderImpl::SetInputFile()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::SetInputFile()");
+    MediaTraceEx trace("HiTransCoderImpl::SetInputFile()");
     inputFile_ = url;
     if (url.find("://") == std::string::npos || url.find("file://") == 0) {
         std::string realUriPath;
@@ -471,7 +471,7 @@ Status HiTransCoderImpl::ConfigureVideoBitrate()
 int32_t HiTransCoderImpl::Configure(const TransCoderParam &transCoderParam)
 {
     MEDIA_LOG_I("HiTransCoderImpl::Configure()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Configure()");
+    MediaTraceEx trace("HiTransCoderImpl::Configure()");
     Status ret = Status::OK;
     switch (transCoderParam.type) {
         case TransCoderPublicParamType::VIDEO_ENC_FMT: {
@@ -522,7 +522,7 @@ int32_t HiTransCoderImpl::Configure(const TransCoderParam &transCoderParam)
 int32_t HiTransCoderImpl::Prepare()
 {
     MEDIA_LOG_I("HiTransCoderImpl::Prepare()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Prepare()");
+    MediaTraceEx trace("HiTransCoderImpl::Prepare()");
     int32_t width = 0;
     int32_t height = 0;
     if (isExistVideoTrack_) {
@@ -582,7 +582,7 @@ Status HiTransCoderImpl::SetSurfacePipeline(int32_t outputVideoWidth, int32_t ou
 int32_t HiTransCoderImpl::Start()
 {
     MEDIA_LOG_I("HiTransCoderImpl::Start()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Start()");
+    MediaTraceEx trace("HiTransCoderImpl::Start()");
     startTime_ = GetCurrentMillisecond();
     int32_t ret = TransTranscoderStatus(pipeline_->Start());
     if (ret != MSERR_OK) {
@@ -598,7 +598,7 @@ int32_t HiTransCoderImpl::Start()
 int32_t HiTransCoderImpl::Pause()
 {
     MEDIA_LOG_I("HiTransCoderImpl::Pause()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Pause()");
+    MediaTraceEx trace("HiTransCoderImpl::Pause()");
     callbackLooper_->StopReportMediaProgress();
     int32_t ret = TransTranscoderStatus(pipeline_->Pause());
     if (ret != MSERR_OK) {
@@ -616,7 +616,7 @@ int32_t HiTransCoderImpl::Pause()
 int32_t HiTransCoderImpl::Resume()
 {
     MEDIA_LOG_I("HiTransCoderImpl::Resume()");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Resume()");
+    MediaTraceEx trace("HiTransCoderImpl::Resume()");
     int32_t ret = TransTranscoderStatus(pipeline_->Resume());
     if (ret != MSERR_OK) {
         MEDIA_LOG_E("Resume pipeline failed");
@@ -632,7 +632,7 @@ int32_t HiTransCoderImpl::Resume()
 int32_t HiTransCoderImpl::Cancel()
 {
     MEDIA_LOG_I("HiTransCoderImpl::Cancel enter");
-    MediaTraceEx trace(HITRACE_LEVEL_INFO, "HiTransCoderImpl::Cancel()");
+    MediaTraceEx trace("HiTransCoderImpl::Cancel()");
     callbackLooper_->StopReportMediaProgress();
     int32_t ret = TransTranscoderStatus(pipeline_->Stop());
     callbackLooper_->Stop();
