@@ -949,8 +949,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Prepare_001, TestSize.Level1)
     result = g_normalAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     EXPECT_EQ(MSERR_OK, result);
@@ -969,8 +968,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Prepare_002, TestSize.Level1)
     result = g_lowLatencyAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     EXPECT_EQ(MSERR_OK, result);
@@ -989,8 +987,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Prepare_003, TestSize.Level1)
     result = g_effectAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     EXPECT_EQ(MSERR_OK, result);
@@ -1009,8 +1006,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Start_001, TestSize.Level1)
     result = g_normalAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     result = g_normalAudioHapticPlayer->Start();
@@ -1032,8 +1028,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Start_002, TestSize.Level1)
     result = g_lowLatencyAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     result = g_lowLatencyAudioHapticPlayer->Start();
@@ -1055,8 +1050,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Start_003, TestSize.Level1)
     result = g_effectAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     result = g_effectAudioHapticPlayer->Start();
@@ -1078,8 +1072,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Stop_001, TestSize.Level1)
     result = g_normalAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
     g_normalAudioHapticPlayer->Start();
 
@@ -1100,8 +1093,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Stop_002, TestSize.Level1)
     result = g_lowLatencyAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
     g_lowLatencyAudioHapticPlayer->Start();
 
@@ -1122,8 +1114,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Stop_003, TestSize.Level1)
     result = g_effectAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
     g_effectAudioHapticPlayer->Start();
 
@@ -1144,8 +1135,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Release_001, TestSize.Level1)
     result = g_normalAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
     g_normalAudioHapticPlayer->Start();
     g_normalAudioHapticPlayer->Stop();
@@ -1167,8 +1157,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Release_002, TestSize.Level1)
     result = g_lowLatencyAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
     g_lowLatencyAudioHapticPlayer->Start();
     g_lowLatencyAudioHapticPlayer->Stop();
@@ -1190,8 +1179,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Release_003, TestSize.Level1)
     result = g_effectAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
     g_effectAudioHapticPlayer->Start();
     g_effectAudioHapticPlayer->Stop();
@@ -1214,8 +1202,7 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_Release_004, TestSize.Level1)
     result = g_nonSyncAudioHapticPlayer->Prepare();
     if (result == MSERR_OPEN_FILE_FAILED || result == MSERR_UNSUPPORT_FILE) {
         // The source file is invalid or the path is inaccessible. Return directly.
-        EXPECT_NE(MSERR_OK, result);
-        return;
+        ASSERT_NE(MSERR_OK, result);
     }
 
     g_nonSyncAudioHapticPlayer->Start();
