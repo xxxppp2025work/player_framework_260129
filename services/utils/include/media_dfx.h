@@ -114,7 +114,8 @@ public:
     static void TraceBeginEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level = HITRACE_LEVEL_INFO,
         const std::string &customCategory = "", const std::string &customArgs = "");
     static void TraceEndEx(const std::string &funcName, int32_t taskId, HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
-    static void CounterTraceEx(const std::string &varName, int64_t count, HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
+    static void CounterTraceEx(const std::string &varName, int64_t count,
+        HiTraceOutputLevel level = HITRACE_LEVEL_INFO);
     ~MediaTraceEx();
 private:
     bool isSync_ = false;
