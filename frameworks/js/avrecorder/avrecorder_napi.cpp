@@ -164,7 +164,7 @@ napi_value AVRecorderNapi::Constructor(napi_env env, napi_callback_info info)
 
 void AVRecorderNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, AVRecorder::Destructor");
+    MediaTraceEx trace(HITRACE_LEVEL_COMMERCIAL, "AVRecorder::Destructor");
     MEDIA_LOGI("Js Destructor Start");
     (void)finalize;
     if (nativeObject != nullptr) {
