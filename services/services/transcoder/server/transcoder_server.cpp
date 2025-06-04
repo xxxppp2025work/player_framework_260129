@@ -65,7 +65,7 @@ TransCoderServer::~TransCoderServer()
 
 int32_t TransCoderServer::Init()
 {
-    MediaTrace trace("TransCoderServer::Init");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "TransCoderServer::Init");
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     uint64_t fullTokenId = IPCSkeleton::GetCallingFullTokenID();
     int32_t appUid = IPCSkeleton::GetCallingUid();
@@ -314,7 +314,7 @@ int32_t TransCoderServer::SetTransCoderCallback(const std::shared_ptr<TransCoder
 int32_t TransCoderServer::Prepare()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("TransCoderServer::Prepare");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "TransCoderServer::Prepare");
     CHECK_AND_RETURN_RET_LOG(status_ != REC_PREPARED, MSERR_INVALID_OPERATION, "Can not repeat Prepare");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_CONFIGURED, MSERR_INVALID_OPERATION,
         "invalid status, current status is %{public}s", GetStatusDescription(status_).c_str());
@@ -334,7 +334,7 @@ int32_t TransCoderServer::Prepare()
 int32_t TransCoderServer::Start()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("TransCoderServer::Start");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "TransCoderServer::Start");
     CHECK_AND_RETURN_RET_LOG(status_ != REC_TRANSCODERING, MSERR_INVALID_OPERATION, "Can not repeat Start");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_PREPARED, MSERR_INVALID_OPERATION,
         "invalid status, current status is %{public}s", GetStatusDescription(status_).c_str());
@@ -353,7 +353,7 @@ int32_t TransCoderServer::Start()
 
 int32_t TransCoderServer::Pause()
 {
-    MediaTrace trace("TransCoderServer::Pause");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "TransCoderServer::Pause");
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(status_ != REC_PAUSED, MSERR_INVALID_OPERATION, "Can not repeat Pause");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_TRANSCODERING, MSERR_INVALID_OPERATION,
@@ -373,7 +373,7 @@ int32_t TransCoderServer::Pause()
 
 int32_t TransCoderServer::Resume()
 {
-    MediaTrace trace("TransCoderServer::Resume");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "TransCoderServer::Resume");
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(status_ != REC_TRANSCODERING, MSERR_INVALID_OPERATION, "Can not repeat Resume");
     CHECK_AND_RETURN_RET_LOG(status_ == REC_PAUSED, MSERR_INVALID_OPERATION,
@@ -394,7 +394,7 @@ int32_t TransCoderServer::Resume()
 int32_t TransCoderServer::Cancel()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MediaTrace trace("TransCoderServer::Cancel");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "TransCoderServer::Cancel");
     CHECK_AND_RETURN_RET_LOG(transCoderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     CHECK_AND_RETURN_RET_LOG(status_ != REC_ERROR, MSERR_INVALID_OPERATION, "current status is error");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {

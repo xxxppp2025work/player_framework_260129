@@ -123,7 +123,7 @@ void CacheBuffer::DealAudioRendererParams(AudioStandard::AudioRendererOptions &r
 std::unique_ptr<AudioStandard::AudioRenderer> CacheBuffer::CreateAudioRenderer(
     const AudioStandard::AudioRendererInfo &audioRendererInfo, const PlayParams &playParams)
 {
-    MediaTrace trace("CacheBuffer::CreateAudioRenderer");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "CacheBuffer::CreateAudioRenderer");
     AudioStandard::AudioRendererOptions rendererOptions = {};
     DealAudioRendererParams(rendererOptions, audioRendererInfo);
     std::string cacheDir = "/data/storage/el2/base/temp";
@@ -175,7 +175,7 @@ void CacheBuffer::PrepareAudioRenderer(std::unique_ptr<AudioStandard::AudioRende
 void CacheBuffer::GetAvailableAudioRenderer(const AudioStandard::AudioRendererInfo &audioRendererInfo,
     const PlayParams &playParams)
 {
-    MediaTrace trace("CacheBuffer::GetAvailableAudioRenderer");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "CacheBuffer::GetAvailableAudioRenderer");
     MEDIA_LOGI("CacheBuffer::GetAvailableAudioRenderer start");
     bool result = true;
     while (result) {
@@ -232,7 +232,7 @@ int32_t CacheBuffer::PreparePlay(const AudioStandard::AudioRendererInfo &audioRe
 
 int32_t CacheBuffer::DoPlay(const int32_t streamID)
 {
-    MediaTrace trace("CacheBuffer::DoPlay");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "CacheBuffer::DoPlay");
     CHECK_AND_RETURN_RET_LOG(streamID == streamID_, MSERR_INVALID_VAL, "Invalid streamID, failed to DoPlay.");
     std::lock_guard lock(cacheBufferLock_);
     CHECK_AND_RETURN_RET_LOG(fullCacheData_ != nullptr, MSERR_INVALID_VAL, "fullCacheData_ is nullptr.");
@@ -424,7 +424,7 @@ void CacheBuffer::OnStateChange(const AudioStandard::RendererState state,
 
 int32_t CacheBuffer::Stop(const int32_t streamID)
 {
-    MediaTrace trace("CacheBuffer::Stop");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "CacheBuffer::Stop");
     std::lock_guard lock(cacheBufferLock_);
     CHECK_AND_RETURN_RET_LOG(streamID == streamID_, MSERR_INVALID_VAL, "Invalid streamID_.");
     MEDIA_LOGI("CacheBuffer::Stop streamID:%{public}d", streamID_);
@@ -520,7 +520,7 @@ int32_t CacheBuffer::SetParallelPlayFlag(const int32_t streamID, const bool para
 
 int32_t CacheBuffer::Release()
 {
-    MediaTrace trace("CacheBuffer::Release");
+    MediaTraceEx trace(HITRACE_LEVEL_INFO, "CacheBuffer::Release");
     // Define a temporary variable.Let audioRenderer_ to audioRenderer can protect audioRenderer_ concurrently
     // modified.So will not cause null pointers.
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer;
