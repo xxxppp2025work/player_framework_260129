@@ -17,7 +17,7 @@
 #define I_AVMETADATAHELPER_ENGINE_H
 
 #include "avmetadatahelper.h"
-#include "i_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
 
 namespace OHOS {
 namespace Media {

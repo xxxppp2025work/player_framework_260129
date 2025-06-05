@@ -25,7 +25,7 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "A
 namespace OHOS {
 namespace Media {
 std::shared_ptr<AVMetadataHelperClient> AVMetadataHelperClient::Create(
-    const sptr<IStandardAVMetadataHelperService> &ipcProxy)
+    const sptr<IStandardAvmetadataHelperService> &ipcProxy)
 {
     std::shared_ptr<AVMetadataHelperClient> AVMetadataHelper = std::make_shared<AVMetadataHelperClient>(ipcProxy);
     int32_t ret = AVMetadataHelper->CreateListenerObject();
@@ -33,7 +33,7 @@ std::shared_ptr<AVMetadataHelperClient> AVMetadataHelperClient::Create(
     return AVMetadataHelper;
 }
 
-AVMetadataHelperClient::AVMetadataHelperClient(const sptr<IStandardAVMetadataHelperService> &ipcProxy)
+AVMetadataHelperClient::AVMetadataHelperClient(const sptr<IStandardAvmetadataHelperService> &ipcProxy)
     : avMetadataHelperProxy_(ipcProxy)
 {
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
@@ -124,28 +124,36 @@ std::string AVMetadataHelperClient::ResolveMetadata(int32_t key)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, "", "avmetadatahelper service does not exist.");
-    return avMetadataHelperProxy_->ResolveMetadata(key);
+    std::string value;
+    avMetadataHelperProxy_->ResolveMetadata(key, value);
+    return value;
 }
 
 std::unordered_map<int32_t, std::string> AVMetadataHelperClient::ResolveMetadata()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, {}, "avmetadatahelper service does not exist.");
-    return avMetadataHelperProxy_->ResolveMetadataMap();
+    std::unordered_map<int32_t, std::string> map;
+    avMetadataHelperProxy_->ResolveMetadataMap(map);
+    return map;
 }
 
 std::shared_ptr<Meta> AVMetadataHelperClient::GetAVMetadata()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, {}, "avmetadatahelper service does not exist.");
-    return avMetadataHelperProxy_->GetAVMetadata();
+    std::shared_ptr<Meta> meta;
+    avMetadataHelperProxy_->GetAVMetadata(meta);
+    return meta;
 }
 
 std::shared_ptr<AVSharedMemory> AVMetadataHelperClient::FetchArtPicture()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, {}, "avmetadatahelper service does not exist.");
-    return avMetadataHelperProxy_->FetchArtPicture();
+    std::shared_ptr<AVSharedMemory> sharedMemory;
+    avMetadataHelperProxy_->FetchArtPicture(sharedMemory);
+    return sharedMemory;
 }
 
 std::shared_ptr<AVSharedMemory> AVMetadataHelperClient::FetchFrameAtTime(int64_t timeUs, int32_t option,
@@ -153,7 +161,9 @@ std::shared_ptr<AVSharedMemory> AVMetadataHelperClient::FetchFrameAtTime(int64_t
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, nullptr, "avmetadatahelper service does not exist.");
-    return avMetadataHelperProxy_->FetchFrameAtTime(timeUs, option, param);
+    std::shared_ptr<AVSharedMemory> sharedMemory;
+    avMetadataHelperProxy_->FetchFrameAtTime(timeUs, option, param, sharedMemory);
+    return sharedMemory;
 }
 
 int32_t AVMetadataHelperClient::GetTimeByFrameIndex(uint32_t index, uint64_t &time)
@@ -173,7 +183,9 @@ std::shared_ptr<AVBuffer> AVMetadataHelperClient::FetchFrameYuv(int64_t timeUs, 
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy_ != nullptr, nullptr, "avmetadatahelper service does not exist.");
-    return avMetadataHelperProxy_->FetchFrameYuv(timeUs, option, param);
+    std::shared_ptr<AVBuffer> aVBuffer;
+    avMetadataHelperProxy_->FetchFrameYuv(timeUs, option, param, aVBuffer);
+    return aVBuffer;
 }
 
 void AVMetadataHelperClient::Release()

@@ -800,9 +800,9 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameAtTime(
     ReportSceneCode(AV_META_SCENE_BATCH_HANDLE);
 
     OutputConfiguration config;
-    config.colorFormat = param.colorFormat;
-    config.dstHeight = param.dstHeight;
     config.dstWidth = param.dstWidth;
+    config.dstHeight = param.dstHeight;
+    config.colorFormat = param.colorFormat;
 
     auto mem = avMetadataHelperService_->FetchFrameAtTime(timeUs, option, config);
     auto pixelMap = CreatePixelMap(mem, PixelFormat::NV12, rotation_);
@@ -894,9 +894,10 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameBase(int64_t timeUs, i
 
     concurrentWorkCount_++;
     ReportSceneCode(AV_META_SCENE_BATCH_HANDLE);
-    OutputConfiguration config = { .dstWidth = param.dstWidth,
-                                   .dstHeight = param.dstHeight,
-                                   .colorFormat = param.colorFormat };
+    OutputConfiguration config;
+    config.dstWidth = param.dstWidth;
+    config.dstHeight = param.dstHeight;
+    config.colorFormat = param.colorFormat;
     auto frameBuffer = avMetadataHelperService->FetchFrameYuv(timeUs, option, config);
     CHECK_AND_RETURN_RET(frameBuffer != nullptr && frameBuffer->memory_ != nullptr, nullptr);
     concurrentWorkCount_--;

@@ -28,7 +28,7 @@
 #include "i_player_service.h"
 #endif
 #ifdef SUPPORT_METADATA
-#include "i_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
 #endif
 #ifdef SUPPORT_SCREEN_CAPTURE
 #include "i_screen_capture_service.h"

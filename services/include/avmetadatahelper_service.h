@@ -19,6 +19,7 @@
 #include "avmetadatahelper.h"
 #include "buffer/avsharedmemory.h"
 #include "meta/meta.h"
+#include "player.h"
 
 namespace OHOS {
 namespace Media {
@@ -52,10 +53,41 @@ public:
     int32_t rotation_;
 };
 
-struct OutputConfiguration {
+struct OutputConfiguration : public Parcelable {
     int32_t dstWidth = -1;
     int32_t dstHeight = -1;
     PixelFormat colorFormat = PixelFormat::RGB_565;
+
+    bool ReadFromParcel(Parcel &in)
+    {
+        dstWidth = in.ReadInt32();
+        dstHeight = in.ReadInt32();
+        int32_t colorFormatData = in.ReadInt32();
+        colorFormat = static_cast<PixelFormat>(colorFormatData);
+        return true;
+    }
+    bool Marshalling(Parcel &out) const
+    {
+        if (!out.WriteInt32(dstWidth)) {
+            return false;
+        }
+        if (!out.WriteInt32(dstHeight)) {
+            return false;
+        }
+        if (!out.WriteInt32(static_cast<int32_t>(colorFormat))) {
+            return false;
+        }
+        return true;
+    }
+    static OutputConfiguration *Unmarshalling(Parcel &in)
+    {
+        OutputConfiguration *outputConfigurationExt = new (std::nothrow) OutputConfiguration();
+        if (outputConfigurationExt && !outputConfigurationExt->ReadFromParcel(in)) {
+            delete outputConfigurationExt;
+            outputConfigurationExt = nullptr;
+        }
+        return outputConfigurationExt;
+    }
 
     bool operator==(const OutputConfiguration &other) const
     {

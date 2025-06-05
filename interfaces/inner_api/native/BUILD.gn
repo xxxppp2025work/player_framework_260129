@@ -144,7 +144,6 @@ ohos_shared_library("media_client") {
     sources += [
       "$MEDIA_ROOT_DIR/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp",
       "$MEDIA_ROOT_DIR/services/services/avmetadatahelper/client/avmetadatahelper_client.cpp",
-      "$MEDIA_ROOT_DIR/services/services/avmetadatahelper/ipc/avmetadatahelper_service_proxy.cpp",
       "$MEDIA_ROOT_DIR/services/services/avmetadatahelper/ipc/helper_listener_stub.cpp",
     ]
   }
@@ -177,8 +176,10 @@ ohos_shared_library("media_client") {
     ":media_client_ipc_config",
   ]
 
-  public_configs = [ ":media_public_config" ]
-  deps = [ "$MEDIA_ROOT_DIR/services/utils:media_service_utils" ]
+  public_configs = [ ":media_public_config",
+    "${MEDIA_ROOT_DIR}/services/services/avmetadatahelper/idls:player_sa_idl_config" ]
+  deps = [ "$MEDIA_ROOT_DIR/services/utils:media_service_utils" ,
+    "${MEDIA_ROOT_DIR}/services/services/avmetadatahelper/idls:player_service_idl_sa"]
 
   external_deps = [
     "audio_framework:audio_client",

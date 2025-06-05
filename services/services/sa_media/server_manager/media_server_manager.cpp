@@ -29,7 +29,7 @@
 #endif
 #endif
 #ifdef SUPPORT_METADATA
-#include "avmetadatahelper_service_stub.h"
+#include "standard_avmetadata_helper_service_stub.h"
 #endif
 #ifdef SUPPORT_SCREEN_CAPTURE
 #include "screen_capture_service_stub.h"
@@ -43,6 +43,7 @@
 #include "service_dump_manager.h"
 #include "player_xcollie.h"
 #include "client/memory_collector_client.h"
+#include "standard_avmetadata_helper_service.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServerManager"};
@@ -350,13 +351,13 @@ sptr<IRemoteObject> MediaServerManager::CreateTransCoderStubObject()
 #ifdef SUPPORT_METADATA
 sptr<IRemoteObject> MediaServerManager::CreateAVMetadataHelperStubObject()
 {
-    sptr<AVMetadataHelperServiceStub> avMetadataHelperStub = AVMetadataHelperServiceStub::Create();
-    CHECK_AND_RETURN_RET_LOG(avMetadataHelperStub != nullptr, nullptr,
-        "failed to create AVMetadataHelperServiceStub");
+    sptr<StandardAvmetadataHelperService> avMetadataHelper = StandardAvmetadataHelperService::Create();
+    CHECK_AND_RETURN_RET_LOG(avMetadataHelper != nullptr, nullptr,
+        "failed to create StandardAvmetadataHelperServiceStub");
 
-    sptr<IRemoteObject> object = avMetadataHelperStub->AsObject();
+    sptr<IRemoteObject> object = avMetadataHelper->AsObject();
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr,
-        "failed to create AVMetadataHelperServiceStub");
+        "failed to create StandardAvmetadataHelperServiceStub");
 
     pid_t pid = IPCSkeleton::GetCallingPid();
     avMetadataHelperStubMap_[object] = pid;

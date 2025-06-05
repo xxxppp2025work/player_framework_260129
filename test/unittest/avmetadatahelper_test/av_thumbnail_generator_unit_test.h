@@ -24,7 +24,7 @@
 #include "av_thumbnail_generator.h"
 #include "buffer/avsharedmemorybase.h"
 #include "common/status.h"
-#include "i_avmetadatahelper_service.h"
+#include "avmetadatahelper_service.h"
 #include "media_demuxer.h"
 #include "pipeline/pipeline.h"
 #include "video_decoder_adapter.h"

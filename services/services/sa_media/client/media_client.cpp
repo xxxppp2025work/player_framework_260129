@@ -31,7 +31,7 @@
 #include "i_standard_player_service.h"
 #endif
 #ifdef SUPPORT_METADATA
-#include "i_standard_avmetadatahelper_service.h"
+#include "istandard_avmetadata_helper_service.h"
 #endif
 #ifdef SUPPORT_SCREEN_CAPTURE
 #include "i_standard_screen_capture_service.h"
@@ -240,7 +240,7 @@ std::shared_ptr<IAVMetadataHelperService> MediaClient::CreateAVMetadataHelperSer
     CreateMediaServiceInstance(IStandardMediaService::MediaSystemAbility::MEDIA_AVMETADATAHELPER, object, lock);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "avmetadatahelper proxy object is nullptr.");
 
-    sptr<IStandardAVMetadataHelperService> avMetadataHelperProxy = iface_cast<IStandardAVMetadataHelperService>(object);
+    sptr<IStandardAvmetadataHelperService> avMetadataHelperProxy = iface_cast<IStandardAvmetadataHelperService>(object);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperProxy != nullptr, nullptr, "avmetadatahelper proxy is nullptr.");
 
     std::shared_ptr<AVMetadataHelperClient> avMetadataHelper = AVMetadataHelperClient::Create(avMetadataHelperProxy);

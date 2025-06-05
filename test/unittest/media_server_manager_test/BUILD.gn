@@ -61,6 +61,7 @@ ohos_unittest("media_server_manager_test") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
     "$MEDIA_PLAYER_ROOT_DIR/services/engine/common/recorder_profiles",
     "$MEDIA_PLAYER_ROOT_DIR/services/dfx",
+    "//foundation/multimedia/player_framework/services/services/avmetadatahelper/service/include/"
   ]
 
   if (player_framework_support_avsession_background) {

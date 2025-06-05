@@ -1,0 +1,39 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package OHOS.Media;
+sequenceable AvmetadatahelperService..OHOS.Media.OutputConfiguration;
+sequenceable OHOS.IRemoteObject;
+sequenceable Avsharedmemory..OHOS.Media.AVSharedMemory;
+sequenceable Meta..OHOS.Media.Meta;
+sequenceable Avbuffer..OHOS.Media.AVBuffer;
+
+interface IStandardAvmetadataHelperService {
+    [ipccode 0]void SetSource([in] String uri,[in] int usage);
+    [ipccode 1]void SetSource([in] int fd, [in] long offset, [in] long size, [in] int usage);
+    [ipccode 2]void SetSource([in] IRemoteObject object);
+    [ipccode 3]void ResolveMetadata([in] int key, [out] String value);
+    [ipccode 4]void ResolveMetadataMap([out] Map<int,String> map);
+    [ipccode 5]void FetchArtPicture([out] sharedptr<AVSharedMemory> avShareMemory);
+    [ipccode 6]void FetchFrameAtTime([in] long timeUs, [in] int options, [in] OutputConfiguration param, [out] sharedptr<AVSharedMemory> avShareMemory);
+    [ipccode 7]void FetchFrameYuv([in] long timeUs, [in] int options, [in] OutputConfiguration param, [out] sharedptr<AVBuffer> buffer);
+    [ipccode 8]void Release();
+    [ipccode 9]void DestroyStub();
+    [ipccode 10]void SetHelperCallback();
+    [ipccode 11]void SetListenerObject([in] IRemoteObject object);
+    [ipccode 12]void GetAVMetadata([out] sharedptr<Meta> meta);
+    [ipccode 13]void GetTimeByFrameIndex([in] unsigned int index, [out] unsigned long time);
+    [ipccode 14]void GetFrameIndexByTime([in] unsigned long time, [out] unsigned int index);
+}
