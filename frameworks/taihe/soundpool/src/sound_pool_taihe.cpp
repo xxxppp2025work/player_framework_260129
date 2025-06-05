@@ -14,6 +14,8 @@
  */
 #include "sound_pool_taihe.h"
 #include "media_log.h"
+#include "ability.h"
+#include "ani_base_context.h"
 #include "media_errors.h"
 #include "media_dfx.h"
 #include "sound_pool_callback_taihe.h"
@@ -33,8 +35,12 @@ SoundPoolImpl::SoundPoolImpl(int32_t maxStreams, uintptr_t audioRendererInfo)
     SoundPoolImpl::ParseAudioRendererInfo(env, reinterpret_cast<ani_object>(audioRendererInfo),
         SoundPoolImpl::rendererInfo);
     soundPool_ = OHOS::Media::SoundPoolFactory::CreateSoundPool(maxStreams, SoundPoolImpl::rendererInfo);
-    callbackTaihe_ =  std::make_shared<SoundPoolCallBackTaihe>();
-    soundPool_->SetSoundPoolCallback(callbackTaihe_);
+    if (soundPool_ == nullptr) {
+        MEDIA_LOGE("failed to CreateSoundPool");
+    } else {
+        callbackTaihe_ =  std::make_shared<SoundPoolCallBackTaihe>();
+        (void)soundPool_->SetSoundPoolCallback(callbackTaihe_);
+    }
 }
 
 void SoundPoolImpl::ParseAudioRendererInfo(ani_env *env, ani_object src,
@@ -102,18 +108,30 @@ int32_t SoundPoolImpl::PlaySync(int32_t soundID, optional_view<PlayParameters> p
     soundId_ = soundID;
     if (params.has_value()) {
         int32_t ret = ParserPlayOption(params.value());
-        MEDIA_LOGE("failed to SendEvent, ret = %{public}d", ret);
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, 0, "failed to SendEvent, ret = %{public}d", ret);
     }
-
-    if (soundPool_ == nullptr) {
-        MEDIA_LOGE("soundPool_ is nullptr!");
-    }
+    CHECK_AND_RETURN_RET_LOG(soundPool_ != nullptr, 0, "soundPool_ is nullptr!");
     int32_t streamId = soundPool_->Play(soundId_, playParameters_);
     if (streamId < 0) {
         SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "play sound failed");
     }
     MEDIA_LOGI("The taihe thread of play finishes execution and returns, streamId: %{public}d", streamId);
     return streamId;
+}
+
+static std::shared_ptr<OHOS::AbilityRuntime::Context> GetAbilityContext(ani_env *env)
+{
+    auto ability = OHOS::AbilityRuntime::GetCurrentAbility(env);
+    if (ability == nullptr) {
+        MEDIA_LOGE("Failed to obtain ability in FA mode");
+        return nullptr;
+    }
+    auto faContext = ability->GetAbilityContext();
+    if (faContext == nullptr) {
+        MEDIA_LOGE("GetAbilityContext returned null in FA model");
+        return nullptr;
+    }
+    return faContext;
 }
 
 int32_t SoundPoolImpl::ParserPlayOption(const PlayParameters &params)
@@ -137,6 +155,12 @@ int32_t SoundPoolImpl::ParserPlayOption(const PlayParameters &params)
     }
     if (params.parallelPlayFlag.has_value()) {
         playParameters_.parallelPlayFlag = static_cast<bool>(params.parallelPlayFlag.value());
+    }
+    std::shared_ptr<OHOS::AbilityRuntime::Context> abilityContext = GetAbilityContext(get_env());
+    if (abilityContext != nullptr) {
+        playParameters_.cacheDir = abilityContext->GetCacheDir();
+    } else {
+        playParameters_.cacheDir = "/data/storage/el2/base/temp";
     }
     MEDIA_LOGI("playParameters_ loop:%{public}d, rate:%{public}d, leftVolume:%{public}f, rightvolume:%{public}f,"
         "priority:%{public}d, parallelPlayFlag:%{public}d", playParameters_.loop, playParameters_.rate,
@@ -174,9 +198,12 @@ void SoundPoolImpl::StopSync(int32_t streamID)
 {
     MediaTrace trace("SoundPool::TaiheStop");
     MEDIA_LOGI("SoundPoolNapi::TaiheStop");
-    int32_t streamID_ = streamID;
+    streamId_ = streamID;
     CHECK_AND_RETURN_LOG(soundPool_ != nullptr, "soundPool_ is nullptr!");
-    int32_t ret = soundPool_->Stop(streamID_);
+    if (streamId_ <= 0) {
+        SignError(MSERR_EXT_API9_INVALID_PARAMETER, "stop streamId failed, invaild value");
+    }
+    int32_t ret = soundPool_->Stop(streamId_);
     if (ret != MSERR_OK) {
         SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "stop streamId failed");
     }
@@ -188,6 +215,9 @@ void SoundPoolImpl::SetLoopSync(int32_t streamID, int32_t loop)
     MediaTrace trace("SoundPool::TaiheSetLoop");
     MEDIA_LOGI("SoundPoolNapi::TaiheSetLoop");
     streamId_ = streamID;
+    if (streamId_ <= 0) {
+        SignError(MSERR_EXT_API9_INVALID_PARAMETER, "SetLoop streamId failed,invaild value");
+    }
     loop_ = loop;
     if (streamId_ > 0) {
         CHECK_AND_RETURN_LOG(soundPool_ != nullptr, "soundPool_ is nullptr!");

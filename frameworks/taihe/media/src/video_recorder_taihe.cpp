@@ -335,11 +335,9 @@ void VideoRecorderImpl::ReleaseSync()
 
 string VideoRecorderImpl::GetState()
 {
-    VideoRecorderImpl *impl = new VideoRecorderImpl();
-
     std::string curState = VideoRecorderState::STATE_ERROR;
-    if (impl->callback_ != nullptr) {
-        curState = impl->currentStates_;
+    if (callback_ != nullptr) {
+        curState = currentStates_;
         MEDIA_LOGD("GetState success, State: %{public}s", curState.c_str());
     }
     return MediaTaiheUtils::ToTaiheString(curState);
@@ -375,7 +373,7 @@ int32_t VideoRecorderImpl::GetVideoRecorderProperties(VideoRecorderConfig const&
     properties.profile.audioChannels = static_cast<int32_t>(config.profile.audioChannels);
     std::string audioCodec = static_cast<std::string>(config.profile.audioCodec);
     (void)MapMimeToAudioCodecFormat(audioCodec, properties.profile.audioCodecFormat);
-    properties.profile.auidoSampleRate = static_cast<int32_t>(config.profile.audioSampleRate);
+    properties.profile.audioSampleRate = static_cast<int32_t>(config.profile.audioSampleRate);
     std::string outputFile = static_cast<std::string>(config.profile.fileFormat);
     (void)MapExtensionNameToOutputFormat(outputFile, properties.profile.outputFormat);
     properties.profile.videoBitrate = static_cast<int32_t>(config.profile.videoBitrate);
@@ -406,8 +404,8 @@ int32_t VideoRecorderImpl::SetVideoRecorderProperties(std::unique_ptr<VideoRecor
         ret = recorder_->SetAudioEncoder(ctx->taihe->audioSourceID, properties.profile.audioCodecFormat);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Fail to set audioCodec");
 
-        ret = recorder_->SetAudioSampleRate(ctx->taihe->audioSourceID, properties.profile.auidoSampleRate);
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Fail to set auidoSampleRate");
+        ret = recorder_->SetAudioSampleRate(ctx->taihe->audioSourceID, properties.profile.audioSampleRate);
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Fail to set audioSampleRate");
 
         ret = recorder_->SetAudioChannels(ctx->taihe->audioSourceID, properties.profile.audioChannels);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Fail to set audioChannels");
@@ -468,9 +466,8 @@ void VideoRecorderImpl::CancelCallback()
 
 void VideoRecorderImpl::OnError(callback_view<void(uintptr_t)> callback)
 {
-    VideoRecorderImpl *impl = new VideoRecorderImpl();
     auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
-    asyncCtx->taihe = impl;
+    asyncCtx->taihe = this;
 
     if (!SystemPermission()) {
         SignError(asyncCtx.get(),

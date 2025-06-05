@@ -438,7 +438,6 @@ interface VideoRecorder {
         }
     }""")
     OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
-
 }
 
 enum AudioSourceType: i32 {
@@ -675,7 +674,6 @@ interface AVTranscoder {
 
     OnProgressUpdate(callback: (data: i32) => void): void;
     OffProgressUpdate(callback: Optional<(data: i32) => void>);
-
 }
 
 struct AVTranscoderConfig {
