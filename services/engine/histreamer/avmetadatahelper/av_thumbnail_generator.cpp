@@ -538,7 +538,7 @@ Status AVThumbnailGenerator::SeekToTime(int64_t timeMs, Plugins::SeekMode option
 void AVThumbnailGenerator::ConvertToAVSharedMemory()
 {
     CHECK_AND_RETURN_LOG(avBuffer_ != nullptr && avBuffer_->memory_ != nullptr,
-            "fetch frame success but avbuffer is nullptr!");
+        "fetch frame success but avbuffer is nullptr!");
     auto surfaceBuffer = avBuffer_->memory_->GetSurfaceBuffer();
     if (surfaceBuffer != nullptr) {
         auto ret = GetYuvDataAlignStride(surfaceBuffer);
