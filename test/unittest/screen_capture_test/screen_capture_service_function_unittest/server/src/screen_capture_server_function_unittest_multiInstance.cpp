@@ -756,5 +756,50 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckSpecifiedDataTypeNum_002, TestSiz
     ASSERT_EQ(ScreenCaptureServer::CheckSCServerSpecifiedDataTypeNum(server->appInfo_.appUid,
         server->captureConfig_.dataType), false);
 }
+
+/**
+* @tc.name: GetBoxSelectedFromJson_001
+* @tc.desc: content invalid
+* @tc.type: FUNC
+*/
+HWTEST_F(ScreenCaptureServerFunctionTest, GetBoxSelectedFromJson_001, TestSize.Level2)
+{
+    Json::Value root;
+    std::string content = "ghgh%^&%^$*^(}{^af&**)";
+    bool value = false;
+    screenCaptureServer_->GetBoxSelectedFromJson(root, content, "choice", value);
+    ASSERT_NE(screenCaptureServer_, nullptr);
+    ASSERT_EQ(value, false);
+}
+
+/**
+* @tc.name: GetBoxSelectedFromJson_002
+* @tc.desc: choice valid
+* @tc.type: FUNC
+*/
+HWTEST_F(ScreenCaptureServerFunctionTest, GetBoxSelectedFromJson_002, TestSize.Level2)
+{
+    Json::Value root;
+    std::string content = "{\"choice\": \"true\"}";
+    bool value = false;
+    screenCaptureServer_->GetBoxSelectedFromJson(root, content, "choice", value);
+    ASSERT_NE(screenCaptureServer_, nullptr);
+    ASSERT_EQ(value, true);
+}
+
+/**
+* @tc.name: GetBoxSelectedFromJson_003
+* @tc.desc: choice invalid
+* @tc.type: FUNC
+*/
+HWTEST_F(ScreenCaptureServerFunctionTest, GetBoxSelectedFromJson_003, TestSize.Level2)
+{
+    Json::Value root;
+    std::string content = "{\"choice\": \"abcd\"}";
+    bool value = false;
+    screenCaptureServer_->GetBoxSelectedFromJson(root, content, "choice", value);
+    ASSERT_NE(screenCaptureServer_, nullptr);
+    ASSERT_EQ(value, false);
+}
 } // Media
 } // OHOS
