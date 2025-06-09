@@ -1003,6 +1003,7 @@ public:
 #else
     static std::shared_ptr<Player> CreatePlayer();
 #endif
+    static std::vector<pid_t> GetPlayerPids();
 private:
     PlayerFactory() = default;
     ~PlayerFactory() = default;

@@ -60,11 +60,17 @@ public:
         const sptr<IRemoteObject> &listener, uint32_t timeoutMs) = 0;
 
     /**
+     * Get pid vector of players.
+     */
+    virtual std::vector<pid_t> GetPlayerPids() = 0;
+
+    /**
      * IPC code ID
      */
     enum MediaServiceMsg : int32_t {
         GET_SUBSYSTEM = 0,
         GET_SUBSYSTEM_ASYNC = 1,
+        GET_PLAYER_PIDS = 4,
     };
 
     DECLARE_INTERFACE_DESCRIPTOR(u"IStandardMediaService");
