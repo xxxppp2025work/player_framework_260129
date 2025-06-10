@@ -52,6 +52,7 @@ public:
     void OnOutputBufferAvailable(uint32_t index, std::shared_ptr<AVBuffer> buffer);
     void OnFetchedFrameBufferAvailable();
     int32_t Init();
+    void SetClientBundleName(std::string appName);
     void AcquireAvailableInputBuffer();
 
 private:
@@ -83,7 +84,6 @@ private:
     std::vector<std::shared_ptr<AVBuffer>> bufferVector_;
 
     Status InitDecoder();
-    void SetClientBundleName(std::string appName);
     std::shared_ptr<Meta> GetVideoTrackInfo();
     void ConvertToAVSharedMemory();
     void ConvertP010ToNV12(
