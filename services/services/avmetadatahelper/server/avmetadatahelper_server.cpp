@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 Huawei Device Co., Ltd.
+ * Copyright (C) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -265,7 +265,7 @@ int32_t AVMetadataHelperServer::InitEngine(const std::string &uri)
     CHECK_AND_RETURN_RET_LOG(engineFactory != nullptr,
         static_cast<int32_t>(MSERR_CREATE_AVMETADATAHELPER_ENGINE_FAILED),
         "Failed to get engine factory");
-    avMetadataHelperEngine_ = engineFactory->CreateAVMetadataHelperEngine(appUid_, appPid_, appTokenId_);
+    avMetadataHelperEngine_ = engineFactory->CreateAVMetadataHelperEngine(appUid_, appPid_, appTokenId_, appName_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr,
         static_cast<int32_t>(MSERR_CREATE_AVMETADATAHELPER_ENGINE_FAILED),
         "Failed to create avmetadatahelper engine");
