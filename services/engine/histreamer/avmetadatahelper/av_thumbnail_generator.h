@@ -121,7 +121,6 @@ private:
 
     void PauseFetchFrame();
     void GetDuration();
-    void GetFileType();
     int64_t ReadLoop();
     void FlushBufferQueue();
     int64_t StopTask();

@@ -162,6 +162,7 @@ Status AVThumbnailGenerator::InitDecoder()
     MEDIA_LOGI("VideoDecoderAdapter::Init CreateByMime errorCode %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(videoDecoder_ != nullptr, Status::ERROR_NO_MEMORY, "Create videoDecoder_ is nullptr");
     MEDIA_LOGI("appUid: %{public}d, appPid: %{public}d, appName: %{public}s", appUid_, appPid_, appName_.c_str());
+    CHECK_AND_RETURN_LOG(trackInfo_ != nullptr, "track info init failed");
     Format trackFormat{};
     if (fileType_ == FileType::AVI) {
         trackInfo_->SetData(Tag::MEDIA_FILE_TYPE, FileType::AVI);
@@ -253,14 +254,8 @@ void AVThumbnailGenerator::GetDuration()
     CHECK_AND_RETURN_LOG(meta != nullptr, "Global info is nullptr");
     (void)meta->Get<Tag::MEDIA_DURATION>(duration_);
     MEDIA_LOGI("%{public}" PRId64, duration_);
-}
-
-void AVThumbnailGenerator::GetFileType()
-{
-    auto meta = mediaDemuxer_->GetGlobalMetaInfo();
-    CHECK_AND_RETURN_LOG(meta != nullptr, "Global meta is nullptr");
     CHECK_AND_RETURN_NOLOG(meta->GetData(Tag::MEDIA_FILE_TYPE, fileType_));
-    MEDIA_LOGD("file type is: %{public}" PRId32, static_cast<int32_t>(fileType_));
+    MEDIA_LOGI("file type is: %{public}" PRId32, static_cast<int32_t>(fileType_));
 }
 
 std::shared_ptr<Meta> AVThumbnailGenerator::GetVideoTrackInfo()
@@ -268,7 +263,6 @@ std::shared_ptr<Meta> AVThumbnailGenerator::GetVideoTrackInfo()
     CHECK_AND_RETURN_RET(trackInfo_ == nullptr, trackInfo_);
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, nullptr, "GetTargetTrackInfo demuxer is nullptr");
     GetDuration();
-    GetFileType();
     std::vector<std::shared_ptr<Meta>> trackInfos = mediaDemuxer_->GetStreamMetaInfo();
     size_t trackCount = trackInfos.size();
     CHECK_AND_RETURN_RET_LOG(trackCount > 0, nullptr, "GetTargetTrackInfo trackCount is invalid");
