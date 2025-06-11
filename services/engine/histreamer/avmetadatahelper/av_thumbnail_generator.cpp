@@ -162,7 +162,7 @@ Status AVThumbnailGenerator::InitDecoder()
     MEDIA_LOGI("VideoDecoderAdapter::Init CreateByMime errorCode %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(videoDecoder_ != nullptr, Status::ERROR_NO_MEMORY, "Create videoDecoder_ is nullptr");
     MEDIA_LOGI("appUid: %{public}d, appPid: %{public}d, appName: %{public}s", appUid_, appPid_, appName_.c_str());
-    CHECK_AND_RETURN_LOG(trackInfo_ != nullptr, "track info init failed");
+    CHECK_AND_RETURN_RET_LOG(trackInfo_ != nullptr, Status::ERROR_NULL_POINTER, "track info init failed");
     Format trackFormat{};
     if (fileType_ == FileType::AVI) {
         trackInfo_->SetData(Tag::MEDIA_FILE_TYPE, FileType::AVI);
