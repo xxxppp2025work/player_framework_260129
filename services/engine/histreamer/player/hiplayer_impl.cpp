@@ -1627,7 +1627,7 @@ int32_t HiPlayerImpl::SetParameter(const Format& params)
         if (params.ContainKey(PlayerKeys::PLAYER_AUDIO_HAPTIC_SYNC_ID)) {
             int32_t syncId = INVALID_SYNC_ID;
             params.GetIntValue(PlayerKeys::PLAYER_AUDIO_HAPTIC_SYNC_ID, syncId);
-            SetAudioHapticsSyncId(syncId);
+            SetAudioHapticSyncId(syncId);
         }
         return SetAudioRendererInfo(contentType, streamUsage, rendererFlag, volumeMode);
     }
@@ -3871,7 +3871,7 @@ int32_t HiPlayerImpl::ForceLoadVideo(bool status)
     return MSERR_OK;
 }
 
-int32_t HiPlayerImpl::SetAudioHapticsSyncId(int32_t syncId)
+int32_t HiPlayerImpl::SetAudioHapticSyncId(int32_t syncId)
 {
     MEDIA_LOG_I("SetAHapSyncId " PUBLIC_LOG_D32, syncId);
     audioHapticSyncId_ = IsValidAudioHapticSyncId(syncId) ? syncId : INVALID_SYNC_ID;
@@ -3882,7 +3882,7 @@ int32_t HiPlayerImpl::ApplyAudioHapticSyncId(int32_t syncId)
 {
     FALSE_RETURN_V(audioSink_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
     MEDIA_LOG_I("ApplyAHapSyncId " PUBLIC_LOG_D32, syncId);
-    Status ret = audioSink_->SetAudioHapticsSyncId(syncId);
+    Status ret = audioSink_->SetAudioHapticSyncId(syncId);
     FALSE_RETURN_V_MSG_E(ret == Status::OK, TransStatus(ret),
         "ApplyAHapSyncId failed with error " PUBLIC_LOG_D32, static_cast<int32_t>(ret));
     return TransStatus(ret);

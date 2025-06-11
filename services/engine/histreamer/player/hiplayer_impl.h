@@ -313,7 +313,7 @@ private:
     void SetFlvLiveParams(AVPlayStrategy playbackStrategy);
     void SetPostProcessor();
     void ResetEnableCameraPostProcess();
-    int32_t SetAudioHapticsSyncId(int32_t syncId);
+    int32_t SetAudioHapticSyncId(int32_t syncId);
     int32_t ApplyAudioHapticSyncId(int32_t syncId);
     inline bool IsValidAudioHapticSyncId(int32_t syncId);
 
