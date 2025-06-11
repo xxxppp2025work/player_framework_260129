@@ -306,6 +306,7 @@ private:
     std::atomic<uint32_t> totalMemoryUage_ {0};
     PlayerProducer playerProducer_ = PlayerProducer::INNER;
     std::atomic<bool> isFrozen_ = false;
+    OHOS::Media::MediaType mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
 };
 } // namespace Media
 } // namespace OHOS
