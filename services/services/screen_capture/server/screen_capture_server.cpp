@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <set>
 #include <common/rs_common_def.h>
+#include <limits>
 #include "session_manager_lite.h"
 #include "window_manager_lite.h"
 #ifdef PC_STANDARD
@@ -3175,6 +3176,11 @@ bool ScreenCaptureServer::CheckDisplayArea(uint64_t displayId, OHOS::Rect area)
     auto screenWidth = targetDisplay->GetWidth();
     auto screenHeight = targetDisplay->GetHeight();
     MEDIA_LOGI("CheckDisplayArea display with width: %{public}d, height:%{public}d", screenWidth, screenHeight);
+    if (area.x + area.w > std::numeric_limits<int32_t>::max() ||
+        area.y + area.h > std::numeric_limits<int32_t>::max()) {
+        MEDIA_LOGE("CheckDisplayArea input area out of limit");
+        return false;
+    }
     if (area.x + area.w > screenWidth || area.y + area.h > screenHeight) {
         MEDIA_LOGE("CheckDisplayArea input area out of range");
         return false;
