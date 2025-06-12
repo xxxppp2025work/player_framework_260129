@@ -136,7 +136,8 @@ int32_t PlayerServer::Init()
     uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
     isCalledBySystemApp_ = OHOS::Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
     MEDIA_LOGD("Get app uid: %{public}d, app pid: %{public}d, app tokenId: %{private}u", appUid_, appPid_, appTokenId_);
-    apiVersion_ = GetApiInfo(appUid_);
+    StatisticEventWriteBundleName("create", "PlayerServer", appName_);
+    apiVersion_ = GetApiInfo(appUid_, appName_);
 
     PlayerServerStateMachine::Init(idleState_);
 
