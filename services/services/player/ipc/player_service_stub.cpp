@@ -77,6 +77,7 @@ void PlayerServiceStub::SetPlayerFuncs()
 {
     FillPlayerFuncPart1();
     FillPlayerFuncPart2();
+    FillPlayerFuncPart3();
     (void)RegisterMonitor(appPid_);
 }
 
@@ -182,6 +183,12 @@ void PlayerServiceStub::FillPlayerFuncPart2()
         [this](MessageParcel &data, MessageParcel &reply) { return GetApiVersion(data, reply); } };
     playerFuncs_[IS_SEEK_CONTINUOUS_SUPPORTED] = { "IsSeekContinuousSupported",
         [this](MessageParcel &data, MessageParcel &reply) { return IsSeekContinuousSupported(data, reply); } };
+}
+
+void PlayerServiceStub::FillPlayerFuncPart3()
+{
+    playerFuncs_[SET_START_FRAME_RATE_OPT_ENABLED] = { "Player::SetStartFrameRateOptEnabled",
+        [this](MessageParcel &data, MessageParcel &reply) { return SetStartFrameRateOptEnabled(data, reply); } };
 }
 
 int32_t PlayerServiceStub::Init()
@@ -383,6 +390,13 @@ int32_t PlayerServiceStub::SetVolume(float leftVolume, float rightVolume)
     MediaTrace trace("PlayerServiceStub::SetVolume");
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
     return playerServer_->SetVolume(leftVolume, rightVolume);
+}
+
+int32_t PlayerServiceStub::SetStartFrameRateOptEnabled(bool enabled)
+{
+    MediaTrace trace("PlayerServiceStub::SetStartFrameRateOptEnabled");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->SetStartFrameRateOptEnabled(enabled);
 }
 
 int32_t PlayerServiceStub::Seek(int32_t mSeconds, PlayerSeekMode mode)
@@ -747,6 +761,13 @@ int32_t PlayerServiceStub::SetVolume(MessageParcel &data, MessageParcel &reply)
     float leftVolume = data.ReadFloat();
     float rightVolume = data.ReadFloat();
     reply.WriteInt32(SetVolume(leftVolume, rightVolume));
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::SetStartFrameRateOptEnabled(MessageParcel &data, MessageParcel &reply)
+{
+    bool enabled = data.ReadBool();
+    reply.WriteInt32(SetStartFrameRateOptEnabled(enabled));
     return MSERR_OK;
 }
 

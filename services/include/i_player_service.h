@@ -565,6 +565,12 @@ public:
      * @version 1.0
      */
     virtual bool IsSeekContinuousSupported() = 0;
+
+    virtual int32_t SetStartFrameRateOptEnabled(bool enabled)
+    {
+        (void)enabled;
+        return 0;
+    }
 };
 } // namespace Media
 } // namespace OHOS
