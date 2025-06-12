@@ -315,6 +315,7 @@ private:
     void SetFlvLiveParams(AVPlayStrategy playbackStrategy);
     void SetPostProcessor();
     void ResetEnableCameraPostProcess();
+    void DoInitDemuxer();
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
@@ -485,6 +486,9 @@ private:
     bool isDownloadPaused_ = false;
     std::mutex freezeMutex_;
     bool isForceLoadVideo_ {false};
+    bool keepDecodingOnMute_ = false;
+    bool isVideoMuted_ = false;
+    bool isNeedInit_ = true;
 };
 } // namespace Media
 } // namespace OHOS
