@@ -19,6 +19,7 @@
 
 #include "media_errors.h"
 #include "audio_haptic_log.h"
+#include "audio_haptic_tools.h"
 
 namespace {
 const std::string AUDIO_INTERRUPT_CALLBACK_NAME = "audioInterrupt";
@@ -122,10 +123,13 @@ void AudioHapticPlayerCallbackNapi::OnInterruptJsCallback(std::unique_ptr<AudioH
         return;
     }
     work->data = reinterpret_cast<void *>(jsCb.get());
+    ObjectRefMap objectGuard(work);
+    uv_work_t *object = objectGuard.GetPtr();
+    CHECK_AND_RETURN_LOG(object != nullptr, "OnInterruptJsCallback: Object is null");
 
-    int ret = uv_queue_work(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *work, int status) {
+    int ret = uv_queue_work(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *object, int status) {
         // Js Thread
-        AudioHapticPlayerJsCallback *event = reinterpret_cast<AudioHapticPlayerJsCallback *>(work->data);
+        AudioHapticPlayerJsCallback *event = reinterpret_cast<AudioHapticPlayerJsCallback *>(object->data);
         std::string request = event->callbackName;
         napi_env env = event->callback->env_;
         napi_ref callback = event->callback->cb_;
@@ -153,7 +157,7 @@ void AudioHapticPlayerCallbackNapi::OnInterruptJsCallback(std::unique_ptr<AudioH
         } while (0);
         napi_close_handle_scope(env, scope);
         delete event;
-        delete work;
+        delete object;
     });
     if (ret != 0) {
         MEDIA_LOGE("OnInterruptJsCallback: Failed to execute libuv work queue");
@@ -195,10 +199,13 @@ void AudioHapticPlayerCallbackNapi::OnEndOfStreamJsCallback(std::unique_ptr<Audi
         return;
     }
     work->data = reinterpret_cast<void *>(jsCb.get());
+    ObjectRefMap objectGuard(work);
+    uv_work_t *object = objectGuard.GetPtr();
+    CHECK_AND_RETURN_LOG(object != nullptr, "OnEndOfStreamJsCallback: Object is null");
 
-    int ret = uv_queue_work(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *work, int status) {
+    int ret = uv_queue_work(loop, work, [] (uv_work_t *work) {}, [] (uv_work_t *object, int status) {
         // Js Thread
-        AudioHapticPlayerJsCallback *event = reinterpret_cast<AudioHapticPlayerJsCallback *>(work->data);
+        AudioHapticPlayerJsCallback *event = reinterpret_cast<AudioHapticPlayerJsCallback *>(object->data);
         std::string request = event->callbackName;
         napi_env env = event->callback->env_;
         napi_ref callback = event->callback->cb_;
@@ -220,7 +227,7 @@ void AudioHapticPlayerCallbackNapi::OnEndOfStreamJsCallback(std::unique_ptr<Audi
         } while (0);
         napi_close_handle_scope(env, scope);
         delete event;
-        delete work;
+        delete object;
     });
     if (ret != 0) {
         MEDIA_LOGE("OnEndOfStreamJsCallback: Failed to execute libuv work queue");
