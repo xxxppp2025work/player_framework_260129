@@ -109,6 +109,13 @@ namespace OHOS {
         }                                                                                     \
     } while (0)
 
+#define CHECK_AND_RETURN_RET_NOLOG(cond, ret)                                                 \
+    do {                                                                                      \
+        if (!(cond)) {                                                                        \
+            return ret;                                                                       \
+        }                                                                                     \
+    } while (0)
+
 #define CHECK_AND_RETURN_RET_LOG(cond, ret, fmt, ...) \
     do {                                              \
         if (!(cond)) {                                \
@@ -121,6 +128,13 @@ namespace OHOS {
     do {                                     \
         if (!(cond)) {                       \
             MEDIA_LOGE(fmt, ##__VA_ARGS__);  \
+            return;                          \
+        }                                    \
+    } while (0)
+
+#define CHECK_AND_RETURN_NOLOG(cond, ...) \
+    do {                                     \
+        if (!(cond)) {                       \
             return;                          \
         }                                    \
     } while (0)
