@@ -3118,7 +3118,9 @@ napi_value AVPlayerNapi::JsSelectTrack(napi_env env, napi_callback_info info)
             return promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "avplayer is deconstructed");
         }
 
-        auto task = std::make_shared<TaskHandler<void>>([jsPlayer, index = jsPlayer->index_, mode = jsPlayer->mode_]() {
+        auto task = std::make_shared<TaskHandler<void>>([jsPlayer]() {
+            auto index = jsPlayer->index_;
+            auto mode = jsPlayer->mode_;
             MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectTrack Task In", FAKE_POINTER(jsPlayer));
             if (jsPlayer->player_ != nullptr) {
                 (void)jsPlayer->player_->SelectTrack(index, jsPlayer->TransferSwitchMode(mode));
