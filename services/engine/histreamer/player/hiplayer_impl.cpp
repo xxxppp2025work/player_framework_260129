@@ -642,6 +642,10 @@ int32_t HiPlayerImpl::PrepareAsync()
     }
     isBufferingEnd_ = false;
     DoSetMediaSource(ret);
+    if (surface_ == nullptr && mutedMediaType_ == OHOS::Media::MediaType::MEDIA_TYPE_VID) {
+        MEDIA_LOG_I("HiPlayerImpl::PrepareAsync, do setMute true");
+        demuxer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true, keepDecodingOnMute_);
+    }
     if (ret != Status::OK && !isInterruptNeeded_.load()) {
         OnEvent({"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE});
         return HandleErrorRet(Status::ERROR_UNSUPPORTED_FORMAT, "PrepareAsync error: DoSetSource error");
@@ -2656,8 +2660,8 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     if (!mimeType_.empty()) {
         source->SetMimeType(mimeType_);
     }
-    if (!seiMessageCbStatus_ && surface_ == nullptr && !isForceLoadVideo_) {
-        MEDIA_LOG_D("HiPlayerImpl::DisableMediaTrack");
+    if (!seiMessageCbStatus_ && surface_ == nullptr && !isForceLoadVideo_ &&
+        mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID) {
         demuxer_->DisableMediaTrack(OHOS::Media::Plugins::MediaType::VIDEO);
     }
     if (!playMediaStreamVec_.empty()) {
@@ -3414,6 +3418,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
             videoDecoder_->SetSeiMessageCbStatus(seiMessageCbStatus_  && IsLiveStream(), payloadTypes_);
         }
         videoDecoder_->SetPerfRecEnabled(isPerfRecEnabled_);
+        videoDecoder_->SetMutedMediaType(mutedMediaType_);
         // set decrypt config for drm videos
         if (isDrmProtected_) {
             std::unique_lock<std::mutex> lock(drmMutex_);
@@ -3436,11 +3441,12 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
         }
     }
     completeState_.emplace_back(std::make_pair("VideoSink", false));
-    initialAVStates_.emplace_back(std::make_pair(EventType::EVENT_VIDEO_RENDERING_START, false));
+    isNeedInit_ = surface_ != nullptr && !isVideoMuted_ && mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID;
+    initialAVStates_.emplace_back(std::make_pair(EventType::EVENT_VIDEO_RENDERING_START, !isNeedInit_));
 #ifdef SUPPORT_START_STOP_ON_DEMAND
-    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, true);
+    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, true, isNeedInit_);
 #else
-    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type);
+    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, false, isNeedInit_);
 #endif
 }
 #endif
@@ -3466,11 +3472,32 @@ Status HiPlayerImpl::LinkSubtitleSinkFilter(const std::shared_ptr<Filter>& preFi
 
 int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted)
 {
-    MEDIA_LOG_D("SetMediaMuted %{public}d", static_cast<int32_t>(mediaType));
-    FALSE_RETURN_V(mediaType == OHOS::Media::MediaType::MEDIA_TYPE_AUD, MSERR_INVALID_VAL);
-    FALSE_RETURN_V(audioSink_ != nullptr, MSERR_NO_MEMORY);
-    auto res = audioSink_->SetMuted(isMuted);
-    return res == Status::OK ? MSERR_OK : MSERR_INVALID_OPERATION;
+    MEDIA_LOG_D("SetMediaMuted %{public}d %{public}d", static_cast<int32_t>(mediaType), isMuted);
+    if (mediaType == OHOS::Media::MediaType::MEDIA_TYPE_AUD) {
+        FALSE_RETURN_V(audioSink_ != nullptr, MSERR_NO_MEMORY);
+        auto res = audioSink_->SetMuted(isMuted);
+        return res == Status::OK ? MSERR_OK : MSERR_INVALID_OPERATION;
+    } else if (mediaType == OHOS::Media::MediaType::MEDIA_TYPE_VID) {
+        if (demuxer_ != nullptr) {
+            demuxer_->SetMediaMuted(mediaType, isMuted, keepDecodingOnMute_);
+        }
+        if (videoDecoder_ != nullptr) {
+            videoDecoder_->SetMediaMuted(isMuted);
+        }
+        isVideoMuted_ = isMuted;
+        bool needRenint = !isMuted && surface_ != nullptr && ((!keepDecodingOnMute_ &&
+            isVideoMuted_ != isMuted) || (!isNeedInit_ && OHOS::Media::MediaType::MEDIA_TYPE_VID));
+        isVideoMuted_ = isMuted;
+        if (needReinit) {
+            MEDIA_LOG_I("HiPlayerImpl::SetMediaMuted init video decoder");
+            if (videoDecoder_ != nullptr) {
+                videoDecoder_->ReInitAndStart();
+                isNeedInit_ = true;
+            }
+            return MSERR_OK;
+        }
+    }
+    return MSERR_OK;
 }
 
 int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
@@ -3486,6 +3513,7 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     videoPostProcessorType_ = playbackStrategy.enableSuperResolution ? VideoPostProcessorType::SUPER_RESOLUTION
                                 : VideoPostProcessorType::NONE;
     isPostProcessorOn_ = playbackStrategy.enableSuperResolution;
+    keepDecodingOnMute_ = playbackStrategy.keepDecodingOnMute;
 
     SetFlvLiveParams(playbackStrategy);
     FALSE_RETURN_V(IsLivingMaxDelayTimeValid(), TransStatus(Status::ERROR_INVALID_PARAMETER));
