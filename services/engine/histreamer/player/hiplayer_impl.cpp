@@ -3468,8 +3468,9 @@ int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
 {
     MEDIA_LOG_D("SetMediaMuted %{public}d", static_cast<int32_t>(mediaType));
     FALSE_RETURN_V(mediaType == OHOS::Media::MediaType::MEDIA_TYPE_AUD, MSERR_INVALID_VAL);
-    FALSE_RETURN_V(audioSink_ != nullptr, MSERR_NO_MEMORY);
-    auto res = audioSink_->SetMuted(isMuted);
+    std::shared_ptr<AudioSinkFilter> audioSink = audioSink_;
+    FALSE_RETURN_V(audioSink != nullptr, MSERR_NO_MEMORY);
+    auto res = audioSink->SetMuted(isMuted);
     return res == Status::OK ? MSERR_OK : MSERR_INVALID_OPERATION;
 }
 
