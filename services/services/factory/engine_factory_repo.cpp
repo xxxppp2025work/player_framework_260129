@@ -24,7 +24,7 @@
 
 namespace {
     static constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "EngineFactoryRepo"};
-#if (defined(__aarch64__) || defined(__x86_64__))
+#if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
     static const std::string MEDIA_ENGINE_LIB_PATH = "/system/lib64/media";
 #else
     static const std::string MEDIA_ENGINE_LIB_PATH = "/system/lib/media";

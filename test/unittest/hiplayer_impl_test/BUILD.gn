@@ -45,7 +45,7 @@ config("hiplayer_impl_unit_test_config") {
   ]
   defines = []
 
-  if (target_cpu == "arm64" || is_emulator) {
+  if (target_cpu == "arm64" || is_emulator || target_cpu == "loongarch64") {
     dragging_player_path = "\"/system/lib64\""
   } else {
     dragging_player_path = "\"/system/lib\""

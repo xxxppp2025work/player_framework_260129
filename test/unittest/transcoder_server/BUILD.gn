@@ -41,7 +41,7 @@ ohos_unittest("transcoder_server_unit_test") {
     sources = [ "transcoder_server_unit_test.cpp" ]
   }
 
-  if (target_cpu == "arm64") {
+  if (target_cpu == "arm64" || target_cpu == "loongarch64") {
     av_codec_path = "\"/system/lib64\""
   } else {
     av_codec_path = "\"/system/lib\""
