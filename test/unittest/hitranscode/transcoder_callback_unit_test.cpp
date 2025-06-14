@@ -142,5 +142,67 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportErrorAndInfo_001, TestSize.Level0)
     callback_->DoReportInfo(event->detail);
     EXPECT_TRUE(testObs_->onInfoFlag);
 }
+
+/**
+ * @tc.name: DoReportCompletedTime_001
+ * @tc.desc: DoReportCompletedTime_001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime_001, TestSize.Level0)
+{
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillRepeatedly(testing::Return(-1));
+    callback_->DoReportCompletedTime();
+    EXPECT_FALSE(testObs_->onInfoFlag);
+
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillRepeatedly(testing::Return(0));
+    callback_->DoReportCompletedTime();
+    EXPECT_TRUE(testObs_->onInfoFlag);
+
+    callback_->Stop();
+    std::shared_ptr<MockITransCoderEngineObs> obs = nullptr;
+    callback_->StartWithTransCoderEngineObs(obs);
+    callback_->DoReportCompletedTime();
+    EXPECT_TRUE(testObs_->onInfoFlag);
+    callback_->Stop();
+}
+
+/**
+ * @tc.name: DoReportMediaProgress_003
+ * @tc.desc: DoReportMediaProgress_003
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportMediaProgress_003, TestSize.Level0)
+{
+    callback_->reportMediaProgress_ = true;
+    callback_->isDropMediaProgress_ = false;
+
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
+        .WillRepeatedly(testing::Return(-1));
+    callback_->DoReportMediaProgress();
+    EXPECT_FALSE(testObs_->onInfoFlag);
+
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
+        .WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillRepeatedly(testing::Return(-1));
+    callback_->DoReportMediaProgress();
+    EXPECT_FALSE(testObs_->onInfoFlag);
+
+    EXPECT_CALL(*mockTranscoderEngine_, GetCurrentTime(testing::_))
+        .WillRepeatedly(testing::Return(0));
+    int32_t duration = 0;
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillRepeatedly(testing::Invoke([&duration](int32_t &durationParam) {
+            durationParam = 1;
+            duration = durationParam;
+            return 0;
+        }));
+    callback_->DoReportMediaProgress();
+    EXPECT_TRUE(testObs_->onInfoFlag);
+}
 } // namespace Media
 } // namespace OHOS
