@@ -14,6 +14,7 @@
  */
 
 #include "avplayer_napi.h"
+#include <sys/ioctl.h>
 #include "avplayer_callback.h"
 #include "media_errors.h"
 #include "common_napi.h"
@@ -37,6 +38,7 @@
 #ifndef CROSS_PLATFORM
 #include "ipc_skeleton.h"
 #include "tokenid_kit.h"
+#include "fd_utils.h"
 #endif
 
 using namespace OHOS::AudioStandard;
@@ -1963,10 +1965,16 @@ napi_value AVPlayerNapi::JsSetAVFileDescriptor(napi_env env, napi_callback_info 
         MEDIA_LOGI("SetAVFileDescriptor Task");
         if (jsPlayer->player_ != nullptr) {
             auto playerFd = jsPlayer->fileDescriptor_;
+            FILE *reopenFile = nullptr;
+            auto res = FdUtils::ReOpenFd(playerFd.fd, reopenFile);
+            playerFd.fd = res == MSERR_OK ? fileno(reopenFile) : playerFd.fd;
             MEDIA_LOGI("JsSetAVFileDescriptor fd: %{public}d, offset: %{public}"
                 PRId64 ", size: %{public}" PRId64, playerFd.fd, playerFd.offset, playerFd.length);
             if (jsPlayer->player_->SetSource(playerFd.fd, playerFd.offset, playerFd.length) != MSERR_OK) {
                 jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "player SetSource FileDescriptor failed");
+            }
+            if (reopenFile != nullptr) {
+                fclose(reopenFile);
             }
         }
     });
