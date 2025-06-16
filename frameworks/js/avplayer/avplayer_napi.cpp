@@ -1590,7 +1590,7 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
         (void)CommonNapi::GetPlayStrategy(env, args[0], strategyTmp);
         if ((jsPlayer->GetJsApiVersion() < API_VERSION_17) &&
             (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD)) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only API_VERSION_17 support mute media now");
+            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
         } else if (!jsPlayer->IsPalyingDurationValid(strategyTmp)) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
                                   "playing duration is above buffer duration or below zero");
