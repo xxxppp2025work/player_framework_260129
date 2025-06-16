@@ -21,8 +21,10 @@ part_name = "player_framework"
 taihe_generated_file_path = "$taihe_file_path/out/$subsystem_name/$part_name"
 
 copy_taihe_idl("copy_media_taihe") {
-  sources = [ "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.media.taihe",
-              "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.media.context.taihe", ]
+  sources = [
+    "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.media.context.taihe",
+    "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.media.taihe",
+  ]
 }
 
 ohos_taihe("run_media_taihe") {
@@ -72,15 +74,15 @@ taihe_shared_library("soundpool_taihe") {
   sources = get_target_outputs(":run_soundpool_taihe")
   sources += [
     "soundpool/src/ani_constructor.cpp",
-    "soundpool/src/sound_pool_taihe.cpp",
     "soundpool/src/sound_pool_callback_taihe.cpp",
+    "soundpool/src/sound_pool_taihe.cpp",
   ]
 
   deps = [
     ":run_soundpool_taihe",
+    "${multimedia_player_framework_path}/frameworks/native/soundpool:soundpool_client",
     "//foundation/multimedia/player_framework/interfaces/inner_api/native:media_client",
     "//foundation/multimedia/player_framework/services/utils:media_service_utils",
-    "${multimedia_player_framework_path}/frameworks/native/soundpool:soundpool_client",
   ]
 
   external_deps = [
@@ -96,7 +98,6 @@ taihe_shared_library("soundpool_taihe") {
     "audio_framework:audio_renderer",
     "av_codec:av_codec_client",
     "c_utils:utils",
-    "ets_runtime:libark_jsruntime",
     "eventhandler:libeventhandler",
     "graphic_2d:2d_graphics",
     "hilog:libhilog",
@@ -110,6 +111,11 @@ taihe_shared_library("soundpool_taihe") {
     "runtime_core:ani",
     "window_manager:libdm",
   ]
+  if (defined(ark_hybrid) && ark_hybrid) {
+    external_deps += [ "runtime_core:libarkruntime" ]
+  } else {
+    external_deps += [ "ets_runtime:libark_jsruntime" ]
+  }
 }
 
 taihe_shared_library("media_taihe") {
@@ -121,7 +127,7 @@ taihe_shared_library("media_taihe") {
     cfi_cross_dso = true
     debug = false
   }
-  
+
   taihe_generated_file_path = "$taihe_generated_file_path"
   subsystem_name = "$subsystem_name"
   part_name = "$part_name"
@@ -171,7 +177,6 @@ taihe_shared_library("media_taihe") {
     "audio_framework:audio_renderer",
     "av_codec:av_codec_client",
     "c_utils:utils",
-    "ets_runtime:libark_jsruntime",
     "eventhandler:libeventhandler",
     "graphic_2d:2d_graphics",
     "hilog:libhilog",
@@ -185,6 +190,11 @@ taihe_shared_library("media_taihe") {
     "runtime_core:ani",
     "window_manager:libdm",
   ]
+  if (defined(ark_hybrid) && ark_hybrid) {
+    external_deps += [ "runtime_core:libarkruntime" ]
+  } else {
+    external_deps += [ "ets_runtime:libark_jsruntime" ]
+  }
 }
 
 generate_static_abc("media_taihe_abc") {
@@ -200,9 +210,7 @@ ohos_prebuilt_etc("media_taihe_etc") {
   module_install_dir = "framework"
   part_name = "$part_name"
   subsystem_name = "$subsystem_name"
-  deps = [
-    ":media_taihe_abc"
-  ]
+  deps = [ ":media_taihe_abc" ]
 }
 
 generate_static_abc("soundpool_taihe_abc") {
@@ -218,16 +226,14 @@ ohos_prebuilt_etc("soundpool_etc") {
   module_install_dir = "framework"
   part_name = "$part_name"
   subsystem_name = "$subsystem_name"
-  deps = [
-    ":soundpool_taihe_abc"
-  ]
+  deps = [ ":soundpool_taihe_abc" ]
 }
 
 group("player_framework_taihe") {
   deps = [
     ":media_taihe",
     ":media_taihe_etc",
-    ":soundpool_taihe",
     ":soundpool_etc",
+    ":soundpool_taihe",
   ]
 }
