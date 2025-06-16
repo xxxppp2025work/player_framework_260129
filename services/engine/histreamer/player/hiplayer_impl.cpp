@@ -3399,40 +3399,8 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
         return LinkSeiDecoder(preFilter, type);
     }
     if (videoDecoder_ == nullptr) {
-        videoDecoder_ = FilterFactory::Instance().CreateFilter<DecoderSurfaceFilter>("player.videodecoder",
-            FilterType::FILTERTYPE_VDEC);
-        FALSE_RETURN_V(videoDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
-        videoDecoder_->Init(playerEventReceiver_, playerFilterCallback_);
-        SetPostProcessor();
-        interruptMonitor_->RegisterListener(videoDecoder_);
-        videoDecoder_->SetSyncCenter(syncManager_);
-        videoDecoder_->SetCallingInfo(appUid_, appPid_, bundleName_, instanceId_);
-        if (surface_ != nullptr) {
-            videoDecoder_->SetVideoSurface(surface_);
-            videoDecoder_->SetSeiMessageCbStatus(seiMessageCbStatus_  && IsLiveStream(), payloadTypes_);
-        }
-        videoDecoder_->SetPerfRecEnabled(isPerfRecEnabled_);
-        videoDecoder_->SetMutedMediaType(mutedMediaType_);
-        // set decrypt config for drm videos
-        if (isDrmProtected_) {
-            std::unique_lock<std::mutex> lock(drmMutex_);
-            static constexpr int32_t timeout = 5;
-            bool notTimeout = drmConfigCond_.wait_for(lock, std::chrono::seconds(timeout), [this]() {
-                return this->isDrmPrepared_ || this->stopWaitingDrmConfig_;
-            });
-            if (notTimeout && isDrmPrepared_) {
-                MEDIA_LOG_I("LinkVideoDecoderFilter will SetDecryptConfig");
-#ifdef SUPPORT_AVPLAYER_DRM
-                bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
-                videoDecoder_->SetDecryptConfig(keySessionServiceProxy_, svpFlag);
-#endif
-            } else {
-                MEDIA_LOG_E("HiPlayerImpl Drmcond wait timeout or has been stopped! Play drm protected video failed!");
-                return Status::ERROR_INVALID_OPERATION;
-            }
-        } else {
-            MEDIA_LOG_D("HiPlayerImpl::LinkVideoDecoderFilter, and it's not drm-protected.");
-        }
+        Status ret = InitVideoDecoder();
+        FALSE_RETURN_V(Status == OK, ret);
     }
     completeState_.emplace_back(std::make_pair("VideoSink", false));
     isNeedInit_ = surface_ != nullptr && !isVideoMuted_ && mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID;
@@ -3482,7 +3450,7 @@ int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
             videoDecoder_->SetMediaMuted(isMuted);
         }
         bool needReinit = !isMuted && surface_ != nullptr && ((!keepDecodingOnMute_ &&
-            isVideoMuted_ != isMuted) || (!isNeedInit_ && mediaType == OHOS::Media::MediaType::MEDIA_TYPE_VID));
+            isVideoMuted_ != isMuted) || (!isNeedInit_ && mutedMediaType_ == OHOS::Media::MediaType::MEDIA_TYPE_VID));
         isVideoMuted_ = isMuted;
         if (needReinit) {
             MEDIA_LOG_I("HiPlayerImpl::SetMediaMuted init video decoder");
@@ -3945,6 +3913,45 @@ void HiPlayerImpl::DoInitDemuxer()
         ScopedTimer timer("Demuxer Init", DEMUXER_INIT_WARNING_MS);
         demuxer_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     }
+}
+
+Status HiPlayerImpl::InitVideoDecoder()
+{
+    videoDecoder_ = FilterFactory::Instance().CreateFilter<DecoderSurfaceFilter>("player.videodecoder",
+        FilterType::FILTERTYPE_VDEC);
+    FALSE_RETURN_V(videoDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
+    videoDecoder_->Init(playerEventReceiver_, playerFilterCallback_);
+    SetPostProcessor();
+    interruptMonitor_->RegisterListener(videoDecoder_);
+    videoDecoder_->SetSyncCenter(syncManager_);
+    videoDecoder_->SetCallingInfo(appUid_, appPid_, bundleName_, instanceId_);
+    if (surface_ != nullptr) {
+        videoDecoder_->SetVideoSurface(surface_);
+        videoDecoder_->SetSeiMessageCbStatus(seiMessageCbStatus_  && IsLiveStream(), payloadTypes_);
+    }
+    videoDecoder_->SetPerfRecEnabled(isPerfRecEnabled_);
+    videoDecoder_->SetMutedMediaType(mutedMediaType_);
+    // set decrypt config for drm videos
+    if (isDrmProtected_) {
+        std::unique_lock<std::mutex> lock(drmMutex_);
+        static constexpr int32_t timeout = 5;
+        bool notTimeout = drmConfigCond_.wait_for(lock, std::chrono::seconds(timeout), [this]() {
+            return this->isDrmPrepared_ || this->stopWaitingDrmConfig_;
+        });
+        if (notTimeout && isDrmPrepared_) {
+            MEDIA_LOG_I("LinkVideoDecoderFilter will SetDecryptConfig");
+#ifdef SUPPORT_AVPLAYER_DRM
+            bool svpFlag = svpMode_ == HiplayerSvpMode::SVP_TRUE ? true : false;
+            videoDecoder_->SetDecryptConfig(keySessionServiceProxy_, svpFlag);
+#endif
+        } else {
+            MEDIA_LOG_E("HiPlayerImpl Drmcond wait timeout or has been stopped! Play drm protected video failed!");
+            return Status::ERROR_INVALID_OPERATION;
+        }
+    } else {
+        MEDIA_LOG_D("HiPlayerImpl::LinkVideoDecoderFilter, and it's not drm-protected.");
+    }
+    return Status::OK;
 }
 }  // namespace Media
 }  // namespace OHOS

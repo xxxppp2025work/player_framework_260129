@@ -260,6 +260,7 @@ private:
     Status LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFilter, StreamType type);
     Status LinkSeiDecoder(const std::shared_ptr<Filter>& preFilter, StreamType type);
     bool IsVideoMime(const std::string& mime);
+    Status InitVideoDecoder();
 #endif
     bool IsAudioMime(const std::string& mime);
     bool IsSubtitleMime(const std::string& mime);
