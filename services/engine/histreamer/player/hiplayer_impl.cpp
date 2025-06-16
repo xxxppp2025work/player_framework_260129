@@ -3400,18 +3400,19 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
     }
     if (videoDecoder_ == nullptr) {
         Status ret = InitVideoDecoder();
-        FALSE_RETURN_V(Status == OK, ret);
+        FALSE_RETURN_V_NOLOG(Status == OK, ret);
     }
     completeState_.emplace_back(std::make_pair("VideoSink", false));
-    isNeedInit_ = surface_ != nullptr && !isVideoMuted_ && mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID;
-    if (!isNeedInit) {
+    bool needInit = surface_ != nullptr && !isVideoMuted_ && mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID;
+    if (!needInit) {
         videoDecoder_->SetMediaMuted(true);
     }
-    initialAVStates_.emplace_back(std::make_pair(EventType::EVENT_VIDEO_RENDERING_START, !isNeedInit_));
+    initialAVStates_.emplace_back(std::make_pair(EventType::EVENT_VIDEO_RENDERING_START, !needInit));
+    isVideoDecoderInited_ = needInit;
 #ifdef SUPPORT_START_STOP_ON_DEMAND
-    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, true, isNeedInit_);
+    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, true, needInit);
 #else
-    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, false, isNeedInit_);
+    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, false, needInit);
 #endif
 }
 #endif
@@ -3449,14 +3450,14 @@ int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
         if (videoDecoder_ != nullptr) {
             videoDecoder_->SetMediaMuted(isMuted);
         }
-        bool needReinit = !isMuted && surface_ != nullptr && ((!keepDecodingOnMute_ &&
-            isVideoMuted_ != isMuted) || (!isNeedInit_ && mutedMediaType_ == OHOS::Media::MediaType::MEDIA_TYPE_VID));
+        bool needReinit = !isMuted && surface_ != nullptr && ((!keepDecodingOnMute_ && isVideoMuted_ != isMuted) ||
+            (!isVideoDecoderInited_ && mutedMediaType_ == OHOS::Media::MediaType::MEDIA_TYPE_VID));
         isVideoMuted_ = isMuted;
         if (needReinit) {
             MEDIA_LOG_I("HiPlayerImpl::SetMediaMuted init video decoder");
             if (videoDecoder_ != nullptr) {
                 videoDecoder_->ReInitAndStart();
-                isNeedInit_ = true;
+                isVideoDecoderInited_ = true;
             }
             return MSERR_OK;
         }

@@ -489,7 +489,7 @@ private:
     bool isForceLoadVideo_ {false};
     bool keepDecodingOnMute_ = false;
     bool isVideoMuted_ = false;
-    bool isNeedInit_ = true;
+    bool isVideoDecoderInited_ = false;
 };
 } // namespace Media
 } // namespace OHOS
