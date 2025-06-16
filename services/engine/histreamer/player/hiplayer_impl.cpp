@@ -642,7 +642,7 @@ int32_t HiPlayerImpl::PrepareAsync()
     }
     isBufferingEnd_ = false;
     DoSetMediaSource(ret);
-    if (surface_ == nullptr && mutedMediaType_ == OHOS::Media::MediaType::MEDIA_TYPE_VID) {
+    if (mutedMediaType_ == OHOS::Media::MediaType::MEDIA_TYPE_VID) {
         MEDIA_LOG_I("HiPlayerImpl::PrepareAsync, do setMute true");
         demuxer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true, keepDecodingOnMute_);
     }
