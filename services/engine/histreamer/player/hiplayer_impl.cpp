@@ -3436,6 +3436,9 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
     }
     completeState_.emplace_back(std::make_pair("VideoSink", false));
     isNeedInit_ = surface_ != nullptr && !isVideoMuted_ && mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID;
+    if (!isNeedInit) {
+        videoDecoder_->SetMediaMuted(true);
+    }
     initialAVStates_.emplace_back(std::make_pair(EventType::EVENT_VIDEO_RENDERING_START, !isNeedInit_));
 #ifdef SUPPORT_START_STOP_ON_DEMAND
     return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, true, isNeedInit_);
@@ -3478,9 +3481,8 @@ int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
         if (videoDecoder_ != nullptr) {
             videoDecoder_->SetMediaMuted(isMuted);
         }
-        isVideoMuted_ = isMuted;
         bool needReinit = !isMuted && surface_ != nullptr && ((!keepDecodingOnMute_ &&
-            isVideoMuted_ != isMuted) || (!isNeedInit_ && OHOS::Media::MediaType::MEDIA_TYPE_VID));
+            isVideoMuted_ != isMuted) || (!isNeedInit_ && mediaType == OHOS::Media::MediaType::MEDIA_TYPE_VID));
         isVideoMuted_ = isMuted;
         if (needReinit) {
             MEDIA_LOG_I("HiPlayerImpl::SetMediaMuted init video decoder");
