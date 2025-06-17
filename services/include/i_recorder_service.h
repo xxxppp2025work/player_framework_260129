@@ -209,6 +209,17 @@ public:
     virtual int32_t SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode) = 0;
 
     /**
+     * @brief Sets the video B Frame encoding mode.
+     *
+     * @param sourceId Indicates the video source ID, which can be obtained from {@link SetVideoSource}.
+     * @param enableBFrame Indicates the B Frame to set.
+     * @return Returns {@link MSERR_OK} if the setting is successful; returns an error code otherwise.
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame) = 0;
+
+    /**
      * @brief Sets the video capture rate.
      *
      * This function must be called after {@link SetVideoSource} but before {@link Prepare}. It is valid when the
