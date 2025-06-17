@@ -3406,7 +3406,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
     }
     if (videoDecoder_ == nullptr) {
         Status ret = InitVideoDecoder();
-        FALSE_RETURN_V_NOLOG(Status == OK, ret);
+        FALSE_RETURN_V_NOLOG(ret == Status::OK, ret);
     }
     completeState_.emplace_back(std::make_pair("VideoSink", false));
     bool needInit = surface_ != nullptr && !isVideoMuted_ && mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID;
