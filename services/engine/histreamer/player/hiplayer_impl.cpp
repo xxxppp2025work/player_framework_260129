@@ -2416,6 +2416,12 @@ void HiPlayerImpl::OnEvent(const Event &event)
             HandleInitialPlayingStateChange(event.type);
             break;
         }
+        case EventType::EVENT_RELEASE_VIDEO_DECODER: {
+            if (videoDecoder_ != nullptr) {
+                videoDecoder_->ReleaseOnMuted();
+            }
+            break;
+        }
         default:
             OnEventContinue(event);
     }
