@@ -2417,9 +2417,7 @@ void HiPlayerImpl::OnEvent(const Event &event)
             break;
         }
         case EventType::EVENT_RELEASE_VIDEO_DECODER: {
-            if (videoDecoder_ != nullptr) {
-                videoDecoder_->ReleaseOnMuted();
-            }
+            ReleaseVideoDecoderOnMuted();
             break;
         }
         default:
@@ -3958,6 +3956,13 @@ Status HiPlayerImpl::InitVideoDecoder()
         MEDIA_LOG_D("HiPlayerImpl::LinkVideoDecoderFilter, and it's not drm-protected.");
     }
     return Status::OK;
+}
+
+void HiPlayerImpl::ReleaseVideoDecoderOnMuted()
+{
+    if (videoDecoder_ != nullptr) {
+        videoDecoder_->ReleaseOnMuted();
+    }
 }
 }  // namespace Media
 }  // namespace OHOS

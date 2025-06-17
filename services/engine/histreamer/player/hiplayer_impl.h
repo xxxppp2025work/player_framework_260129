@@ -317,6 +317,7 @@ private:
     void SetPostProcessor();
     void ResetEnableCameraPostProcess();
     void DoInitDemuxer();
+    void ReleaseVideoDecoderOnMuted();
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
