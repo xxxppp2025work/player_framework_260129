@@ -1930,11 +1930,11 @@ int32_t AVRecorderNapi::GetVideoProfile(std::unique_ptr<AVRecorderAsyncContext> 
     if (!CommonNapi::GetPropertyBool(env, item, "enableStableQualityMode", profile.enableStableQualityMode)) {
         MEDIA_LOGI("avRecorderProfile enableStableQualityMode is not set.");
         profile.enableStableQualityMode = false;
+    }
     if (!CommonNapi::GetPropertyBool(env, item, "enableBFrame", profile.enableBFrame)) {
         MEDIA_LOGI("avRecorderProfile enableBFrame is not set.");
         profile.enableBFrame = false;
     }
-
     MediaProfileLog(true, profile);
     return ret;
 }
