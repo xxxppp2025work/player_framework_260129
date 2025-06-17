@@ -105,6 +105,7 @@ private:
     void ConfigureVidIsHdr(const RecorderParam &recParam);
     void ConfigureVideoEnableTemporalScale(const RecorderParam &recParam);
     void ConfigureVidEnableStableQualityMode(const RecorderParam &recParam);
+    void ConfigureVidEnableBFrame(const RecorderParam &recParam);
     bool CheckAudioSourceType(AudioSourceType sourceType);
     void ConfigureRotation(const RecorderParam &recParam);
     Status HandleStopOperation();
