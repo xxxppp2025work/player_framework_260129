@@ -958,6 +958,13 @@ void HiRecorderImpl::ConfigureVidEnableStableQualityMode(const RecorderParam &re
     enableStableQualityMode_ = vidEnableStableQualityMode.enableStableQualityMode;
 }
 
+void HiRecorderImpl::ConfigureVidEnableBFrame(const RecorderParam &recParam)
+{
+    VidEnableBFrame vidEnableBFrame =
+        static_cast<const VidEnableBFrame&>(recParam);
+    enableBFrame_ = vidEnableBFrame.enableBFrame;
+}
+
 void HiRecorderImpl::ConfigureVideoEncoderFormat(const RecorderParam &recParam)
 {
     VidEnc vidEnc = static_cast<const VidEnc&>(recParam);
