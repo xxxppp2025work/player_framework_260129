@@ -3176,8 +3176,13 @@ bool ScreenCaptureServer::CheckDisplayArea(uint64_t displayId, OHOS::Rect area)
     auto screenWidth = targetDisplay->GetWidth();
     auto screenHeight = targetDisplay->GetHeight();
     MEDIA_LOGI("CheckDisplayArea display with width: %{public}d, height:%{public}d", screenWidth, screenHeight);
-    if (area.x + area.w > std::numeric_limits<int32_t>::max() ||
-        area.y + area.h > std::numeric_limits<int32_t>::max()) {
+    if (std::numeric_limits<int32_t>::max() < area.x || std::numeric_limits<int32_t>::max() < area.w ||
+        std::numeric_limits<int32_t>::max() < area.x + area.w) {
+        MEDIA_LOGE("CheckDisplayArea input area out of limit");
+        return false;
+    }
+    if (std::numeric_limits<int32_t>::max() < area.y || std::numeric_limits<int32_t>::max() < area.h ||
+        std::numeric_limits<int32_t>::max() < area.y + area.h) {
         MEDIA_LOGE("CheckDisplayArea input area out of limit");
         return false;
     }
