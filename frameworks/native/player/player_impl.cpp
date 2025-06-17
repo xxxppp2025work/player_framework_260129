@@ -64,6 +64,20 @@ std::shared_ptr<Player> PlayerFactory::CreatePlayer(const PlayerProducer produce
     return impl;
 }
 
+std::vector<pid_t> PlayerFactory::GetPlayerPids()
+{
+    std::vector<pid_t> pids = MediaServiceFactory::GetInstance().GetPlayerPids();
+    std::string pidLog = "GetPlayerPids size=" + std::to_string(pids.size());
+    if (pids.size() > 0) {
+        pidLog += ", contents:";
+        for (auto pid : pids) {
+            pidLog += std::to_string(pid) + ", ";
+        }
+    }
+    MEDIA_LOGI("%{public}s", pidLog.c_str());
+    return pids;
+}
+
 int32_t PlayerImpl::Init(const PlayerProducer producer)
 {
     MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Init in", FAKE_POINTER(this));
@@ -162,7 +176,14 @@ int32_t PlayerImpl::SetSource(int32_t fd, int64_t offset, int64_t size)
 
 int32_t PlayerImpl::SetSourceTask(int32_t fd, int64_t offset, int64_t size)
 {
-    auto ret = playerService_->SetSource(fd, offset, size);
+    int32_t ret = MSERR_OK;
+    FdsanFd reopenFd = FdUtils::ReOpenFd(fd);
+    if (reopenFd.Get() >= 0) {
+        MEDIA_LOGI("SetSourceTask: reopen success");
+        ret = playerService_->SetSource(reopenFd.Get(), offset, size);
+    } else {
+        ret = playerService_->SetSource(fd, offset, size);
+    }
     CHECK_AND_RETURN_RET_NOLOG(ret == MSERR_OK, ret);
     int32_t dupFd = dup(fd);
     MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " SetSourceTask dupFd", FAKE_POINTER(this));
@@ -883,6 +904,7 @@ int32_t PlayerImpl::EnableCameraPostprocessing()
     int fd = fdsanFd_->Get();
     MEDIA_LOGD("PlayerImpl EnableCameraPostprocessing reopen fd: %{public}d ", fd);
     FdsanFd reopenFd = FdUtils::ReOpenFd(fd);
+    CHECK_AND_RETURN_RET_LOG(reopenFd.Get() >= 0, MSERR_UNKNOWN, "EnableCameraPostprocessing: reopen failed");
     auto ret = SetReopenFd(reopenFd.Get());
     reopenFd.Reset();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_OK, "SetReopenFd failed.");
@@ -917,6 +939,21 @@ int32_t PlayerImpl::EnableReportMediaProgress(bool enable)
         "EnableReportMediaProgress", false, TIME_OUT_SECOND);
     CHECK_AND_RETURN_RET_NOLOG(ret != MSERR_OK && hiAppEventAgent_ != nullptr, ret);
     hiAppEventAgent_->TraceApiEvent(ret, "EnableReportMediaProgress", startTime, traceId_);
+    return ret;
+}
+
+int32_t PlayerImpl::EnableReportAudioInterrupt(bool enable)
+{
+    time_t startTime = time(nullptr);
+    ScopedTimer timer("EnableReportAudioInterrupt", OVERTIME_WARNING_MS);
+    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " EnableReportAudioInterrupt in, enable is %{public}d",
+        FAKE_POINTER(this), enable);
+    CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
+    int32_t ret = MSERR_OK;
+    LISTENER(ret = playerService_->EnableReportAudioInterrupt(enable),
+        "EnableReportAudioInterrupt", false, TIME_OUT_SECOND);
+    CHECK_AND_RETURN_RET_NOLOG(ret != MSERR_OK && hiAppEventAgent_ != nullptr, ret);
+    hiAppEventAgent_->TraceApiEvent(ret, "EnableReportAudioInterrupt", startTime, traceId_);
     return ret;
 }
 

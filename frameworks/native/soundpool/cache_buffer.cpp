@@ -105,7 +105,8 @@ void CacheBuffer::DealAudioRendererParams(AudioStandard::AudioRendererOptions &r
     rendererOptions.streamInfo.format = sampleFormat_;
     // Get channel count from trackFormat and set it to audiorender.
     trackFormat_.GetIntValue(MediaAVCodec::MediaDescriptionKey::MD_KEY_CHANNEL_COUNT, channelCount);
-    rendererOptions.streamInfo.channels = static_cast<AudioStandard::AudioChannel>(channelCount);
+    audioChannel_ = static_cast<AudioStandard::AudioChannel>(channelCount);
+    rendererOptions.streamInfo.channels = audioChannel_;
     // contentType streamUsage rendererFlags come from user.
     if (IsAudioRendererCanMix(audioRendererInfo)) {
         rendererOptions.strategy.concurrencyMode = AudioStandard::AudioConcurrencyMode::MIX_WITH_OTHERS;
@@ -201,6 +202,8 @@ void CacheBuffer::GetAvailableAudioRenderer(const AudioStandard::AudioRendererIn
             audioRenderer_ = CreateAudioRenderer(audioRendererInfo, playParams);
         }
         MEDIA_LOGI("CacheBuffer::GetAvailableAudioRenderer CreateAudioRenderer New end");
+        CHECK_AND_RETURN_LOG(audioRenderer_ != nullptr, "Invalid CreateAudioRenderer");
+        PrepareAudioRenderer(audioRenderer_);
     }
     MEDIA_LOGI("CacheBuffer::GetAvailableAudioRenderer end");
 }
@@ -215,7 +218,6 @@ int32_t CacheBuffer::PreparePlayInner(const AudioStandard::AudioRendererInfo &au
     }
     GetAvailableAudioRenderer(audioRendererInfo, playParams);
     CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL, "Invalid GetAvailableAudioRenderer");
-    PrepareAudioRenderer(audioRenderer_);
     DealPlayParamsBeforePlay(playParams);
     return MSERR_OK;
 }
@@ -275,6 +277,7 @@ int32_t CacheBuffer::HandleRendererNotStart(const int32_t streamID)
                 "streamID:%{public}d", streamID);
             callback_->OnPlayFinished(streamID_);
         }
+        isNeedFadeIn_ = true;
         return MSERR_OK;
     } else {
         MEDIA_LOGE("CacheBuffer::HandleRendererNotStart audioRenderer start failed,"
@@ -380,6 +383,7 @@ void CacheBuffer::DealWriteData(size_t length)
             bufDesc.dataLength = length;
             cacheDataFrameIndex_ += copyLength;
         }
+        FadeInAudioBuffer(bufDesc);
         audioRenderer_->Enqueue(bufDesc);
     } else {
         MEDIA_LOGE("OnWriteData, cacheDataFrameIndex_: %{public}zu, length: %{public}zu,"
@@ -580,5 +584,16 @@ void CacheBuffer::SetSourceDuration(int64_t durationMs)
     sourceDurationMs_ = durationMs;
 }
 
+void CacheBuffer::FadeInAudioBuffer(const AudioStandard::BufferDesc &bufDesc)
+{
+    if (isNeedFadeIn_) {
+        isNeedFadeIn_ = false;
+        MEDIA_LOGI("CacheBuffer::FadeInAudioBuffer, streamID:%{public}d", streamID_);
+        int32_t ret = AudioStandard::AudioRenderer::FadeInAudioBuffer(bufDesc, sampleFormat_, audioChannel_);
+        if (ret != AudioStandard::SUCCESS) {
+            MEDIA_LOGW("CacheBuffer::FadeInAudioBuffer failed ret: %{public}d, streamID:%{public}d", ret, streamID_);
+        }
+    }
+}
 } // namespace Media
 } // namespace OHOS

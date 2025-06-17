@@ -74,6 +74,23 @@ MediaClient::~MediaClient()
     MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
+int32_t MediaClient::ProxyForFreeze(const std::set<int32_t> &pidList, bool isProxy)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(IsAlived(), MSERR_SERVICE_DIED, "media service does not exist.");
+    MEDIA_LOGD("received Freeze Notification, pidSize = %{public}d, isProxy = %{public}d",
+               static_cast<int32_t>(pidList.size()), isProxy);
+    return mediaProxy_->FreezeStubForPids(pidList, isProxy);
+}
+
+int32_t MediaClient::ResetAllProxy()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(IsAlived(), MSERR_SERVICE_DIED, "media service does not exist.");
+    MEDIA_LOGI("received ResetAllProxy");
+    return mediaProxy_->ResetAllProxy();
+}
+
 bool MediaClient::IsAlived()
 {
     if (mediaProxy_ == nullptr) {
@@ -346,6 +363,13 @@ int32_t MediaClient::DestroyScreenCaptureControllerClient(std::shared_ptr<IScree
 }
 #endif
 
+std::vector<pid_t> MediaClient::GetPlayerPids()
+{
+    std::vector<pid_t> res;
+    CHECK_AND_RETURN_RET_LOG(IsAlived(), res, "MediaServer Is Not Alived");
+    return mediaProxy_->GetPlayerPids();
+}
+
 sptr<IStandardMonitorService> MediaClient::GetMonitorProxy()
 {
     std::unique_lock<std::mutex> lock(mutex_);
@@ -481,7 +505,10 @@ void MediaClient::DoMediaServerDied()
     std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGI("DoMediaServerDied");
     if (mediaProxy_ != nullptr) {
-        (void)mediaProxy_->AsObject()->RemoveDeathRecipient(deathRecipient_);
+        sptr<IRemoteObject> object = mediaProxy_->AsObject();
+        if (object != nullptr) {
+            object->RemoveDeathRecipient(deathRecipient_);
+        }
         mediaProxy_ = nullptr;
     }
     listenerStub_ = nullptr;
