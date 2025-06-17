@@ -138,6 +138,14 @@ int32_t RecorderImpl::RecorderImpl::SetVideoEnableStableQualityMode(int32_t sour
     return recorderService_->SetVideoEnableStableQualityMode(sourceId, enableStableQualityMode);
 }
 
+int32_t RecorderImpl::RecorderImpl::SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame)
+{
+    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoEnableBFrame in, sourceId is %{public}d, "
+        "enableBFrame is %{public}d", FAKE_POINTER(this), sourceId, enableBFrame);
+    CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_INVALID_OPERATION, "recorder service does not exist..");
+    return recorderService_->SetVideoEnableBFrame(sourceId, enableBFrame);
+}
+
 int32_t RecorderImpl::SetCaptureRate(int32_t sourceId, double fps)
 {
     MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetCaptureRate in, sourceId is %{public}d, "
