@@ -162,6 +162,7 @@ private:
     bool videoSourceIsRGBA_ = false;
     bool isWatermarkSupported_ = false;
     bool enableStableQualityMode_ = false;
+    bool enableBFrame_ = false;
 
     Mutex stateMutex_ {};
     ConditionVariable cond_ {};
