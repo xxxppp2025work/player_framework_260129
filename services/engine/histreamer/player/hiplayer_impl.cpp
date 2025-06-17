@@ -3937,7 +3937,6 @@ Status HiPlayerImpl::InitVideoDecoder()
         videoDecoder_->SetSeiMessageCbStatus(seiMessageCbStatus_  && IsLiveStream(), payloadTypes_);
     }
     videoDecoder_->SetPerfRecEnabled(isPerfRecEnabled_);
-    videoDecoder_->SetMutedMediaType(mutedMediaType_);
     // set decrypt config for drm videos
     if (isDrmProtected_) {
         std::unique_lock<std::mutex> lock(drmMutex_);
