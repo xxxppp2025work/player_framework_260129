@@ -198,7 +198,7 @@ public:
     virtual int32_t SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemporalScale) = 0;
 
     /**
-     * @brief SetVideoEnableStableQualityMode.
+     * @brief Sets the video stable quality encoding mode.
      *
      * @param sourceId Indicates the video source ID, which can be obtained from {@link SetVideoSource}.
      * @param enableStableQualityMode Indicates the stable quality mode to set.
