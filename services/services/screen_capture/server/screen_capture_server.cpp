@@ -3180,13 +3180,21 @@ bool ScreenCaptureServer::CheckDisplayArea(uint64_t displayId, OHOS::Rect area)
         std::numeric_limits<int32_t>::max() < area.x + area.w) {
         MEDIA_LOGE("CheckDisplayArea input area out of limit");
         return false;
+    } else {
+        MEDIA_LOGI("CheckDisplayArea input area x&w check pass");
     }
     if (std::numeric_limits<int32_t>::max() < area.y || std::numeric_limits<int32_t>::max() < area.h ||
         std::numeric_limits<int32_t>::max() < area.y + area.h) {
         MEDIA_LOGE("CheckDisplayArea input area out of limit");
         return false;
+    } else {
+        MEDIA_LOGI("CheckDisplayArea input area y&h check pass");
     }
-    if (area.x + area.w > screenWidth || area.y + area.h > screenHeight) {
+    MEDIA_LOGI("CheckDisplayArea start add x&w");
+    int32_t width = area.x + area.w;
+    MEDIA_LOGI("CheckDisplayArea start add y&h");
+    int32_t height = area.y + area.h
+    if (width > screenWidth || height > screenHeight) {
         MEDIA_LOGE("CheckDisplayArea input area out of range");
         return false;
     }
