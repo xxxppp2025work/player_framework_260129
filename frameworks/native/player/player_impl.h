@@ -42,6 +42,7 @@ public:
     int32_t SetRenderFirstFrame(bool display) override;
     int32_t SetPlayRange(int64_t start, int64_t end) override;
     int32_t SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_PREVIOUS_SYNC) override;
+    int32_t SetPlayRangeUsWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_PREVIOUS_SYNC) override;
     int32_t PrepareAsync() override;
     int32_t AddSubSource(const std::string &url) override;
     int32_t AddSubSource(int32_t fd, int64_t offset, int64_t size) override;
@@ -96,6 +97,7 @@ public:
     HiviewDFX::HiTraceId GetTraceId();
     int32_t SetReopenFd(int32_t fd) override;
     int32_t EnableCameraPostprocessing() override;
+    void TraceApiEvent(int errCode, const std::string& message, time_t startTime);
     int32_t ForceLoadVideo(bool status) override;
 private:
     void ResetSeekVariables();

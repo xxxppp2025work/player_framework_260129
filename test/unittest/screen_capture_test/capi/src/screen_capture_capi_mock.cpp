@@ -15,7 +15,7 @@
 
 #include "screen_capture_capi_mock.h"
 #include "native_mfmagic.h"
-#include "native_window.h"
+#include "external_window.h"
 
 using namespace std;
 using namespace OHOS;
@@ -227,8 +227,7 @@ int32_t ScreenCaptureCapiMock::StartScreenCaptureWithSurface(const std::any& val
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(screenCapture_ != nullptr, MSERR_INVALID_OPERATION, "screenCapture_ == nullptr");
     sptr<Surface> surface = std::any_cast<sptr<Surface>>(value);
-    OHNativeWindow* nativeWindow = new OHNativeWindow();
-    nativeWindow->surface = surface;
+    OHNativeWindow* nativeWindow = OH_NativeWindow_CreateNativeWindow(surface);
     return OH_AVScreenCapture_StartScreenCaptureWithSurface(screenCapture_, nativeWindow);
 }
 
@@ -287,7 +286,6 @@ int32_t ScreenCaptureCapiMock::ResizeCanvas(int32_t width, int32_t height)
 int32_t ScreenCaptureCapiMock::UpdateSurface(const std::any& surface)
 {
     return MSERR_OK;
-
 }
 
 int32_t ScreenCaptureCapiMock::SkipPrivacyMode(int32_t *windowIDs, int32_t windowCount)
@@ -379,4 +377,33 @@ int32_t ScreenCaptureCapiMock::ExcludeAudioContent(AVScreenCaptureFilterableAudi
     OH_AVScreenCapture_ContentFilter_AddAudioContent(contentFilter_,
         static_cast<OH_AVScreenCaptureFilterableAudioContent>(audioType));
     return OH_AVScreenCapture_ExcludeContent(screenCapture_, contentFilter_);
+}
+
+int32_t ScreenCaptureCapiMock::CreateCaptureStrategy()
+{
+    strategy_ = OH_AVScreenCapture_CreateCaptureStrategy();
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(strategy_ != nullptr, MSERR_UNKNOWN,
+        "OH_AVScreenCapture_CreateCaptureStrategy failed");
+    return MSERR_OK;
+}
+
+int32_t ScreenCaptureCapiMock::StrategyForKeepCaptureDuringCall(bool value)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(strategy_ != nullptr, MSERR_UNKNOWN,
+        "OH_AVScreenCapture_CreateCaptureStrategy failed");
+    return OH_AVScreenCapture_StrategyForKeepCaptureDuringCall(strategy_, value);
+}
+
+int32_t ScreenCaptureCapiMock::SetCaptureStrategy()
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(screenCapture_ != nullptr, MSERR_INVALID_OPERATION, "screenCapture_ == nullptr");
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(strategy_ != nullptr, MSERR_UNKNOWN,
+        "OH_AVScreenCapture_CreateCaptureStrategy failed");
+    return OH_AVScreenCapture_SetCaptureStrategy(screenCapture_, strategy_);
+}
+
+int32_t ScreenCaptureCapiMock::ReleaseCaptureStrategy()
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(strategy_ != nullptr, MSERR_INVALID_OPERATION, "strategy_ == nullptr");
+    return OH_AVScreenCapture_ReleaseCaptureStrategy(strategy_);
 }

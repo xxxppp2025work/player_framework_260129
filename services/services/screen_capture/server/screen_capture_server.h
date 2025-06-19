@@ -125,6 +125,7 @@ public:
     void NotifyStateChange(AVScreenCaptureStateCode stateCode);
     void NotifyDisplaySelected(uint64_t displayId);
     void NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent event, ScreenCaptureRect* area);
+    void NotifyUserSelected(ScreenCaptureUserSelectionInfo selectionInfo);
     int32_t SetAndCheckAppInfo(OHOS::AudioStandard::AppInfo &appInfo);
     void SetSCServerSaUid(int32_t saUid);
     int32_t GetSCServerSaUid();
@@ -135,6 +136,8 @@ public:
     std::shared_ptr<AudioCapturerWrapper> GetMicAudioCapture();
     bool IsStopAcquireAudioBufferFlag();
     bool IsMicrophoneSwitchTurnOn();
+    bool IsMicrophoneCaptureRunning();
+    bool IsInnerCaptureRunning();
     void SetInnerAudioCapture(std::shared_ptr<AudioCapturerWrapper> innerAudioCapture);
     int32_t StopInnerAudioCapture();
     void SetWindowIdList(uint64_t windowId);
@@ -254,10 +257,12 @@ private:
     int32_t RegisterWindowRelatedListener();
     int32_t SetCaptureAreaInner(uint64_t displayId, OHOS::Rect area);
     bool CheckDisplayArea(uint64_t displayId, OHOS::Rect area);
+    void PrepareUserSelectionInfo(ScreenCaptureUserSelectionInfo &selectionInfo);
 
 private:
     std::mutex mutex_;
     std::mutex cbMutex_;
+    std::mutex inCallMutex_;
     std::shared_ptr<ScreenCaptureObserverCallBack> screenCaptureObserverCb_ = nullptr;
     std::shared_ptr<ScreenCaptureCallBack> screenCaptureCb_ = nullptr;
     bool canvasRotation_ = false;
@@ -306,8 +311,8 @@ private:
     sptr<SCDeathRecipientListener> lifecycleListenerDeathRecipient_ = nullptr;
     sptr<SCWindowInfoChangedListener> windowInfoChangedListener_ = nullptr;
     bool isRegionCapture_ = false;
-    uint64_t regionDisplayId_;
-    OHOS::Rect regionArea_;
+    uint64_t regionDisplayId_ = 0;
+    OHOS::Rect regionArea_ = {0, 0, 0, 0};
 
     /* used for CAPTURE STREAM */
     sptr<IBufferConsumerListener> surfaceCb_ = nullptr;
@@ -367,6 +372,8 @@ private:
     static constexpr int64_t MAX_INNER_AUDIO_TIMEOUT_IN_NS = 2000000000; // 2s
     static constexpr int64_t AUDIO_INTERVAL_IN_NS = 20000000; // 20ms
     static constexpr int64_t NEG_AUDIO_INTERVAL_IN_NS = -20000000; // 20ms
+    static constexpr int32_t SELECT_TYPE_SCREEN = 0;
+    static constexpr int32_t SELECT_TYPE_WINDOW = 1;
 };
 } // namespace Media
 } // namespace OHOS

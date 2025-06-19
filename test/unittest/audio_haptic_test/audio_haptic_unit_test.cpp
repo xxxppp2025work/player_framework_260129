@@ -15,6 +15,8 @@
 
 #include "audio_haptic_unit_test.h"
 
+#include "audio_haptic_test_common.h"
+
 #include "media_errors.h"
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -41,14 +43,9 @@ static std::shared_ptr<AudioHapticPlayer> g_lowLatencyAudioHapticPlayer = nullpt
 static std::shared_ptr<AudioHapticPlayer> g_effectAudioHapticPlayer = nullptr;
 static std::shared_ptr<AudioHapticPlayer> g_nonSyncAudioHapticPlayer = nullptr;
 
-static AccessTokenID g_tokenId = 0;
-
 void AudioHapticUnitTest::SetUpTestCase(void)
 {
-    // SetSelfTokenID to foundation for ohos.permission.VIBRATE
-    g_tokenId = AccessTokenKit::GetNativeTokenId("foundation");
-    ASSERT_NE(0, g_tokenId);
-    ASSERT_EQ(0, SetSelfTokenID(g_tokenId));
+    ASSERT_NE(GetAllPermission(), 0);
 
     g_audioHapticManager = AudioHapticManagerFactory::CreateAudioHapticManager();
     ASSERT_NE(g_audioHapticManager, nullptr);
@@ -1287,6 +1284,45 @@ HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_SetHapticIntensity_001, TestSize
     EXPECT_EQ(MSERR_OK, result);
     result = g_effectAudioHapticPlayer->Release();
     EXPECT_EQ(MSERR_OK, result);
+}
+
+/**
+ * @tc.name  : Test AudioHapticPlayer SetHapticIntensity API
+ * @tc.number: AudioHapticPlayer_SetHapticIntensity_002
+ * @tc.desc  : Test AudioHapticPlayer SetHapticIntensity interface
+ */
+HWTEST_F(AudioHapticUnitTest, AudioHapticPlayer_SetHapticIntensity_002, TestSize.Level1)
+{
+    EXPECT_NE(g_audioHapticManager, nullptr);
+ 
+    int32_t sourceId = g_audioHapticManager->RegisterSource(AUDIO_TEST_URI, HAPTIC_TEST_URI);
+    EXPECT_NE(-1, sourceId);
+    AudioLatencyMode latencyMode = AudioLatencyMode::AUDIO_LATENCY_MODE_FAST;
+    g_audioHapticManager->SetAudioLatencyMode(sourceId, latencyMode);
+    AudioStandard::StreamUsage streamUsage = AudioStandard::StreamUsage::STREAM_USAGE_MUSIC;
+    g_audioHapticManager->SetStreamUsage(sourceId, streamUsage);
+    AudioHapticPlayerOptions options = {false, false};
+    auto audioHapticPlayer = g_audioHapticManager->CreatePlayer(sourceId, options);
+    
+    ASSERT_NE(audioHapticPlayer, nullptr);
+ 
+    int32_t result = audioHapticPlayer->Prepare();
+    EXPECT_EQ(MSERR_OK, result);
+ 
+    audioHapticPlayer->SetVolume(1.0f);
+    audioHapticPlayer->SetHapticIntensity(100.0f);
+    result = audioHapticPlayer->Start();
+    EXPECT_EQ(MSERR_OK, result);
+ 
+    sleep(1);
+    audioHapticPlayer->SetVolume(0.75f);
+    result = audioHapticPlayer->SetHapticIntensity(75.0f);
+    EXPECT_EQ(MSERR_OK, result);
+ 
+    result = audioHapticPlayer->SetHapticIntensity(50.0f);
+    EXPECT_EQ(ERR_OPERATE_NOT_ALLOWED, result);
+ 
+    audioHapticPlayer->Release();
 }
 } // namespace Media
 } // namespace OHOS

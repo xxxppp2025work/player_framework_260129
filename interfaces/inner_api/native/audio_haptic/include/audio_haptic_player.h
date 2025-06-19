@@ -24,6 +24,7 @@ namespace OHOS {
 namespace Media {
 constexpr int32_t FILE_DESCRIPTOR_ZERO = 0;
 constexpr int32_t FILE_DESCRIPTOR_INVALID = -1;
+const int32_t ERR_OPERATE_NOT_ALLOWED = 5400102;
 
 enum AudioHapticType {
     AUDIO_HAPTIC_TYPE_AUDIO = 0,
@@ -105,16 +106,19 @@ struct AudioHapticPlayerParam {
     HapticSource hapticSource;
     AudioLatencyMode latencyMode;
     AudioStandard::StreamUsage streamUsage;
+    int32_t audioHapticSyncId;
 
     AudioHapticPlayerParam() {};
     AudioHapticPlayerParam(const AudioHapticPlayerOptions &options,
         const AudioSource& audioSource, const HapticSource &hapticSource,
-        const AudioLatencyMode &latencyMode, const AudioStandard::StreamUsage &streamUsage)
+        const AudioLatencyMode &latencyMode, const AudioStandard::StreamUsage &streamUsage,
+        int32_t audioHapticSyncId = 0)
         : options(options),
           audioSource(audioSource),
           hapticSource(hapticSource),
           latencyMode(latencyMode),
-          streamUsage(streamUsage) {};
+          streamUsage(streamUsage),
+          audioHapticSyncId(audioHapticSyncId) {};
 };
 
 class AudioHapticPlayerCallback;
