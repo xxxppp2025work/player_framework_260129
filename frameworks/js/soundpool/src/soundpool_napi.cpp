@@ -43,6 +43,7 @@ SoundPoolNapi::~SoundPoolNapi()
 
 napi_value SoundPoolNapi::Init(napi_env env, napi_value exports)
 {
+	MEDIA_LOGD("Init start");
     napi_property_descriptor staticProperty[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createSoundPool", JsCreateSoundPool),
         DECLARE_NAPI_STATIC_FUNCTION("createParallelSoundPool", JsCreateParallelSoundPool),
