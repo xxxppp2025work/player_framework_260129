@@ -63,7 +63,6 @@ ohos_unittest("player_server_unit_test") {
     "c_utils:utils",
     "common_event_service:cesfwk_innerkits",
     "drivers_interface_camera:metadata",
-    "ets_runtime:libark_jsruntime",
     "graphic_2d:librender_service_base",
     "graphic_2d:librender_service_client",
     "graphic_surface:surface",
@@ -87,6 +86,12 @@ ohos_unittest("player_server_unit_test") {
     "qos_manager:qos",
     "window_manager:libwm",
   ]
+
+  if (defined(ark_hybrid) && ark_hybrid) {
+    external_deps += [ "runtime_core:libarkruntime" ]
+  } else {
+    external_deps += [ "ets_runtime:libark_jsruntime" ]
+  }
 
   if (player_framework_support_drm) {
     external_deps += [ "drm_framework:drm_framework" ]
