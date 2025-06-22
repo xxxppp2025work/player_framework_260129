@@ -968,7 +968,7 @@ std::shared_ptr<AudioCapturerWrapper> ScreenCaptureServer::GetMicAudioCapture()
 
 bool ScreenCaptureServer::IsStopAcquireAudioBufferFlag()
 {
-    return stopAcquireAudioBufferFromAudio_;
+    return stopAcquireAudioBufferFromAudio_.load();
 }
 
 void ScreenCaptureServer::SetDisplayId(uint64_t displayId)
@@ -2043,6 +2043,11 @@ int32_t ScreenCaptureServer::InitRecorderInfo(std::shared_ptr<IRecorderService> 
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN, "SetVideoFrameRate failed");
         ret = recorder->SetVideoEncodingBitRate(videoSourceId_, captureConfig_.videoInfo.videoEncInfo.videoBitrate);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN, "SetVideoEncodingBitRate failed");
+        ret = recorder->SetVideoEnableBFrame(videoSourceId_, captureConfig_.strategy.enableBFrame);
+        if (ret != MSERR_OK) {
+            MEDIA_LOGE("recorder SetVideoEnableBFrame failed");
+            // continue, do not return error
+        }
     }
     return MSERR_OK;
 }
@@ -2118,8 +2123,6 @@ int32_t ScreenCaptureServer::InitRecorder()
         consumer_ = recorder_->GetSurface(videoSourceId_);
         CHECK_AND_RETURN_RET_LOG(consumer_ != nullptr, MSERR_UNKNOWN, "recorder GetSurface failed");
     }
-    ret = recorder_->SetVideoEnableBFrame(videoSourceId_, captureConfig_.strategy.enableBFrame);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN, "recorder SetVideoEnableBFrame failed");
     CANCEL_SCOPE_EXIT_GUARD(0);
     MEDIA_LOGI("InitRecorder success");
     return MSERR_OK;
@@ -3708,7 +3711,7 @@ int32_t ScreenCaptureServer::StopScreenCaptureRecorder()
     MediaTrace trace("ScreenCaptureServer::StopScreenCaptureRecorder");
     int32_t ret = MSERR_OK;
     if (recorder_ != nullptr) {
-        stopAcquireAudioBufferFromAudio_ = true;
+        stopAcquireAudioBufferFromAudio_.store(true);
         if (recorderFileAudioType_ == AVScreenCaptureMixMode::MIX_MODE &&
             audioSource_ && audioSource_->IsInWaitMicSyncState() &&
             IsInnerCaptureRunning()) {
