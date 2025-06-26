@@ -508,19 +508,16 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
     asyncCtx->napi = extractor;
     asyncCtx->innerHelper_ = extractor->helper_;
     asyncCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
+    napi_valuetype valueType = napi_undefined;
     if (extractor->state_ != HelperState::HELPER_STATE_IDLE) {
         asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has set source once, unsupport set again");
-    }
-
-    napi_valuetype valueType = napi_undefined;
-    if (argCount < ARG_ONE || napi_typeof(env, args[ARG_ZERO], &valueType) != napi_ok || valueType != napi_string) {
+    } else if (argCount < ARG_ONE || napi_typeof(env, args[ARG_ZERO], &valueType) != napi_ok
+        || valueType != napi_string) {
         asyncCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "The input param is not string value");
+    } else {
+        extractor->url_ = CommonNapi::GetStringArgument(env, args[ARG_ZERO]);
+        (void)CommonNapi::GetPropertyMap(env, args[1], extractor->header_);
     }
-    extractor->url_ = CommonNapi::GetStringArgument(env, args[ARG_ZERO]);
-    if (extractor->url_.empty() || (extractor->url_.find("http://") != 0 && extractor->url_.find("https://") != 0)) {
-        asyncCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "The input param is not http/https address");
-    }
-    (void)CommonNapi::GetPropertyMap(env, args[1], extractor->header_);
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsSetUrlSource", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void *data) {
