@@ -375,6 +375,8 @@ void SoundDecoderCallback::OnOutputBufferAvailable(uint32_t index, AVCodecBuffer
         int32_t size = info.size;
         if (size >= 0) {
             uint8_t *buf = new(std::nothrow) uint8_t[size];
+        } else {
+            
         }
         if (buf != nullptr) {
             if (memcpy_s(buf, size, buffer->GetBase(), info.size) != EOK) {
