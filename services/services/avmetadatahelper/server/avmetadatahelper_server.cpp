@@ -127,7 +127,7 @@ int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::
     CHECK_AND_RETURN_RET_LOG(!uri.empty(), MSERR_INVALID_VAL, "uri is empty");
     int32_t permissionResult = MediaPermission::CheckNetWorkPermission(appUid_, appPid_, appTokenId_);
     if (permissionResult != Security::AccessToken::PERMISSION_GRANTED) {
-        MEDIA_LOGE("user do not have the right to access INTERNET");
+        MEDIA_LOGE("user do not have the right to access INTERNET, permission result: %{public}d", permissionResult);
         return MSERR_USER_NO_PERMISSION;
     }
     int32_t setSourceRes = MSERR_OK;

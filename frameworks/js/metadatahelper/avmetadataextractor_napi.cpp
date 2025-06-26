@@ -530,15 +530,13 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
         asyncCtx->napi->state_ = ret == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
         if (MSERR_USER_NO_PERMISSION == static_cast<MediaServiceErrCode>(ret)) {
             auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
-            std::string message = MSExtAVErrorToString(errCode) + "user no permission";
-            asyncCtx->SignError(errCode, message);
+            asyncCtx->SignError(errCode, MSErrorToString(static_cast<MediaServiceErrCode>(ret)));
             return;
         } else if (ret != MSERR_OK) {
             asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "set source fail, invalid operation");
             return;
-        } else {
-            asyncCtx->innerHelper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
         }
+        asyncCtx->innerHelper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated);
     asyncCtx.release();
