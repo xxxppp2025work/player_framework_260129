@@ -531,9 +531,6 @@ Status HiTransCoderImpl::ConfigureAudioParam(const TransCoderParam &transCoderPa
         case TransCoderPublicParamType::AUDIO_ENC_FMT: {
             AudioEnc audioEnc = static_cast<const AudioEnc&>(transCoderParam);
             MEDIA_LOG_I("HiTransCoderImpl::Configure audioEnc %{public}d", audioEnc.encFmt);
-            if (inputAudioMimeType_ == Plugins::MimeType::AUDIO_AAC) {
-                skipProcessFilterFlag_.isSameAudioEncFmt = true;
-            }
             audioEncFormat_->Set<Tag::MIME_TYPE>(Plugins::MimeType::AUDIO_AAC);
             break;
         }
@@ -544,13 +541,6 @@ Status HiTransCoderImpl::ConfigureAudioParam(const TransCoderParam &transCoderPa
                 OnEvent({"TranscoderEngine", EventType::EVENT_ERROR, MSERR_PARAMETER_VERIFICATION_FAILED});
                 return Status::ERROR_INVALID_PARAMETER;
             }
-            int64_t bitrate = -1;
-            audioEncFormat_->Get<Tag::MEDIA_BITRATE>(bitrate);
-            if (audioBitrate.bitRate == INVALID_AUDIO_BITRATE || audioBitrate.bitRate == bitrate) {
-                skipProcessFilterFlag_.isSameAudioBitrate = true;
-            }
-            audioBitrate.bitRate = audioBitrate.bitRate == INVALID_AUDIO_BITRATE ?
-                DEFAULT_AUDIO_BITRATE : audioBitrate.bitRate;
             MEDIA_LOG_I("HiTransCoderImpl::Configure audioBitrate %{public}d", audioBitrate.bitRate);
             audioEncFormat_->Set<Tag::MEDIA_BITRATE>(audioBitrate.bitRate);
             break;
