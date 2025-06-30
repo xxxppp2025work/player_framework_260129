@@ -1119,6 +1119,7 @@ void ScreenCaptureServer::RegisterPrivateWindowListener()
     displayListener_ = new PrivateWindowListenerInScreenCapture(screenCaptureServer);
     DisplayManager::GetInstance().RegisterPrivateWindowListener(displayListener_);
 }
+
 void ScreenCaptureServer::PostStartScreenCaptureSuccessAction()
 {
     std::unordered_map<std::string, std::string> payload;
@@ -2218,7 +2219,18 @@ int32_t ScreenCaptureServer::SetMicrophoneOn()
         if (ret != MSERR_OK) {
             MEDIA_LOGE("micAudioCapture Resume failed");
             isMicrophoneOn_ = false;
-            screenCaptureCb_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_MIC_UNAVAILABLE);
+            if (screenCaptureCb_) {
+                screenCaptureCb_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_MIC_UNAVAILABLE);
+            }
+            return ret;
+        }
+    } else if (micAudioCapture_->GetAudioCapturerState() == CAPTURER_STOPED) {
+        ret = micAudioCapture_->Start(appInfo_);
+        if (ret != MSERR_OK) {
+            MEDIA_LOGE("micAudioCapture Start failed");
+            if (screenCaptureCb_) {
+                screenCaptureCb_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_MIC_UNAVAILABLE);
+            }
             return ret;
         }
     } else if (micAudioCapture_->GetAudioCapturerState() != CAPTURER_RECORDING) {
