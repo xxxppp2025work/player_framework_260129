@@ -315,6 +315,5 @@ void LppDataPacket::DumpAVBufferToFile(
     }
     std::fclose(dumpFile);
 }
-
 }  // namespace Media
 }  // namespace OHOS
