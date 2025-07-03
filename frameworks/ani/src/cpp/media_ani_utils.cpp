@@ -39,7 +39,7 @@ ani_boolean MediaAniUtils::isArray(ani_env *env, ani_object object)
         "Can't find method isArray in Lescompat/Array.");
 
     CHECK_AND_RETURN_RET_LOG(ANI_OK == env->Class_CallStaticMethod_Boolean(cls, static_method, &isArray, object),
-        isArray, "Call method isArray failed.");
+        isArray, "Call method i1sArray failed.");
     return isArray;
 }
 
