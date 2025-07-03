@@ -535,6 +535,10 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
     } else {
         extractor->url_ = CommonNapi::GetStringArgument(env, args[ARG_ZERO]);
         (void)CommonNapi::GetPropertyMap(env, args[1], extractor->header_);
+        if (extractor->url_.empty()
+            || (extractor->url_.find("http://") != 0 && extractor->url_.find("https://") != 0)) {
+            asyncCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "The input param is not http/https address");
+        }
     }
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsSetUrlSource", NAPI_AUTO_LENGTH, &resource);
