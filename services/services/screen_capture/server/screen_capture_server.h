@@ -142,8 +142,6 @@ public:
     int32_t StopInnerAudioCapture();
     void SetWindowIdList(uint64_t windowId);
     std::vector<int32_t> GetWindowIdList();
-    void OnSceneSessionManagerDied(const wptr<IRemoteObject>& remote);
-    void SetDefaultDisplayIdOfWindows();
     uint64_t GetDefaultDisplayId();
     void SetCurDisplayId(uint64_t displayId);
     uint64_t GetCurDisplayId();
@@ -251,11 +249,6 @@ private:
 #endif
     bool DestroyPopWindow();
     void StopNotStartedScreenCapture(AVScreenCaptureStateCode stateCode);
-    int32_t RegisterWindowLifecycleListener(std::vector<int32_t> windowIdList);
-    int32_t UnRegisterWindowLifecycleListener();
-    int32_t RegisterWindowInfoChangedListener();
-    int32_t UnRegisterWindowInfoChangedListener();
-    int32_t RegisterWindowRelatedListener();
     int32_t SetCaptureAreaInner(uint64_t displayId, OHOS::Rect area);
     bool CheckDisplayArea(uint64_t displayId, OHOS::Rect area);
     void PrepareUserSelectionInfo(ScreenCaptureUserSelectionInfo &selectionInfo);
@@ -310,9 +303,6 @@ private:
     std::shared_ptr<NotificationLocalLiveViewContent> localLiveViewContent_;
     int64_t startTime_ = 0;
     sptr<UIExtensionAbilityConnection> connection_ = nullptr;
-    sptr<SCWindowLifecycleListener> windowLifecycleListener_ = nullptr;
-    sptr<SCDeathRecipientListener> lifecycleListenerDeathRecipient_ = nullptr;
-    sptr<SCWindowInfoChangedListener> windowInfoChangedListener_ = nullptr;
     bool isRegionCapture_ = false;
     uint64_t regionDisplayId_ = 0;
     OHOS::Rect regionArea_ = {0, 0, 0, 0};
