@@ -151,9 +151,10 @@ LppAudioRenderAdapter::~LppAudioRenderAdapter()
 int32_t LppAudioRenderAdapter::Init()
 {
     MEDIA_LOG_I("LppAudioRenderAdapter initialized.");
+    //Set isOffloadAllowed in rendererOptions before renderer creation because setOffloadAllowed is deprecated.
+    rendererOptions_.rendererInfo.isOffloadAllowed = true;
     audioRenderer_ = AudioStandard::AudioRenderer::Create(rendererOptions_);
     FALSE_RETURN_V_MSG(audioRenderer_ != nullptr, MSERR_NO_MEMORY, "audio renderer Start nullptr");
-    audioRenderer_->SetOffloadAllowed(true);
     audioRenderer_->SetInterruptMode(static_cast<AudioStandard::InterruptMode>(0));
     sampleRate_ = rendererOptions_.streamInfo.samplingRate;
     audioChannelCount_ = rendererOptions_.streamInfo.channels;
