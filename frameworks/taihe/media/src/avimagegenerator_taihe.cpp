@@ -96,6 +96,38 @@ void AVImageGeneratorImpl::ReleaseSync()
     MEDIA_LOGI("ReleaseSync Out");
 }
 
+void AVImageGeneratorImpl::ReleaseWithCallback()
+{
+    OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::ReleaseSync");
+    MEDIA_LOGI("ReleaseSync In");
+    if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+        return;
+    }
+    if (helper_ == nullptr) {
+        MEDIA_LOGE("AVImageGenerator is nullptr");
+    } else {
+        helper_->Release();
+    }
+    MEDIA_LOGI("ReleaseSync Out");
+}
+
+void AVImageGeneratorImpl::ReleaseReturnsPromise()
+{
+    OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::ReleaseSync");
+    MEDIA_LOGI("ReleaseSync In");
+    if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+        return;
+    }
+    if (helper_ == nullptr) {
+        MEDIA_LOGE("AVImageGenerator is nullptr");
+    } else {
+        helper_->Release();
+    }
+    MEDIA_LOGI("ReleaseSync Out");
+}
+
 optional<AVImageGenerator> CreateAVImageGeneratorSync()
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::CreateAVImageGeneratorSync");
@@ -110,3 +142,5 @@ optional<AVImageGenerator> CreateAVImageGeneratorSync()
 } // namespace ANI::Media
 
 TH_EXPORT_CPP_API_CreateAVImageGeneratorSync(CreateAVImageGeneratorSync);
+TH_EXPORT_CPP_API_CreateAVImageGeneratorWithCallback(CreateAVImageGeneratorSync);
+TH_EXPORT_CPP_API_CreateAVImageGeneratorReturnsPromise(CreateAVImageGeneratorSync);

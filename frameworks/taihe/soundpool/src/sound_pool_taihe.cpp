@@ -509,4 +509,6 @@ void SoundPoolImpl::SoundPoolAsyncSignError(int32_t errCode, const std::string &
 }
 }
 
+TH_EXPORT_CPP_API_CreateSoundPoolWithCallback(ANI::Media::CreateSoundPoolSync);
 TH_EXPORT_CPP_API_CreateSoundPoolSync(ANI::Media::CreateSoundPoolSync);
+TH_EXPORT_CPP_API_CreateSoundPoolReturnsPromise(ANI::Media::CreateSoundPoolSync);
