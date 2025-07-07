@@ -141,6 +141,7 @@ private:
     bool CheckPrivacyWindowSkipPermission();
     int32_t RequestUserPrivacyAuthority();
     int32_t StartPrivacyWindow();
+    ScreenScaleMode GetScreenScaleMode(const AVScreenCaptureFillMode &fillMode);
 #ifdef PC_STANDARD
     bool IsHopper();
     int32_t MakeVirtualScreenMirrorForWindowForHopper(sptr<Rosen::Display> defaultDisplay,
