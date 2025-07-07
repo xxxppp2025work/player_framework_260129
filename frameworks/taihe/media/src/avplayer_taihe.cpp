@@ -694,6 +694,64 @@ array<map<string, MediaDescriptionValue>> AVPlayerImpl::GetTrackDescriptionSync(
     return array<map<string, MediaDescriptionValue>>(tdResult);
 }
 
+array<map<string, MediaDescriptionValue>> AVPlayerImpl::GetTrackDescriptionWithCallback()
+{
+    MediaTrace trace("AVPlayer::get trackDescription");
+    MEDIA_LOGI("GetTrackDescription In");
+    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetTrackDescription EnqueueTask In", FAKE_POINTER(this));
+    context->asyncTask = GetTrackDescriptionTask(context);
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetTrackDescription EnqueueTask Out", FAKE_POINTER(this));
+    auto result = context->asyncTask->GetResult();
+    std::vector<map<string, MediaDescriptionValue>> tdResult;
+    if (!result.HasResult()) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task has been cleared");
+        return array<map<string, MediaDescriptionValue>>(tdResult);
+    }
+    if (result.Value().first != MSERR_EXT_API9_OK) {
+        set_business_error(result.Value().first, result.Value().second);
+        return array<map<string, MediaDescriptionValue>>(tdResult);
+    }
+    auto vec = context->trackInfoVec_;
+    for (size_t index = 0; index < vec.size(); ++index) {
+        map<string, MediaDescriptionValue> description;
+        description = MediaTaiheUtils::CreateFormatBuffer(vec[index]);
+        tdResult.push_back(description);
+    }
+    context.release();
+    MEDIA_LOGI("GetTrackDescription Out");
+    return array<map<string, MediaDescriptionValue>>(tdResult);
+}
+
+array<map<string, MediaDescriptionValue>> AVPlayerImpl::GetTrackDescriptionReturnsPromise()
+{
+    MediaTrace trace("AVPlayer::get trackDescription");
+    MEDIA_LOGI("GetTrackDescription In");
+    std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetTrackDescription EnqueueTask In", FAKE_POINTER(this));
+    context->asyncTask = GetTrackDescriptionTask(context);
+    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetTrackDescription EnqueueTask Out", FAKE_POINTER(this));
+    auto result = context->asyncTask->GetResult();
+    std::vector<map<string, MediaDescriptionValue>> tdResult;
+    if (!result.HasResult()) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task has been cleared");
+        return array<map<string, MediaDescriptionValue>>(tdResult);
+    }
+    if (result.Value().first != MSERR_EXT_API9_OK) {
+        set_business_error(result.Value().first, result.Value().second);
+        return array<map<string, MediaDescriptionValue>>(tdResult);
+    }
+    auto vec = context->trackInfoVec_;
+    for (size_t index = 0; index < vec.size(); ++index) {
+        map<string, MediaDescriptionValue> description;
+        description = MediaTaiheUtils::CreateFormatBuffer(vec[index]);
+        tdResult.push_back(description);
+    }
+    context.release();
+    MEDIA_LOGI("GetTrackDescription Out");
+    return array<map<string, MediaDescriptionValue>>(tdResult);
+}
+
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::StopTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
@@ -1410,6 +1468,64 @@ void AVPlayerImpl::StopSync()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop Out", FAKE_POINTER(this));
 }
 
+void AVPlayerImpl::StopWithCallback()
+{
+    MediaTrace trace("AVPlayerImpl::stop");
+    MEDIA_LOGI("TaiheStop In");
+
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    auto state = GetCurrentState();
+    if (state == AVPlayerState::STATE_IDLE ||
+        state == AVPlayerState::STATE_INITIALIZED ||
+        state == AVPlayerState::STATE_RELEASED ||
+        state == AVPlayerState::STATE_ERROR) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not prepared/playing/paused/completed, unsupport stop operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = StopTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask Out", FAKE_POINTER(this));
+    }
+    MEDIA_LOGI("Wait TaiheStop Task Start");
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
+    MEDIA_LOGI("Wait TaiheStop Task End");
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop Out", FAKE_POINTER(this));
+}
+
+
+void AVPlayerImpl::StopReturnsPromise()
+{
+    MediaTrace trace("AVPlayerImpl::stop");
+    MEDIA_LOGI("TaiheStop In");
+
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    auto state = GetCurrentState();
+    if (state == AVPlayerState::STATE_IDLE ||
+        state == AVPlayerState::STATE_INITIALIZED ||
+        state == AVPlayerState::STATE_RELEASED ||
+        state == AVPlayerState::STATE_ERROR) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not prepared/playing/paused/completed, unsupport stop operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = StopTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask Out", FAKE_POINTER(this));
+    }
+    MEDIA_LOGI("Wait TaiheStop Task Start");
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
+    MEDIA_LOGI("Wait TaiheStop Task End");
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop Out", FAKE_POINTER(this));
+}
+
+
 bool AVPlayerImpl::IsSystemApp()
 {
     static bool isSystemApp = false;
@@ -1464,6 +1580,58 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PlayTask()
 }
 
 void AVPlayerImpl::PlaySync()
+{
+    MediaTrace trace("AVPlayerImpl::play");
+    MEDIA_LOGI("TaihePlay In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    auto state = GetCurrentState();
+    if (state != AVPlayerState::STATE_PREPARED &&
+        state != AVPlayerState::STATE_PAUSED &&
+        state != AVPlayerState::STATE_COMPLETED &&
+        state != AVPlayerState::STATE_PLAYING) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not prepared/paused/completed, unsupport play operation");
+    } else if (state == AVPlayerState::STATE_COMPLETED && IsLiveSource()) {
+        set_business_error(MSERR_EXT_API9_UNSUPPORT_CAPABILITY, "In live mode, replay not be allowed.");
+    } else {
+        context->asyncTask = PlayTask();
+    }
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay EnqueueTask In", FAKE_POINTER(this));
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay Out", FAKE_POINTER(this));
+}
+
+void AVPlayerImpl::PlayWithCallback()
+{
+    MediaTrace trace("AVPlayerImpl::play");
+    MEDIA_LOGI("TaihePlay In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    auto state = GetCurrentState();
+    if (state != AVPlayerState::STATE_PREPARED &&
+        state != AVPlayerState::STATE_PAUSED &&
+        state != AVPlayerState::STATE_COMPLETED &&
+        state != AVPlayerState::STATE_PLAYING) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not prepared/paused/completed, unsupport play operation");
+    } else if (state == AVPlayerState::STATE_COMPLETED && IsLiveSource()) {
+        set_business_error(MSERR_EXT_API9_UNSUPPORT_CAPABILITY, "In live mode, replay not be allowed.");
+    } else {
+        context->asyncTask = PlayTask();
+    }
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay EnqueueTask In", FAKE_POINTER(this));
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay Out", FAKE_POINTER(this));
+}
+
+void AVPlayerImpl::PlayReturnsPromise()
 {
     MediaTrace trace("AVPlayerImpl::play");
     MEDIA_LOGI("TaihePlay In");
@@ -1569,6 +1737,58 @@ void AVPlayerImpl::ResetSync()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset Out", FAKE_POINTER(this));
 }
 
+void AVPlayerImpl::ResetWithCallback()
+{
+    MediaTrace trace("AVPlayerImpl::reset");
+    MEDIA_LOGI("TaiheReset In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is released, unsupport reset operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = ResetTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset EnqueueTask Out", FAKE_POINTER(this));
+        if (dataSrcCb_ != nullptr) {
+            dataSrcCb_->ClearCallbackReference();
+            dataSrcCb_ = nullptr;
+        }
+        isLiveStream_ = false;
+    }
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset Out", FAKE_POINTER(this));
+}
+
+void AVPlayerImpl::ResetReturnsPromise()
+{
+    MediaTrace trace("AVPlayerImpl::reset");
+    MEDIA_LOGI("TaiheReset In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is released, unsupport reset operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = ResetTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset EnqueueTask Out", FAKE_POINTER(this));
+        if (dataSrcCb_ != nullptr) {
+            dataSrcCb_->ClearCallbackReference();
+            dataSrcCb_ = nullptr;
+        }
+        isLiveStream_ = false;
+    }
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset Out", FAKE_POINTER(this));
+}
+
 void AVPlayerImpl::StopTaskQue()
 {
     MEDIA_LOGI("0x%{public}06" PRIXPTR " StopTaskQue In", FAKE_POINTER(this));
@@ -1637,6 +1857,42 @@ void AVPlayerImpl::ReleaseSync()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease Out", FAKE_POINTER(this));
 }
 
+void AVPlayerImpl::ReleaseWithCallback()
+{
+    MediaTrace trace("AVPlayerImpl::release");
+    MEDIA_LOGI("TaiheRelease In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask In", FAKE_POINTER(this));
+    context->asyncTask = ReleaseTask();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask Out", FAKE_POINTER(this));
+    if (dataSrcCb_ != nullptr) {
+        dataSrcCb_->ClearCallbackReference();
+        dataSrcCb_ = nullptr;
+    }
+
+    context->CheckTaskResult();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease Out", FAKE_POINTER(this));
+}
+
+void AVPlayerImpl::ReleaseReturnsPromise()
+{
+    MediaTrace trace("AVPlayerImpl::release");
+    MEDIA_LOGI("TaiheRelease In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask In", FAKE_POINTER(this));
+    context->asyncTask = ReleaseTask();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask Out", FAKE_POINTER(this));
+    if (dataSrcCb_ != nullptr) {
+        dataSrcCb_->ClearCallbackReference();
+        dataSrcCb_ = nullptr;
+    }
+
+    context->CheckTaskResult();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease Out", FAKE_POINTER(this));
+}
+
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PauseTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
@@ -1666,6 +1922,50 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PauseTask()
 }
 
 void AVPlayerImpl::PauseSync()
+{
+    MediaTrace trace("AVPlayerImpl::pause");
+    MEDIA_LOGI("TaihePause In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+    auto state = GetCurrentState();
+    if (state != AVPlayerState::STATE_PLAYING && state != AVPlayerState::STATE_PAUSED) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not playing, unsupport pause operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = PauseTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask Out", FAKE_POINTER(this));
+    }
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause Out", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::PauseWithCallback()
+{
+    MediaTrace trace("AVPlayerImpl::pause");
+    MEDIA_LOGI("TaihePause In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+    auto state = GetCurrentState();
+    if (state != AVPlayerState::STATE_PLAYING && state != AVPlayerState::STATE_PAUSED) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not playing, unsupport pause operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = PauseTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask Out", FAKE_POINTER(this));
+    }
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult();
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause Out", FAKE_POINTER(this));
+    return;
+}
+
+void AVPlayerImpl::PauseReturnsPromise()
 {
     MediaTrace trace("AVPlayerImpl::pause");
     MEDIA_LOGI("TaihePause In");
@@ -1722,6 +2022,54 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PrepareTask()
 }
 
 void AVPlayerImpl::PrepareSync()
+{
+    MediaTrace trace("AVPlayerImpl::prepare");
+    MEDIA_LOGI("TaihePrepare In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    auto state = GetCurrentState();
+    if (state != AVPlayerState::STATE_INITIALIZED &&
+        state != AVPlayerState::STATE_STOPPED &&
+        state != AVPlayerState::STATE_PREPARED) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not stopped or initialized, unsupport prepare operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = PrepareTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask Out", FAKE_POINTER(this));
+    }
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare Out", FAKE_POINTER(this));
+}
+
+void AVPlayerImpl::PrepareWithCallback()
+{
+    MediaTrace trace("AVPlayerImpl::prepare");
+    MEDIA_LOGI("TaihePrepare In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    auto state = GetCurrentState();
+    if (state != AVPlayerState::STATE_INITIALIZED &&
+        state != AVPlayerState::STATE_STOPPED &&
+        state != AVPlayerState::STATE_PREPARED) {
+        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "current state is not stopped or initialized, unsupport prepare operation");
+    } else {
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask In", FAKE_POINTER(this));
+        context->asyncTask = PrepareTask();
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask Out", FAKE_POINTER(this));
+    }
+    auto t1 = std::thread([context]() {
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+    });
+    t1.detach();
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare Out", FAKE_POINTER(this));
+}
+
+void AVPlayerImpl::PrepareReturnsPromise()
 {
     MediaTrace trace("AVPlayerImpl::prepare");
     MEDIA_LOGI("TaihePrepare In");
@@ -2709,3 +3057,5 @@ optional<AVPlayer> CreateAVPlayerSync()
 }
 }
 TH_EXPORT_CPP_API_CreateAVPlayerSync(CreateAVPlayerSync);
+TH_EXPORT_CPP_API_CreateAVPlayerWithCallback(CreateAVPlayerSync);
+TH_EXPORT_CPP_API_CreateAVPlayerReturnsPromise(CreateAVPlayerSync);

@@ -151,7 +151,149 @@ optional<string> VideoRecorderImpl::GetInputSurfaceSync()
     return res;
 }
 
+optional<string> VideoRecorderImpl::GetInputSurfaceWithCallback()
+{
+    MEDIA_LOGD("GetInputSurface In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    auto res = optional<string>(std::nullopt);
+    CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, res, "asyncCtx is nullptr!");
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+        return res;
+    }
+
+    asyncCtx->taihe->surface_ = asyncCtx->taihe->recorder_->GetSurface(asyncCtx->taihe->videoSourceID); // source id
+    if (asyncCtx->taihe->surface_ != nullptr) {
+        OHOS::SurfaceError error = OHOS::SurfaceUtils::GetInstance()->Add(asyncCtx->taihe->surface_->GetUniqueId(),
+            asyncCtx->taihe->surface_);
+        if (error != OHOS::SURFACE_ERROR_OK) {
+            SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+        }
+        std::string surfaceId = std::to_string(asyncCtx->taihe->surface_->GetUniqueId());
+        res = optional<string>(std::in_place, surfaceId);
+    } else {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+    }
+    asyncCtx.release();
+    return res;
+}
+
+optional<string> VideoRecorderImpl::GetInputSurfaceReturnsPromise()
+{
+    MEDIA_LOGD("GetInputSurface In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    auto res = optional<string>(std::nullopt);
+    CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, res, "asyncCtx is nullptr!");
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+        return res;
+    }
+
+    asyncCtx->taihe->surface_ = asyncCtx->taihe->recorder_->GetSurface(asyncCtx->taihe->videoSourceID); // source id
+    if (asyncCtx->taihe->surface_ != nullptr) {
+        OHOS::SurfaceError error = OHOS::SurfaceUtils::GetInstance()->Add(asyncCtx->taihe->surface_->GetUniqueId(),
+            asyncCtx->taihe->surface_);
+        if (error != OHOS::SURFACE_ERROR_OK) {
+            SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+        }
+        std::string surfaceId = std::to_string(asyncCtx->taihe->surface_->GetUniqueId());
+        res = optional<string>(std::in_place, surfaceId);
+    } else {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+    }
+    asyncCtx.release();
+    return res;
+}
+
 void VideoRecorderImpl::PrepareSync(VideoRecorderConfig const& config)
+{
+    MEDIA_LOGD("VideoRecorderNapi Prepare In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    std::string urlPath = static_cast<std::string>(config.url);
+
+    VideoRecorderProperties videoProperties;
+    asyncCtx->taihe->GetConfig(config, asyncCtx, videoProperties);
+
+    if (asyncCtx->taihe->GetVideoRecorderProperties(config, videoProperties) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_INVALID_PARAMETER, "prepare", "", "get videoProperties failed.");
+    }
+
+    if (asyncCtx->taihe->SetVideoRecorderProperties(asyncCtx, videoProperties) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_INVALID_PARAMETER, "prepare", "", "set videoProperties failed.");
+    }
+    if (asyncCtx->taihe->SetUrl(urlPath) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_INVALID_PARAMETER, "urlPath", "", "the url is not valid.");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PREPARED;
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "prepare", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Prepare() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "prepare", "");
+    }
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::PrepareWithCallback(VideoRecorderConfig const& config)
+{
+    MEDIA_LOGD("VideoRecorderNapi Prepare In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    std::string urlPath = static_cast<std::string>(config.url);
+
+    VideoRecorderProperties videoProperties;
+    asyncCtx->taihe->GetConfig(config, asyncCtx, videoProperties);
+
+    if (asyncCtx->taihe->GetVideoRecorderProperties(config, videoProperties) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_INVALID_PARAMETER, "prepare", "", "get videoProperties failed.");
+    }
+
+    if (asyncCtx->taihe->SetVideoRecorderProperties(asyncCtx, videoProperties) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_INVALID_PARAMETER, "prepare", "", "set videoProperties failed.");
+    }
+    if (asyncCtx->taihe->SetUrl(urlPath) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_INVALID_PARAMETER, "urlPath", "", "the url is not valid.");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PREPARED;
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "prepare", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Prepare() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "prepare", "");
+    }
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::PrepareReturnsPromise(VideoRecorderConfig const& config)
 {
     MEDIA_LOGD("VideoRecorderNapi Prepare In");
     auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
@@ -210,6 +352,50 @@ void VideoRecorderImpl::StartSync()
     asyncCtx.release();
 }
 
+void VideoRecorderImpl::StartWithCallback()
+{
+    MEDIA_LOGD("Start In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Start", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Start() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Start", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PLAYING;
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::StartReturnsPromise()
+{
+    MEDIA_LOGD("Start In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Start", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Start() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Start", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PLAYING;
+    asyncCtx.release();
+}
+
 void VideoRecorderImpl::PauseSync()
 {
     MEDIA_LOGD("Pause In");
@@ -232,7 +418,95 @@ void VideoRecorderImpl::PauseSync()
     asyncCtx.release();
 }
 
+void VideoRecorderImpl::PauseWithCallback()
+{
+    MEDIA_LOGD("Pause In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Pause", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Pause() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Pause", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PAUSED;
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::PauseReturnsPromise()
+{
+    MEDIA_LOGD("Pause In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Pause", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Pause() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Pause", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PAUSED;
+    asyncCtx.release();
+}
+
 void VideoRecorderImpl::StopSync()
+{
+    MEDIA_LOGD("Stop In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Stop", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Stop(false) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Stop", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_STOPPED;
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::StopWithCallback()
+{
+    MEDIA_LOGD("Stop In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Stop", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Stop(false) != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Stop", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_STOPPED;
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::StopReturnsPromise()
 {
     MEDIA_LOGD("Stop In");
     auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
@@ -283,6 +557,66 @@ void VideoRecorderImpl::ResetSync()
     asyncCtx.release();
 }
 
+void VideoRecorderImpl::ResetWithCallback()
+{
+    MEDIA_LOGD("Reset In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
+        return;
+    }
+    if (asyncCtx->taihe->surface_ != nullptr) {
+        auto id = asyncCtx->taihe->surface_->GetUniqueId();
+        if (asyncCtx->taihe->IsSurfaceIdValid(id)) {
+            (void)OHOS::SurfaceUtils::GetInstance()->Remove(id);
+        }
+        asyncCtx->taihe->surface_ = nullptr;
+    }
+    if (asyncCtx->taihe->recorder_->Reset() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_IDLE;
+    asyncCtx.release();
+}
+
+
+void VideoRecorderImpl::ResetReturnsPromise()
+{
+    MEDIA_LOGD("Reset In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
+        return;
+    }
+    if (asyncCtx->taihe->surface_ != nullptr) {
+        auto id = asyncCtx->taihe->surface_->GetUniqueId();
+        if (asyncCtx->taihe->IsSurfaceIdValid(id)) {
+            (void)OHOS::SurfaceUtils::GetInstance()->Remove(id);
+        }
+        asyncCtx->taihe->surface_ = nullptr;
+    }
+    if (asyncCtx->taihe->recorder_->Reset() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_IDLE;
+    asyncCtx.release();
+}
+
+
 void VideoRecorderImpl::ResumeSync()
 {
     MEDIA_LOGD("Resume In");
@@ -305,7 +639,111 @@ void VideoRecorderImpl::ResumeSync()
     asyncCtx.release();
 }
 
+void VideoRecorderImpl::ResumeWithCallback()
+{
+    MEDIA_LOGD("Resume In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Resume", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Resume() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Resume", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PLAYING;
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::ResumeReturnsPromise()
+{
+    MEDIA_LOGD("Resume In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Resume", "");
+        return;
+    }
+    if (asyncCtx->taihe->recorder_->Resume() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Resume", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PLAYING;
+    asyncCtx.release();
+}
+
 void VideoRecorderImpl::ReleaseSync()
+{
+    MEDIA_LOGD("Release In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
+        return;
+    }
+    if (asyncCtx->taihe->surface_ != nullptr) {
+        auto id = asyncCtx->taihe->surface_->GetUniqueId();
+        if (asyncCtx->taihe->IsSurfaceIdValid(id)) {
+            (void)OHOS::SurfaceUtils::GetInstance()->Remove(id);
+        }
+        asyncCtx->taihe->surface_ = nullptr;
+    }
+    if (asyncCtx->taihe->recorder_->Release() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_IDLE;
+    asyncCtx->taihe->CancelCallback();
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::ReleaseWithCallback()
+{
+    MEDIA_LOGD("Release In");
+    auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
+    asyncCtx->taihe = this;
+
+    if (!MediaTaiheUtils::SystemPermission()) {
+        SignError(asyncCtx.get(),
+            MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
+    }
+
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->recorder_ == nullptr) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
+        return;
+    }
+    if (asyncCtx->taihe->surface_ != nullptr) {
+        auto id = asyncCtx->taihe->surface_->GetUniqueId();
+        if (asyncCtx->taihe->IsSurfaceIdValid(id)) {
+            (void)OHOS::SurfaceUtils::GetInstance()->Remove(id);
+        }
+        asyncCtx->taihe->surface_ = nullptr;
+    }
+    if (asyncCtx->taihe->recorder_->Release() != MSERR_OK) {
+        SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
+    }
+    asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_IDLE;
+    asyncCtx->taihe->CancelCallback();
+    asyncCtx.release();
+}
+
+void VideoRecorderImpl::ReleaseReturnsPromise()
 {
     MEDIA_LOGD("Release In");
     auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>();
@@ -498,3 +936,5 @@ void VideoRecorderImpl::SetCallbackReference(const std::string &callbackName, st
 } // namespace ANI
 
 TH_EXPORT_CPP_API_CreateVideoRecorderSync(CreateVideoRecorderSync);
+TH_EXPORT_CPP_API_createVideoRecorderWithCallback(CreateVideoRecorderSync);
+TH_EXPORT_CPP_API_createVideoRecorderReturnsPromise(CreateVideoRecorderSync);
