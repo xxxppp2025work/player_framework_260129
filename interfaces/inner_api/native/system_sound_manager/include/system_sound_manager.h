@@ -71,6 +71,14 @@ enum SystemSoundError {
     ERROR_INVALID_PARAM = 20700007,
 };
 
+struct paramsForAddCustomizedTone {
+    std::string dstPath;
+    int32_t srcFd;
+    int32_t length;
+    int32_t offset;
+    bool duplicateFile;
+};
+
 class SystemSoundManager {
 public:
     virtual ~SystemSoundManager() = default;

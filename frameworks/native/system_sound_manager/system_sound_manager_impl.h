@@ -58,13 +58,6 @@ struct DatabaseTool {
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = nullptr;
 };
 
-struct ParamsForWriteFile {
-    std::string dstPath;
-    off_t fileSize;
-    int32_t srcFd;
-    int32_t length;
-};
-
 class SystemSoundManagerImpl : public SystemSoundManager {
 public:
     SystemSoundManagerImpl();
