@@ -300,15 +300,12 @@ public:
             }
             auto fnObject = reinterpret_cast<ani_fn_object>(floatArrayRef->cb_);
 
-            ani_class cls {};
-            static const std::string className = "Lescompat/Array;";
-            floatArrayRef->env_->FindClass(className.c_str(), &cls);
             ani_string str = nullptr;
             const char *utf8String = std::to_string(trackInfo.size()).c_str();
             const ani_size stringLength = strlen(utf8String);
             floatArrayRef->env_->String_NewUTF8(utf8String, stringLength, &str);
-            ani_array_ref arg1 = nullptr;
-            floatArrayRef->env_->Array_New_Ref(cls, stringLength, str, &arg1);
+            ani_array arg1 = nullptr;
+            floatArrayRef->env_->Array_New(stringLength, str, &arg1);
 
             std::vector<ani_ref> args = {reinterpret_cast<ani_ref>(&arg1)};
 
