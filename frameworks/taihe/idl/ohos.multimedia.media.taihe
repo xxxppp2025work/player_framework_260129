@@ -36,6 +36,7 @@ struct AVDataSrcDescriptor {
     callback: (buffer: @arraybuffer Array<u8>, length: f64, pos: Optional<f64>) => f64;
 }
 
+function CreateAVImageGeneratorSync(): Optional<AVImageGenerator>;
 @static_overload("createAVImageGenerator")
 @async 
 function CreateAVImageGeneratorWithCallback(): Optional<AVImageGenerator>;
@@ -43,7 +44,7 @@ function CreateAVImageGeneratorWithCallback(): Optional<AVImageGenerator>;
 @promise 
 function CreateAVImageGeneratorReturnsPromise(): Optional<AVImageGenerator>;
 
-
+function CreateAVPlayerSync(): Optional<AVPlayer>;
 @static_overload("createAVPlayer")
 @async 
 function CreateAVPlayerWithCallback(): Optional<AVPlayer>;
@@ -51,7 +52,7 @@ function CreateAVPlayerWithCallback(): Optional<AVPlayer>;
 @promise 
 function CreateAVPlayerReturnsPromise(): Optional<AVPlayer>;
 
-
+function CreateAVRecorderSync(): Optional<AVRecorder>;
 @static_overload("createAVRecorder")
 @async 
 function CreateAVRecorderWithCallback(): Optional<AVRecorder>;
@@ -59,9 +60,10 @@ function CreateAVRecorderWithCallback(): Optional<AVRecorder>;
 @promise 
 function CreateAVRecorderReturnsPromise(): Optional<AVRecorder>;
 
+@promise function GetScreenCaptureMonitor(): Optional<ScreenCaptureMonitor>;
 function GetScreenCaptureMonitorSync(): Optional<ScreenCaptureMonitor>;
 
-
+function CreateSoundPoolSync(maxStreams: f64, audioRendererInfo: @sts_type("audio.AudioRendererInfo") Opaque): Optional<SoundPool>;
 @static_overload("createSoundPool")
 @async 
 function CreateSoundPoolWithCallback(maxStreams: f64, audioRendererInfo: @sts_type("audio.AudioRendererInfo") Opaque): Optional<SoundPool>;
@@ -69,7 +71,7 @@ function CreateSoundPoolWithCallback(maxStreams: f64, audioRendererInfo: @sts_ty
 @promise 
 function CreateSoundPoolReturnsPromise(maxStreams: f64, audioRendererInfo: @sts_type("audio.AudioRendererInfo") Opaque): Optional<SoundPool>;
 
-
+function CreateVideoRecorderSync(): Optional<VideoRecorder>;
 @static_overload("createVideoRecorder")
 @async 
 function createVideoRecorderWithCallback(): Optional<VideoRecorder>;
@@ -77,6 +79,7 @@ function createVideoRecorderWithCallback(): Optional<VideoRecorder>;
 @promise 
 function createVideoRecorderReturnsPromise(): Optional<VideoRecorder>;
 
+function CreateAVMetadataExtractorSync(): Optional<AVMetadataExtractor>;
 @static_overload("createAVMetadataExtractor")
 @async 
 function CreateAVMetadataExtractorWithCallback(): Optional<AVMetadataExtractor>;
@@ -177,7 +180,7 @@ interface AVMetadataExtractor {
     @get GetDataSrc(): Optional<AVDataSrcDescriptor>;
     @set SetDataSrc(dataSrc: Optional<AVDataSrcDescriptor>): void;
 
-
+    ReleaseSync(): void;
     @static_overload("release")
     @async 
     ReleaseWithCallback(): void;
@@ -185,6 +188,7 @@ interface AVMetadataExtractor {
     @promise 
     ReleaseReturnsPromise(): void;
 
+    FetchMetadataSync(): Optional<AVMetadata>;
     @static_overload("fetchMetadata")
     @async 
     FetchMetadataWithCallback(): Optional<AVMetadata>;
@@ -259,6 +263,7 @@ interface AVPlayer {
     GetPlaybackPosition(): f64;
     SetBitrate(bitrate: f64): void;
 
+    GetTrackDescriptionSync(): Array<@record Map<String, MediaDescriptionValue>>;
     @static_overload("getTrackDescription")
     @async 
     GetTrackDescriptionWithCallback(): Array<@record Map<String, MediaDescriptionValue>>;
@@ -266,6 +271,7 @@ interface AVPlayer {
     @promise 
     GetTrackDescriptionReturnsPromise(): Array<@record Map<String, MediaDescriptionValue>>;
 
+    StopSync(): void;
     @static_overload("stop")
     @async 
     StopWithCallback(): void;
@@ -273,6 +279,7 @@ interface AVPlayer {
     @promise 
     StopReturnsPromise(): void;
 
+    PlaySync(): void;
     @static_overload("play")
     @async 
     PlayWithCallback(): void;
@@ -280,6 +287,7 @@ interface AVPlayer {
     @promise 
     PlayReturnsPromise(): void;
 
+    ResetSync(): void;
     @static_overload("reset")
     @async 
     ResetWithCallback(): void;
@@ -287,6 +295,7 @@ interface AVPlayer {
     @promise 
     ResetReturnsPromise(): void;
 
+    ReleaseSync(): void;
     @static_overload("release")
     @async 
     ReleaseWithCallback(): void;
@@ -294,7 +303,7 @@ interface AVPlayer {
     @promise 
     ReleaseReturnsPromise(): void;
 
-
+    PauseSync(): void;
     @static_overload("pause")
     @async 
     PauseWithCallback(): void;
@@ -302,7 +311,7 @@ interface AVPlayer {
     @promise 
     PauseReturnsPromise(): void;
 
-
+    PrepareSync(): void;
     @static_overload("prepare")
     @async 
     PrepareWithCallback(): void;
@@ -346,102 +355,84 @@ interface AVPlayer {
     @promise SetPlaybackStrategy(strategy: PlaybackStrategy): void;
     SetPlaybackStrategySync(strategy: PlaybackStrategy): void;
 
-    @!sts_inject_into_interface("on(type: string, callback: (state: String, reason: StateChangeReason)=> void): void;")
-    @!sts_inject_into_interface("on(type: string, callback: (err: BusinessError<void>)=> void): void;")
     @static_overload("on")
-    OnError(callback: (err: @sts_type("BusinessError<void>") Opaque )=> void): void;
+    OnError(type:String, callback: (err: @sts_type("BusinessError<void>") Opaque )=> void): void;
     @static_overload("on")
-    OnStateChange(callback: (state: String, reason: StateChangeReason)=> void): void;
+    OnStateChange(type:String, callback: (state: String, reason: StateChangeReason)=> void): void;
     @static_overload("on")
-    OnEndOfStream(callback: (data: @sts_type("undefined") Opaque) => void): void;
+    OnEndOfStream(type:String, callback: (data: @sts_type("undefined") Opaque) => void): void;
     @static_overload("on")
-    OnStartRenderFrame(callback: (data: @sts_type("undefined") Opaque) => void): void;
+    OnStartRenderFrame(type:String, callback: (data: @sts_type("undefined") Opaque) => void): void;
     @static_overload("on")
-    OnSeekDone(callback: (data: f64) => void): void;
+    OnSeekDone(type:String, callback: (data: f64) => void): void;
     @static_overload("on")
-    OnDurationUpdate(callback: (data: f64) => void): void;
+    OnDurationUpdate(type:String, callback: (data: f64) => void): void;
     @static_overload("on")
-    OnTimeUpdate(callback: (data: f64) => void): void;
+    OnTimeUpdate(type:String, callback: (data: f64) => void): void;
     @static_overload("on")
-    OnVolumeChange(callback: (data: f64) => void): void;
+    OnVolumeChange(type:String, callback: (data: f64) => void): void;
     @static_overload("on")
-    OnSpeedDone(callback: (data: f64) => void): void;
+    OnSpeedDone(type:String, callback: (data: f64) => void): void;
     @static_overload("on")
-    OnBitrateDone(callback: (data: f64) => void): void;
+    OnBitrateDone(type:String, callback: (data: f64) => void): void;
     @static_overload("on")
-    OnAvailableBitrates(callback: (data: Array<f64>) => void): void;
+    OnAvailableBitrates(type:String, callback: (data: Array<f64>) => void): void;
     @static_overload("on")
-    OnAmplitudeUpdate(callback: (data: Array<f64>) => void): void;
+    OnAmplitudeUpdate(type:String, callback: (data: Array<f64>) => void): void;
     @static_overload("on")
-    OnBufferingUpdate(callback: (infoType: BufferingInfoType, value: f64) => void): void;
+    OnBufferingUpdate(type:String, callback: (infoType: BufferingInfoType, value: f64) => void): void;
     @static_overload("on")
-    OnVideoSizeChange(callback: (width: f64, height: f64) => void): void;
+    OnVideoSizeChange(type:String, callback: (width: f64, height: f64) => void): void;
     @static_overload("on")
-    OnTrackChange(callback: (index: f64, isSelected: bool) => void): void;
+    OnTrackChange(type:String, callback: (index: f64, isSelected: bool) => void): void;
     @static_overload("on")
-    OnSubtitleUpdate(callback: (data: SubtitleInfo) => void): void;
+    OnSubtitleUpdate(type:String, callback: (data: SubtitleInfo) => void): void;
     @static_overload("on")
-    OnSuperResolutionChanged(callback: (enabled: bool) => void): void;
+    OnSuperResolutionChanged(type:String, callback: (enabled: bool) => void): void;
     @static_overload("on")
-    OnTrackInfoUpdate(callback: (data: Array<@record Map<String, MediaDescriptionValue>>) => void): void;
-
-    @!sts_inject_into_interface("on(type: string, payloadTypes: Array<double>, callback: (messages: Array<SeiMessage>, playbackPosition?: double)=> void): void;")
-    @!sts_inject_into_class("""on(type: string, payloadTypes: Array<double>, callback: object): void {
-        if (type === "seiMessageReceived") {
-            this.OnSeiMessageReceived_inner(payloadTypes as (Array<double>), callback as (messages: Array<SeiMessage>, playbackPosition?: double) => void);
-        } else {
-        }
-    }""")
-    OnSeiMessageReceived(payloadTypes: Array<f64>, callback: (messages: Array<SeiMessage>,
+    OnTrackInfoUpdate(type:String, callback: (data: Array<@record Map<String, MediaDescriptionValue>>) => void): void;
+    @static_overload("on")
+    OnSeiMessageReceived(type:String, payloadTypes: Array<f64>, callback: (messages: Array<SeiMessage>,
         playbackPosition: Optional<f64>) => void): void;
 
-    @!sts_inject_into_interface("off(type: string, callback?: (state: string, reason: StateChangeReason)=> void): void;")
-    @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
     @static_overload("off")
-    OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
+    OffError(type:String, callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
     @static_overload("off")
-    OffStateChange(callback: Optional<(state: String, reason: StateChangeReason)=> void>): void;
+    OffStateChange(type:String, callback: Optional<(state: String, reason: StateChangeReason)=> void>): void;
     @static_overload("off")
-    OffEndOfStream(callback: Optional<(data: @sts_type("undefined") Opaque) => void>): void;
+    OffEndOfStream(type:String, callback: Optional<(data: @sts_type("undefined") Opaque) => void>): void;
     @static_overload("off")
-    OffStartRenderFrame(callback: Optional<(data: @sts_type("undefined") Opaque) => void>): void;
+    OffStartRenderFrame(type:String, callback: Optional<(data: @sts_type("undefined") Opaque) => void>): void;
     @static_overload("off")
-    OffSeekDone(callback: Optional<(data: f64) => void>): void;
+    OffSeekDone(type:String, callback: Optional<(data: f64) => void>): void;
     @static_overload("off")
-    OffDurationUpdate(callback: Optional<(data: f64) => void>): void;
+    OffDurationUpdate(type:String, callback: Optional<(data: f64) => void>): void;
     @static_overload("off")
-    OffTimeUpdate(callback: Optional<(data: f64) => void>): void;
+    OffTimeUpdate(type:String, callback: Optional<(data: f64) => void>): void;
     @static_overload("off")
-    OffVolumeChange(callback: Optional<(data: f64) => void>): void;
+    OffVolumeChange(type:String, callback: Optional<(data: f64) => void>): void;
     @static_overload("off")
-    OffSpeedDone(callback: Optional<(data: f64) => void>): void;
+    OffSpeedDone(type:String, callback: Optional<(data: f64) => void>): void;
     @static_overload("off")
-    OffBitrateDone(callback: Optional<(data: f64) => void>): void;
+    OffBitrateDone(type:String, callback: Optional<(data: f64) => void>): void;
     @static_overload("off")
-    OffAvailableBitrates(callback: Optional<(data: Array<f64>) => void>): void;
+    OffAvailableBitrates(type:String, callback: Optional<(data: Array<f64>) => void>): void;
     @static_overload("off")
-    OffAmplitudeUpdate(callback: Optional<(data: Array<f64>) => void>): void;
+    OffAmplitudeUpdate(type:String, callback: Optional<(data: Array<f64>) => void>): void;
     @static_overload("off")
-    OffBufferingUpdate(callback: Optional<(infoType: BufferingInfoType, value: f64) => void>): void;
+    OffBufferingUpdate(type:String, callback: Optional<(infoType: BufferingInfoType, value: f64) => void>): void;
     @static_overload("off")
-    OffVideoSizeChange(callback: Optional<(width: f64, height: f64) => void>): void;
+    OffVideoSizeChange(type:String, callback: Optional<(width: f64, height: f64) => void>): void;
     @static_overload("off")
-    OffTrackChange(callback: Optional<(index: f64, isSelected: bool) => void>): void;
+    OffTrackChange(type:String, callback: Optional<(index: f64, isSelected: bool) => void>): void;
     @static_overload("off")
-    OffSubtitleUpdate(callback: Optional<(data: SubtitleInfo) => void>): void;
+    OffSubtitleUpdate(type:String, callback: Optional<(data: SubtitleInfo) => void>): void;
     @static_overload("off")
-    OffSuperResolutionChanged(callback: Optional<(enabled: bool) => void>): void;
+    OffSuperResolutionChanged(type:String, callback: Optional<(enabled: bool) => void>): void;
     @static_overload("off")
-    OffTrackInfoUpdate(callback: Optional<(data: Array<@record Map<String, f64>>) => void>): void;
-
-    @!sts_inject_into_interface("off(type: string, payloadTypes: Array<double>, callback?: (messages: Array<SeiMessage>, playbackPosition?: double)=> void): void;")
-    @!sts_inject_into_class("""off(type: string, payloadTypes: Array<double>, callback?: object): void {
-        if (type === "seiMessageReceived") {
-            this.OffSeiMessageReceived_inner(payloadTypes as (Array<double>), callback as (((messages: Array<SeiMessage>, playbackPosition?: double) => void) | undefined));
-        } else {
-        }
-    }""")
-    OffSeiMessageReceived(payloadTypes: Array<f64>, callback: Optional<(messages: Array<SeiMessage>,
+    OffTrackInfoUpdate(type:String, callback: Optional<(data: Array<@record Map<String, f64>>) => void>): void;
+    @static_overload("off")
+    OffSeiMessageReceived(type:String, payloadTypes: Array<f64>, callback: Optional<(messages: Array<SeiMessage>,
         playbackPosition: Optional<f64>) => void>): void;
 }
 
@@ -479,6 +470,7 @@ struct SubtitleInfo {
 }
 
 interface VideoRecorder {
+    PrepareSync(config: VideoRecorderConfig): void;
     @static_overload("prepare")
     @async 
     PrepareWithCallback(config: VideoRecorderConfig): void;
@@ -486,6 +478,7 @@ interface VideoRecorder {
     @promise 
     PrepareReturnsPromise(config: VideoRecorderConfig): void;
 
+    GetInputSurfaceSync(): Optional<String>;
     @static_overload("getInputSurface")
     @async 
     GetInputSurfaceWithCallback(): Optional<String>;
@@ -493,6 +486,7 @@ interface VideoRecorder {
     @promise 
     GetInputSurfaceReturnsPromise(): Optional<String>;
 
+    StartSync(): void;
     @static_overload("start")
     @async 
     StartWithCallback(): void;
@@ -500,6 +494,7 @@ interface VideoRecorder {
     @promise 
     StartReturnsPromise(): void;
 
+    PauseSync(): void;
     @static_overload("pause")
     @async 
     PauseWithCallback(): void;
@@ -507,6 +502,7 @@ interface VideoRecorder {
     @promise 
     PauseReturnsPromise(): void;
 
+    StopSync(): void;
     @static_overload("stop")
     @async 
     StopWithCallback(): void;
@@ -514,6 +510,7 @@ interface VideoRecorder {
     @promise 
     StopReturnsPromise(): void;
 
+    ResumeSync(): void;
     @static_overload("resume")
     @async 
     ResumeWithCallback(): void;
@@ -521,6 +518,7 @@ interface VideoRecorder {
     @promise 
     ResumeReturnsPromise(): void;
 
+    ReleaseSync(): void;
     @static_overload("release")
     @async 
     ReleaseWithCallback(): void;
@@ -528,6 +526,7 @@ interface VideoRecorder {
     @promise 
     ReleaseReturnsPromise(): void;
 
+    ResetSync(): void;
     @static_overload("reset")
     @async 
     ResetWithCallback(): void;
@@ -537,15 +536,8 @@ interface VideoRecorder {
 
     @get GetState(): String;
 
-    @!sts_inject_into_interface("on(type: string, callback: (err: BusinessError<void>)=> void): void;")
-    @!sts_inject_into_class("""on(type: string, callback: object): void {
-        if (type === "error") {
-            this.OnError_inner(callback as (err: BusinessError<void>)=> void);
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
-    OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
+    @static_overload("on")
+    OnError(callback: (type: String, err: @sts_type("BusinessError<void>") Opaque)=> void): void;
 }
 
 enum AudioSourceType: i32 {
@@ -645,6 +637,7 @@ interface AVImageGenerator {
     @get GetFdSrc(): Optional<AVFileDescriptor>;
     @set SetFdSrc(fdSrc: Optional<AVFileDescriptor>): void;
 
+    ReleaseSync(): void;
     @static_overload("release")
     @async 
     ReleaseWithCallback(): void;
@@ -656,6 +649,7 @@ interface AVImageGenerator {
 interface AVRecorder {
     @get GetState(): String;
 
+    PrepareSync(config: AVRecorderConfig): void;
     @static_overload("prepare")
     @async 
     PrepareWithCallback(config: AVRecorderConfig): void;
@@ -663,6 +657,7 @@ interface AVRecorder {
     @promise 
     PrepareReturnsPromise(config: AVRecorderConfig): void;
 
+    StartSync(): void;
     @static_overload("start")
     @async 
     StartWithCallback(): void;
@@ -670,6 +665,7 @@ interface AVRecorder {
     @promise 
     StartReturnsPromise(): void;
 
+    GetInputSurfaceSync(): Optional<String>;
     @static_overload("getInputSurface")
     @async 
     GetInputSurfaceWithCallback(): Optional<String>;
@@ -677,6 +673,7 @@ interface AVRecorder {
     @promise 
     GetInputSurfaceReturnsPromise(): Optional<String>;
 
+    PauseSync(): void;
     @static_overload("pause")
     @async 
     PauseWithCallback(): void;
@@ -684,6 +681,7 @@ interface AVRecorder {
     @promise 
     PauseReturnsPromise(): void;
 
+    StopSync(): void;
     @static_overload("stop")
     @async 
     StopWithCallback(): void;
@@ -691,6 +689,7 @@ interface AVRecorder {
     @promise 
     StopReturnsPromise(): void;
 
+    ReleaseSync(): void;
     @static_overload("release")
     @async 
     ReleaseWithCallback(): void;
@@ -698,6 +697,7 @@ interface AVRecorder {
     @promise 
     ReleaseReturnsPromise(): void;
 
+    ResetSync(): void;
     @static_overload("reset")
     @async 
     ResetWithCallback(): void;
@@ -705,6 +705,7 @@ interface AVRecorder {
     @promise 
     ResetReturnsPromise(): void;
 
+    ResumeSync(): void;
     @static_overload("resume")
     @async 
     ResumeWithCallback(): void;
@@ -712,6 +713,7 @@ interface AVRecorder {
     @promise 
     ResumeReturnsPromise(): void;
 
+    GetAVRecorderConfigSync(): Optional<AVRecorderConfig>;
     @static_overload("getAVRecorderConfig")
     @async 
     GetAVRecorderConfigWithCallback(): Optional<AVRecorderConfig>;
@@ -728,6 +730,7 @@ interface AVRecorder {
     @promise UpdateRotation(rotation: f64): void;
     UpdateRotationSync(rotation: f64): void;
 
+    GetAudioCapturerMaxAmplitudeSync(): f64;
     @static_overload("getAudioCapturerMaxAmplitude")
     @async 
     GetAudioCapturerMaxAmplitudeWithCallback(): f64;
@@ -735,6 +738,7 @@ interface AVRecorder {
     @promise 
     GetAudioCapturerMaxAmplitudeReturnsPromise(): f64;
 
+    GetAvailableEncoderSync(): Array<EncoderInfo>;
     @static_overload("getAvailableEncoder")
     @async 
     GetAvailableEncoderWithCallback(): Array<EncoderInfo>;
@@ -742,34 +746,19 @@ interface AVRecorder {
     @promise 
     GetAvailableEncoderReturnsPromise(): Array<EncoderInfo>;
 
-    @!sts_inject_into_interface("on(type: string, callback: (state: String, reason: StateChangeReason)=> void): void;")
-    @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
-    @!sts_inject_into_class("""on(type: string, callback: object): void {
-        if (type === "stateChange") {
-            this.OnStateChange_inner(callback as (state: String, reason: StateChangeReason)=> void);
-        } else if (type === "error") {
-            this.OnError_inner(callback as (err: BusinessError<void>)=> void);
-        } else if (type === "photoAssetAvailable") {
-            this.OnPhotoAssetAvailable_inner(callback as (photoAsset: photoAccessHelper.PhotoAsset)=> void);
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
     @static_overload("on")
-    OnError(callback: (err: @sts_type("BusinessError<void>") Opaque )=> void): void;
+    OnError(type:String, callback: (err: @sts_type("BusinessError<void>") Opaque )=> void): void;
     @static_overload("on")
-    OnStateChange(callback: (state: String, reason: StateChangeReason)=> void): void;
+    OnStateChange(type:String, callback: (state: String, reason: StateChangeReason)=> void): void;
     @static_overload("on")
-    OnPhotoAssetAvailable(callback: (data: @sts_type("photoAccessHelper.PhotoAsset") Opaque) => void): void;
+    OnPhotoAssetAvailable(type:String, callback: (data: @sts_type("photoAccessHelper.PhotoAsset") Opaque) => void): void;
 
-    @!sts_inject_into_interface("off(type: string, callback?: (state: string, reason: StateChangeReason)=> void): void;")
-    @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
     @static_overload("off")
-    OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
+    OffError(type:String, callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
     @static_overload("off")
-    OffStateChange(callback: Optional<(state: String, reason: StateChangeReason)=> void>): void;
+    OffStateChange(type:String, callback: Optional<(state: String, reason: StateChangeReason)=> void>): void;
     @static_overload("off")
-    OffPhotoAssetAvailable(callback: Optional<(data: @sts_type("photoAccessHelper.PhotoAsset") Opaque) => void>): void;
+    OffPhotoAssetAvailable(type:String, callback: Optional<(data: @sts_type("photoAccessHelper.PhotoAsset") Opaque) => void>): void;
 }
 
 enum PlaybackSpeed: i32 {
@@ -821,6 +810,7 @@ interface AVTranscoder {
     @get GetFdDst(): f64;
     @set SetFdDst(fdDst: f64): void;
 
+    PrepareSync(config: AVTranscoderConfig): void;
     @static_overload("prepare")
     @async 
     PrepareWithCallback(config: AVTranscoderConfig): void;
@@ -828,7 +818,7 @@ interface AVTranscoder {
     @promise 
     PrepareReturnsPromise(config: AVTranscoderConfig): void;
 
-
+    StartSync(): void;
     @static_overload("start")
     @async 
     StartWithCallback(): void;
@@ -836,6 +826,7 @@ interface AVTranscoder {
     @promise 
     StartReturnsPromise(): void;
 
+    ResumeSync(): void;
     @static_overload("resume")
     @async 
     ResumeWithCallback(): void;
@@ -843,6 +834,7 @@ interface AVTranscoder {
     @promise 
     ResumeReturnsPromise(): void;
 
+    CancelSync(): void;
     @static_overload("cancel")
     @async 
     CancelWithCallback(): void;
@@ -850,6 +842,7 @@ interface AVTranscoder {
     @promise 
     CancelReturnsPromise(): void;
 
+    PauseSync(): void;
     @static_overload("pause")
     @async 
     PauseWithCallback(): void;
@@ -857,7 +850,7 @@ interface AVTranscoder {
     @promise 
     PauseReturnsPromise(): void;
 
-
+    ReleaseSync(): void;
     @static_overload("release")
     @async 
     ReleaseWithCallback(): void;
@@ -865,39 +858,20 @@ interface AVTranscoder {
     @promise 
     ReleaseReturnsPromise(): void;
 
-    @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
-    @!sts_inject_into_class("""on(type: string, callback: object): void {
-        if (type === "complete") {
-            this.OnComplete_inner(callback as (data: undefined)=> void);
-        } else if (type === "error") {
-            this.OnError_inner(callback as (err: BusinessError<void>)=> void);
-        } else if (type === "progressUpdate") {
-            this.OnProgressUpdate_inner(callback as (data: double)=> void);
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
+    @static_overload("on")
+    OnComplete(type: String, callback: (data: @sts_type("undefined") Opaque) => void): void;
+    @static_overload("off")
+    OffComplete(type: String, callback: Optional<(data: @sts_type("undefined") Opaque) => void>);
 
-    @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
-    @!sts_inject_into_class("""off(type: string, callback?: object): void {
-        if (type === "complete") {
-            this.OffComplete_inner(callback as (((data: undefined)=> void) | undefined ));
-        } else if (type === "error") {
-            this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined ));
-        } else if (type === "progressUpdate") {
-            this.OffProgressUpdate_inner(callback as (((data: double)=> void) | undefined ));
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
-    OnComplete(callback: (data: @sts_type("undefined") Opaque) => void): void;
-    OffComplete(callback: Optional<(data: @sts_type("undefined") Opaque) => void>);
+    @static_overload("on")
+    OnError(type: String, callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
+    @static_overload("off")
+    OffError(type: String, callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
 
-    OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
-    OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
-
-    OnProgressUpdate(callback: (data: f64) => void): void;
-    OffProgressUpdate(callback: Optional<(data: f64) => void>);
+    @static_overload("on")
+    OnProgressUpdate(type: String, callback: (data: f64) => void): void;
+    @static_overload("off")
+    OffProgressUpdate(type: String, callback: Optional<(data: f64) => void>);
 }
 
 struct AVTranscoderConfig {
@@ -975,26 +949,10 @@ enum ScreenCaptureEvent: i32 {
 }
 
 interface ScreenCaptureMonitor {
-    @!sts_inject_into_interface("on(type: string, callback: (data: ScreenCaptureEvent)=> void): void;")
-    @!sts_inject_into_class("""on(type: string, callback: object): void {
-        if (type === "systemScreenRecorder") {
-            this.OnSystemScreenRecorder_inner(callback as (data: ScreenCaptureEvent)=> void);
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
-
-    @!sts_inject_into_interface("off(type: string, callback?: (data: ScreenCaptureEvent)=> void): void;")
-    @!sts_inject_into_class("""off(type: string, callback?: object): void {
-        if (type === "systemScreenRecorder") {
-            this.OffSystemScreenRecorder_inner(callback as (((data: ScreenCaptureEvent)=> void) | undefined ));
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
-
-    OnSystemScreenRecorder(callback: (data: ScreenCaptureEvent) => void): void;
-    OffSystemScreenRecorder(callback: Optional<(data: ScreenCaptureEvent) => void>): void;
+    @static_overload("on")
+    OnSystemScreenRecorder(type: String, callback: (data: ScreenCaptureEvent) => void): void;
+    @static_overload("off")
+    OffSystemScreenRecorder(type: String, callback: Optional<(data: ScreenCaptureEvent) => void>): void;
     @get GetisSystemScreenRecorderWorking(): bool;
 }
 enum AVScreenCaptureStateCode: i32 {
@@ -1030,33 +988,15 @@ interface AVScreenCaptureRecorder {
     @promise Release(): void;
     ReleaseSync(): void;
 
-    @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
-    @!sts_inject_into_class("""on(type: string, callback: object): void {
-        if (type === "stateChange") {
-            this.OnStateChange_inner(callback as (data: AVScreenCaptureStateCode)=> void);
-        } else if (type === "error") {
-            this.OnError_inner(callback as (err: BusinessError<void>)=> void);
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
+    @static_overload("on")
+    OnError(type: String, callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
+    @static_overload("off")
+    OffError(type: String, callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
 
-    @!sts_inject_into_interface("off(type: string, callback?: (data: object)=> void): void;")
-    @!sts_inject_into_class("""off(type: string, callback?: object): void {
-        if (type === "stateChange") {
-            this.OffStateChange_inner(callback as (((data: AVScreenCaptureStateCode)=> void) | undefined ));
-        } else if (type === "error") {
-            this.OffError_inner(callback as (((err: BusinessError<void>)=> void) | undefined ));
-        } else {
-            throw new Error(`Unknown type: ${type}`);
-        }
-    }""")
-
-    OnError(callback: (err: @sts_type("BusinessError<void>") Opaque)=> void): void;
-    OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
-
-    OnStateChange(callback: (data: AVScreenCaptureStateCode) => void): void;
-    OffStateChange(callback: Optional<(data: AVScreenCaptureStateCode) => void>): void;
+    @static_overload("on")
+    OnStateChange(type: String, callback: (data: AVScreenCaptureStateCode) => void): void;
+    @static_overload("off")
+    OffStateChange(type: String, callback: Optional<(data: AVScreenCaptureStateCode) => void>): void;
 }
 
 enum AVMimeTypes: String {

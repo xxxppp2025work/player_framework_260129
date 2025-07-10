@@ -130,3 +130,4 @@ void ScreenCaptureMonitorImpl::CancelCallbackReference(const std::string &callba
 } // namespace ANI::Media
 
 TH_EXPORT_CPP_API_GetScreenCaptureMonitorSync(GetScreenCaptureMonitorSync);
+TH_EXPORT_CPP_API_GetScreenCaptureMonitor(GetScreenCaptureMonitorSync);

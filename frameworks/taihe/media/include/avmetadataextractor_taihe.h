@@ -37,7 +37,11 @@ public:
     optional<AVDataSrcDescriptor> GetDataSrc();
     void SetDataSrc(optional_view<AVDataSrcDescriptor> dataSrc);
     optional<AVMetadata> FetchMetadataSync();
+    optional<AVMetadata> FetchMetadataWithCallback();
+    optional<AVMetadata> FetchMetadataReturnsPromise();
     void ReleaseSync();
+    void ReleaseWithCallback();
+    void ReleaseReturnsPromise();
     double GetFrameIndexByTimeSync(double timeUs);
     double GetTimeByFrameIndexSync(double index);
 private:
