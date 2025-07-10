@@ -335,6 +335,84 @@ void AVTranscoderImpl::PrepareSync(AVTranscoderConfig const& config)
     return;
 }
 
+void AVTranscoderImpl::PrepareWithCallback(AVTranscoderConfig const& config)
+{
+    MediaTrace trace("AVTransCoder::TaihePrepare");
+    const std::string &opt = AVTransCoderOpt::PREPARE;
+    MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
+
+    auto asyncCtx = std::make_unique<AVTransCoderAsyncContext>();
+    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    asyncCtx->avTransCoder = this;
+    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder != nullptr, "failed to GetTaiheInstanceAndArgs");
+    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder->taskQue_ != nullptr, "taskQue is nullptr!");
+
+    RetInfo retInfo;
+    if (CheckStateMachine(opt) == MSERR_OK) {
+        if (asyncCtx->avTransCoder->GetConfig(asyncCtx, config) == MSERR_OK) {
+            asyncCtx->task_ = AVTranscoderImpl::GetPrepareTask(asyncCtx);
+            (void)asyncCtx->avTransCoder->taskQue_->EnqueueTask(asyncCtx->task_);
+        }
+    } else {
+        asyncCtx->AVTransCoderSignError(MSERR_INVALID_OPERATION, opt, "");
+    }
+    auto t1 = std::thread([asyncCtx = std::move(asyncCtx)]() {
+        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
+
+        if (asyncCtx->task_) {
+            auto result = asyncCtx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                asyncCtx->SignError(result.Value().first, result.Value().second);
+            }
+        }
+        MEDIA_LOGI("The taihe thread of prepare finishes execution and returns");
+    });
+    t1.detach();
+    asyncCtx.release();
+
+    MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return;
+}
+
+void AVTranscoderImpl::PrepareReturnsPromise(AVTranscoderConfig const& config)
+{
+    MediaTrace trace("AVTransCoder::TaihePrepare");
+    const std::string &opt = AVTransCoderOpt::PREPARE;
+    MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
+
+    auto asyncCtx = std::make_unique<AVTransCoderAsyncContext>();
+    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    asyncCtx->avTransCoder = this;
+    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder != nullptr, "failed to GetTaiheInstanceAndArgs");
+    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder->taskQue_ != nullptr, "taskQue is nullptr!");
+
+    RetInfo retInfo;
+    if (CheckStateMachine(opt) == MSERR_OK) {
+        if (asyncCtx->avTransCoder->GetConfig(asyncCtx, config) == MSERR_OK) {
+            asyncCtx->task_ = AVTranscoderImpl::GetPrepareTask(asyncCtx);
+            (void)asyncCtx->avTransCoder->taskQue_->EnqueueTask(asyncCtx->task_);
+        }
+    } else {
+        asyncCtx->AVTransCoderSignError(MSERR_INVALID_OPERATION, opt, "");
+    }
+    auto t1 = std::thread([asyncCtx = std::move(asyncCtx)]() {
+        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
+
+        if (asyncCtx->task_) {
+            auto result = asyncCtx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                asyncCtx->SignError(result.Value().first, result.Value().second);
+            }
+        }
+        MEDIA_LOGI("The taihe thread of prepare finishes execution and returns");
+    });
+    t1.detach();
+    asyncCtx.release();
+
+    MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return;
+}
+
 std::shared_ptr<TaskHandler<RetInfo>> AVTranscoderImpl::GetPrepareTask(
     std::unique_ptr<AVTransCoderAsyncContext> &asyncCtx)
 {
@@ -368,7 +446,35 @@ void AVTranscoderImpl::PauseSync()
     return ExecuteByPromise(transcoder, AVTransCoderOpt::PAUSE);
 }
 
+void AVTranscoderImpl::PauseWithCallback()
+{
+    MediaTrace trace("AVTransCoder::TaihePause");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::PAUSE);
+}
+
+void AVTranscoderImpl::PauseReturnsPromise()
+{
+    MediaTrace trace("AVTransCoder::TaihePause");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::PAUSE);
+}
+
 void AVTranscoderImpl::ReleaseSync()
+{
+    MediaTrace trace("AVTransCoder::TaiheRelease");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::RELEASE);
+}
+
+void AVTranscoderImpl::ReleaseWithCallback()
+{
+    MediaTrace trace("AVTransCoder::TaiheRelease");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::RELEASE);
+}
+
+void AVTranscoderImpl::ReleaseReturnsPromise()
 {
     MediaTrace trace("AVTransCoder::TaiheRelease");
     AVTranscoderImpl *transcoder = this;
@@ -382,6 +488,20 @@ void AVTranscoderImpl::StartSync()
     return ExecuteByPromise(transcoder, AVTransCoderOpt::START);
 }
 
+void AVTranscoderImpl::StartWithCallback()
+{
+    MediaTrace trace("AVTransCoder::TaiheStart");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::START);
+}
+
+void AVTranscoderImpl::StartReturnsPromise()
+{
+    MediaTrace trace("AVTransCoder::TaiheStart");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::START);
+}
+
 void AVTranscoderImpl::ResumeSync()
 {
     MediaTrace trace("AVTransCoder::TaiheResume");
@@ -389,7 +509,35 @@ void AVTranscoderImpl::ResumeSync()
     return ExecuteByPromise(transcoder, AVTransCoderOpt::RESUME);
 }
 
+void AVTranscoderImpl::ResumeWithCallback()
+{
+    MediaTrace trace("AVTransCoder::TaiheResume");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::RESUME);
+}
+
+void AVTranscoderImpl::ResumeReturnsPromise()
+{
+    MediaTrace trace("AVTransCoder::TaiheResume");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::RESUME);
+}
+
 void AVTranscoderImpl::CancelSync()
+{
+    MediaTrace trace("AVTransCoder::TaiheCancel");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::CANCEL);
+}
+
+void AVTranscoderImpl::CancelWithCallback()
+{
+    MediaTrace trace("AVTransCoder::TaiheCancel");
+    AVTranscoderImpl *transcoder = this;
+    return ExecuteByPromise(transcoder, AVTransCoderOpt::CANCEL);
+}
+
+void AVTranscoderImpl::CancelReturnsPromise()
 {
     MediaTrace trace("AVTransCoder::TaiheCancel");
     AVTranscoderImpl *transcoder = this;

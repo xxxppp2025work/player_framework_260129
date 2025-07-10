@@ -120,6 +120,8 @@ public:
     double GetFdDst();
     void SetFdDst(double fdDst);
     void PrepareSync(AVTranscoderConfig const& config);
+    void PrepareWithCallback(AVTranscoderConfig const& config);
+    void PrepareReturnsPromise(AVTranscoderConfig const& config);
     RetInfo Start();
     RetInfo Pause();
     RetInfo Resume();
@@ -128,10 +130,20 @@ public:
     RetInfo SetOutputFile(int32_t fd);
 
     void PauseSync();
+    void PauseWithCallback();
+    void PauseReturnsPromise();
     void ReleaseSync();
+    void ReleaseWithCallback();
+    void ReleaseReturnsPromise();
     void StartSync();
+    void StartWithCallback();
+    void StartReturnsPromise();
     void ResumeSync();
+    void ResumeWithCallback();
+    void ResumeReturnsPromise();
     void CancelSync();
+    void CancelWithCallback();
+    void CancelReturnsPromise();
     void ExecuteByPromise(AVTranscoderImpl *taihe, const std::string &opt);
     int32_t CheckRepeatOperation(const std::string &opt);
     RetInfo SetInputFile(int32_t fd, int64_t offset, int64_t size);

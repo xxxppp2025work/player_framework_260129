@@ -154,15 +154,33 @@ public:
     AVRecorderImpl();
     string GetState();
     void PrepareSync(ohos::multimedia::media::AVRecorderConfig const& config);
+    void PrepareWithCallback(ohos::multimedia::media::AVRecorderConfig const& config);
+    void PrepareReturnsPromise(ohos::multimedia::media::AVRecorderConfig const& config);
     void StartSync();
+    void StartWithCallback();
+    void StartReturnsPromise();
     optional<string> GetInputSurfaceSync();
+    optional<string> GetInputSurfaceWithCallback();
+    optional<string> GetInputSurfaceReturnsPromise();
     void PauseSync();
+    void PauseWithCallback();
+    void PauseReturnsPromise();
     void StopSync();
+    void StopWithCallback();
+    void StopReturnsPromise();
     void ReleaseSync();
+    void ReleaseWithCallback();
+    void ReleaseReturnsPromise();
     void ResetSync();
+    void ReseResetWithCallbacktSync();
+    void ResetReturnsPromise();
     void ResumeSync();
+    void ResumeWithCallback();
+    void ResumeReturnsPromise();
 
     optional<::ohos::multimedia::media::AVRecorderConfig> GetAVRecorderConfigSync();
+    optional<::ohos::multimedia::media::AVRecorderConfig> GetAVRecorderConfigWithCallback();
+    optional<::ohos::multimedia::media::AVRecorderConfig> GetAVRecorderConfigReturnsPromise();
     std::shared_ptr<TaskHandler<RetInfo>> GetAVRecorderConfigTask(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t GetAVRecorderConfig(std::shared_ptr<AVRecorderConfig> &config);
@@ -190,11 +208,15 @@ public:
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
 
     double GetAudioCapturerMaxAmplitudeSync();
+    double GetAudioCapturerMaxAmplitudeWithCallback();
+    double GetAudioCapturerMaxAmplitudeReturnsPromise();
     std::shared_ptr<TaskHandler<RetInfo>> GetMaxAmplitudeTask(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t GetMaxAmplitude(int32_t &maxAmplitude);
 
     ::taihe::array<::ohos::multimedia::media::EncoderInfo> GetAvailableEncoderSync();
+    ::taihe::array<::ohos::multimedia::media::EncoderInfo> GetAvailableEncoderWithCallback();
+    ::taihe::array<::ohos::multimedia::media::EncoderInfo> GetAvailableEncoderReturnsPromise();
     std::shared_ptr<TaskHandler<RetInfo>> GetEncoderInfoTask(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t GetEncoderInfo(std::vector<EncoderCapabilityData> &encoderInfo);

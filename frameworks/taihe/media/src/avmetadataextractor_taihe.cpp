@@ -272,6 +272,48 @@ optional<AVMetadata> AVMetadataExtractorImpl::FetchMetadataSync()
     return optional<AVMetadata>(std::in_place_t{}, res);
 }
 
+optional<AVMetadata> AVMetadataExtractorImpl::FetchMetadataWithCallback()
+{
+    OHOS::Media::MediaTrace trace("AVMetadataExtractorImpl::FetchMetadataSync");
+    MEDIA_LOGI("FetchMetadataSync In");
+    if (state_ != OHOS::Media::HelperState::HELPER_STATE_RUNNABLE) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Can't fetchMetadata, please set source.");
+        return optional<AVMetadata>(std::nullopt);
+    }
+    CHECK_AND_RETURN_RET_LOG(helper_ != nullptr, optional<AVMetadata>(std::nullopt), "Invalid promiseCtx.");
+    std::shared_ptr<OHOS::Media::Meta> metadata = helper_->GetAVMetadata();
+    if (metadata == nullptr) {
+        MEDIA_LOGE("ResolveMetadata AVMetadata is nullptr");
+        set_business_error(OHOS::Media::MSERR_EXT_API9_UNSUPPORT_FORMAT, "ResolveMetadata fail, metadata is null!");
+        return optional<AVMetadata>(std::nullopt);
+    }
+    AVMetadata res;
+    SetDefaultMetadataProperty(res);
+    SetMetadataProperty(metadata, res);
+    return optional<AVMetadata>(std::in_place_t{}, res);
+}
+
+optional<AVMetadata> AVMetadataExtractorImpl::FetchMetadataReturnsPromise()
+{
+    OHOS::Media::MediaTrace trace("AVMetadataExtractorImpl::FetchMetadataSync");
+    MEDIA_LOGI("FetchMetadataSync In");
+    if (state_ != OHOS::Media::HelperState::HELPER_STATE_RUNNABLE) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Can't fetchMetadata, please set source.");
+        return optional<AVMetadata>(std::nullopt);
+    }
+    CHECK_AND_RETURN_RET_LOG(helper_ != nullptr, optional<AVMetadata>(std::nullopt), "Invalid promiseCtx.");
+    std::shared_ptr<OHOS::Media::Meta> metadata = helper_->GetAVMetadata();
+    if (metadata == nullptr) {
+        MEDIA_LOGE("ResolveMetadata AVMetadata is nullptr");
+        set_business_error(OHOS::Media::MSERR_EXT_API9_UNSUPPORT_FORMAT, "ResolveMetadata fail, metadata is null!");
+        return optional<AVMetadata>(std::nullopt);
+    }
+    AVMetadata res;
+    SetDefaultMetadataProperty(res);
+    SetMetadataProperty(metadata, res);
+    return optional<AVMetadata>(std::in_place_t{}, res);
+}
+
 optional<AVMetadataExtractor> CreateAVMetadataExtractorSync()
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractor::CreateAVMetadataExtractor");
@@ -287,6 +329,34 @@ optional<AVMetadataExtractor> CreateAVMetadataExtractorSync()
 }
 
 void AVMetadataExtractorImpl::ReleaseSync()
+{
+    OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::release");
+    MEDIA_LOGI("TaiheRelease In");
+    if (dataSrcCb_ != nullptr) {
+        dataSrcCb_->ClearCallbackReference();
+        dataSrcCb_ = nullptr;
+    }
+    if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+    }
+    helper_->Release();
+}
+
+void AVMetadataExtractorImpl::ReleaseWithCallback()
+{
+    OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::release");
+    MEDIA_LOGI("TaiheRelease In");
+    if (dataSrcCb_ != nullptr) {
+        dataSrcCb_->ClearCallbackReference();
+        dataSrcCb_ = nullptr;
+    }
+    if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+    }
+    helper_->Release();
+}
+
+void AVMetadataExtractorImpl::ReleaseReturnsPromise()
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::release");
     MEDIA_LOGI("TaiheRelease In");
@@ -344,3 +414,5 @@ double AVMetadataExtractorImpl::GetTimeByFrameIndexSync(double index)
 } // namespace ANI::Media
 
 TH_EXPORT_CPP_API_CreateAVMetadataExtractorSync(CreateAVMetadataExtractorSync);
+TH_EXPORT_CPP_API_CreateAVMetadataExtractorWithCallback(CreateAVMetadataExtractorSync);
+TH_EXPORT_CPP_API_CreateAVMetadataExtractorReturnsPromise(CreateAVMetadataExtractorSync);
