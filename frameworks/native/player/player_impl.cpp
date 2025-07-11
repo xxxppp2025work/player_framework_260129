@@ -924,6 +924,15 @@ int32_t PlayerImpl::EnableCameraPostprocessing()
     LISTENER(return playerService_->EnableCameraPostprocessing(), "EnableCameraPostprocessing", false, TIME_OUT_SECOND);
 }
 
+int32_t PlayerImpl::SetCameraPostprocessing(bool isOpen)
+{
+    MEDIA_LOGI("cgx PlayerImpl::SetCameraPostprocessing 0");
+    ScopedTimer timer("SetCameraPostprocessing", OVERTIME_WARNING_MS);
+    MEDIA_LOGI("cgx PlayerImpl::SetCameraPostprocessing 1");
+    CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
+    LISTENER(return playerService_->SetCameraPostprocessing(isOpen), "SetCameraPostprocessing", false, TIME_OUT_SECOND);
+}
+
 int32_t PlayerImpl::SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes)
 {
     int64_t startTime = SteadyClock::GetCurrentTimeMs();
