@@ -427,6 +427,7 @@ int32_t HiPlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
     mutedMediaType_ = strategy.mutedMediaType;
     audioLanguage_ = strategy.preferredAudioLanguage;
     subtitleLanguage_ = strategy.preferredSubtitleLanguage;
+    enableCameraPostprocessing_ = strategy.enableCameraPostprocessing;
     videoPostProcessorType_ = strategy.enableSuperResolution ? VideoPostProcessorType::SUPER_RESOLUTION
                                 : VideoPostProcessorType::NONE;
     isPostProcessorOn_ = strategy.enableSuperResolution;
@@ -3516,6 +3517,7 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     subtitleLanguage_ = playbackStrategy.preferredSubtitleLanguage;
     videoPostProcessorType_ = playbackStrategy.enableSuperResolution ? VideoPostProcessorType::SUPER_RESOLUTION
                                 : VideoPostProcessorType::NONE;
+    enableCameraPostprocessing_ = playbackStrategy.enableCameraPostprocessing;
     isPostProcessorOn_ = playbackStrategy.enableSuperResolution;
     keepDecodingOnMute_ = playbackStrategy.keepDecodingOnMute;
 
@@ -3887,6 +3889,26 @@ void HiPlayerImpl::ResetEnableCameraPostProcess()
     enableCameraPostprocessing_.store(false);
     FALSE_RETURN_NOLOG(fdsanFd_ != nullptr);
     fdsanFd_->Reset();
+}
+
+void HiPlayerImpl::SetCameraPostprocessing(bool isOpen)
+{
+    MEDIA_LOG_I("cgx HiPlayerImpl::SetCameraPostprocessings enter.");
+    // if (videoDecoder_ == nullptr) {
+    //     videoDecoder_->SetCameraPostprocessingDirect(isOpen);
+    // }
+#ifdef SUPPORT_VIDEO
+MEDIA_LOG_I("cgx HiPlayerImpl::SetCameraPostprocessing enter. 0");
+    if (videoDecoder_ == nullptr) {
+        MEDIA_LOG_I("cgx HiPlayerImpl::SetCameraPostprocessing videoDecoder_ == nullptr");
+    }
+    if (videoDecoder_ != nullptr) {
+        MEDIA_LOG_I("cgx HiPlayerImpl::SetCameraPostprocessing enter. 1");
+        videoDecoder_->SetCameraPostprocessingDirect(isOpen);
+        // videoDecoder_.reset();
+    }
+#endif
+    return TransStatus(Status::OK);
 }
 
 void HiPlayerImpl::HandleMemoryUsageEvent(const DfxEvent &event)

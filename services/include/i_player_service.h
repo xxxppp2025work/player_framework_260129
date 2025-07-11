@@ -732,6 +732,19 @@ public:
     {
         return 0;
     }
+     
+    /**
+     * @brief Enable or disable camera post process.
+     *
+     * @return Returns {@link MSERR_OK} if enable camera post process is set; returns an error code defined
+     * @since 1.0
+     * @version 1.0
+     */
+    virtual int32_t SetCameraPostprocessing(bool isOpen)
+    {
+        (void)isOpen;
+        return 0;
+    }
 };
 } // namespace Media
 } // namespace OHOS
