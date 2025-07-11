@@ -19,7 +19,7 @@ import audio from '@ohos.multimedia.audio';
 
 type RejectString = (e: BusinessError<string>) => void;
 
-function businessError<T = void>(c: number, d?: string): BusinessError<T> {
+function businessError<T = void>(c: int, d?: string): BusinessError<T> {
   let err: BusinessError<T> = new BusinessError<T>();
   err.code = c;
   err.message = d ? d : "";
@@ -67,7 +67,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         } else {
           if (isNullish(ret)) {
             reject(businessError<string>(-1, "Operation failed"));
@@ -90,7 +90,7 @@ export namespace media {
     taskpool.execute(cb).then((ret: NullishType): void => {
       if (ret instanceof MediaAniError) {
       let err = ret as MediaAniError;
-        callback(businessError(err.code, err.message), undefined);
+        callback(businessError(err.code as int, err.message), undefined);
       } else {
         if (isNullish(ret)) {
           callback(businessError(-1, "Operation failed"), undefined);
@@ -114,7 +114,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         } else {
           if (isNullish(ret)) {
             reject(businessError<string>(-1, "Operation failed"));
@@ -137,7 +137,7 @@ export namespace media {
     taskpool.execute(cb).then((ret: NullishType): void => {
       if (ret instanceof MediaAniError) {
       let err = ret as MediaAniError;
-        callback(businessError(err.code, err.message), undefined);
+        callback(businessError(err.code as int, err.message), undefined);
       } else {
         if (isNullish(ret)) {
           callback(businessError(-1, "Operation failed"), undefined);
@@ -446,7 +446,7 @@ export namespace media {
           resolve(undefined);
         } else {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         }
         });
       });
@@ -464,7 +464,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -491,7 +491,7 @@ export namespace media {
           resolve(undefined);
         } else {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         }
         });
       });
@@ -509,7 +509,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -536,7 +536,7 @@ export namespace media {
           resolve(undefined);
         } else {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         }
         });
       });
@@ -554,7 +554,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -581,7 +581,7 @@ export namespace media {
           resolve(undefined);
         } else {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         }
         });
       });
@@ -599,7 +599,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -626,7 +626,7 @@ export namespace media {
           resolve(undefined);
         } else {
           let err = ret as MediaAniError;
-          reject(businessError<string>(err.code, err.message));
+          reject(businessError<string>(err.code as int, err.message));
         }
         });
       });
@@ -644,7 +644,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -667,7 +667,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
           let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -689,7 +689,7 @@ export namespace media {
         taskpool.execute(cb).then((ret: NullishType): void => {
           if (ret instanceof MediaAniError) {
             let err = ret as MediaAniError;
-            reject(businessError<string>(err.code, err.message));
+            reject(businessError<string>(err.code as int, err.message));
           } else {
             if (isNullish(ret)) {
               reject(businessError<string>(-1, "Operation failed"));
@@ -744,7 +744,7 @@ export namespace media {
             resolve(undefined);
           } else {
             let err = ret as MediaAniError;
-            reject(businessError<string>(err.code, err.message));
+            reject(businessError<string>(err.code as int, err.message));
           }
         });
       });
@@ -761,7 +761,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
@@ -785,7 +785,7 @@ export namespace media {
         taskpool.execute(cb).then((ret: NullishType): void => {
           if (ret instanceof MediaAniError) {
             let err = ret as MediaAniError;
-            reject(businessError<string>(err.code, err.message));
+            reject(businessError<string>(err.code as int, err.message));
           } else {
             if (isNullish(ret)) {
             reject(businessError<string>(-1, "Operation failed"));
@@ -808,7 +808,7 @@ export namespace media {
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret instanceof MediaAniError) {
         let err = ret as MediaAniError;
-          callback(businessError(err.code, err.message), undefined);
+          callback(businessError(err.code as int, err.message), undefined);
         } else {
           if (isNullish(ret)) {
             callback(businessError(-1, "Operation failed"), undefined);
