@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <set>
 #include <common/rs_common_def.h>
+#include <limits>
 #include "session_manager_lite.h"
 #include "window_manager_lite.h"
 #include "want_agent_info.h"
@@ -3353,7 +3354,25 @@ bool ScreenCaptureServer::CheckDisplayArea(uint64_t displayId, OHOS::Rect area)
     auto screenWidth = targetDisplay->GetWidth();
     auto screenHeight = targetDisplay->GetHeight();
     MEDIA_LOGI("CheckDisplayArea display with width: %{public}d, height:%{public}d", screenWidth, screenHeight);
-    if (area.x + area.w > screenWidth || area.y + area.h > screenHeight) {
+    if (std::numeric_limits<int32_t>::max() < area.x || std::numeric_limits<int32_t>::max() < area.w ||
+        std::numeric_limits<int32_t>::max() < area.x + area.w) {
+        MEDIA_LOGE("CheckDisplayArea input area out of limit");
+        return false;
+    } else {
+        MEDIA_LOGI("CheckDisplayArea input area x&w check pass");
+    }
+    if (std::numeric_limits<int32_t>::max() < area.y || std::numeric_limits<int32_t>::max() < area.h ||
+        std::numeric_limits<int32_t>::max() < area.y + area.h) {
+        MEDIA_LOGE("CheckDisplayArea input area out of limit");
+        return false;
+    } else {
+        MEDIA_LOGI("CheckDisplayArea input area y&h check pass");
+    }
+    MEDIA_LOGI("CheckDisplayArea start add x&w");
+    int32_t width = area.x + area.w;
+    MEDIA_LOGI("CheckDisplayArea start add y&h");
+    int32_t height = area.y + area.h
+    if (width > screenWidth || height > screenHeight) {
         MEDIA_LOGE("CheckDisplayArea input area out of range");
         return false;
     }
