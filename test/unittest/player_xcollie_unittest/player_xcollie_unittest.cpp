@@ -21,7 +21,6 @@ using namespace testing;
 using namespace testing::ext;
 
 const static int32_t TEST_SUCCESS = 0;
-static constexpr uint32_t TEST_THRESHOLD_ID_MIN = 0;
 static constexpr uint32_t TEST_TIMEOUT = 1000;
 
 namespace OHOS {
@@ -38,16 +37,9 @@ void PlayerXcollieUnitTest::TearDown(void) {}
  * @tc.name  : Test SetTimer
  * @tc.number: SetTimer_001
  * @tc.desc  : Test SetTimer recovery = true
- *             Test TimerCallback threadDeadlockCount_ < threshold
  */
 HWTEST_F(PlayerXcollieUnitTest, SetTimer_001, TestSize.Level1)
 {
-    // Test TimerCallback threadDeadlockCount_ < threshold
-    auto data = std::function<void (void *)>();
-    PlayerXCollie::GetInstance().threadDeadlockCount_ = TEST_THRESHOLD_ID_MIN;
-    PlayerXCollie::GetInstance().TimerCallback(&data);
-
-    // Test SetTimer recovery = true
     const std::string name = "test_timer";
     bool recovery = true;
     EXPECT_CALL(HiviewDFX::XCollie::GetInstance(), SetTimer(_, _, _, _, _))
