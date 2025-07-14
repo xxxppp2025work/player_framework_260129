@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-
 #include "gtest/gtest.h"
 #include "lpp_engine_manager_unit_test.h"
 
@@ -57,7 +56,6 @@ HWTEST_F(LppEngineManagerUnitTest, GetLppVideoInstance_001, TestSize.Level0)
     EXPECT_EQ(ret, nullptr);
 }
 
-
 /**
 * @tc.name    : Test GetLppAudioInstance API
 * @tc.number  : GetLppAudioInstance_001
@@ -77,8 +75,3 @@ HWTEST_F(LppEngineManagerUnitTest, GetLppAudioInstance_001, TestSize.Level0)
 
 }  // namespace Media
 }  // namespace OHOS
-
-
-
-
-

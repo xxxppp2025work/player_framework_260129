@@ -51,7 +51,7 @@ HWTEST_F(LppSyncManagerAdapterUnitTest, OnError_001, TestSize.Level0)
 {
     int32_t errorCode = HDF_ERR_OK;
     string str = "";
-    lppSyncManagerAdapter_->OnError(errorCode, str);   
+    lppSyncManagerAdapter_->OnError(errorCode, str);
 }
 
 /**
@@ -68,6 +68,3 @@ HWTEST_F(LppSyncManagerAdapterUnitTest, BindOutputBuffers_001, TestSize.Level0)
 
 }  // namespace Media
 }  // namespace OHOS
-
-
-

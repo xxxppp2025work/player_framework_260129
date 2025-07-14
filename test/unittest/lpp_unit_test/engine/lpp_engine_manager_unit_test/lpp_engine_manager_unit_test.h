@@ -15,12 +15,8 @@
 #ifndef LPP_ENGINE_MANAGER_UNIT_TEST_H
 #define LPP_ENGINE_MANAGER_UNIT_TEST_H
 
-
 #include "gtest/gtest.h"
 #include "i_lpp_engine_manager.h"
-
-
-
 
 namespace OHOS {
 namespace Media {
