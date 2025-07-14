@@ -915,6 +915,9 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
     FALSE_RETURN_V_MSG_E(pipelineStates_ != PlayerStates::PLAYER_PLAYBACK_COMPLETE,
         TransStatus(Status::OK), "completed not allow pause");
     Status ret = Status::OK;
+    if (videoDecoder_ != nullptr) {
+        videoDecoder_->PauseFilterTask();
+    }
     ret = pipeline_->Pause();
     syncManager_->Pause();
     if (ret != Status::OK) {
