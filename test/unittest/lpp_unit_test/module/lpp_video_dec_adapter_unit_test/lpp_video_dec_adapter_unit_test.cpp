@@ -287,4 +287,3 @@ HWTEST_F(LppVideoDecAdapterUnitTest, SetTargetPts_002, TestSize.Level1)
 }
 } // namespace Media
 } // namespace OHOS
-1
