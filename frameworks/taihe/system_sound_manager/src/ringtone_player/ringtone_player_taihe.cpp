@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include <ani_signature_builder.h>
 #include "avplayer_taihe.h"
 #include "ringtone_player_taihe.h"
 #include "system_sound_log.h"
@@ -63,6 +64,17 @@ RingtonePlayerImpl::RingtonePlayerImpl(std::shared_ptr<OHOS::Media::RingtonePlay
         MEDIA_LOGI("AudioRendererNapi::Construct SetRendererCallback %{public}s",
             ret == 0 ? "succeess" : "failed");
     }
+}
+
+RingtonePlayerImpl::RingtonePlayerImpl(int64_t ptr)
+{
+    RingtonePlayerImpl* ringtonePlayerImpl = reinterpret_cast<RingtonePlayerImpl*>(ptr);
+    if (ringtonePlayerImpl == nullptr) {
+        ThrowError("RingtonePlayerImpl: ringtonePlayerImpl is nullptr!");
+        return;
+    }
+    ringtonePlayer_ = ringtonePlayerImpl->ringtonePlayer_;
+    callbackTaihe_ = ringtonePlayerImpl->callbackTaihe_;
 }
 
 ::taihe::string RingtonePlayerImpl::GetState()
@@ -197,4 +209,50 @@ void RingtonePlayerImpl::OffAudioInterrupt(::taihe::string_view type)
             "parameter verification failed: The param of type is not supported");
     }
 }
+
+ani_object RingtonePlayerImpl::CreateEtsRingtonePlayer(ani_env* env,
+    std::shared_ptr<OHOS::Media::RingtonePlayer> ringtonePlayer)
+{
+    if (env == nullptr || ringtonePlayer == nullptr) {
+        ThrowError("CreateEtsRingtonePlayer: env or ringtonePlayer is nullptr!");
+        return nullptr;
+    }
+    std::unique_ptr<RingtonePlayerImpl> ringtonePlayerImpl = std::make_unique<RingtonePlayerImpl>();
+    ringtonePlayerImpl->ringtonePlayer_ = ringtonePlayer;
+    if (ringtonePlayerImpl->ringtonePlayer_ != nullptr && ringtonePlayerImpl->callbackTaihe_ == nullptr) {
+        ringtonePlayerImpl->callbackTaihe_ = std::make_shared<RingtonePlayerCallbackTaihe>();
+        CHECK_AND_RETURN_RET_LOG(ringtonePlayerImpl->callbackTaihe_ != nullptr, nullptr, "No memory");
+        int32_t ret = ringtonePlayerImpl->ringtonePlayer_->SetRingtonePlayerInterruptCallback(
+            ringtonePlayerImpl->callbackTaihe_);
+        MEDIA_LOGI("SetRingtonePlayerInterruptCallback %{public}s", ret == 0 ? "succeess" : "failed");
+    }
+
+    arkts::ani_signature::Module moduleSignature =
+        arkts::ani_signature::Builder::BuildModule("multimedia.ringtonePlayer");
+    ani_module moduleName;
+    if (env->FindModule(moduleSignature.Descriptor().c_str(), &moduleName) != ANI_OK) {
+        MEDIA_LOGE("CreateEtsRingtonePlayer: FindModule failed");
+        return nullptr;
+    }
+    ani_function createFunc;
+    if (env->Module_FindFunction(moduleName, "createRingtonePlayerByPtr", nullptr, &createFunc) != ANI_OK) {
+        MEDIA_LOGE("CreateEtsRingtonePlayer: Module_FindFunction failed");
+        return nullptr;
+    }
+    ani_ref ringtonePlayerObj;
+    if (ANI_OK != env->Function_Call_Ref(createFunc, &ringtonePlayerObj,
+        reinterpret_cast<ani_long>(ringtonePlayerImpl.get()))) {
+        MEDIA_LOGE("CreateEtsRingtonePlayer: CreateRingtonePlayerByPtr failed");
+        return nullptr;
+    }
+    ringtonePlayerImpl.release();
+    return reinterpret_cast<ani_object>(ringtonePlayerObj);
+}
+
+::ringtonePlayer::RingtonePlayer CreateRingtonePlayerByPtr(int64_t ptr)
+{
+    return make_holder<RingtonePlayerImpl, ::ringtonePlayer::RingtonePlayer>(ptr);
+}
 } // namespace ANI::Media
+
+TH_EXPORT_CPP_API_CreateRingtonePlayerByPtr(ANI::Media::CreateRingtonePlayerByPtr);

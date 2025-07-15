@@ -29,6 +29,7 @@ const int32_t SYSTEM_NOTIFICATION = 32;
 
 const int TYPEERROR = -2;
 const int ERROR = -1;
+const int32_t INVALID_PTR = 0;
 
 const std::string ERR_URI = "";
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_AUDIO_NAPI, "SystemTonePlayerTaihe"};
@@ -101,23 +102,22 @@ string SystemSoundManagerImpl::GetSystemToneUriSync(uintptr_t context, SystemTon
     return uri;
 }
 
-::systemTonePlayer::SystemTonePlayer SystemSoundManagerImpl::GetSystemTonePlayerSync(uintptr_t context,
-    SystemToneTypeTaihe type)
+uintptr_t SystemSoundManagerImpl::GetSystemTonePlayerSync(uintptr_t context, SystemToneTypeTaihe type)
 {
     auto abilityContext = GetAbilityContext(get_env(), context);
     int32_t systemToneType = type.get_value();
     if (sysSoundMgrClient_ == nullptr) {
         CommonTaihe::ThrowError(TAIHE_ERR_IO_ERROR, TAIHE_ERR_IO_ERROR_INFO);
-        return make_holder<SystemTonePlayerImpl, ::systemTonePlayer::SystemTonePlayer>();
+        return INVALID_PTR;
     }
     std::shared_ptr<OHOS::Media::SystemTonePlayer> systemTonePlayer = sysSoundMgrClient_->GetSystemTonePlayer(
         abilityContext, static_cast<OHOS::Media::SystemToneType>(systemToneType));
     if (systemTonePlayer == nullptr) {
         MEDIA_LOGE("Failed to get system tone player!");
         CommonTaihe::ThrowError("GetSystemTonePlayer Error: Operation is not supported or failed");
-        return make_holder<SystemTonePlayerImpl, ::systemTonePlayer::SystemTonePlayer>();
+        return INVALID_PTR;
     }
-    return SystemTonePlayerImpl::GetSystemTonePlayerInstance(systemTonePlayer);
+    return reinterpret_cast<uintptr_t>(SystemTonePlayerImpl::CreateEtsSystemTonePlayer(get_env(), systemTonePlayer));
 }
 
 void SystemSoundManagerImpl::CloseSync(int32_t fd)
@@ -499,28 +499,27 @@ void SystemSoundManagerImpl::SetSystemToneUriSync(uintptr_t context, ::taihe::st
         abilityContext, std::string(uri), static_cast<OHOS::Media::SystemToneType>(type.get_value()));
 }
 
-::ringtonePlayer::RingtonePlayer SystemSoundManagerImpl::GetRingtonePlayerSync(
-    uintptr_t context, RingtoneTypeTaihe type)
+uintptr_t SystemSoundManagerImpl::GetRingtonePlayerSync(uintptr_t context, RingtoneTypeTaihe type)
 {
     std::shared_ptr<OHOS::AbilityRuntime::Context> abilityContext = GetAbilityContext(get_env(), context);
     int32_t typeInner = type.get_value();
     if (abilityContext == nullptr) {
         MEDIA_LOGE("invalid arguments");
         CommonTaihe::ThrowError(TAIHE_ERR_INPUT_INVALID, TAIHE_ERR_INPUT_INVALID_INFO);
-        return make_holder<RingtonePlayerImpl, ::ringtonePlayer::RingtonePlayer>();
+        return INVALID_PTR;
     }
     if (sysSoundMgrClient_ == nullptr) {
         CommonTaihe::ThrowError(TAIHE_ERR_IO_ERROR, TAIHE_ERR_IO_ERROR_INFO);
-        return make_holder<RingtonePlayerImpl, ::ringtonePlayer::RingtonePlayer>();
+        return INVALID_PTR;
     }
 
     std::shared_ptr<OHOS::Media::RingtonePlayer> ringtonePlayer = sysSoundMgrClient_->GetRingtonePlayer(
         abilityContext, static_cast<OHOS::Media::RingtoneType>(typeInner));
     if (ringtonePlayer == nullptr) {
         CommonTaihe::ThrowError("GetRingtonePlayer Error: Operation is not supported or failed");
-        return make_holder<RingtonePlayerImpl, ::ringtonePlayer::RingtonePlayer>();
+        return INVALID_PTR;
     }
-    return make_holder<RingtonePlayerImpl, ::ringtonePlayer::RingtonePlayer>(ringtonePlayer);
+    return reinterpret_cast<uintptr_t>(RingtonePlayerImpl::CreateEtsRingtonePlayer(get_env(), ringtonePlayer));
 }
 
 ::taihe::string SystemSoundManagerImpl::GetRingtoneUriSync(uintptr_t context, RingtoneTypeTaihe type)

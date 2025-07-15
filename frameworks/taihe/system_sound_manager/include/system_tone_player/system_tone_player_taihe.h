@@ -26,23 +26,25 @@
 namespace ANI::Media {
 using namespace taihe;
 using namespace systemTonePlayer;
-using ToneHapticsFeature = ::ohos::multimedia::systemSoundManager::ToneHapticsFeature;
 
 class SystemTonePlayerImpl {
 public:
-    static SystemTonePlayer GetSystemTonePlayerInstance(
-        std::shared_ptr<OHOS::Media::SystemTonePlayer> &systemTonePlayer);
-
     SystemTonePlayerImpl() = default;
     SystemTonePlayerImpl(std::shared_ptr<OHOS::Media::SystemTonePlayer> systemTonePlayer);
+    SystemTonePlayerImpl(int64_t ptr);
     ~SystemTonePlayerImpl() = default;
+
+    static SystemTonePlayer GetSystemTonePlayerInstance(
+        std::shared_ptr<OHOS::Media::SystemTonePlayer> &systemTonePlayer);
+    static ani_object CreateEtsSystemTonePlayer(ani_env* env,
+        std::shared_ptr<OHOS::Media::SystemTonePlayer> systemTonePlayer);
 
     ::taihe::string GetTitleSync();
     void SetAudioVolumeScale(double scale);
     double GetAudioVolumeScale();
-    ::taihe::array<ToneHapticsFeature> GetSupportedHapticsFeaturesSync();
-    void SetHapticsFeature(ToneHapticsFeature hapticsFeature);
-    ToneHapticsFeature GetHapticsFeature();
+    ::taihe::array<uintptr_t> GetSupportedHapticsFeaturesSync();
+    void SetHapticsFeature(uintptr_t hapticsFeature);
+    uintptr_t GetHapticsFeature();
     void PrepareSync();
     int32_t StartSync(optional_view<SystemToneOptions> toneOptions);
     void StopSync(int32_t id);

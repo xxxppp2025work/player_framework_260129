@@ -35,7 +35,11 @@ class RingtonePlayerImpl {
 public:
     RingtonePlayerImpl() = default;
     RingtonePlayerImpl(std::shared_ptr<OHOS::Media::RingtonePlayer> ringtonePlayer);
+    RingtonePlayerImpl(int64_t ptr);
     ~RingtonePlayerImpl() = default;
+
+    static ani_object CreateEtsRingtonePlayer(ani_env* env,
+        std::shared_ptr<OHOS::Media::RingtonePlayer> ringtonePlayer);
 
     ::taihe::string GetState();
     ::taihe::string GetTitleSync();

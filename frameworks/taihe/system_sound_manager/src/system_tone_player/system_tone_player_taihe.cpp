@@ -15,6 +15,7 @@
 
 #include "system_tone_player_taihe.h"
 
+#include <ani_signature_builder.h>
 #include "access_token.h"
 #include "accesstoken_kit.h"
 #include "common_taihe.h"
@@ -28,11 +29,19 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_AUDIO_NAPI, "SystemTonePlayerTaihe"};
 
 const double DOUBLE_ZERO = 0.0;
-const int32_t INVALID_HAPTICS_FEATURE = -1;
+const int32_t INVALID_PTR = 0;
 const int32_t INVALID_STREAM_ID = -1;
 const int32_t ALL_STREAMID = 0;
 const std::string PLAY_FINISHED_CALLBACK_NAME = "playFinished";
 const std::string ERROR_CALLBACK_NAME = "error";
+
+constexpr char CLASS_NAME_TONEHAPTICSFEATURE[] =
+    "L@ohos/multimedia/systemSoundManager/systemSoundManager/ToneHapticsFeature;";
+
+static const std::map<OHOS::Media::ToneHapticsFeature, int32_t> ANI_TONEHAPTICSFEATURE_INDEX_MAP = {
+    {OHOS::Media::ToneHapticsFeature::STANDARD, 0},
+    {OHOS::Media::ToneHapticsFeature::GENTLE, 1},
+};
 }
 
 using namespace ANI::Media;
@@ -53,6 +62,17 @@ SystemTonePlayerImpl::SystemTonePlayerImpl(std::shared_ptr<OHOS::Media::SystemTo
             MEDIA_LOGI("SetSystemTonePlayerFinishedAndErrorCallback %{public}s", ret == 0 ? "succeess" : "failed");
         }
     }
+}
+
+SystemTonePlayerImpl::SystemTonePlayerImpl(int64_t ptr)
+{
+    SystemTonePlayerImpl* systemTonePlayerImpl = reinterpret_cast<SystemTonePlayerImpl*>(ptr);
+    if (systemTonePlayerImpl == nullptr) {
+        CommonTaihe::ThrowError("SystemTonePlayerImpl: systemTonePlayerImpl is nullptr!");
+        return;
+    }
+    systemTonePlayer_ = systemTonePlayerImpl->systemTonePlayer_;
+    callbackTaihe_ = systemTonePlayerImpl->callbackTaihe_;
 }
 
 SystemTonePlayer SystemTonePlayerImpl::GetSystemTonePlayerInstance(
@@ -100,7 +120,34 @@ double SystemTonePlayerImpl::GetAudioVolumeScale()
     return static_cast<double>(volume);
 }
 
-taihe::array<ToneHapticsFeature> SystemTonePlayerImpl::GetSupportedHapticsFeaturesSync()
+static ani_status ToAniEnum(ani_env *env, OHOS::Media::ToneHapticsFeature value, ani_enum_item &aniEnumItem)
+{
+    CHECK_AND_RETURN_RET_LOG(env != nullptr, ANI_INVALID_ARGS, "Invalid env");
+
+    auto it = ANI_TONEHAPTICSFEATURE_INDEX_MAP.find(value);
+    CHECK_AND_RETURN_RET_LOG(it != ANI_TONEHAPTICSFEATURE_INDEX_MAP.end(), ANI_INVALID_ARGS,
+        "Unsupport enum: %{public}d", value);
+    ani_int enumIndex = static_cast<ani_int>(it->second);
+
+    ani_enum aniEnum {};
+    CHECK_AND_RETURN_RET_LOG(ANI_OK == env->FindEnum(CLASS_NAME_TONEHAPTICSFEATURE, &aniEnum),
+        ANI_ERROR, "Find Enum Fail");
+    CHECK_AND_RETURN_RET_LOG(ANI_OK == env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem),
+        ANI_ERROR, "Find Enum item Fail");
+    return ANI_OK;
+}
+
+static ani_object ToAniToneHapticsFeature(OHOS::Media::ToneHapticsFeature feature)
+{
+    ani_enum_item aniEnumItem;
+    if (ANI_OK != ToAniEnum(taihe::get_env(), feature, aniEnumItem)) {
+        CommonTaihe::ThrowError("ToAniToneHapticsFeature: ToAniEnum failed");
+        return nullptr;
+    }
+    return reinterpret_cast<ani_object>(aniEnumItem);
+}
+
+array<uintptr_t> SystemTonePlayerImpl::GetSupportedHapticsFeaturesSync()
 {
     if (systemTonePlayer_ == nullptr) {
         CommonTaihe::ThrowError("GetSupportedHapticsFeaturesSync: systemTonePlayer_ is nullptr!");
@@ -114,39 +161,44 @@ taihe::array<ToneHapticsFeature> SystemTonePlayerImpl::GetSupportedHapticsFeatur
         return {};
     }
 
-    std::vector<ToneHapticsFeature> result;
+    std::vector<uintptr_t> result;
     for (auto feature : toneHapticsFeatures) {
-        result.emplace_back(ToneHapticsFeature::from_value(static_cast<int32_t>(feature)));
+        result.emplace_back(reinterpret_cast<uintptr_t>(ToAniToneHapticsFeature(feature)));
     }
-    return taihe::array<ToneHapticsFeature>(result);
+    return taihe::array<uintptr_t>(result);
 }
 
-void SystemTonePlayerImpl::SetHapticsFeature(ToneHapticsFeature hapticsFeature)
+void SystemTonePlayerImpl::SetHapticsFeature(uintptr_t hapticsFeature)
 {
     if (systemTonePlayer_ == nullptr) {
         CommonTaihe::ThrowError("SetHapticsFeature: systemTonePlayer_ is nullptr!");
         return;
     }
-    int32_t status = systemTonePlayer_->SetHapticsFeature(
-        static_cast<OHOS::Media::ToneHapticsFeature>(hapticsFeature.get_value()));
+    int32_t value;
+    if (ANI_OK != CommonTaihe::EnumGetValueInt32(
+        taihe::get_env(), reinterpret_cast<ani_enum_item>(hapticsFeature), value)) {
+        CommonTaihe::ThrowError("SetHapticsFeature: EnumGetValueInt32 failed");
+        return;
+    }
+    int32_t status = systemTonePlayer_->SetHapticsFeature(static_cast<OHOS::Media::ToneHapticsFeature>(value));
     if (status != OHOS::Media::MSERR_OK) {
         CommonTaihe::ThrowError(status, "SetHapticsFeature Error: Operation is not supported or failed");
     }
 }
 
-ToneHapticsFeature SystemTonePlayerImpl::GetHapticsFeature()
+uintptr_t SystemTonePlayerImpl::GetHapticsFeature()
 {
     if (systemTonePlayer_ == nullptr) {
         CommonTaihe::ThrowError("GetHapticsFeature: systemTonePlayer_ is nullptr!");
-        return ToneHapticsFeature::from_value(INVALID_HAPTICS_FEATURE);
+        return INVALID_PTR;
     }
     OHOS::Media::ToneHapticsFeature toneHapticsFeature;
     int32_t status = systemTonePlayer_->GetHapticsFeature(toneHapticsFeature);
     if (status != OHOS::Media::MSERR_OK) {
         CommonTaihe::ThrowError(status, "GetHapticsFeature Error: Operation is not supported or failed");
-        return ToneHapticsFeature::from_value(INVALID_HAPTICS_FEATURE);
+        return INVALID_PTR;
     }
-    return ToneHapticsFeature::from_value(static_cast<int32_t>(toneHapticsFeature));
+    return reinterpret_cast<uintptr_t>(ToAniToneHapticsFeature(toneHapticsFeature));
 }
 
 void SystemTonePlayerImpl::PrepareSync()
@@ -284,4 +336,50 @@ void SystemTonePlayerImpl::OffError(optional_view<callback<void(uintptr_t)>> cal
     }
     callbackTaihe_->RemoveCallbackReference(ERROR_CALLBACK_NAME, autoRef);
 }
+
+ani_object SystemTonePlayerImpl::CreateEtsSystemTonePlayer(ani_env* env,
+    std::shared_ptr<OHOS::Media::SystemTonePlayer> systemTonePlayer)
+{
+    if (env == nullptr || systemTonePlayer == nullptr) {
+        CommonTaihe::ThrowError("CreateEtsSystemTonePlayer: env or systemTonePlayer is nullptr!");
+        return nullptr;
+    }
+    std::unique_ptr<SystemTonePlayerImpl> systemTonePlayerImpl = std::make_unique<SystemTonePlayerImpl>();
+    systemTonePlayerImpl->systemTonePlayer_ = systemTonePlayer;
+    if (systemTonePlayerImpl->systemTonePlayer_ != nullptr && systemTonePlayerImpl->callbackTaihe_ == nullptr) {
+        systemTonePlayerImpl->callbackTaihe_ = std::make_shared<SystemTonePlayerCallbackTaihe>();
+        CHECK_AND_RETURN_RET_LOG(systemTonePlayerImpl->callbackTaihe_ != nullptr, nullptr, "No memory");
+        int32_t ret = systemTonePlayerImpl->systemTonePlayer_->SetSystemTonePlayerFinishedAndErrorCallback(
+            systemTonePlayerImpl->callbackTaihe_);
+        MEDIA_LOGI("SetSystemTonePlayerFinishedAndErrorCallback %{public}s", ret == 0 ? "succeess" : "failed");
+    }
+
+    arkts::ani_signature::Module moduleSignature =
+        arkts::ani_signature::Builder::BuildModule("multimedia.systemTonePlayer");
+    ani_module moduleName;
+    if (env->FindModule(moduleSignature.Descriptor().c_str(), &moduleName) != ANI_OK) {
+        MEDIA_LOGE("CreateEtsSystemTonePlayer: FindModule failed");
+        return nullptr;
+    }
+    ani_function createFunc;
+    if (env->Module_FindFunction(moduleName, "createSystemTonePlayerByPtr", nullptr, &createFunc) != ANI_OK) {
+        MEDIA_LOGE("CreateEtsSystemTonePlayer: Module_FindFunction failed");
+        return nullptr;
+    }
+    ani_ref systemTonePlayerObj;
+    if (ANI_OK != env->Function_Call_Ref(createFunc, &systemTonePlayerObj,
+        reinterpret_cast<ani_long>(systemTonePlayerImpl.get()))) {
+        MEDIA_LOGE("CreateEtsSystemTonePlayer: CreateSystemTonePlayerByPtr failed");
+        return nullptr;
+    }
+    systemTonePlayerImpl.release();
+    return reinterpret_cast<ani_object>(systemTonePlayerObj);
+}
+
+SystemTonePlayer CreateSystemTonePlayerByPtr(int64_t ptr)
+{
+    return make_holder<SystemTonePlayerImpl, SystemTonePlayer>(ptr);
+}
 } // namespace ANI::Media
+
+TH_EXPORT_CPP_API_CreateSystemTonePlayerByPtr(ANI::Media::CreateSystemTonePlayerByPtr);

@@ -193,8 +193,7 @@ ani_status CommonTaihe::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptFo
     return ANI_OK;
 }
 
-ani_status CommonTaihe::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptHint value,
-    ani_enum_item &aniEnumItem)
+ani_status CommonTaihe::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptHint value, ani_enum_item &aniEnumItem)
 {
     CHECK_AND_RETURN_RET_LOG(env != nullptr, ANI_INVALID_ARGS, "Invalid env");
 
@@ -205,6 +204,23 @@ ani_status CommonTaihe::ToAniEnum(ani_env *env, OHOS::AudioStandard::InterruptHi
 
     ani_enum aniEnum {};
     CHECK_AND_RETURN_RET_LOG(ANI_OK == env->FindEnum(CLASS_NAME_INTERRUPTHINT, &aniEnum),
+        ANI_ERROR, "Find Enum Fail");
+    CHECK_AND_RETURN_RET_LOG(ANI_OK == env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem),
+        ANI_ERROR, "Find Enum item Fail");
+    return ANI_OK;
+}
+
+ani_status CommonTaihe::ToAniEnum(ani_env *env, OHOS::AudioStandard::StreamUsage value, ani_enum_item &aniEnumItem)
+{
+    CHECK_AND_RETURN_RET_LOG(env != nullptr, ANI_INVALID_ARGS, "Invalid env");
+
+    auto it = ANI_STREAMUSAGE_INDEX_MAP.find(value);
+    CHECK_AND_RETURN_RET_LOG(it != ANI_STREAMUSAGE_INDEX_MAP.end(), ANI_INVALID_ARGS,
+        "Unsupport enum: %{public}d", value);
+    ani_int enumIndex = static_cast<ani_int>(it->second);
+
+    ani_enum aniEnum {};
+    CHECK_AND_RETURN_RET_LOG(ANI_OK == env->FindEnum(CLASS_NAME_STREAMUSAGE, &aniEnum),
         ANI_ERROR, "Find Enum Fail");
     CHECK_AND_RETURN_RET_LOG(ANI_OK == env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem),
         ANI_ERROR, "Find Enum item Fail");
@@ -245,23 +261,6 @@ ani_object CommonTaihe::ToAudioStandardInterruptEvent(ani_env *env,
     return interruptEventObj;
 }
 
-ani_status CommonTaihe::ToAniEnum(ani_env *env, OHOS::AudioStandard::StreamUsage value,
-    ani_enum_item &aniEnumItem)
-{
-    CHECK_AND_RETURN_RET_LOG(env != nullptr, ANI_INVALID_ARGS, "Invalid env");
-
-    auto it = ANI_STREAMUSAGE_INDEX_MAP.find(value);
-    CHECK_AND_RETURN_RET_LOG(it != ANI_STREAMUSAGE_INDEX_MAP.end(), ANI_INVALID_ARGS,
-        "Unsupport enum: %{public}d", value);
-    ani_int enumIndex = static_cast<ani_int>(it->second);
-
-    ani_enum aniEnum {};
-    CHECK_AND_RETURN_RET_LOG(ANI_OK == env->FindEnum(CLASS_NAME_STREAMUSAGE, &aniEnum),
-        ANI_ERROR, "Find Enum Fail");
-    CHECK_AND_RETURN_RET_LOG(ANI_OK == env->Enum_GetEnumItemByIndex(aniEnum, enumIndex, &aniEnumItem),
-        ANI_ERROR, "Find Enum item Fail");
-    return ANI_OK;
-}
 
 ani_status CommonTaihe::VolumeModeToAniEnum(ani_env *env, int32_t value,
     ani_enum_item &aniEnumItem)

@@ -17,4 +17,6 @@
 
 @!sts_inject("""
 import type BaseContext from 'application.BaseContext';
+import type { RingtonePlayer } from 'multimedia.ringtonePlayer';
+import type { SystemTonePlayer } from 'multimedia.systemTonePlayer';
 """)

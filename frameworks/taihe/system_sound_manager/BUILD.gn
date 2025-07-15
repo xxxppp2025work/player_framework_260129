@@ -25,7 +25,7 @@ taihe_generated_file_path = "$taihe_file_path/out/$subsystem_name/$part_name"
 copy_taihe_idl("copy_system_sound_manager_taihe") {
   sources = [
     "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.systemSoundManager.taihe",
-    "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.systemSoundManager.context.taihe",
+    "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.systemSoundManager.systemSoundManager.taihe",
     "//foundation/multimedia/player_framework/frameworks/taihe/idl/systemTonePlayer.taihe",
     "//foundation/multimedia/player_framework/frameworks/taihe/idl/ringtonePlayer.taihe"
   ]
@@ -117,6 +117,7 @@ taihe_shared_library("system_sound_manager_taihe") {
     "media_foundation:media_foundation",
     "qos_manager:qos",
     "resource_management:global_resmgr",
+    "runtime_core:ani_helpers",
   ]
 }
 

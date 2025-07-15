@@ -62,3 +62,6 @@ interface RingtonePlayer {
   @overload("off")
   OffAudioInterrupt(type: String): void;
 }
+
+// For legacy ANI backward compatibility
+function CreateRingtonePlayerByPtr(ptr: i64): RingtonePlayer;

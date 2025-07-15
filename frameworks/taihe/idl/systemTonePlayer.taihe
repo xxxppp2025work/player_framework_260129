@@ -16,10 +16,12 @@
 @!namespace("multimedia.systemTonePlayer")
 
 @!sts_inject("""
-{ loadLibrary("system_sound_manager_taihe.z"); }
+import systemSoundManager from '@ohos.multimedia.systemSoundManager';
 """)
 
-from ohos.multimedia.systemSoundManager use ToneHapticsFeature;
+@!sts_inject("""
+{ loadLibrary("system_sound_manager_taihe.z"); }
+""")
 
 interface SystemTonePlayer {
   @gen_promise("getTitle")
@@ -30,11 +32,11 @@ interface SystemTonePlayer {
   GetAudioVolumeScale(): f64;
 
   @gen_promise("getSupportedHapticsFeatures")
-  GetSupportedHapticsFeaturesSync(): Array<ToneHapticsFeature>;
+  GetSupportedHapticsFeaturesSync(): Array<@sts_type("systemSoundManager.ToneHapticsFeature") Opaque>;
 
-  SetHapticsFeature(hapticsFeature: ToneHapticsFeature): void;
+  SetHapticsFeature(hapticsFeature: @sts_type("systemSoundManager.ToneHapticsFeature") Opaque): void;
 
-  GetHapticsFeature(): ToneHapticsFeature;
+  GetHapticsFeature(): @sts_type("systemSoundManager.ToneHapticsFeature") Opaque;
 
   @gen_promise("prepare")
   PrepareSync(): void;
@@ -88,3 +90,6 @@ struct SystemToneOptions {
   muteAudio: Optional<bool>;
   muteHaptics: Optional<bool>;
 }
+
+// For legacy ANI backward compatibility
+function CreateSystemTonePlayerByPtr(ptr: i64): SystemTonePlayer;
