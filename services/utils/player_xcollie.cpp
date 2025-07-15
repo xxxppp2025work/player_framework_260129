@@ -77,15 +77,8 @@ int32_t PlayerXCollie::Dump(int32_t fd)
 int32_t PlayerXCollie::SetTimer(const std::string &name, bool recovery, uint32_t timeout)
 {
 #ifdef HICOLLIE_ENABLE
-    auto func = [this](void *data) {
-        this->TimerCallback(data);
-    };
-
-    unsigned int flag = HiviewDFX::XCOLLIE_FLAG_LOG | HiviewDFX::XCOLLIE_FLAG_NOOP;
-    if (recovery) {
-        flag |= HiviewDFX::XCOLLIE_FLAG_RECOVERY;
-    }
-    int32_t id = HiviewDFX::XCollie::GetInstance().SetTimer(name, timeout, func, this, flag);
+    unsigned int flag = HiviewDFX::XCOLLIE_FLAG_LOG | HiviewDFX::XCOLLIE_FLAG_RECOVERY;
+    int32_t id = HiviewDFX::XCollie::GetInstance().SetTimer(name, timeout, nullptr, this, flag);
     if (id != HiviewDFX::INVALID_ID) {
         std::lock_guard<std::mutex> lock(mutex_);
         dfxDumper_.emplace(id, name);
