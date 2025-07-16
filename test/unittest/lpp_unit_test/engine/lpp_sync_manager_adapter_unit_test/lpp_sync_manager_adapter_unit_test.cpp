@@ -18,6 +18,7 @@
 #include "lpp_sync_manager_adapter_unit_test.h"
 #include "media_lpp_errors.h"
 
+
 using namespace std;
 using namespace testing;
 using namespace testing::ext;
@@ -35,6 +36,7 @@ void LppSyncManagerAdapterUnitTest::TearDownTestCase(void)
 void LppSyncManagerAdapterUnitTest::SetUp(void)
 {
     lppSyncManagerAdapter_ = std::make_shared<LppSyncManagerAdapter>();
+    mockEventReceiver_ = std::make_shared<Pipeline::MockEventReceiver>();
 }
 
 void LppSyncManagerAdapterUnitTest::TearDown(void)
@@ -51,7 +53,9 @@ HWTEST_F(LppSyncManagerAdapterUnitTest, OnError_001, TestSize.Level0)
 {
     int32_t errorCode = HDF_ERR_OK;
     string str = "";
-    lppSyncManagerAdapter_->OnError(errorCode, str);
+    EXPECT_CALL(*mockEventReceiver_ , OnEvent(_)).Times(0);
+    lppSyncManagerAdapter_->eventReceiver_ = mockEventReceiver_;
+    lppSyncManagerAdapter_->OnError(errorCode, str);   
 }
 
 /**
@@ -63,7 +67,8 @@ HWTEST_F(LppSyncManagerAdapterUnitTest, BindOutputBuffers_001, TestSize.Level0)
 {
     std::map<uint32_t, sptr<SurfaceBuffer>> bufferMap;
     bufferMap[0] = nullptr;
-    lppSyncManagerAdapter_ ->BindOutputBuffers(bufferMap);
+    int32_t res = lppSyncManagerAdapter_->BindOutputBuffers(bufferMap);
+    EXPECT_NE(res, MSERR_OK);
 }
 
 }  // namespace Media

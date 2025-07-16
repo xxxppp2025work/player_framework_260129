@@ -32,6 +32,7 @@ config("lpp_sync_manager_adapter_unit_test_config") {
   ]
   cflags_cc = cflags
   include_dirs = [
+    "./mock/",
     "$MEDIA_PLAYER_ROOT_DIR/services/engine/histreamer/lpp/lpp_sync_manager",
     "$MEDIA_PLAYER_ROOT_DIR/services/utils/include",
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",

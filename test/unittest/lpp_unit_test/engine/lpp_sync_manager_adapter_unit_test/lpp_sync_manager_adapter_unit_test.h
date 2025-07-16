@@ -18,6 +18,7 @@
 
 #include "gtest/gtest.h"
 #include "lpp_sync_manager_adapter.h"
+#include "mock_event_receiver.h"
 
 
 namespace OHOS {
@@ -35,6 +36,7 @@ public:
     void TearDown(void);
 protected:
     std::shared_ptr<LppSyncManagerAdapter> lppSyncManagerAdapter_ {nullptr};
+    std::shared_ptr<Pipeline::MockEventReceiver> mockEventReceiver_ {nullptr};
 };
 }  // namespace Media
 }  // namespace OHOS
