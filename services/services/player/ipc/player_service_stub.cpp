@@ -1096,22 +1096,12 @@ int32_t PlayerServiceStub::SetMediaSource(MessageParcel &data, MessageParcel &re
         fd = data.ReadFileDescriptor();
         MEDIA_LOGI("fd : %d", fd);
     }
-    std::string uri = mediaSource->url;
-    size_t fdHeadPos = uri.find("fd://");
-    size_t fdTailPos = uri.find("?");
-    if (mimeType == AVMimeType::APPLICATION_M3U8 && fdHeadPos != std::string::npos &&
-        fdTailPos != std::string::npos) {
-        std::string temp = uri.substr(fdTailPos);
-        std::string newUrl = "fd://" + std::to_string(fd) + temp;
-        mediaSource->url = newUrl;
-    }
+    ReplaceFdPlaceholderInUrl(mimeType, mediaSource, fd);
 
     int32_t ret = ReadMediaStreamListFromMessageParcel(data, mediaSource);
-    if (ret != MSERR_OK) {
-        MEDIA_LOGE("ReadMediaStreamListFromMessageParcel failed");
-        (void)::close(fd);
-        return ret;
-    }
+    CHECK_AND_RETURN_RET_LOG(
+        mimeType == AVMimeType::APPLICATION_M3U8 || ret == MSERR_OK, ret, 
+        "ReadMediaStreamListFromMessageParcel failed");
 
     struct AVPlayStrategy strategy;
     ReadPlayStrategyFromMessageParcel(data, strategy);
@@ -1120,6 +1110,19 @@ int32_t PlayerServiceStub::SetMediaSource(MessageParcel &data, MessageParcel &re
         (void)::close(fd);
     }
     return MSERR_OK;
+}
+
+void PlayerServiceStub::ReplaceFdPlaceholderInUrl(std::string &mimeType,
+    std::shared_ptr<AVMediaSource> &mediaSource, int32_t &fd) {
+    std::string uri = mediaSource->url;
+    size_t fdHeadPos = uri.find("fd://");
+    size_t fdTailPos = uri.find("?");
+    if (mimeType == AVMimeType::APPLICATION_M3U8 && fdHeadPos != std::string::npos &&
+        fdTailPos != std::string::npos) {
+        std::string temp = uri.substr(fdTailPos);
+        std::string newUrl = "fd://" + std::to_string(fd) + temp;
+        mediaSource->url = newUrl;
+    }    
 }
 
 int32_t PlayerServiceStub::ReadMediaStreamListFromMessageParcel(
