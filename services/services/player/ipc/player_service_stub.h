@@ -190,6 +190,8 @@ private:
     int32_t ReadMediaStreamListFromMessageParcel(
         MessageParcel &data, const std::shared_ptr<AVMediaSource> &mediaSource);
     void ReadPlayStrategyFromMessageParcel(MessageParcel &data, AVPlayStrategy &strategy);
+    void ReplaceFdPlaceholderInUrl(std::string &mimeType, 
+        std::shared_ptr<AVMediaSource> &mediaSource, int32_t &fd);
 
     int32_t CheckandDoUnFreeze();
     std::map<uint32_t, std::pair<std::string, PlayerStubFunc>> playerFuncs_;
