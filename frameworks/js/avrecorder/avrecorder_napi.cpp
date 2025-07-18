@@ -119,7 +119,7 @@ napi_value AVRecorderNapi::Init(napi_env env, napi_value exports)
 napi_value AVRecorderNapi::Constructor(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVRecorder::Constructor");
-    MEDIA_LOGI("Js Constructor Start");
+    MEDIA_LOGE("Js Constructor Start");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
