@@ -17,7 +17,6 @@
 #define COMMON_TAIHE_H
 
 #include "audio_info.h"
-#include "media_ani_common.h"
 #include "taihe/runtime.hpp"
 
 namespace ANI::Media {
@@ -45,6 +44,23 @@ public:
     ani_enum_item &aniEnumItem);
     static ani_object CreateAudioRendererInfo(ani_env *env,
     std::unique_ptr<OHOS::AudioStandard::AudioRendererInfo> &audioRendererInfo);
+};
+
+struct AutoRef {
+    AutoRef(ani_env *env, std::shared_ptr<uintptr_t> callback)
+        : env_(env)
+    {
+        if (callback != nullptr) {
+            callbackRef_ = callback;
+        }
+    }
+    ~AutoRef()
+    {
+        env_ = nullptr;
+        callbackRef_ = nullptr;
+    }
+    ani_env* env_ = nullptr;
+    std::shared_ptr<uintptr_t> callbackRef_;
 };
 
 } // namespace ANI::Media
