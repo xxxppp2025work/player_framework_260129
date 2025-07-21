@@ -314,11 +314,14 @@ int32_t AudioHapticVibratorImpl::PreLoad(const HapticSource &hapticSource,
         return MSERR_OPEN_FILE_FAILED;
     }
 
+    CHECK_AND_RETURN_RET_LOG(vibratorFD_ != nullptr, ERROR, "vibratorFD_ is null.");
+    int32_t fd = vibratorFD_->fd;
     int32_t result = Sensors::PreProcess(*vibratorFD_, *vibratorPkg_);
     if (result != 0) {
+        close(fd);
         return MSERR_UNSUPPORT_FILE;
     }
-    close(vibratorFD_->fd);
+    close(fd);
 #endif
     return MSERR_OK;
 }
