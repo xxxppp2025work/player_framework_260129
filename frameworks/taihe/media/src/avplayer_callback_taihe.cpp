@@ -91,8 +91,8 @@ public:
                 "%{public}s AutoRef is nullptr", callbackName.c_str());
             auto func = intRef->callbackRef_;
             CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(double)>> cacheCallback =
-                std::reinterpret_pointer_cast<taihe::callback<void(double)>>(func);
+            std::shared_ptr<taihe::callback<void(int32_t)>> cacheCallback =
+                std::reinterpret_pointer_cast<taihe::callback<void(int32_t)>>(func);
             (*cacheCallback)(value);
         }
     };
@@ -109,9 +109,9 @@ public:
             int32_t val = 0;
             auto func = intVecRef->callbackRef_;
             CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, double)>>
+            std::shared_ptr<taihe::callback<void(ohos::multimedia::media::BufferingInfoType, int32_t)>>
                 cacheCallback = std::reinterpret_pointer_cast<taihe::callback<void
-                    (ohos::multimedia::media::BufferingInfoType, double)>>(func);
+                    (ohos::multimedia::media::BufferingInfoType, int32_t)>>(func);
             ohos::multimedia::media::BufferingInfoType::key_t key;
             MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::media::BufferingInfoType>(firstValueAsDouble, key);
             (*cacheCallback)(ohos::multimedia::media::BufferingInfoType(key), val);
@@ -126,17 +126,15 @@ public:
             CHECK_AND_RETURN_LOG(intVecRef != nullptr,
                 "%{public}s AutoRef is nullptr", callbackName.c_str());
             CHECK_AND_RETURN_LOG(valueVec.size() > 1, "valueVec size is less than 2");
-            double firstValueAsDouble = static_cast<double>(valueVec[0]);
-            double secondValueAsDouble = static_cast<double>(valueVec[1]);
             auto func = intVecRef->callbackRef_;
             CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(double, double)>> cacheCallback =
-                std::reinterpret_pointer_cast<taihe::callback<void(double, double)>>(func);
-            (*cacheCallback)(firstValueAsDouble, secondValueAsDouble);
+            std::shared_ptr<taihe::callback<void(int32_t, int32_t)>> cacheCallback =
+                std::reinterpret_pointer_cast<taihe::callback<void(int32_t, int32_t)>>(func);
+            (*cacheCallback)(valueVec[0], valueVec[1]);
         }
     };
     struct IntArray : public Base {
-        std::vector<double> valueVec;
+        std::vector<int32_t> valueVec;
         void UvWork() override
         {
             std::shared_ptr<AutoRef> intVecRef = callback.lock();
@@ -144,8 +142,8 @@ public:
                 "%{public}s AutoRef is nullptr", callbackName.c_str());
             auto func = intVecRef->callbackRef_;
             CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(array_view<double>)>> cacheCallback =
-                std::reinterpret_pointer_cast<taihe::callback<void(array_view<double>)>>(func);
+            std::shared_ptr<taihe::callback<void(array_view<int32_t>)>> cacheCallback =
+                std::reinterpret_pointer_cast<taihe::callback<void(array_view<int32_t>)>>(func);
             (*cacheCallback)(valueVec);
         }
     };
@@ -211,8 +209,8 @@ public:
             CHECK_AND_RETURN_LOG(trackChangeRef != nullptr, "%{public}s AutoRef is nullptr", callbackName.c_str());
             auto func = trackChangeRef->callbackRef_;
             CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(double, bool)>> cacheCallback =
-                std::reinterpret_pointer_cast<taihe::callback<void(double, bool)>>(func);
+            std::shared_ptr<taihe::callback<void(int32_t, bool)>> cacheCallback =
+                std::reinterpret_pointer_cast<taihe::callback<void(int32_t, bool)>>(func);
             (*cacheCallback)(number, isSelect);
         }
     };
@@ -251,7 +249,7 @@ public:
     };
 
     struct SeiInfoUpadte : public Base {
-        double playbackPosition;
+        int32_t playbackPosition;
         std::vector<Format> payloadGroup;
         void UvWork() override
         {
@@ -259,9 +257,9 @@ public:
             CHECK_AND_RETURN_LOG(seiInfoRef != nullptr, "%{public}s AutoRef is nullptr", callbackName.c_str());
             auto func = seiInfoRef->callbackRef_;
             CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(array_view<SeiMessage>, optional_view<double>)>> cacheCallback =
+            std::shared_ptr<taihe::callback<void(array_view<SeiMessage>, optional_view<int32_t>)>> cacheCallback =
                 std::reinterpret_pointer_cast<taihe::callback<void(array_view<SeiMessage>,
-                    optional_view<double>)>>(func);
+                    optional_view<int32_t>)>>(func);
             std::vector<SeiMessage> seiMessages;
             for (const auto& format : payloadGroup) {
                 uint8_t* bufferData = nullptr;
@@ -283,7 +281,7 @@ public:
                 seiMessages.push_back(seiMessage);
             }
             array_view<SeiMessage> seiMessageView(seiMessages);
-            (*cacheCallback)(seiMessageView, optional_view<double>(&playbackPosition));
+            (*cacheCallback)(seiMessageView, optional_view<int32_t>(&playbackPosition));
         }
     };
 
@@ -323,8 +321,8 @@ public:
                     (::ohos::multimedia::media::SubtitleInfo const&)>>(func);
             ::ohos::multimedia::media::SubtitleInfo subtitleInfo;
             subtitleInfo.text = ::taihe::optional<taihe::string>(std::in_place_t{}, valueMap.text);
-            subtitleInfo.startTime = taihe::optional<double>(std::in_place_t{}, valueMap.pts);
-            subtitleInfo.duration = taihe::optional<double>(std::in_place_t{}, valueMap.duration);
+            subtitleInfo.startTime = taihe::optional<int>(std::in_place_t{}, valueMap.pts);
+            subtitleInfo.duration = taihe::optional<int>(std::in_place_t{}, valueMap.duration);
             (*cacheCallback)(subtitleInfo);
         }
     };
@@ -709,7 +707,7 @@ void AVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format &i
         return;
     }
 
-    std::vector<double> bitrateVec;
+    std::vector<int32_t> bitrateVec;
     if (infoBody.ContainKey(std::string(PlayerKeys::PLAYER_AVAILABLE_BITRATES))) {
         uint8_t *addr = nullptr;
         size_t size  = 0;
@@ -726,7 +724,7 @@ void AVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format &i
             MEDIA_LOGI("bitrate = %{public}u", bitrate);
             addr += sizeof(uint32_t);
             size -= sizeof(uint32_t);
-            bitrateVec.push_back(static_cast<double>(bitrate));
+            bitrateVec.push_back(static_cast<int32_t>(bitrate));
         }
     }
 

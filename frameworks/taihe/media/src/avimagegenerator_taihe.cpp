@@ -39,8 +39,8 @@ optional<AVFileDescriptor> AVImageGeneratorImpl::GetFdSrc()
     MEDIA_LOGI("GetFdSrc In");
     AVFileDescriptor fdSrc;
     fdSrc.fd = fileDescriptor_.fd;
-    fdSrc.offset = optional<double>(std::in_place_t{}, fileDescriptor_.offset);
-    fdSrc.length = optional<double>(std::in_place_t{}, fileDescriptor_.length);
+    fdSrc.offset = optional<int64_t>(std::in_place_t{}, fileDescriptor_.offset);
+    fdSrc.length = optional<int64_t>(std::in_place_t{}, fileDescriptor_.length);
     MEDIA_LOGI("GetFdSrc Out");
     return optional<AVFileDescriptor>(std::in_place_t{}, fdSrc);
 }

@@ -38,8 +38,8 @@ public:
     void SetDataSrc(optional_view<AVDataSrcDescriptor> dataSrc);
     optional<AVMetadata> FetchMetadataSync();
     void ReleaseSync();
-    double GetFrameIndexByTimeSync(double timeUs);
-    double GetTimeByFrameIndexSync(double index);
+    int32_t GetFrameIndexByTimeSync(double timeUs);
+    double GetTimeByFrameIndexSync(int32_t index);
 private:
     std::shared_ptr<OHOS::Media::AVMetadataHelper> helper_;
     std::shared_ptr<OHOS::Media::HelperDataSourceCallback> dataSrcCb_ = nullptr;
