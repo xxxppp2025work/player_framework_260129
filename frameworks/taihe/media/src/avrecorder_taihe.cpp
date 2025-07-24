@@ -978,7 +978,7 @@ void AVRecorderImpl::SetAVRecorderConfig(
         optional<::taihe::array<::ohos::multimedia::media::MetaSourceType>>(std::nullopt),
         optional<::ohos::multimedia::media::FileGenerationMode>(std::nullopt),
         optional<::ohos::multimedia::media::AVMetadata>(std::nullopt),
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
     };
     return config;
 }
@@ -996,20 +996,20 @@ void AVRecorderImpl::SetAVRecorderConfig(
     MediaTaiheUtils::GetEnumKeyByStringValue<ohos::multimedia::media::ContainerFormatType>(
         fileFormatValue, containerFormatTypeKey);
     ::ohos::multimedia::media::AVRecorderProfile aVRecorderProfile {
-        optional<double>(std::nullopt), optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt), optional<int32_t>(std::nullopt),
         optional<::ohos::multimedia::media::CodecMimeType>(std::nullopt),
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
         containerFormatTypeKey,
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
         optional<::ohos::multimedia::media::CodecMimeType>(std::nullopt),
-        optional<double>(std::nullopt), optional<double>(std::nullopt),
-        optional<double>(std::nullopt), optional<bool>(std::nullopt),
+        optional<int32_t>(std::nullopt), optional<int32_t>(std::nullopt),
+        optional<int32_t>(std::nullopt), optional<bool>(std::nullopt),
         optional<bool>(std::nullopt), optional<bool>(std::nullopt),
     };
     if (config->withAudio) {
-        aVRecorderProfile.audioBitrate = optional<double>(std::in_place_t{}, config->profile.audioBitrate);
-        aVRecorderProfile.audioChannels = optional<double>(std::in_place_t{}, config->profile.audioChannels);
-        aVRecorderProfile.audioSampleRate = optional<double>(std::in_place_t{}, config->profile.audioSampleRate);
+        aVRecorderProfile.audioBitrate = optional<int32_t>(std::in_place_t{}, config->profile.audioBitrate);
+        aVRecorderProfile.audioChannels = optional<int32_t>(std::in_place_t{}, config->profile.audioChannels);
+        aVRecorderProfile.audioSampleRate = optional<int32_t>(std::in_place_t{}, config->profile.audioSampleRate);
         std::string audioCodec = "";
         SetAudioCodecFormat(config->profile.audioCodecFormat, audioCodec);
         taihe::string audioValue = MediaTaiheUtils::ToTaiheString(audioCodec);
@@ -1019,10 +1019,10 @@ void AVRecorderImpl::SetAVRecorderConfig(
             optional<::ohos::multimedia::media::CodecMimeType>(std::in_place_t{}, codecMimeTypeKey);
     }
     if (config->withVideo) {
-        aVRecorderProfile.videoBitrate = optional<double>(std::in_place_t{}, config->profile.videoBitrate);
-        aVRecorderProfile.videoFrameWidth = optional<double>(std::in_place_t{}, config->profile.videoFrameWidth);
-        aVRecorderProfile.videoFrameHeight = optional<double>(std::in_place_t{}, config->profile.videoFrameHeight);
-        aVRecorderProfile.videoFrameRate = optional<double>(std::in_place_t{}, config->profile.videoFrameRate);
+        aVRecorderProfile.videoBitrate = optional<int32_t>(std::in_place_t{}, config->profile.videoBitrate);
+        aVRecorderProfile.videoFrameWidth = optional<int32_t>(std::in_place_t{}, config->profile.videoFrameWidth);
+        aVRecorderProfile.videoFrameHeight = optional<int32_t>(std::in_place_t{}, config->profile.videoFrameHeight);
+        aVRecorderProfile.videoFrameRate = optional<int32_t>(std::in_place_t{}, config->profile.videoFrameRate);
         std::string videoCodec = "";
         SetVideoCodecFormat(config->profile.videoCodecFormat, videoCodec);
         taihe::string videoValue = MediaTaiheUtils::ToTaiheString(videoCodec);
@@ -1044,16 +1044,16 @@ void AVRecorderImpl::SetAVRecorderConfig(
     MediaTaiheUtils::GetEnumKeyByStringValue<ohos::multimedia::media::ContainerFormatType>(
         value, containerFormatTypeKey);
     ::ohos::multimedia::media::AVRecorderProfile aVRecorderProfile {
-        optional<double>(std::nullopt),
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
+        optional<int32_t>(std::nullopt),
         optional<::ohos::multimedia::media::CodecMimeType>(std::nullopt),
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
         containerFormatTypeKey,
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
         optional<::ohos::multimedia::media::CodecMimeType>(std::nullopt),
-        optional<double>(std::nullopt),
-        optional<double>(std::nullopt),
-        optional<double>(std::nullopt),
+        optional<int32_t>(std::nullopt),
+        optional<int32_t>(std::nullopt),
+        optional<int32_t>(std::nullopt),
         optional<bool>(std::nullopt),
         optional<bool>(std::nullopt),
         optional<bool>(std::nullopt),
@@ -1183,7 +1183,7 @@ void AVRecorderImpl::GetAudioEncoderInfo(EncoderCapabilityData encoderCapData,
         optional<::ohos::multimedia::media::Range>(std::nullopt),
         optional<::ohos::multimedia::media::Range>(std::in_place_t{}, GetRange(
             encoderCapData.channels.minVal, encoderCapData.channels.maxVal)),
-        optional<::taihe::array<double>>(std::in_place_t{}, array<double>(copy_data_t{},
+        optional<::taihe::array<int32_t>>(std::in_place_t{}, array<int32_t>(copy_data_t{},
             encoderCapData.sampleRate.data(), encoderCapData.sampleRate.size())),
     };
     TaiheEncoderInfos.push_back(TaiheEncoderInfo);
@@ -1208,7 +1208,7 @@ void AVRecorderImpl::GetVideoEncoderInfo(EncoderCapabilityData encoderCapData,
         optional<::ohos::multimedia::media::Range>(std::in_place_t{}, GetRange(
             encoderCapData.height.minVal, encoderCapData.height.maxVal)),
         optional<::ohos::multimedia::media::Range>(std::nullopt),
-        optional<::taihe::array<double>>(std::nullopt),
+        optional<::taihe::array<int32_t>>(std::nullopt),
     };
     TaiheEncoderInfos.push_back(TaiheEncoderInfo);
 }
@@ -1415,7 +1415,7 @@ int32_t AVRecorderImpl::IsWatermarkSupported(bool &isWatermarkSupported)
     return recorder_->IsWatermarkSupported(isWatermarkSupported);
 }
 
-void AVRecorderImpl::UpdateRotationSync(double rotation)
+void AVRecorderImpl::UpdateRotationSync(int32_t rotation)
 {
     MediaTrace trace("AVRecorder::UpdateRotationSync");
     const std::string &opt = AVRecordergOpt::SET_ORIENTATION_HINT;
@@ -1486,7 +1486,7 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderImpl::GetSetOrientationHintTask(
     });
 }
 
-double AVRecorderImpl::GetAudioCapturerMaxAmplitudeSync()
+int32_t AVRecorderImpl::GetAudioCapturerMaxAmplitudeSync()
 {
     MediaTrace trace("AVRecorder::GetAudioCapturerMaxAmplitudeSync");
     const std::string &opt = AVRecordergOpt::GET_MAX_AMPLITUDE;
