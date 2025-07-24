@@ -40,8 +40,8 @@ optional<AVFileDescriptor> AVMetadataExtractorImpl::GetFdSrc()
     MEDIA_LOGI("TaiheGetAVFileDescriptor In");
     AVFileDescriptor fdSrc;
     fdSrc.fd = fileDescriptor_.fd;
-    fdSrc.offset = optional<double>(std::in_place_t{}, fileDescriptor_.offset);
-    fdSrc.length = optional<double>(std::in_place_t{}, fileDescriptor_.length);
+    fdSrc.offset = optional<int64_t>(std::in_place_t{}, fileDescriptor_.offset);
+    fdSrc.length = optional<int64_t>(std::in_place_t{}, fileDescriptor_.length);
     MEDIA_LOGI("TaiheGetAVFileDescriptor Out");
     return optional<AVFileDescriptor>(std::in_place_t{}, fdSrc);
 }
@@ -300,7 +300,7 @@ void AVMetadataExtractorImpl::ReleaseSync()
     helper_->Release();
 }
 
-double AVMetadataExtractorImpl::GetFrameIndexByTimeSync(double timeUs)
+int32_t AVMetadataExtractorImpl::GetFrameIndexByTimeSync(double timeUs)
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorImpl::GetFrameIndexByTimeSync");
     timeStamp_ = static_cast<uint64_t>(timeUs);
@@ -316,10 +316,10 @@ double AVMetadataExtractorImpl::GetFrameIndexByTimeSync(double timeUs)
         set_business_error(OHOS::Media::MSERR_EXT_API9_UNSUPPORT_FORMAT, "Demuxer getFrameIndexByTime failed.");
         return -1;
     }
-    return static_cast<double>(index_);
+    return static_cast<int32_t>(index_);
 }
 
-double AVMetadataExtractorImpl::GetTimeByFrameIndexSync(double index)
+double AVMetadataExtractorImpl::GetTimeByFrameIndexSync(int32_t index)
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorImpl::GetTimeByFrameIndexSync");
     if (index < 0) {
