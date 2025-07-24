@@ -25,6 +25,9 @@ copy_taihe_idl("copy_media_taihe") {
   sources = [ "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.media.taihe",
               "//foundation/multimedia/player_framework/frameworks/taihe/idl/ohos.multimedia.media.context.taihe", ]
   deps = [ ":copy_soundpool_taihe" ]
+  external_deps = [ "image_framework:copy_image_taihe",
+                    "audio_framework:copy_taihe",
+                    "drm_framework:copy_drm_taihe",]
 }
 
 ohos_taihe("run_media_taihe") {
@@ -99,6 +102,7 @@ taihe_shared_library("soundpool_taihe") {
     "audio_framework:audio_renderer",
     "av_codec:av_codec_client",
     "c_utils:utils",
+    "drm_framework:drm_taihe",
     "ets_runtime:libark_jsruntime",
     "eventhandler:libeventhandler",
     "graphic_2d:2d_graphics",
@@ -107,12 +111,14 @@ taihe_shared_library("soundpool_taihe") {
     "hitrace:hitrace_meter",
     "image_framework:image",
     "image_framework:image_native",
+    "image_framework:image_taihe",
     "ipc:ipc_core",
     "ipc:ipc_single",
     "media_foundation:media_foundation",
     "qos_manager:qos",
     "runtime_core:ani",
     "window_manager:libdm",
+    "media_library:medialibrary_ani_utils",
   ]
 }
 
@@ -175,6 +181,8 @@ taihe_shared_library("media_taihe") {
     "audio_framework:audio_renderer",
     "av_codec:av_codec_client",
     "c_utils:utils",
+    "drm_framework:drm_framework",
+    "drm_framework:drm_taihe",
     "ets_runtime:libark_jsruntime",
     "eventhandler:libeventhandler",
     "graphic_2d:2d_graphics",
@@ -183,12 +191,14 @@ taihe_shared_library("media_taihe") {
     "hitrace:hitrace_meter",
     "image_framework:image",
     "image_framework:image_native",
+    "image_framework:image_taihe",
     "ipc:ipc_core",
     "ipc:ipc_single",
     "media_foundation:media_foundation",
     "qos_manager:qos",
     "runtime_core:ani",
     "window_manager:libdm",
+    "media_library:medialibrary_ani_utils",
   ]
 }
 
