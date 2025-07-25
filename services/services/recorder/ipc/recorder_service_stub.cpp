@@ -162,8 +162,6 @@ void RecorderServiceStub::FillRecFuncPart2()
         [this](MessageParcel &data, MessageParcel &reply) { return SetWatermark(data, reply); };
     recFuncs_[SET_USERMETA] =
         [this](MessageParcel &data, MessageParcel &reply) { return SetUserMeta(data, reply); };
-    recFuncs_[SET_USERMETA] =
-        [this](MessageParcel &data, MessageParcel &reply) { return TransmitQos(data, reply); };
 }
 
 void RecorderServiceStub::FillRecFuncPart3()
@@ -172,6 +170,8 @@ void RecorderServiceStub::FillRecFuncPart3()
         [this](MessageParcel &data, MessageParcel &reply) { return SetWillMuteWhenInterrupted(data, reply); };
     recFuncs_[SET_VIDEO_ENABLE_B_FRAME] =
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoEnableBFrame(data, reply); };
+    recFuncs_[TRANSMIT_QOS] =
+        [this](MessageParcel &data, MessageParcel &reply) { return TransmitQos(data, reply); };
 }
 
 int32_t RecorderServiceStub::DestroyStub()

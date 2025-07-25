@@ -40,7 +40,7 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_RECORDER, "RecorderServer"};
     constexpr uint32_t THREAD_PRIORITY_41 = 7;
     constexpr uint32_t RES_TYPE = OHOS::ResourceSchedule::ResType::RES_TYPE_THREAD_QOS_CHANGE;
-    constexpr uint32_t RES_VALUE = 0;
+    constexpr int64_t RES_VALUE = 0;
     const std::map<OHOS::Media::RecorderServer::RecStatus, std::string> RECORDER_STATE_MAP = {
         {OHOS::Media::RecorderServer::REC_INITIALIZED, "initialized"},
         {OHOS::Media::RecorderServer::REC_CONFIGURED, "configured"},
@@ -1204,9 +1204,9 @@ int32_t RecorderServer::TransmitQos(QOS::QosLevel level)
             MEDIA_LOGI("RES_TYPE_THREAD_QOS_CHANGE");
             std::unordered_map<std::string, std::string> mapPayload;
             mapPayload["bundleName"] = "media_service";
-            mapPayLoad["pid"] = std::to_string(getpid());
-            mapPayLoad[std::to_string(gettid())] = std::to_string(THREAD_PRIORITY_41);
-            OHOS::ResourceSchedule::ResSchedClient::GetInstance().ReportData(RES_TYPE, RES_VALUE, mapPayLoad);
+            mapPayload["pid"] = std::to_string(getpid());
+            mapPayload[std::to_string(gettid())] = std::to_string(THREAD_PRIORITY_41);
+            OHOS::ResourceSchedule::ResSchedClient::GetInstance().ReportData(RES_TYPE, RES_VALUE, mapPayload);
         }
         return MSERR_OK;
     });

@@ -1035,7 +1035,7 @@ int32_t RecorderServiceProxy::TransmitQos(QOS::QosLevel level)
     bool token = data.WriteInterfaceToken(RecorderServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
     
-    token = data.WriteInt32(muteWhenInterrupted);
+    token = data.WriteInt32(static_cast<int32_t>(level));
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "write data failed");
 
     int error = Remote()->SendRequest(TRANSMIT_QOS, data, reply, option);
