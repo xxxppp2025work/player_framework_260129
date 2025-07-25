@@ -184,12 +184,12 @@ public:
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t IsWatermarkSupported(bool &isWatermarkSupported);
 
-    void UpdateRotationSync(double rotation);
+    void UpdateRotationSync(int32_t rotation);
     int32_t GetRotation(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx, int32_t rotation);
     std::shared_ptr<TaskHandler<RetInfo>> GetSetOrientationHintTask(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
 
-    double GetAudioCapturerMaxAmplitudeSync();
+    int32_t GetAudioCapturerMaxAmplitudeSync();
     std::shared_ptr<TaskHandler<RetInfo>> GetMaxAmplitudeTask(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t GetMaxAmplitude(int32_t &maxAmplitude);
