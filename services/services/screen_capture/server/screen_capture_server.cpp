@@ -3516,9 +3516,8 @@ int32_t ScreenCaptureServer::SetMicrophoneOff()
 {
     int32_t ret = MSERR_UNKNOWN;
     if (recorderFileAudioType_ == AVScreenCaptureMixMode::MIX_MODE && innerAudioCapture_
-        && !IsInnerCaptureRunning()) {
-        ret = innerAudioCapture_->Start(appInfo_); // Resume
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "innerAudioCapture Start failed");
+        && audioSource_->GetIsOnlyMicOutput()) {
+        audioSource_->SetAllAudioOutput(); // Resume inner
     }
     if (IsMicrophoneCaptureRunning()) {
         usleep(AUDIO_CHANGE_TIME);
@@ -4772,6 +4771,11 @@ bool AudioDataSource::GetIsInVoIPCall()
     return isInVoIPCall_.load();
 }
 
+bool AudioDataSource::GetIsOnlyMicOutput()
+{
+    return isOnlyMicOutput_.load();
+}
+
 bool AudioDataSource::IsInWaitMicSyncState()
 {
     return isInWaitMicSyncState_;
@@ -4780,6 +4784,11 @@ bool AudioDataSource::IsInWaitMicSyncState()
 bool AudioDataSource::GetSpeakerAliveStatus()
 {
     return speakerAliveStatus_;
+}
+
+void AudioDataSource::SetAllAudioOutput()
+{
+    isOnlyMicOutput_.store(false);
 }
 
 void AudioDataSource::SetAppName(std::string appName)
@@ -5168,8 +5177,9 @@ void AudioDataSource::HandleSwitchToSpeakerOptimise(std::shared_ptr<AudioBuffer>
         if (stableStopInnerSwitchCount_ > INNER_SWITCH_MIC_REQUIRE_COUNT) { // optimise inner while use speaker
             MEDIA_LOGI("ABuffer stop mix inner optimise cur:%{public}" PRId64 " last: %{public}" PRId64,
                 innerAudioBuffer->timestamp, lastWriteAudioFramePts_.load());
+            screenCaptureServer_->ReleaseInnerAudioBuffer(); // drop past inner data while use speaker
+            isOnlyMicOutput_.store(true);
             innerAudioBuffer = nullptr;
-            screenCaptureServer_->StopInnerAudioCapture();
             stableStopInnerSwitchCount_ = 0;
         } else {
             stableStopInnerSwitchCount_++;
@@ -5184,11 +5194,14 @@ void AudioDataSource::HandleBufferTimeStamp(std::shared_ptr<AudioBuffer> &innerA
         HandlePastMicBuffer(micAudioBuffer);
     }
     if (innerAudioBuffer) {
-        if (innerAudioBuffer->timestamp < lastWriteAudioFramePts_.load()
-            && !GetIsInVoIPCall() && speakerAliveStatus_) {
+        bool isSpeakerJitter = innerAudioBuffer->timestamp < lastWriteAudioFramePts_.load()
+            && !GetIsInVoIPCall() && speakerAliveStatus_;
+        bool isOnlyMicOutput = isOnlyMicOutput_.load();
+        if (isSpeakerJitter || isOnlyMicOutput) {
             screenCaptureServer_->ReleaseInnerAudioBuffer(); // drop past inner data while use speaker
-            MEDIA_LOGD("ABuffer drop mix inner error cur:%{public}" PRId64 " last: %{public}" PRId64,
-                innerAudioBuffer->timestamp, lastWriteAudioFramePts_.load());
+            MEDIA_LOGD("ABuffer drop mix inner error cur: %{public}" PRId64 ", last: %{public}" PRId64
+                ", speaker jitter: %{public}" PRIu32 ", only mic output: %{public}" PRIu32,
+                innerAudioBuffer->timestamp, lastWriteAudioFramePts_.load(), isSpeakerJitter, isOnlyMicOutput);
             innerAudioBuffer = nullptr;
         }
     }
