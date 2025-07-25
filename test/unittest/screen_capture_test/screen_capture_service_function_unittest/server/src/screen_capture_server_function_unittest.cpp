@@ -2014,6 +2014,40 @@ HWTEST_F(ScreenCaptureServerFunctionTest, MixModeBufferWrite_004, TestSize.Level
     ASSERT_EQ(ret, AudioDataSourceReadAtActionState::RETRY_SKIP);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, MixModeBufferWrite_005, TestSize.Level2)
+{
+    screenCaptureServer_->audioSource_ = std::make_unique<AudioDataSource>(
+        AVScreenCaptureMixMode::MIX_MODE, screenCaptureServer_.get());
+    const int bufferSize = 10;
+    uint8_t *innerBuffer = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    uint8_t *micBuffer = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    std::shared_ptr<AudioBuffer> innerAudioBuffer = std::make_shared<AudioBuffer>(innerBuffer, bufferSize, 2,
+        SOURCE_DEFAULT);
+    std::shared_ptr<AudioBuffer> micAudioBuffer = std::make_shared<AudioBuffer>(micBuffer, bufferSize, 2,
+        SOURCE_DEFAULT);
+    uint8_t data[bufferSize];
+    std::shared_ptr<AVMemory> bufferMem = AVMemory::CreateAVMemory(data, bufferSize, bufferSize);
+    screenCaptureServer_->audioSource_->speakerAliveStatus_ = true;
+    screenCaptureServer_->audioSource_->isAudioOnlyMic_.store(true);
+    AudioDataSourceReadAtActionState ret = screenCaptureServer_->audioSource_->MixModeBufferWrite(
+        innerAudioBuffer, micAudioBuffer, bufferMem);
+    ASSERT_EQ(ret, AudioDataSourceReadAtActionState::OK);
+
+    uint8_t *innerBuffer2 = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    uint8_t *micBuffer2 = (uint8_t *)malloc(sizeof(uint8_t) * bufferSize);
+    std::shared_ptr<AudioBuffer> innerAudioBuffer2 = std::make_shared<AudioBuffer>(innerBuffer2, bufferSize, 0,
+        SOURCE_DEFAULT);
+    std::shared_ptr<AudioBuffer> micAudioBuffer2 = std::make_shared<AudioBuffer>(micBuffer2, bufferSize, 0,
+        SOURCE_DEFAULT);
+    uint8_t data2[bufferSize];
+    std::shared_ptr<AVMemory> bufferMem2 = AVMemory::CreateAVMemory(data2, bufferSize, bufferSize);
+    screenCaptureServer_->audioSource_->speakerAliveStatus_ = false;
+    screenCaptureServer_->audioSource_->isAudioOnlyMic_.store(true);
+    ret = screenCaptureServer_->audioSource_->MixModeBufferWrite(
+        innerAudioBuffer2, micAudioBuffer2, bufferMem2);
+    ASSERT_EQ(ret, AudioDataSourceReadAtActionState::OK);
+}
+
 HWTEST_F(ScreenCaptureServerFunctionTest, GetChoiceFromJson_001, TestSize.Level2)
 {
     Json::Value root;

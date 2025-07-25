@@ -274,12 +274,14 @@ public:
     void SetAppName(std::string appName);
     int32_t GetAppPid();
     bool GetIsInVoIPCall();
+    bool GetIsAudioOnlyMic();
     bool GetSpeakerAliveStatus();
     bool IsInWaitMicSyncState();
 #ifdef SUPPORT_CALL
     void TelCallAudioStateUpdate(
         const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
 #endif
+    void SetAudioWithInner();
     void SetVideoFirstFramePts(int64_t firstFramePts) override;
     void SetAudioFirstFramePts(int64_t firstFramePts);
     AudioDataSourceReadAtActionState MixModeBufferWrite(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
@@ -296,6 +298,7 @@ private:
     int32_t appPid_ { 0 };
     std::string appName_;
     bool speakerAliveStatus_ = true;
+    std::atomic<bool> isAudioOnlyMic_ = false;
     std::atomic<bool> isInVoIPCall_ = false;
     std::mutex voipStatusChangeMutex_;
     std::atomic<int64_t> firstAudioFramePts_{-1};
