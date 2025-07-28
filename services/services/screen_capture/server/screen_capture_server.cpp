@@ -383,7 +383,7 @@ void ScreenCaptureServer::SetDefaultDisplayIdOfWindows()
 
     uint64_t defaultDisplayId = defaultDisplay->GetScreenId();
     std::unordered_map<uint64_t, uint64_t> windowDisplayIdMap;
-    auto ret = WindowManagerLite::GetInstance().GetDisplayIdByWindowId(missionIds_, windowDisplayIdMap);
+    auto ret = WindowManager::GetInstance().GetDisplayIdByWindowId(missionIds_, windowDisplayIdMap);
     CHECK_AND_RETURN_LOG(ret == Rosen::WMError::WM_OK, "SetDefaultDisplayIdOfWindows GetDisplayIdByWindowId failed");
     MEDIA_LOGI("SetDefaultDisplayIdOfWindows GetDisplayIdByWindowId ret: %{public}d", ret);
     for (const auto& pair : windowDisplayIdMap) {
@@ -2979,7 +2979,7 @@ uint64_t ScreenCaptureServer::GetDisplayIdOfWindows(uint64_t displayId)
     uint64_t defaultDisplayIdValue = displayId;
     if (missionIds_.size() > 0) {
         std::unordered_map<uint64_t, uint64_t> windowDisplayIdMap;
-        auto ret = WindowManagerLite::GetInstance().GetDisplayIdByWindowId(missionIds_, windowDisplayIdMap);
+        auto ret = WindowManager::GetInstance().GetDisplayIdByWindowId(missionIds_, windowDisplayIdMap);
         MEDIA_LOGI("MakeVirtualScreenMirror 0x%{public}06" PRIXPTR
             "GetWindowDisplayIds ret:%{public}d", FAKE_POINTER(this), ret);
         for (const auto& pair : windowDisplayIdMap) {
