@@ -39,8 +39,8 @@ public:
     optional<AVMetadata> FetchMetadataSync();
     ohos::multimedia::image::image::PixelMap FetchAlbumCoverSync();
     void ReleaseSync();
-    int32_t GetFrameIndexByTimeSync(double timeUs);
-    double GetTimeByFrameIndexSync(int32_t index);
+    int32_t GetFrameIndexByTimeSync(int64_t timeUs);
+    int64_t GetTimeByFrameIndexSync(int32_t index);
 private:
     std::shared_ptr<OHOS::Media::AVMetadataHelper> helper_;
     std::shared_ptr<OHOS::Media::HelperDataSourceCallback> dataSrcCb_ = nullptr;
