@@ -90,7 +90,7 @@ public:
     MOCK_METHOD(GSError, ReleaseBuffer,
         (sptr<SurfaceBuffer>& buffer, int32_t fence), (override));
     MOCK_METHOD(GSError, RequestBuffer,
-        (sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence, BufferRequestConfig &config), (override));
+        (sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence, BufferRequestConfig &config, bool isSdkFlag), (override));
     MOCK_METHOD(GSError, FlushBuffer,
         (sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& fence, BufferFlushConfig &config), (override));
     MOCK_METHOD(GSError, AcquireBuffer,
