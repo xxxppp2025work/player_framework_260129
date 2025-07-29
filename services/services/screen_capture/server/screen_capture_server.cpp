@@ -3020,6 +3020,9 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindowForHopper(sptr<Rose
 
 bool ScreenCaptureServer::IsPickerPopUp()
 {
+    if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"] == appName_) {
+        return false;
+    }
     if (captureConfig_.strategy.pickerPopUp == AVScreenCapturePickerPopUp::SCREEN_CAPTURE_PICKER_POPUP_ENABLE) {
         return true;
     }
