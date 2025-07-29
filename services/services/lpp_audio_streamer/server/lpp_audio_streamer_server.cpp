@@ -221,6 +221,15 @@ int32_t LppAudioStreamerServer::SetVolume(float volume)
     return MSERR_OK;
 }
 
+int32_t LppAudioStreamerServer::SetLoudnessGain(const float loudnessGain)
+{
+    MEDIA_LOGD("SetLoudnessGain");
+    CHECK_AND_RETURN_RET_LOG(streamerEngine_ != nullptr, MSERR_INVALID_OPERATION, "streamerEngine_ is nullptr");
+    auto ret = streamerEngine_->SetLoudnessGain(loudnessGain);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "loudnessGain Failed!");
+    return MSERR_OK;
+}
+
 int32_t LppAudioStreamerServer::SetPlaybackSpeed(float speed)
 {
     MEDIA_LOGI("LppAudioStreamerServer SetPlaybackSpeed");
