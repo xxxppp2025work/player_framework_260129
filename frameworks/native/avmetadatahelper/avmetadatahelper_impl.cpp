@@ -914,6 +914,12 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameBase(int64_t timeUs, i
     MEDIA_LOGI("final colorSpace %{public}u", pixelMap->InnerGetGrColorSpace().GetColorSpaceName());
 
     DumpPixelMap(isDump_, pixelMap, DUMP_FILE_NAME_AFTER_ROTATE);
+    if (pixelMap->GetAllocatorType() == AllocatorType::DMA_ALLOC) {
+        auto sbBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
+        CHECK_AND_RETURN_RET(sbBuffer != nullptr, pixelMap);
+        sbBuffer->FlushCache();
+        MEDIA_LOGI("final flush surface buffer cashe");
+    }
     return pixelMap;
 }
 
