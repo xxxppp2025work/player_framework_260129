@@ -33,11 +33,9 @@ public:
 private:
     PlayerXCollie() = default;
     ~PlayerXCollie();
-    void TimerCallback(void *data);
 
     std::mutex mutex_;
     std::map<int32_t, std::string> dfxDumper_;
-    uint32_t threadDeadlockCount_ = 0;
 };
 
 class __attribute__((visibility("hidden"))) XcollieTimer {
