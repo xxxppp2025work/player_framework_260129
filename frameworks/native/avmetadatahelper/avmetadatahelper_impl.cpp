@@ -916,7 +916,8 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::FetchFrameBase(int64_t timeUs, i
     DumpPixelMap(isDump_, pixelMap, DUMP_FILE_NAME_AFTER_ROTATE);
     if (pixelMap->GetAllocatorType() == AllocatorType::DMA_ALLOC) {
         auto sbBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
-        CHECK_AND_RETURN_RET(sbBuffer != nullptr, pixelMap);
+        CHECK_AND_RETURN_RET(sbBuffer != nullptr &&
+            (sbBuffer->GetUsage() == SurfaceBufferUsage::BUFFER_USAGE_MEM_MMZ_CACHE), pixelMap);
         sbBuffer->FlushCache();
         MEDIA_LOGI("final flush surface buffer cashe");
     }
