@@ -512,7 +512,7 @@ int32_t ScreenCaptureServer::RegisterWindowInfoChangedListener()
 
     std::unordered_set<Rosen::WindowInfoKey> observedInfo;
     observedInfo.insert(Rosen::WindowInfoKey::DISPLAY_ID);
-    Rosen::WMError ret = Rosen::WindowManager::GetInstance().RegisterWindowInfoChangeCallback(
+    Rosen::WMError ret = Rosen::WindowManagerLite::GetInstance().RegisterWindowInfoChangeCallback(
         observedInfo, windowInfoChangedListener_);
     CHECK_AND_RETURN_RET_LOG(ret == Rosen::WMError::WM_OK, MSERR_INVALID_OPERATION,
         "RegisterWindowInfoChangedListener failed.");
@@ -532,7 +532,7 @@ int32_t ScreenCaptureServer::UnRegisterWindowInfoChangedListener()
 
     std::unordered_set<Rosen::WindowInfoKey> observedInfo;
     observedInfo.insert(Rosen::WindowInfoKey::DISPLAY_ID);
-    Rosen::WMError ret = Rosen::WindowManager::GetInstance().UnregisterWindowInfoChangeCallback(
+    Rosen::WMError ret = Rosen::WindowManagerLite::GetInstance().UnregisterWindowInfoChangeCallback(
         observedInfo, windowInfoChangedListener_);
     CHECK_AND_RETURN_RET_LOG(ret == Rosen::WMError::WM_OK, MSERR_INVALID_OPERATION,
         "UnRegisterWindowInfoChangedListener failed.");
@@ -581,7 +581,7 @@ void SCWindowLifecycleListener::OnLifecycleEvent(SessionLifecycleEvent event, co
                 WindowInfoOption windowInfoOption;
                 std::vector<sptr<WindowInfo>> infos;
                 windowInfoOption.windowId = SCServer->GetWindowIdList().front();
-                Rosen::WMError ret = Rosen::WindowManager::GetInstance().ListWindowInfo(windowInfoOption, infos);
+                Rosen::WMError ret = Rosen::WindowManagerLite::GetInstance().ListWindowInfo(windowInfoOption, infos);
                 CHECK_AND_RETURN_LOG(ret == Rosen::WMError::WM_OK && infos.size() > 0, "ListWindowInfo failed.");
                 SCServer->NotifyCaptureContentChanged(
                     AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE,
@@ -643,7 +643,7 @@ void SCWindowInfoChangedListener::OnWindowInfoChanged(
                 WindowInfoOption windowInfoOption;
                 std::vector<sptr<WindowInfo>> infos;
                 windowInfoOption.windowId = SCServer->GetWindowIdList().front();
-                Rosen::WMError ret = Rosen::WindowManager::GetInstance().ListWindowInfo(windowInfoOption, infos);
+                Rosen::WMError ret = Rosen::WindowManagerLite::GetInstance().ListWindowInfo(windowInfoOption, infos);
                 CHECK_AND_RETURN_LOG(ret == Rosen::WMError::WM_OK && infos.size() > 0, "ListWindowInfo failed.");
                 SCServer->NotifyCaptureContentChanged(
                     AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE,
