@@ -32,6 +32,7 @@ void AudioCapturerCallbackImpl::OnInterrupt(const InterruptEvent &interruptEvent
 {
     MEDIA_LOGI("AudioCapturerCallbackImpl OnInterrupt hintType:%{public}d, eventType:%{public}d, forceType:%{public}d",
         interruptEvent.hintType, interruptEvent.eventType, interruptEvent.forceType);
+    MEDIA_LOGI("AudioCapturerCallbackImpl OnInterrupt my test");
 }
 
 void AudioCapturerCallbackImpl::OnStateChange(const CapturerState state)
