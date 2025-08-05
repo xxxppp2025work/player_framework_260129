@@ -278,10 +278,10 @@ public:
         if (ret != napi_ok) {
             return ret;
         }
+
         bool res = CommonNapi::SetPropertyInt32(env, args[1], "content", rendererInfo_.contentType);
         res &= CommonNapi::SetPropertyInt32(env, args[1], "usage", rendererInfo_.streamUsage);
         res &= CommonNapi::SetPropertyInt32(env, args[1], "rendererFlags", rendererInfo_.rendererFlags);
-
         if (!res) {
             return napi_invalid_arg;
         }
