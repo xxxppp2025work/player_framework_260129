@@ -492,10 +492,9 @@ void StreamIDManager::OnPlayFinished()
     if (!willPlayStreamInfos_.empty()) {
         MEDIA_LOGI("StreamIDManager OnPlayFinished will play streams non empty, get the front.");
         StreamIDAndPlayParamsInfo willPlayStreamInfo =  willPlayStreamInfos_.front();
+        willPlayStreamInfos_.pop_front();
         streamIDManagerLock_.unlock();
         AddPlayTask(willPlayStreamInfo.streamID, willPlayStreamInfo.playParameters);
-        std::lock_guard lock(streamIDManagerLock_);
-        willPlayStreamInfos_.pop_front();
     } else {
         streamIDManagerLock_.unlock();
     }
