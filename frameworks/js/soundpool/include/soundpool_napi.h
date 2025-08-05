@@ -135,7 +135,8 @@ private:
     // Use to get soundpool instance.
     static SoundPoolNapi* GetJsInstanceAndArgs(napi_env env, napi_callback_info info,
         size_t &argCount, napi_value *args);
-    static napi_status GetJsInstanceWithParameter(napi_env env, napi_value *argv, int32_t argvLength);
+    static napi_status GetJsInstanceWithParameter(napi_env env, napi_value *argv, int32_t argvLength,
+        int32_t &maxStreams, AudioStandard::AudioRendererInfo &rendererInfo);
     static void SendCompleteEvent(napi_env env, std::unique_ptr<SoundPoolAsyncContext> asyncCtx);
     static bool IsSystemApp();
     int32_t ParserLoadOptionFromJs(std::unique_ptr<SoundPoolAsyncContext> &asyncCtx,
@@ -155,8 +156,6 @@ private:
 
     static thread_local napi_ref constructor_;
     static thread_local napi_ref constructorParallel_;
-    static int32_t maxStreams;
-    static AudioStandard::AudioRendererInfo rendererInfo;
 
     napi_env env_ = nullptr;
     std::shared_ptr<ISoundPool> soundPool_;

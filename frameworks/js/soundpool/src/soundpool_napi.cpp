@@ -29,8 +29,6 @@ namespace {
 
 namespace OHOS {
 namespace Media {
-int32_t SoundPoolNapi::maxStreams = 0;
-AudioStandard::AudioRendererInfo SoundPoolNapi::rendererInfo;
 thread_local napi_ref SoundPoolNapi::constructor_ = nullptr;
 thread_local napi_ref SoundPoolNapi::constructorParallel_ = nullptr;
 const std::string CLASS_NAME = "SoundPool";
@@ -97,10 +95,16 @@ napi_value SoundPoolNapi::Constructor(napi_env env, napi_callback_info info)
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
-    size_t argCount = 0;
     napi_value jsThis = nullptr;
-    napi_status status = napi_get_cb_info(env, info, &argCount, nullptr, &jsThis, nullptr);
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to napi_get_cb_info");
+    napi_value args[PARAM3] = { nullptr };
+    size_t argCount = PARAM3;
+    napi_status status = napi_get_cb_info(env, info, &argCount, args, &jsThis, nullptr);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "Constructor failed to napi_get_cb_info");
+
+    int32_t maxStreams = 0;
+    AudioStandard::AudioRendererInfo rendererInfo;
+    status = GetJsInstanceWithParameter(env, args, PARAM3, maxStreams, rendererInfo);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "Constructor failed to Get InstanceWithParameter");
 
     SoundPoolNapi *soundPoolNapi = new(std::nothrow) SoundPoolNapi();
     CHECK_AND_RETURN_RET_LOG(soundPoolNapi != nullptr, result, "No memory!");
@@ -135,10 +139,16 @@ napi_value SoundPoolNapi::ConstructorParallel(napi_env env, napi_callback_info i
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
 
-    size_t argCount = 0;
     napi_value jsThis = nullptr;
-    napi_status status = napi_get_cb_info(env, info, &argCount, nullptr, &jsThis, nullptr);
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to napi_get_cb_info");
+    napi_value args[PARAM2] = { nullptr };
+    size_t argCount = PARAM2;
+    napi_status status = napi_get_cb_info(env, info, &argCount, args, &jsThis, nullptr);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "ConstructorParallel failed to napi_get_cb_info");
+
+    int32_t maxStreams = 0;
+    AudioStandard::AudioRendererInfo rendererInfo;
+    status = GetJsInstanceWithParameter(env, args, PARAM2, maxStreams, rendererInfo);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "ConstructorParallel failed InstanceWithParameter");
 
     SoundPoolNapi *soundPoolNapi = new(std::nothrow) SoundPoolNapi();
     CHECK_AND_RETURN_RET_LOG(soundPoolNapi != nullptr, result, "No memory!");
@@ -171,6 +181,7 @@ void SoundPoolNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
     (void)env;
     (void)finalize;
+    MEDIA_LOGI("SoundPoolNapi::Destructor start");
     if (nativeObject != nullptr) {
         SoundPoolNapi *napi = reinterpret_cast<SoundPoolNapi *>(nativeObject);
         napi->callbackNapi_ = nullptr;
@@ -181,7 +192,7 @@ void SoundPoolNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
         }
         delete napi;
     }
-    MEDIA_LOGD("Destructor success");
+    MEDIA_LOGI("SoundPoolNapi::Destructor success");
 }
 
 napi_value SoundPoolNapi::JsCreateSoundPool(napi_env env, napi_callback_info info)
@@ -199,14 +210,16 @@ napi_value SoundPoolNapi::JsCreateSoundPool(napi_env env, napi_callback_info inf
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to napi_get_cb_info");
 
     // get create soundpool Parameter
-    status = GetJsInstanceWithParameter(env, args, PARAM3);
+    int32_t maxStreams = 0;
+    AudioStandard::AudioRendererInfo rendererInfo;
+    status = GetJsInstanceWithParameter(env, args, PARAM3, maxStreams, rendererInfo);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to Get InstanceWithParameter");
 
     std::unique_ptr<SoundPoolAsyncContext> asyncCtx = std::make_unique<SoundPoolAsyncContext>(env);
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[PARAM2]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
-    asyncCtx->JsResult = std::make_unique<MediaJsResultInstance>(constructor_);
+    asyncCtx->JsResult = std::make_unique<SoundPoolJsResultCtor>(constructor_, maxStreams, rendererInfo);
     asyncCtx->ctorFlag = true;
 
     SoundPoolNapi::SendCompleteEvent(env, std::move(asyncCtx));
@@ -228,13 +241,16 @@ napi_value SoundPoolNapi::JsCreateParallelSoundPool(napi_env env, napi_callback_
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to napi_get_cb_info");
 
     // get create soundpool Parameter
-    status = GetJsInstanceWithParameter(env, args, PARAM2);
+    int32_t maxStreams = 0;
+    AudioStandard::AudioRendererInfo rendererInfo;
+    status = GetJsInstanceWithParameter(env, args, PARAM2, maxStreams, rendererInfo);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "failed to Get InstanceWithParameter");
 
     std::unique_ptr<SoundPoolAsyncContext> asyncCtx = std::make_unique<SoundPoolAsyncContext>(env);
 
     asyncCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
-    asyncCtx->JsResult = std::make_unique<MediaJsResultInstance>(constructorParallel_);
+    asyncCtx->JsResult = std::make_unique<SoundPoolJsResultCtor>(constructorParallel_,
+        maxStreams, rendererInfo);
     asyncCtx->ctorFlag = true;
     if (!IsSystemApp()) {
         asyncCtx->SignError(MSERR_EXT_API9_PERMISSION_DENIED, "failed to get without permission");
@@ -725,7 +741,8 @@ SoundPoolNapi* SoundPoolNapi::GetJsInstanceAndArgs(napi_env env, napi_callback_i
     return soundPoolNapi;
 }
 
-napi_status SoundPoolNapi::GetJsInstanceWithParameter(napi_env env, napi_value *argv, int32_t argvLength)
+napi_status SoundPoolNapi::GetJsInstanceWithParameter(napi_env env, napi_value *argv, int32_t argvLength,
+    int32_t &maxStreams, AudioStandard::AudioRendererInfo &rendererInfo)
 {
     CHECK_AND_RETURN_RET_LOG(argvLength >= PARAM2, napi_invalid_arg, "invalid argvLength");
     

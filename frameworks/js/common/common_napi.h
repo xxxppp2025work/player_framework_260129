@@ -250,6 +250,51 @@ private:
     napi_ref constructor_;
 };
 
+class SoundPoolJsResultCtor : public MediaJsResult {
+public:
+    SoundPoolJsResultCtor(const napi_ref &constructor, int32_t maxStreams,
+        const AudioStandard::AudioRendererInfo rendererInfo)
+        : constructor_(constructor),
+          maxStreams_(maxStreams),
+          rendererInfo_(rendererInfo)
+    {
+    }
+    ~SoundPoolJsResultCtor() = default;
+    napi_status GetJsResult(napi_env env, napi_value &result) override
+    {
+        napi_value constructor = nullptr;
+        napi_status ret = napi_get_reference_value(env, constructor_, &constructor);
+        if (ret != napi_ok || constructor == nullptr) {
+            return ret;
+        }
+
+        napi_value args[2] = { nullptr };
+        ret = napi_create_int32(env, maxStreams_, &args[0]);
+        if (ret != napi_ok) {
+            return ret;
+        }
+
+        ret = napi_create_object(env, &args[1]);
+        if (ret != napi_ok) {
+            return ret;
+        }
+        bool res = CommonNapi::SetPropertyInt32(env, args[1], "content", rendererInfo_.contentType);
+        res &= CommonNapi::SetPropertyInt32(env, args[1], "usage", rendererInfo_.streamUsage);
+        res &= CommonNapi::SetPropertyInt32(env, args[1], "rendererFlags", rendererInfo_.rendererFlags);
+
+        if (!res) {
+            return napi_invalid_arg;
+        }
+
+        return napi_new_instance(env, constructor, 2, args, &result); // The number of parameters is 2
+    }
+
+private:
+    napi_ref constructor_;
+    int32_t maxStreams_;
+    AudioStandard::AudioRendererInfo rendererInfo_;
+};
+
 class AVCodecJsResultCtor : public MediaJsResult {
 public:
     AVCodecJsResultCtor(const napi_ref &constructor, int32_t isMimeType, const std::string &name)
