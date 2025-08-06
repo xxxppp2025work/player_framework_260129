@@ -20,6 +20,7 @@
 #include "media_dfx.h"
 #include "media_taihe_utils.h"
 #include "sound_pool_callback_taihe.h"
+#include <ani_signature_builder.h>
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SOUNDPOOL, "SoundPoolTaihe"};
@@ -27,6 +28,7 @@ namespace {
 
 namespace ANI {
 namespace Media {
+using namespace arkts::ani_signature;
 
 SoundPoolImpl::SoundPoolImpl(int32_t maxStreams, ohos::multimedia::audio::AudioRendererInfo const& audioRendererInfo)
 {
