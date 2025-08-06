@@ -452,7 +452,6 @@ OH_AVErrCode OH_LowPowerAudioSink_SetVolume(OH_LowPowerAudioSink *streamer, cons
     return LppMsErrToOHAvErr(res);
 }
 
-
 OH_AVErrCode OH_LowPowerAudioSink_SetLoudnessGain(OH_LowPowerAudioSink* streamer, float loudnessGain)
 {
     MEDIA_LOGD("OH_LowPowerAudioSink_SetLoudnessGain");
