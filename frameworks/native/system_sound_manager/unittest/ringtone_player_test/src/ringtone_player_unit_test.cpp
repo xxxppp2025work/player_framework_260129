@@ -41,7 +41,7 @@ HWTEST(RingtonePlayerUnitTest, NeedToVibrate_001, TestSize.Level1)
     RingtoneType type = RINGTONE_TYPE_SIM_CARD_0;
     auto ringtonePlayerImpl_ = std::make_shared<RingtonePlayerImpl>(context_, *sysSoundMgr, type);
     ToneHapticsSettings settings;
-    settings.mode == NONE;
+    settings.mode = NONE;
     settings.hapticsUri = "";
     bool result = ringtonePlayerImpl_->NeedToVibrate(settings);
     EXPECT_FALSE(result);
@@ -56,11 +56,11 @@ HWTEST(RingtonePlayerUnitTest, NeedToVibrate_002, TestSize.Level1)
 {
     auto context_ = std::make_shared<ContextImpl>();
     auto sysSoundMgr = std::make_shared<SystemSoundManagerImpl>();
-    sysSoundMgr->ringerMode_ == AudioStandard::AudioRingerMode::RINGER_MODE_SILENT;
+    sysSoundMgr->ringerMode_ = AudioStandard::AudioRingerMode::RINGER_MODE_SILENT;
     RingtoneType type = RINGTONE_TYPE_SIM_CARD_0;
     auto ringtonePlayerImpl_ = std::make_shared<RingtonePlayerImpl>(context_, *sysSoundMgr, type);
     ToneHapticsSettings settings;
-    settings.mode == ToneHapticsMode::SYNC;
+    settings.mode = ToneHapticsMode::SYNC;
     settings.hapticsUri = "hapticsUri";
     bool result = ringtonePlayerImpl_->NeedToVibrate(settings);
     EXPECT_FALSE(result);
@@ -76,11 +76,11 @@ HWTEST(RingtonePlayerUnitTest, NeedToVibrate_003, TestSize.Level1)
 {
     auto context_ = std::make_shared<ContextImpl>();
     auto sysSoundMgr = std::make_shared<SystemSoundManagerImpl>();
-    sysSoundMgr->ringerMode_ == AudioStandard::AudioRingerMode::RINGER_MODE_NORMAL;
+    sysSoundMgr->ringerMode_ = AudioStandard::AudioRingerMode::RINGER_MODE_NORMAL;
     RingtoneType type = RINGTONE_TYPE_SIM_CARD_0;
     auto ringtonePlayerImpl_ = std::make_shared<RingtonePlayerImpl>(context_, *sysSoundMgr, type);
     ToneHapticsSettings settings;
-    settings.mode == ToneHapticsMode::SYNC;
+    settings.mode = ToneHapticsMode::SYNC;
     settings.hapticsUri = "hapticsUri";
     bool result = ringtonePlayerImpl_->NeedToVibrate(settings);
     EXPECT_TRUE(result);
@@ -96,11 +96,11 @@ HWTEST(RingtonePlayerUnitTest, NeedToVibrate_004, TestSize.Level1)
 {
     auto context_ = std::make_shared<ContextImpl>();
     auto sysSoundMgr = std::make_shared<SystemSoundManagerImpl>();
-    sysSoundMgr->ringerMode_ == AudioStandard::AudioRingerMode::RINGER_MODE_VIBRATE;
+    sysSoundMgr->ringerMode_ = AudioStandard::AudioRingerMode::RINGER_MODE_VIBRATE;
     RingtoneType type = RINGTONE_TYPE_SIM_CARD_0;
     auto ringtonePlayerImpl_ = std::make_shared<RingtonePlayerImpl>(context_, *sysSoundMgr, type);
     ToneHapticsSettings settings;
-    settings.mode == ToneHapticsMode::SYNC;
+    settings.mode = ToneHapticsMode::SYNC;
     settings.hapticsUri = "hapticsUri";
     bool result = ringtonePlayerImpl_->NeedToVibrate(settings);
     EXPECT_TRUE(result);
@@ -119,7 +119,7 @@ HWTEST(RingtonePlayerUnitTest, StartForNoRing_001, TestSize.Level1)
     auto sysSoundMgr = std::make_shared<SystemSoundManagerImpl>();
     RingtoneType type = RINGTONE_TYPE_SIM_CARD_0;
     auto ringtonePlayerImpl_ = std::make_shared<RingtonePlayerImpl>(context_, *sysSoundMgr, type);
-    ringtonePlayerImpl_->audioRenderer_ == nullptr;
+    ringtonePlayerImpl_->audioRenderer_ = nullptr;
     int32_t result = ringtonePlayerImpl_->StartForNoRing(HapticStartupMode::FAST);
     EXPECT_EQ(result, MSERR_OK);
 }
@@ -136,7 +136,7 @@ HWTEST(RingtonePlayerUnitTest, StartForNoRing_002, TestSize.Level1)
     auto sysSoundMgr = std::make_shared<SystemSoundManagerImpl>();
     RingtoneType type = RINGTONE_TYPE_SIM_CARD_0;
     auto ringtonePlayerImpl_ = std::make_shared<RingtonePlayerImpl>(context_, *sysSoundMgr, type);
-    ringtonePlayerImpl_->audioRenderer_ == AudioStandard::AudioRenderer::Create(AudioStandard::AudioStreamType::STREAM_VOICE_RING);
+    ringtonePlayerImpl_->audioRenderer_ = AudioStandard::AudioRenderer::Create(AudioStandard::AudioStreamType::STREAM_VOICE_RING);
     int32_t result = ringtonePlayerImpl_->StartForNoRing(HapticStartupMode::DEFAULT);
     EXPECT_EQ(result, MSERR_OK);
 }
