@@ -168,7 +168,7 @@ HWTEST_F(AudioHapticSoundLowLatencyImplUnitTest, PrepareSound_005, TestSize.Leve
 
     audioHapticSoundLowLatencyImpl->soundPoolPlayer_ =
         SoundPoolFactory::CreateSoundPool(MAX_SOUND_POOL_STREAMS, audioRendererInfo);
-    audioHapticSoundLowLatencyImpl->fileDes_ = -1;
+    audioHapticSoundLowLatencyImpl->fileDes_ = 0;
 
     EXPECT_TRUE(audioHapticSoundLowLatencyImpl->audioSource_.empty());
     int32_t result = audioHapticSoundLowLatencyImpl->PrepareSound();
