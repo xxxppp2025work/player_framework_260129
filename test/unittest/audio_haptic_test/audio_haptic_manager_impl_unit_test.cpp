@@ -108,7 +108,7 @@ HWTEST_F(AudioHapticManagerImplUnitTest, AudioHapticManagerImpl_RegisterSourceFr
     int ret = fstat64(audioFd, &audioBuff);
     EXPECT_EQ(0, ret);
     AudioHapticFileDescriptor audioFile;
-    audioFile.fd = audioFd;
+    audioFile.fd = FILE_DESCRIPTOR_INVALID;
     audioFile.offset = 0;
     audioFile.length = audioBuff.st_size;
 
