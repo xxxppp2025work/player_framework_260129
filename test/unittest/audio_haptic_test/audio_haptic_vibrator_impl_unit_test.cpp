@@ -163,6 +163,7 @@ HWTEST_F(AudioHapticVibratorImplUnitTest, PlayVibrateForSoundPool_003, TestSize.
     audioHapticVibratorImpl->isStopped_ = false;
     audioHapticVibratorImpl->isNeedRestart_ = true;
     audioHapticVibratorImpl->seekVibratorPkg_ = std::make_shared<VibratorPackage>();
+    EXPECT_NE(audioHapticVibratorImpl->seekVibratorPkg_, nullptr);
     int32_t result = audioHapticVibratorImpl->PlayVibrateForSoundPool(vibratorPkg, lock);
     EXPECT_EQ(result, MSERR_OK);
 }
@@ -187,6 +188,7 @@ HWTEST_F(AudioHapticVibratorImplUnitTest, PlayVibrateForSoundPool_004, TestSize.
     audioHapticVibratorImpl->isStopped_ = false;
     audioHapticVibratorImpl->isNeedRestart_ = false;
     audioHapticVibratorImpl->seekVibratorPkg_ = std::make_shared<VibratorPackage>();
+    EXPECT_NE(audioHapticVibratorImpl->seekVibratorPkg_, nullptr);
     int32_t result = audioHapticVibratorImpl->PlayVibrateForSoundPool(vibratorPkg, lock);
     EXPECT_EQ(result, MSERR_OK);
 }
