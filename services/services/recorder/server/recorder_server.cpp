@@ -51,6 +51,13 @@ namespace {
         {OHOS::Media::RecorderServer::REC_ERROR, "error"},
     };
     const std::string VID_DEBUG_INFO_KEY = "com.openharmony.timed_metadata.vid_maker_info";
+
+    constexpr int32_t CONFIG_VIDEO_WIDTH_MIN = 176;
+    constexpr int32_t CONFIG_VIDEO_WIDTH_MAX = 4096;
+    constexpr int32_t CONFIG_VIDEO_HEIGHT_MIN = 144;
+    constexpr int32_t CONFIG_VIDEO_HEIGHT_MAX = 4096;
+    constexpr int32_t CONFIG_VIDEO_BITRATE_MIN = 10000;
+    constexpr int32_t CONFIG_VIDEO_BITRATE_MAX = 100000000;
 }
 
 namespace OHOS {
@@ -209,6 +216,9 @@ int32_t RecorderServer::SetVideoSize(int32_t sourceId, int32_t width, int32_t he
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    CHECK_AND_RETURN_RET_LOG(width >= CONFIG_VIDEO_WIDTH_MIN && width <= CONFIG_VIDEO_WIDTH_MAX &&
+        height >= CONFIG_VIDEO_HEIGHT_MIN && height <= CONFIG_VIDEO_HEIGHT_MAX,
+        MSERR_INVALID_VAL, "width or height is invalid");
     config_.width = width;
     config_.height = height;
     VidRectangle vidSize(width, height);
@@ -229,6 +239,7 @@ int32_t RecorderServer::SetVideoFrameRate(int32_t sourceId, int32_t frameRate)
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    CHECK_AND_RETURN_RET_LOG(frameRate > 0, MSERR_INVALID_VAL, "frameRate is invalid");
     config_.frameRate = frameRate;
     VidFrameRate vidFrameRate(frameRate);
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
@@ -248,6 +259,8 @@ int32_t RecorderServer::SetVideoEncodingBitRate(int32_t sourceId, int32_t rate)
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    CHECK_AND_RETURN_RET_LOG(rate >= CONFIG_VIDEO_BITRATE_MIN && rate <= CONFIG_VIDEO_BITRATE_MAX,
+        MSERR_INVALID_VAL, "bitRate is invalid");
     config_.bitRate = rate;
     VidBitRate vidBitRate(rate);
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
@@ -598,8 +611,9 @@ int32_t RecorderServer::SetMetaConfigs(int32_t sourceId)
 {
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaConfigs in, sourceId(%{public}d)",
         FAKE_POINTER(this), sourceId);
-    CHECK_AND_RETURN_RET_LOG(SetMetaMimeType(sourceId, Plugins::MimeType::TIMED_METADATA) == MSERR_OK,
-        MSERR_EXT_OPERATE_NOT_PERMIT, "set meta mime type failed");
+    int32_t ret = SetMetaMimeType(sourceId, Plugins::MimeType::TIMED_METADATA);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_EXT_OPERATE_NOT_PERMIT,
+        "set meta mime type failed, error: %{public}d", ret);
     if (config_.metaSource == MetaSourceType::VIDEO_META_MAKER_INFO) {
         CHECK_AND_RETURN_RET_LOG(
             SetMetaTimedKey(sourceId, VID_DEBUG_INFO_KEY) == MSERR_OK, MSERR_EXT_OPERATE_NOT_PERMIT,
