@@ -111,7 +111,7 @@ std::shared_mutex ScreenCaptureServer::mutexSaAppInfoMapGlobal_;
 
 void NotificationSubscriber::OnConnected()
 {
-    MEDIA_LOGI("NotificationSubscriber OnConnected");
+    MEDIA_LOGI("NotificationSubscriber OnConnected 111");
 }
 
 void NotificationSubscriber::OnDisconnected()
