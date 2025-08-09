@@ -320,6 +320,7 @@ private:
     void AddSubSource(std::string url);
     void SetSurface(const std::string &surfaceStr);
     void ResetUserParameters();
+    void SetDataSource(AVPlayerNapi *jsPlayer);
 
     std::shared_ptr<TaskHandler<TaskRet>> PrepareTask();
     std::shared_ptr<TaskHandler<TaskRet>> PlayTask();
@@ -440,6 +441,7 @@ private:
     bool getApiVersionFlag_ = true;
 
     std::atomic<bool> isReadyReleased_ = false;
+    bool hasSetStateChangeCb_ = false;
 };
 } // namespace Media
 } // namespace OHOS
