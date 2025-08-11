@@ -66,6 +66,7 @@ private:
     int32_t StartVibrate();
     void StopVibrate();
     void ResetVibrateState();
+    int32_t ReleaseVibratorInternal();
     void ReleaseVibrator();
     int32_t GetDelayTime(int32_t playedTimes);
 

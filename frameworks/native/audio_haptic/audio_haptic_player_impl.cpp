@@ -143,8 +143,7 @@ AudioHapticPlayerImpl::AudioHapticPlayerImpl()
 AudioHapticPlayerImpl::~AudioHapticPlayerImpl()
 {
     if (playerState_ != AudioHapticPlayerState::STATE_RELEASED) {
-        ReleaseVibrator();
-        ReleaseSound();
+        (void)ReleaseVibratorInternal();
     }
 }
 
@@ -254,6 +253,13 @@ int32_t AudioHapticPlayerImpl::Stop()
 
 int32_t AudioHapticPlayerImpl::Release()
 {
+    MEDIA_LOGI("Enter Release().");
+    return ReleaseVibratorInternal();
+}
+
+int32_t AudioHapticPlayerImpl::ReleaseVibratorInternal()
+{
+    MEDIA_LOGI("Enter ReleaseSoundInternal().");
     std::lock_guard<std::mutex> lock(audioHapticPlayerLock_);
     CHECK_AND_RETURN_RET_LOG(playerState_ != AudioHapticPlayerState::STATE_RELEASED, MSERR_OK,
         "The audio haptic player has been released.");
@@ -272,6 +278,7 @@ int32_t AudioHapticPlayerImpl::Release()
 
 void AudioHapticPlayerImpl::ReleaseVibrator()
 {
+    MEDIA_LOGI("Enter ReleaseVibrator().");
     if (audioHapticVibrator_ != nullptr) {
         audioHapticVibrator_->StopVibrate();
     }
@@ -294,6 +301,7 @@ void AudioHapticPlayerImpl::ReleaseVibrator()
 
 void AudioHapticPlayerImpl::ReleaseSound()
 {
+    MEDIA_LOGI("Enter ReleaseSound().");
     if (audioHapticSound_ != nullptr) {
         (void)audioHapticSound_->ReleaseSound();
         audioHapticSound_ = nullptr;
