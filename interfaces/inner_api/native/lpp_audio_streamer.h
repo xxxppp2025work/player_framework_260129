@@ -80,6 +80,8 @@ public:
 
     virtual int32_t SetVolume(float volume) = 0;
 
+    virtual int32_t SetLoudnessGain(const float loudnessGain) = 0;
+
     virtual int32_t SetPlaybackSpeed(float speed) = 0;
 
     virtual int32_t ReturnFrames(sptr<LppDataPacket> framePacket) = 0;
@@ -96,17 +98,12 @@ public:
 class __attribute__((visibility("default"))) AudioStreamerFactory {
 public:
 #ifdef UNSUPPORT_LPP_AUDIO_STRAMER
-    static std::shared_ptr<AudioStreamer> CreatePlayer()
-    {
-        return nullptr;
-    }
     static std::shared_ptr<AudioStreamer> CreateByMime(const std::string &mime)
     {
         (void)mime;
         return nullptr;
     }
 #else
-    static std::shared_ptr<AudioStreamer> CreatePlayer();
     static std::shared_ptr<AudioStreamer> CreateByMime(const std::string &mime);
 #endif
 private:
