@@ -46,6 +46,7 @@
 #include "media_log.h"
 #include "media_errors.h"
 #include "player_xcollie.h"
+#include "media_utils.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaClient"};
@@ -234,8 +235,10 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
     CreateMediaServiceInstance(IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER, object, lock);
 #else
     CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
-    object = mediaProxy_->GetSubSystemAbilityWithTimeOut(
-        IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER, listenerStub_->AsObject(), MAX_WAIT_TIME);
+    auto playerAbility = IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER;
+    object = GetClientBundleName(getuid()) == "com.huawei.hmsapp.appgallery"?
+        mediaProxy_ -> GetSubSystemAbility(playerAbility, listenerStub_->AsObject())
+        : mediaProxy_ ->GetSubSystemAbilityWithTimeOut(playerAbility, listenerStub_->AsObject(), MAX_WAIT_TIME);
 #endif
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "player proxy object is nullptr.");
 
