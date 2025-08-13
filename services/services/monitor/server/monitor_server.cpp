@@ -298,7 +298,7 @@ void MonitorServer::MonitorThread()
                 break;
             }
 
-            waitTime = static_cast<int32_t>(GetTimeMS() - timeStart);
+            waitTime = GetTimeMS() >= timeStart ? static_cast<int32_t>(GetTimeMS() - timeStart) : 0;
 
             for (auto it = timesMap_.begin(); it != timesMap_.end(); it++) {
                 MEDIA_LOGD("pid %{public}d, waitTime %{public}d, timeout %{public}d, trigger %{public}d",
