@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-
 #include "monitor_server.h"
 #include <sys/time.h>
 #include <string>
