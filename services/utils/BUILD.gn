@@ -35,7 +35,6 @@ ohos_shared_library("media_service_utils") {
     "avdatasrcmemory.cpp",
     "media_dfx.cpp",
     "media_permission.cpp",
-    "media_utils.cpp",
     "player_xcollie.cpp",
     "task_queue.cpp",
     "time_format_utils.cpp",
@@ -46,7 +45,7 @@ ohos_shared_library("media_service_utils") {
 
   include_dirs = [
     "//foundation/multimedia/player_framework/interfaces/inner_api/native",
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
+    "//foundation/multimedia/player_framework/services/services/engine_intf",
   ]
 
   defines = [ "MEDIA_OHOS" ]
