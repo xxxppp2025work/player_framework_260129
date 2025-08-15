@@ -260,6 +260,8 @@ void PlayerServiceStub::FillPlayerFuncPart3()
         [this](MessageParcel &data, MessageParcel &reply) { return ForceLoadVideo(data, reply); } };
     playerFuncs_[SET_CAMERA_POST_POSTPROCESSING] = { "Player::SetCameraPostprocessing",
         [this](MessageParcel &data, MessageParcel &reply) { return SetCameraPostprocessing(data, reply); } };
+    playerFuncs_[GET_GLOBAL_INFO] = { "Player::GetGlobalInfo",
+        [this](MessageParcel &data, MessageParcel &reply) { return GetGlobalInfo(data, reply); } };
 }
 
 int32_t PlayerServiceStub::Init()
@@ -549,6 +551,13 @@ int32_t PlayerServiceStub::GetPlaybackInfo(Format &playbackInfo)
     MediaTrace trace("PlayerServiceStub::GetPlaybackInfo");
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
     return playerServer_->GetPlaybackInfo(playbackInfo);
+}
+
+int32_t PlayerServiceStub::GetGlobalInfo(Meta &globalInfo)
+{
+    MediaTrace trace("PlayerServiceStub::GetGlobalInfo");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->GetGlobalInfo(globalInfo);
 }
 
 int32_t PlayerServiceStub::GetAudioTrackInfo(std::vector<Format> &audioTrack)
@@ -987,6 +996,17 @@ int32_t PlayerServiceStub::GetPlaybackInfo(MessageParcel &data, MessageParcel &r
     (void)MediaParcel::Marshalling(reply, playbackInfo);
     reply.WriteInt32(ret);
 
+    return MSERR_OK;
+}
+
+int32_t PlayerServiceStub::GetGlobalInfo(MessageParcel &data, MessageParcel &reply)
+{
+    (void)data;
+    Meta globalInfo;
+    int32_t ret = GetGlobalInfo(globalInfo);
+    globalInfo.ToParcel(reply);
+    reply.WriteInt32(ret);
+ 
     return MSERR_OK;
 }
 

@@ -182,6 +182,12 @@ public:
         return 0;
     }
 
+    virtual int32_t GetGlobalInfo(Meta &globalInfo)
+    {
+        (void)globalInfo;
+        return 0;
+    }
+
     virtual int32_t EnableReportMediaProgress(bool enable)
     {
         (void)enable;
@@ -254,6 +260,7 @@ public:
         SET_MAX_AMPLITUDE_CB_STATUS,
         SET_SEI_MESSAGE_CB_STATUS,
         GET_PLAYBACK_INFO,
+        GET_GLOBAL_INFO,
         SET_DEVICE_CHANGE_CB_STATUS,
         GET_API_VERSION,
         IS_SEEK_CONTINUOUS_SUPPORTED,

@@ -1120,6 +1120,16 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
     return MSERR_OK;
 }
 
+int32_t PlayerServer::GetGlobalInfo(Meta &globalInfo)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
+    MEDIA_LOGI("PlayerServer GetGlobalInfo in");
+    int32_t ret = playerEngine_->GetGlobalInfo(globalInfo);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine globalInfo Failed!");
+    return MSERR_OK;
+}
+
 int32_t PlayerServer::GetAudioTrackInfo(std::vector<Format> &audioTrack)
 {
     std::lock_guard<std::mutex> lock(mutex_);
