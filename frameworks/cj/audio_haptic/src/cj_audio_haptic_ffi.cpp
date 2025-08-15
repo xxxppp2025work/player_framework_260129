@@ -18,7 +18,7 @@
 #include "cj_audio_haptic_manager.h"
 #include "cj_audio_haptic_player.h"
 
-namespace OHOS {
+namespace   OHOS {
 namespace Media {
 
 extern "C" {
