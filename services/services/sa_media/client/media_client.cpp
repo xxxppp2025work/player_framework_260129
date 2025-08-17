@@ -47,6 +47,9 @@
 #include "media_errors.h"
 #include "player_xcollie.h"
 #include "media_utils.h"
+#ifndef CROSS_PLATFORM
+#include "tokenid_kit.h"
+#endif
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaClient"};
@@ -236,7 +239,17 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
 #else
     CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
     auto playerAbility = IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER;
-    object = GetClientBundleName(getuid()) == "com.huawei.hmsapp.appgallery"?
+    std::string bundleName = GetClientBundleName(getuid());
+    bool isHuaweiAppGallery = false;
+    if (bundleName.find("appgallery") != std::string::npos) {
+#ifndef CROSS_PLATFORM
+        uint64_t tokenId = IPCSkeleton::GetSelfTokenID();
+        isHuaweiAppGallery = Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
+#else
+        isHuaweiAppGallery = false;
+#endif
+    }
+    object = isHuaweiAppGallery?
         mediaProxy_ -> GetSubSystemAbility(playerAbility, listenerStub_->AsObject())
         : mediaProxy_ ->GetSubSystemAbilityWithTimeOut(playerAbility, listenerStub_->AsObject(), MAX_WAIT_TIME);
 #endif
