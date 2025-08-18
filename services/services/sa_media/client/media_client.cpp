@@ -47,9 +47,7 @@
 #include "media_errors.h"
 #include "player_xcollie.h"
 #include "media_utils.h"
-#ifndef CROSS_PLATFORM
-#include "tokenid_kit.h"
-#endif
+#include "accesstoken_kit.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaClient"};
@@ -57,6 +55,7 @@ namespace {
 
 namespace OHOS {
 namespace Media {
+using namespace OHOS::Security::AccessToken;
 constexpr int32_t LOAD_TIME = 30;
 #ifdef SUPPORT_START_STOP_ON_DEMAND
 constexpr int32_t SLEEP_TIME = 100;
@@ -242,12 +241,8 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
     std::string bundleName = GetClientBundleName(getuid());
     bool isHuaweiAppGallery = false;
     if (bundleName.find("appgallery") != std::string::npos) {
-#ifndef CROSS_PLATFORM
-        uint64_t tokenId = IPCSkeleton::GetSelfTokenID();
-        isHuaweiAppGallery = Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
-#else
-        isHuaweiAppGallery = false;
-#endif
+        uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
+        isHuaweiAppGallery = AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
     }
     object = isHuaweiAppGallery?
         mediaProxy_ -> GetSubSystemAbility(playerAbility, listenerStub_->AsObject())
