@@ -4752,7 +4752,7 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_005, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
-    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));  
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
@@ -4777,7 +4777,7 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_006, TestSize.Level1)
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->SetVolume(0.5, 0.5));
-    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));   
+    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
     EXPECT_EQ(MSERR_OK, player_->Pause());    
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
@@ -4819,7 +4819,7 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportAudioInterrupt_001, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
     ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
-    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));    
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
@@ -4845,9 +4845,9 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportAudioInterrupt_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->SetVolume(0.3, 0.3));
     EXPECT_EQ(MSERR_OK, player_->SetVolume(0.7, 0.7));
-    EXPECT_EQ(MSERR_OK, player_->SetVolume(1.0, 1.0));    
+    EXPECT_EQ(MSERR_OK, player_->SetVolume(1.0, 1.0));
     ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
-    EXPECT_EQ(MSERR_OK, player_->Pause());    
+    EXPECT_EQ(MSERR_OK, player_->Pause());
     ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
     EXPECT_EQ(MSERR_OK, player_->Play());    
     EXPECT_EQ(MSERR_OK, player_->Stop());
@@ -4886,7 +4886,7 @@ HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_001, TestSize.Level0
 {
     ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
     ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
-    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));   
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
@@ -4908,7 +4908,7 @@ HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_002, TestSize.Level1
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->Prepare());   
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
     ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));
@@ -4916,7 +4916,7 @@ HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_002, TestSize.Level1
     ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
     EXPECT_EQ(MSERR_OK, player_->Pause());
     ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
-    EXPECT_EQ(MSERR_OK, player_->Play());    
+    EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
 }
 
