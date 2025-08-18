@@ -4538,6 +4538,23 @@ HWTEST_F(PlayerServerUnitTest, Player_GetCurrentTime_002, TestSize.Level0)
 }
 
 /**
+ * @tc.name  : Test GetGlobalInfo API
+ * @tc.number: Player_GetGlobalInfo_001
+ * @tc.desc  : Test Player GetGlobalInfo
+ */
+HWTEST_F(PlayerServerUnitTest, Player_GetGlobalInfo_001, TestSize.Level0)
+{
+    Meta globalInfo;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->GetGlobalInfo(globalInfo));
+}
+
+/**
  * @tc.name  : Test GetPlaybackInfo API
  * @tc.number: Player_GetPlaybackInfo_001
  * @tc.desc  : Test Player GetPlaybackInfo
