@@ -35,6 +35,7 @@ ohos_shared_library("media_service_utils") {
     "avdatasrcmemory.cpp",
     "media_dfx.cpp",
     "media_permission.cpp",
+    "media_utils.cpp",
     "player_xcollie.cpp",
     "task_queue.cpp",
     "time_format_utils.cpp",
