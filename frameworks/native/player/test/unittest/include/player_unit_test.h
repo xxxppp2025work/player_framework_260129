@@ -32,14 +32,27 @@ public:
     void SetUp(void);
     // TearDown: Called after each test cases
     void TearDown(void);
+
+    int32_t SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes);
+    int32_t SetSuperResolution(bool enabled);
+    int32_t SetVideoWindowSize(int32_t width, int32_t height);
+    int32_t EnableReportMediaProgress(bool enable);
+    int32_t EnableReportAudioInterrupt(bool enable);
 protected:
     std::shared_ptr<PlayerMock> player_ = nullptr;
     std::shared_ptr<PlayerCallbackTest> callback_ = nullptr;
+    std::unique_ptr<IPlayerEngine> playerEngine_ = nullptr;
+    std::atomic<PlayerStates> lastOpStatus_ = PLAYER_IDLE;
+    std::shared_ptr<PlayerCallback> playerCb_ = nullptr;
     void PlayFunTest(const std::string &protocol = PlayerTestParam::LOCAL_PLAY);
     void NoRunPlayFunTest(const std::string &protocol = PlayerTestParam::LOCAL_PLAY);
     void GetSetParaFunTest();
     void MediaServiceErrCodeTest(MediaServiceErrCode code);
     void MediaServiceExtErrCodeAPI9Test(MediaServiceExtErrCodeAPI9 code);
+private:
+    bool seiMessageCbStatus_ = false;
+    bool enableReportMediaProgress_ = false;
+    bool enableReportAudioInterrupt_ = false;
 };
 } // namespace Media
 } // namespace OHOS
