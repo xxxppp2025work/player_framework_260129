@@ -2238,6 +2238,7 @@ int32_t HiPlayerImpl::GetPlaybackInfo(Format& playbackInfo)
 int32_t HiPlayerImpl::GetGlobalInfo(Meta &globalInfo)
 {
     MEDIA_LOG_D("GetGlobalInfo in");
+    FALSE_RETURN_V(demuxer_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
     std::shared_ptr<Meta> userInfo = demuxer_->GetGlobalInfo();
     FALSE_RETURN_V(userInfo != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
     globalInfo = *userInfo;
