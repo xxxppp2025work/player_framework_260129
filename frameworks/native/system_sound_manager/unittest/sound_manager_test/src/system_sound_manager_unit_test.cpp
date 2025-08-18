@@ -290,6 +290,10 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetAlarmToneAttrs_001, Tes
     databaseTool = {true, isProxy, dataShareHelper};
     toneAttrs_ = systemSoundManager_->GetAlarmToneAttrs(databaseTool);
     EXPECT_EQ(toneAttrs_.GetUri().empty(), false);
+    isProxy = false;
+    dataShareHelper = SystemSoundManagerUtils::CreateDataShareHelperUri(STORAGE_MANAGER_MANAGER_ID);
+    databaseTool = {true, isProxy, dataShareHelper};
+    toneAttrs_ = systemSoundManager_->GetAlarmToneAttrs(databaseTool);
     dataShareHelper->Release();
 }
 
@@ -1378,6 +1382,34 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetPresetRingToneAttrByTyp
 }
 
 /**
+ * @tc.name  : Test GetPresetNotificationToneAttrs API
+ * @tc.number: Media_SoundManager_GetPresetNotificationToneAttrs_001
+ * @tc.desc  : Test GetPresetNotificationToneAttrs interface.
+ */
+HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetPresetNotificationToneAttrs_001, TestSize.Level2)
+{
+    std::shared_ptr<SystemSoundManagerImpl> systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
+    bool isProxy = false;
+    DatabaseTool databaseTool = {true, isProxy, nullptr};
+    ToneAttrs toneAttrs_ =
+        systemSoundManager_->GetPresetNotificationToneAttrs(databaseTool);
+    EXPECT_EQ(toneAttrs_.GetUri().empty(), true);
+    std::shared_ptr<DataShare::DataShareHelper> dataShareHelper =
+        SystemSoundManagerUtils::CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
+    isProxy = true;
+    databaseTool = {true, isProxy, dataShareHelper};
+    toneAttrs_ =
+        systemSoundManager_->GetPresetNotificationToneAttrs(databaseTool);
+    EXPECT_EQ(toneAttrs_.GetUri().empty(), false);
+    isProxy = false;
+    databaseTool = {true, isProxy, dataShareHelper};
+    std::string systemToneUri = systemSoundManager_->GetPresetNotificationToneUri(databaseTool);
+    EXPECT_EQ(systemToneUri.empty(), false);
+    systemToneUri = systemSoundManager_->GetNotificationToneUriByType(databaseTool);
+    EXPECT_EQ(systemToneUri.empty(), false);
+}
+
+/**
  * @tc.name  : Test OpenToneList API
  * @tc.number: Media_SoundManager_OpenToneList_001
  * @tc.desc  : Test GetRingtoneAttrs interface.
@@ -1754,17 +1786,23 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_OpenToneUri_003, TestSize.
 {
     std::shared_ptr<SystemSoundManagerImpl> systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
     std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
-    bool isProxy = false;
+    EXPECT_NE(systemSoundManager_, nullptr);
+    DatabaseTool databaseTool = {true, false, nullptr};
+    int fd = systemSoundManager_->OpenToneUri(databaseTool, "test", ToneType::TONE_TYPE_ALARM);
+    EXPECT_LT(fd, 0);
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper =
         SystemSoundManagerUtils::CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
-    DatabaseTool databaseTool = {true, isProxy, dataShareHelper};
-    int fd = systemSoundManager_->OpenToneUri(databaseTool, "test", ToneType::TONE_TYPE_ALARM);
+    databaseTool = {true, false, dataShareHelper};
+    fd = systemSoundManager_->OpenToneUri(databaseTool, "test", ToneType::TONE_TYPE_ALARM);
     EXPECT_LT(fd, 0);
     ToneAttrs toneAttrs_ = systemSoundManager_->GetAlarmToneAttrs(context_);
     std::string uri = toneAttrs_.GetUri();
     fd = systemSoundManager_->OpenToneUri(context_, uri, ToneType::TONE_TYPE_ALARM);
-
-    EXPECT_NE(systemSoundManager_, nullptr);
+    EXPECT_GE(fd, 0);
+    dataShareHelper = SystemSoundManagerUtils::CreateDataShareHelperUri(STORAGE_MANAGER_MANAGER_ID);
+    databaseTool = {true, true, dataShareHelper};
+    fd = systemSoundManager_->OpenCustomToneUri(uri, ToneType::TONE_TYPE_ALARM);
+    EXPECT_GE(fd, 0);
 }
 
 /**
