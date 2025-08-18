@@ -18,6 +18,7 @@
 #include <securec.h>
 #include "media_errors.h"
 #include "media_errors.cpp"
+#include "media_dfx.h"
 #include "audio_effect.h"
 #include "av_common.h"
 #include "meta/video_types.h"
@@ -206,6 +207,41 @@ void PlayerUnitTest::MediaServiceExtErrCodeAPI9Test(MediaServiceExtErrCodeAPI9 c
     } else {
         EXPECT_EQ("invalid error code:", MSExtAVErrorToString(code));
     }
+}
+
+int32_t PlayerUnitTest::SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes)
+{
+    seiMessageCbStatus_ = status;
+    payloadTypes_.assign(payloadTypes.begin(), payloadTypes.end());
+    CHECK_AND_RETURN_RET_NOLOG(
+        playerEngine_ == nullptr, playerEngine_->SetSeiMessageCbStatus(status, payloadTypes));
+    return MSERR_OK;
+}
+
+int32_t PlayerUnitTest::SetSuperResolution(bool enabled)
+{
+    MediaTrace::TraceBegin("PlayerServer::SetSuperResolution", FAKE_POINTER(this));
+    std::lock_guard<std::mutex> lock(mutex_);
+    bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
+                        lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PAUSED ||
+                        lastOpStatus_ == PLAYER_STOPPED || lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE;
+    CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
+        "can not set super resolution, current state is %{public}d", static_cast<int32_t>(lastOpStatus_.load()));
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    return playerEngine_->SetSuperResolution(enabled);
+}
+
+int32_t PlayerUnitTest::SetVideoWindowSize(int32_t width, int32_t height)
+{
+    MediaTrace::TraceBegin("PlayerServer::SetVideoWindowSize", FAKE_POINTER(this));
+    std::lock_guard<std::mutex> lock(mutex_);
+    bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
+                        lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PAUSED ||
+                        lastOpStatus_ == PLAYER_STOPPED || lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE;
+    CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
+        "can not set video window size, current state is %{public}d", static_cast<int32_t>(lastOpStatus_.load()));
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+    return playerEngine_->SetVideoWindowSize(width, height);
 }
 
 /**
