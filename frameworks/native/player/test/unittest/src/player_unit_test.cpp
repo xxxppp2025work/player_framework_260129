@@ -4741,5 +4741,405 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_004, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
 }
+
+/**
+ * @tc.name  : Test SetSeiMessageCbStatus API - Basic functionality
+ * @tc.number: Player_SetSeiMessageCbStatus_001
+ * @tc.desc  : Test SetSeiMessageCbStatus basic enable/disable functionality
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSeiMessageCbStatus_001, TestSize.Level0)
+{
+    std::vector<int32_t> payloadTypes = {1, 2, 3, 4, 5};
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(true, payloadTypes));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(false, payloadTypes));
+    std::vector<int32_t> newPayloadTypes = {6, 7, 8};
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(true, newPayloadTypes));
+}
+
+/**
+ * @tc.name  : Test SetSeiMessageCbStatus API - Empty payload types
+ * @tc.number: Player_SetSeiMessageCbStatus_002
+ * @tc.desc  : Test SetSeiMessageCbStatus with empty payload types vector
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSeiMessageCbStatus_002, TestSize.Level1)
+{
+    std::vector<int32_t> emptyPayloadTypes = {};
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(true, emptyPayloadTypes));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(false, emptyPayloadTypes));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetSeiMessageCbStatus API - Large payload types
+ * @tc.number: Player_SetSeiMessageCbStatus_00
+ * @tc.desc  : Test SetSeiMessageCbStatus with large number of payload types
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSeiMessageCbStatus_003, TestSize.Level1)
+{
+    std::vector<int32_t> largePayloadTypes = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(true, largePayloadTypes));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(false, largePayloadTypes));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetSuperResolution API - Basic functionality
+ * @tc.number: Player_SetSuperResolution_001
+ * @tc.desc  : Test SetSuperResolution basic enable/disable functionality
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSuperResolution_001, TestSize.Level0)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(true));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(false));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(true));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetSuperResolution API - Multiple enable/disable cycles
+ * @tc.number: Player_SetSuperResolution_002
+ * @tc.desc  : Test SetSuperResolution with multiple enable/disable cycles
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSuperResolution_002, TestSize.Level1)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(true));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(false));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(true));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(false));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(true));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(false));
+    ASSERT_EQ(MSERR_OK, player_->SetSuperResolution(true));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetSuperResolution API - Without super resolution enabled
+ * @tc.number: Player_SetSuperResolution_003
+ * @tc.desc  : Test SetSuperResolution when super resolution is not enabled in strategy
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSuperResolution_003, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_SUPER_RESOLUTION_NOT_ENABLED, player_->SetSuperResolution(true));
+    ASSERT_EQ(MSERR_SUPER_RESOLUTION_NOT_ENABLED, player_->SetSuperResolution(false));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetVideoWindowSize API - Basic functionality
+ * @tc.number: Player_SetVideoWindowSize_001
+ * @tc.desc  : Test SetVideoWindowSize basic functionality with common resolutions
+ */
+HWTEST_F(PlayerUnitTest, Player_SetVideoWindowSize_001, TestSize.Level0)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(1920, 1080)); // Full HD
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(1280, 720));  // HD
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(800, 600));   // SVGA
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetVideoWindowSize API - Extreme resolutions
+ * @tc.number: Player_SetVideoWindowSize_002
+ * @tc.desc  : Test SetVideoWindowSize with extreme resolution values
+ */
+HWTEST_F(PlayerUnitTest, Player_SetVideoWindowSize_002, TestSize.Level1)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(3840, 2160)); // 4K
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(320, 240));   // QVGA
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(160, 120));   // QQVGA
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetVideoWindowSize API - Non-standard aspect ratios
+ * @tc.number: Player_SetVideoWindowSize_003
+ * @tc.desc  : Test SetVideoWindowSize with non-standard aspect ratios
+ */
+HWTEST_F(PlayerUnitTest, Player_SetVideoWindowSize_003, TestSize.Level1)
+{
+    AVPlayStrategy playbackStrategy = {
+        .enableSuperResolution = true
+    };
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(1920, 1440)); // 4:3
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(1440, 1080)); // 4:3
+    ASSERT_EQ(MSERR_OK, player_->SetVideoWindowSize(960, 720));   // 4:3
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportMediaProgress API - Basic functionality
+ * @tc.number: Player_EnableReportMediaProgress_005
+ * @tc.desc  : Test EnableReportMediaProgress basic enable/disable functionality
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_005, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportMediaProgress API - During playback operations
+ * @tc.number: Player_EnableReportMediaProgress_006
+ * @tc.desc  : Test EnableReportMediaProgress during various playback operations
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_006, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->SetVolume(0.5, 0.5));
+    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportMediaProgress API - Multiple rapid changes
+ * @tc.number: Player_EnableReportMediaProgress_007
+ * @tc.desc  : Test EnableReportMediaProgress with rapid enable/disable changes
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_007, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportAudioInterrupt API - Basic functionality
+ * @tc.number: Player_EnableReportAudioInterrupt_001
+ * @tc.desc  : Test EnableReportAudioInterrupt basic enable/disable functionality
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportAudioInterrupt_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportAudioInterrupt API - During audio operations
+ * @tc.number: Player_EnableReportAudioInterrupt_002
+ * @tc.desc  : Test EnableReportAudioInterrupt during audio-related operations
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportAudioInterrupt_002, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->SetVolume(0.3, 0.3));
+    EXPECT_EQ(MSERR_OK, player_->SetVolume(0.7, 0.7));
+    EXPECT_EQ(MSERR_OK, player_->SetVolume(1.0, 1.0));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportAudioInterrupt API - Multiple rapid changes
+ * @tc.number: Player_EnableReportAudioInterrupt_003
+ * @tc.desc  : Test EnableReportAudioInterrupt with rapid enable/disable changes
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportAudioInterrupt_003, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(false));
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetStartFrameRateOptEnabled API - Basic functionality
+ * @tc.number: Player_SetStartFrameRateOptEnabled_001
+ * @tc.desc  : Test SetStartFrameRateOptEnabled basic enable/disable functionality
+ */
+HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetStartFrameRateOptEnabled API - During playback
+ * @tc.number: Player_SetStartFrameRateOptEnabled_002
+ * @tc.desc  : Test SetStartFrameRateOptEnabled during playback operations
+ */
+HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_002, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));
+    EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_50_X));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test SetStartFrameRateOptEnabled API - Multiple rapid changes
+ * @tc.number: Player_SetStartFrameRateOptEnabled_003
+ * @tc.desc  : Test SetStartFrameRateOptEnabled with rapid enable/disable changes
+ */
+HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_003, TestSize.Level1)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(false));
+    ASSERT_EQ(MSERR_OK, player_->SetStartFrameRateOptEnabled(true));
+    sleep(PLAYING_TIME_2_SEC);
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
 } // namespace Media
 } // namespace OHOS
