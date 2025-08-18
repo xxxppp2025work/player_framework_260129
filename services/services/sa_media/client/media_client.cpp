@@ -55,7 +55,6 @@ namespace {
 
 namespace OHOS {
 namespace Media {
-using namespace OHOS::Security::AccessToken;
 constexpr int32_t LOAD_TIME = 30;
 #ifdef SUPPORT_START_STOP_ON_DEMAND
 constexpr int32_t SLEEP_TIME = 100;
@@ -242,7 +241,7 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
     bool isHuaweiAppGallery = false;
     if (bundleName.find("appgallery") != std::string::npos) {
         uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
-        isHuaweiAppGallery = AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
+        isHuaweiAppGallery = OHOS::Security::AccessToken::AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
     }
     object = isHuaweiAppGallery?
         mediaProxy_ -> GetSubSystemAbility(playerAbility, listenerStub_->AsObject())
