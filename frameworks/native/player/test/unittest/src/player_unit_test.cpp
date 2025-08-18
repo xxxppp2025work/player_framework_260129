@@ -4741,5 +4741,51 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_004, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
 }
+
+/**
+ * @tc.name  : Test SetSeiMessageCbStatus before/during playing
+ * @tc.number: Player_SetSeiMessageCbStatus_001
+ * @tc.desc  : SetSeiMessageCbStatus before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSeiMessageCbStatus_001, TestSize.Level0)
+{
+    std::vector<int32_t> payloadTypes = {5, 6};
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(true, payloadTypes));
+}
+
+/**
+ * @tc.name  : Test SetSeiMessageCbStatus before/during playing
+ * @tc.number: Player_SetSeiMessageCbStatus_002
+ * @tc.desc  : SetSeiMessageCbStatus during playing
+ */
+HWTEST_F(PlayerUnitTest, Player_SetSeiMessageCbStatus_002, TestSize.Level0)
+{
+    std::vector<int32_t> payloadTypes = {1, 2, 3};
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(true, payloadTypes));
+    ASSERT_EQ(MSERR_OK, player_->SetSeiMessageCbStatus(false, payloadTypes));
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+}
+
+/**
+ * @tc.name  : Test EnableReportAudioInterrupt API
+ * @tc.number: Player_EnableReportAudioInterrupt_001
+ * @tc.desc  : EnableReportAudioInterrupt before playing
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableReportAudioInterrupt_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    ASSERT_EQ(MSERR_OK, player_->EnableReportAudioInterrupt(true));
+}
 } // namespace Media
 } // namespace OHOS
