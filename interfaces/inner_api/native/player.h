@@ -1112,14 +1112,14 @@ public:
         return 0;
     }
 
-    virtual int32_t GetGlobalInfo(Meta &globalInfo)
+    virtual int32_t ForceLoadVideo(bool /* status */)
     {
-        (void)globalInfo;
         return 0;
     }
 
-    virtual int32_t ForceLoadVideo(bool /* status */)
+    virtual int32_t GetGlobalInfo(Meta &globalInfo)
     {
+        (void)globalInfo;
         return 0;
     }
 };
