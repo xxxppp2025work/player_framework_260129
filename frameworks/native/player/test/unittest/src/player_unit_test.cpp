@@ -4755,7 +4755,7 @@ HWTEST_F(PlayerUnitTest, Player_GetPlayerPids_001, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
-    std::vector<pid_t> pids = player_->GetPlayerPids()
+    std::vector<pid_t> pids = player_->GetPlayerPids();
     EXPECT_TRUE(pids.empty());
 }
 
