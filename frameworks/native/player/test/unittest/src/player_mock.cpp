@@ -867,7 +867,7 @@ int32_t PlayerMock::GetApiVersion(int32_t &apiVersion)
     return 0;
 }
 
-int32_t PlayerMock::GetApiVersionGetPlaybackPosition(int32_t &playbackPosition)
+int32_t PlayerMock::GetPlaybackPosition(int32_t &playbackPosition)
 {
     playbackPosition = 0;
     return 0;
