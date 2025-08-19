@@ -19,7 +19,6 @@
 #include "gtest/gtest.h"
 #include "player_mock.h"
 #include "window.h"
-#include "mock/mock_imediakeysessionServices.h"
 
 namespace OHOS {
 namespace Media {

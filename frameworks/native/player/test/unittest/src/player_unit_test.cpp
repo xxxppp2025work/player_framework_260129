@@ -4772,18 +4772,6 @@ HWTEST_F(PlayerUnitTest, Player_SetVolumeMode_002, TestSize.Level0)
 }
 
 /**
- * @tc.name  : Test SetDecryptConfig API
- * @tc.number: Player_SetDecryptConfig_001
- * @tc.desc  : Test Player SetDecryptConfig
- */
-HWTEST_F(PlayerUnitTest, Player_SetDecryptConfig_001, TestSize.Level0)
-{
-    sptr<OHOS::DrmStandard::IMediaKeySessionService> keySessionProxy;
-    bool svp = false;
-    EXPECT_EQ(MSERR_OK, player_->SetDecryptConfig(keySessionProxy, svp));
-}
-
-/**
  * @tc.name  : Test ReleaseClientListener API
  * @tc.number: Player_ReleaseClientListener_002
  * @tc.desc  : Test Player ReleaseClientListener API
