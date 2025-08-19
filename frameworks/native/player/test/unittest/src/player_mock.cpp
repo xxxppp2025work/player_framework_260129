@@ -855,5 +855,10 @@ void PlayerMock::ReleaseClientListener()
     UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
     player_->ReleaseClientListener();
 }
+std::vector<pid_t> GetPlayerPids()
+{
+    UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
+    return PlayerFactory::GetPlayerPids();
+}
 } // namespace Media
 } // namespace OHOS
