@@ -180,6 +180,7 @@ public:
     void ReleaseClientListener();
     int32_t EnableReportAudioInterrupt(bool enable);
 private:
+    int32_t SetStartFrameRateOptEnabled(bool enabled);
     void SeekPrepare(int32_t &mseconds, PlayerSeekMode &mode);
     std::shared_ptr<Player> player_ = nullptr;
     std::shared_ptr<MediaDataSourceTest> dataSrc_ = nullptr;
