@@ -4813,7 +4813,6 @@ HWTEST_F(PlayerUnitTest, Player_IsSeekContinuousSupported_002, TestSize.Level0)
     
     // 播放中验证支持状态
     EXPECT_TRUE(player_->IsSeekContinuousSupported());
-    
 }
 
 /**

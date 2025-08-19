@@ -179,6 +179,9 @@ public:
     int32_t EnableReportMediaProgress(bool enable);
     void ReleaseClientListener();
     int32_t EnableReportAudioInterrupt(bool enable);
+    int32_t GetApiVersion(int32_t &apiVersion);
+    bool IsSeekContinuousSupported();
+    int32_t GetPlaybackPosition(int32_t &playbackPosition);
 private:
     void SeekPrepare(int32_t &mseconds, PlayerSeekMode &mode);
     std::shared_ptr<Player> player_ = nullptr;
