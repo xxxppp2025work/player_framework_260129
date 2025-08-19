@@ -4742,7 +4742,6 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_004, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->Play());
 }
 
-
 /**
  * @tc.name  : Test SetReopenFd API
  * @tc.number: Player_SetReopenFd_001
