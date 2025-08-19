@@ -21,7 +21,6 @@
 #include "audio_effect.h"
 #include "av_common.h"
 #include "meta/video_types.h"
-#include "mock.h"
 
 using namespace std;
 using namespace testing::ext;
