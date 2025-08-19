@@ -856,7 +856,7 @@ void PlayerMock::ReleaseClientListener()
     player_->ReleaseClientListener();
 }
 
-int32_t PlayerMock::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_PREVIOUS_SYNC)
+int32_t PlayerMock::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     (void)start;
     (void)end;
@@ -864,7 +864,7 @@ int32_t PlayerMock::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekM
     return 0;
 }
 
-int32_t PlayerMock::SetPlayRangeUsWithMode(int64_t start, int64_t end, PlayerSeekMode mode = SEEK_PREVIOUS_SYNC)
+int32_t PlayerMock::SetPlayRangeUsWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     (void)start;
     (void)end;
