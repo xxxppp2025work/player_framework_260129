@@ -4758,7 +4758,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_001, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    close(fd)
+    close(fd);
 }
 
 /**
@@ -4779,7 +4779,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_002, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->Pause());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    close(fd)
+    close(fd);
 }
 
 /**
@@ -4803,7 +4803,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_003, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    close(fd)
+    close(fd);
 }
 
 /**
@@ -4824,7 +4824,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_004, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    close(fd)
+    close(fd);
 }
 
 /**
