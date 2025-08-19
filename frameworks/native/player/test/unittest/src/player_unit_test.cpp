@@ -4824,7 +4824,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_004, TestSize.Level0)
  * @tc.number: Player_SetReopenFd_005
  * @tc.desc  : Test Player SetReopenFd API with an invalid fd
  * */
-HWTEST_F(PlayerUnitTest, Player_SetReopenFd_004, TestSize.Level0)
+HWTEST_F(PlayerUnitTest, Player_SetReopenFd_005, TestSize.Level0)
 {
     int32_t fd = -1;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
