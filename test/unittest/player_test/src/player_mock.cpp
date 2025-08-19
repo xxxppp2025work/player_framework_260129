@@ -848,5 +848,11 @@ void PlayerMock::ReleaseClientListener()
     UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
     player_->ReleaseClientListener();
 }
+
+int32_t PlayerMock::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionService> &keySessionProxy, bool svp)
+{
+    UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
+    player_->SetDecryptConfig(keySessionProxy,svp);
+}
 } // namespace Media
 } // namespace OHOS
