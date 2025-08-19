@@ -4749,14 +4749,8 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_004, TestSize.Level0)
  * */
 HWTEST_F(PlayerUnitTest, Player_GetPlayerPids_001, TestSize.Level0)
 {
-    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_EQ(MSERR_OK, player_->Play());
-    std::vector<pid_t> pids = player_->GetPlayerPids();
-    EXPECT_TRUE(pids.empty());
+    auto ret = PlayerFactory::GetPlayerPids();
+    EXPECT_TRUE(ret.empty());
 }
 
 /**
