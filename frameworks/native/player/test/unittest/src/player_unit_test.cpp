@@ -4758,7 +4758,7 @@ HWTEST_F(PlayerUnitTest, Player_SetVolumeMode_002, TestSize.Level0)
     int32_t streamUsage = 1;
     int32_t rendererFlags = 0;
     int32_t mode = 1;
-    int32_t model =10;
+    int32_t mode2 =10;
     (void)format.PutIntValue(PlayerKeys::CONTENT_TYPE, contentType);
     (void)format.PutIntValue(PlayerKeys::STREAM_USAGE, streamUsage);
     (void)format.PutIntValue(PlayerKeys::RENDERER_FLAG, rendererFlags);
@@ -4766,7 +4766,7 @@ HWTEST_F(PlayerUnitTest, Player_SetVolumeMode_002, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->SetVolumeMode(mode));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_EQ(MSERR_OK, player_->SetVolumeMode(mode));
+    EXPECT_EQ(MSERR_OK, player_->SetVolumeMode(mode2));
     EXPECT_EQ(MSERR_OK, player_->Stop());
 }
 
