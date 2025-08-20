@@ -88,7 +88,6 @@ ohos_unittest("avmetadatahelper_unit_test") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/avmetadatahelper/client",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/avmetadatahelper/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
   ]
 
   if (player_framework_support_avsession_background) {

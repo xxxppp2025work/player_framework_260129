@@ -24,6 +24,7 @@ ohos_unittest("avmetadata_unit_test") {
     "//foundation/multimedia/player_framework/services/utils/include",
     "//foundation/multimedia/player_framework/frameworks/native/player",
     "//foundation/multimedia/player_framework/test/unittest/common/include",
+    "//foundation/multimedia/player_framework/services/services/engine_intf",
   ]
 
   cflags = [
