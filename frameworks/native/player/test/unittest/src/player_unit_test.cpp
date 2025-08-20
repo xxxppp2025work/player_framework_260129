@@ -16,6 +16,7 @@
 #include "player_unit_test.h"
 #include <unistd.h>
 #include <securec.h>
+#include <fcntl.h>
 #include "media_errors.h"
 #include "media_errors.cpp"
 #include "audio_effect.h"
