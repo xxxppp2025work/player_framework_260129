@@ -868,12 +868,6 @@ int32_t PlayerMock::EnableCameraPostprocessing()
     return player_->EnableCameraPostprocessing();
 }
 
-int32_t PlayerMock::SetCameraPostprocessing(bool isOpen)
-{
-    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
-    return player_->SetCameraPostprocessing(isOpen);
-}
-
 int32_t PlayerMock::ForceLoadVideo(bool status)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
