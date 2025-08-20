@@ -4750,7 +4750,7 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_004, TestSize.Level0)
  */
 HWTEST_F(PlayerUnitTest, Player_SetReopenFd_001, TestSize.Level0)
 {
-    int32_t fd = open(VIDEO_FILE1, O_RDWR);
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
@@ -4769,7 +4769,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_001, TestSize.Level0)
  * */
 HWTEST_F(PlayerUnitTest, Player_SetReopenFd_002, TestSize.Level0)
 {
-    int32_t fd = open(VIDEO_FILE1, O_RDWR);
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
@@ -4791,7 +4791,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_002, TestSize.Level0)
 HWTEST_F(PlayerUnitTest, Player_SetReopenFd_003, TestSize.Level0)
 {
     int32_t duration = 0;
-    int32_t fd = open(VIDEO_FILE1, O_RDWR);
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
@@ -4814,7 +4814,7 @@ HWTEST_F(PlayerUnitTest, Player_SetReopenFd_003, TestSize.Level0)
  * */
 HWTEST_F(PlayerUnitTest, Player_SetReopenFd_004, TestSize.Level0)
 {
-    int32_t fd = open(VIDEO_FILE1, O_RDWR);
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
