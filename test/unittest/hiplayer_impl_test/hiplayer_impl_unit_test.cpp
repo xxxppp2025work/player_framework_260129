@@ -1208,6 +1208,15 @@ HWTEST_F(HiplayerImplUnitTest, SetCameraPostprocessing_001, TestSize.Level0)
     EXPECT_EQ(ret, MSERR_OK);
 }
 
+HWTEST_F(HiplayerImplUnitTest, GetGlobalInfo_001, TestSize.Level0)
+{
+    auto globalInfo = std::make_shared<Meta>();
+    hiplayer_->demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
+        FilterType::FILTERTYPE_DEMUXER);
+    auto ret = hiplayer_->GetGlobalInfo(*globalInfo);
+    EXPECT_EQ(ret, MSERR_OK);
+}
+
 HWTEST_F(HiplayerImplUnitTest, TestSetVideoWindowSize_001, TestSize.Level0)
 {
     int32_t width = 0;
