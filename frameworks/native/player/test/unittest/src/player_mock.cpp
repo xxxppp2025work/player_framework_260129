@@ -855,5 +855,23 @@ void PlayerMock::ReleaseClientListener()
     UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
     player_->ReleaseClientListener();
 }
+
+int32_t PlayerMock::SetReopenFd(int32_t fd)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->SetReopenFd(fd);
+}
+
+int32_t PlayerMock::EnableCameraPostprocessing()
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->EnableCameraPostprocessing();
+}
+
+int32_t PlayerMock::ForceLoadVideo(bool status)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->ForceLoadVideo(status);
+}
 } // namespace Media
 } // namespace OHOS

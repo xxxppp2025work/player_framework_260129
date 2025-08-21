@@ -16,6 +16,7 @@
 #include "player_unit_test.h"
 #include <unistd.h>
 #include <securec.h>
+#include <fcntl.h>
 #include "media_errors.h"
 #include "media_errors.cpp"
 #include "audio_effect.h"
@@ -4739,6 +4740,200 @@ HWTEST_F(PlayerUnitTest, Player_EnableReportMediaProgress_004, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->SetLooping(true));
     EXPECT_EQ(true, player_->IsLooping());
     ASSERT_EQ(MSERR_OK, player_->EnableReportMediaProgress(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test SetReopenFd API
+ * @tc.number: Player_SetReopenFd_001
+ * @tc.desc  : Test Player SetReopenFd API before playing
+ */
+HWTEST_F(PlayerUnitTest, Player_SetReopenFd_001, TestSize.Level0)
+{
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+    close(fd);
+}
+
+/**
+ * @tc.name  : Test SetReopenFd API
+ * @tc.number: Player_SetReopenFd_002
+ * @tc.desc  : Test Player SetReopenFd API during playing
+ * */
+HWTEST_F(PlayerUnitTest, Player_SetReopenFd_002, TestSize.Level0)
+{
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+    close(fd);
+}
+
+/**
+ * @tc.name  : Test SetReopenFd API
+ * @tc.number: Player_SetReopenFd_003
+ * @tc.desc  : Test Player SetReopenFd API when seek in playing
+ * */
+HWTEST_F(PlayerUnitTest, Player_SetReopenFd_003, TestSize.Level0)
+{
+    int32_t duration = 0;
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_OK, player_->Seek(duration, SEEK_NEXT_SYNC));
+    ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+    close(fd);
+}
+
+/**
+ * @tc.name  : Test SetReopenFd API
+ * @tc.number: Player_SetReopenFd_004
+ * @tc.desc  : Test Player SetReopenFd API when playing is looping
+ * */
+HWTEST_F(PlayerUnitTest, Player_SetReopenFd_004, TestSize.Level0)
+{
+    int32_t fd = open(VIDEO_FILE1.c_str(), O_RDWR);
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->SetLooping(true));
+    EXPECT_EQ(true, player_->IsLooping());
+    ASSERT_EQ(MSERR_OK, player_->SetReopenFd(fd));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->Stop());
+    close(fd);
+}
+
+/**
+ * @tc.name  : Test SetReopenFd API
+ * @tc.number: Player_SetReopenFd_005
+ * @tc.desc  : Test Player SetReopenFd API with an invalid fd
+ * */
+HWTEST_F(PlayerUnitTest, Player_SetReopenFd_005, TestSize.Level0)
+{
+    int32_t fd = -1;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    ASSERT_EQ(MSERR_INVALID_VAL, player_->SetReopenFd(fd));
+}
+
+
+/**
+ * @tc.name  : Test EnableCameraPostprocessing API
+ * @tc.number: Player_EnableCameraPostprocessing_001
+ * @tc.desc  : Test Player EnableCameraPostprocessing API before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_EnableCameraPostprocessing_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_EQ(MSERR_OK, player_->EnableCameraPostprocessing());
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test ForceLoadVideo API
+ * @tc.number: Player_ForceLoadVideo_001
+ * @tc.desc  : Test Player ForceLoadVideo API before prepare
+ */
+HWTEST_F(PlayerUnitTest, Player_ForceLoadVideo_001, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(false));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test ForceLoadVideo API
+ * @tc.number: Player_ForceLoadVideo_002
+ * @tc.desc  : Test Player ForceLoadVideo API during playing
+ * */
+HWTEST_F(PlayerUnitTest, Player_ForceLoadVideo_002, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(false));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(true));
+}
+
+/**
+ * @tc.name  : Test ForceLoadVideo API
+ * @tc.number: Player_ForceLoadVideo_003
+ * @tc.desc  : Test Player ForceLoadVideo API when seek in playing
+ * */
+HWTEST_F(PlayerUnitTest, Player_ForceLoadVideo_003, TestSize.Level0)
+{
+    int32_t duration = 0;
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(false));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_OK, player_->Seek(duration, SEEK_NEXT_SYNC));
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(true));
+    EXPECT_EQ(MSERR_OK, player_->Play());
+}
+
+/**
+ * @tc.name  : Test ForceLoadVideo API
+ * @tc.number: Player_ForceLoadVideo_004
+ * @tc.desc  : Test Player ForceLoadVideo API when playing is looping
+ * */
+HWTEST_F(PlayerUnitTest, Player_ForceLoadVideo_004, TestSize.Level0)
+{
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    sptr<Surface> videoSurface = player_->GetVideoSurface();
+    ASSERT_NE(nullptr, videoSurface);
+    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(false));
+    EXPECT_EQ(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_OK, player_->SetLooping(true));
+    EXPECT_EQ(true, player_->IsLooping());
+    ASSERT_EQ(MSERR_OK, player_->ForceLoadVideo(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
 }
 } // namespace Media
