@@ -28,7 +28,7 @@
 
 namespace OHOS {
 namespace Media {
-class RecorderSetWillMuteFuzzer: public TestRecorder {
+class RecorderSetWillMuteFuzzer : public TestRecorder {
 public:
     RecorderSetWillMuteFuzzer();
     ~RecorderSetWillMuteFuzzer();
