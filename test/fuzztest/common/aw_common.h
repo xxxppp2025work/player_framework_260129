@@ -63,7 +63,7 @@ namespace RecorderTestParam {
         int32_t outputFd = 0;
         bool enabletype = true;
         int32_t fd = 0;
-        int64_t size =0;
+        int64_t size = 0;
         AudioCodecFormat audioFormat = AAC_LC;
         AudioSourceType aSource = AUDIO_MIC;
         DataSourceType dataType = METADATA;
