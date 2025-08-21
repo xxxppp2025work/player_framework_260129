@@ -241,6 +241,7 @@ int32_t PlayerServer::InitPlayEngine(const std::string &url)
         "failed to create player engine");
     playerEngine_->SetInstancdId(instanceId_);
     playerEngine_->SetApiVersion(apiVersion_.load());
+
     playerEngine_->SetIsCalledBySystemApp(isCalledBySystemApp_);
     MEDIA_LOGI("Setted InstanceId %{public}" PRIu64, instanceId_);
     if (dataSrc_ != nullptr) {
