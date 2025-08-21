@@ -28,7 +28,7 @@
 
 namespace OHOS {
 namespace Media {
-class RecorderServicesSetFuzzer: public TestRecorder {
+class RecorderServicesSetFuzzer : public TestRecorder {
 public:
     RecorderServicesSetFuzzer();
     ~RecorderServicesSetFuzzer();
