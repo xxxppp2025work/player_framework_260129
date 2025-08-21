@@ -83,7 +83,7 @@ bool FuzzTestRecoderServicesSet(uint8_t *data, size_t size)
         return true;
     }
 
-    if (size < sizeof(int32_t)+sizeof(bool)) {
+    if (size < sizeof(int32_t) + sizeof(bool)) {
         return true;
     }
     RecorderServicesSetFuzzer testRecorder;
