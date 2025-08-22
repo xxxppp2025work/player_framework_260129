@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2021 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RECORDERERVICESTUB_FUZZER
-#define RECORDERERVICESTUB_FUZZER
+#ifndef RECORDERSETAUDIOSOURCE_FUZZER
+#define RECORDERSETAUDIOSOURCE_FUZZER
 
 #include <cstdint>
 #include <unistd.h>
@@ -28,13 +28,13 @@
 
 namespace OHOS {
 namespace Media {
-class RecorderIsWaterFuzzer : public TestRecorder  {
+class RecorderIsWaterFuzzer : public TestRecorder {
 public:
     RecorderIsWaterFuzzer();
     ~RecorderIsWaterFuzzer();
     bool FuzzRecorderIsWater(uint8_t *data, size_t size);
 };
 }
-bool FuzzTestRecoderIsWater(uint8_t *data, size_t size);
+bool FuzzTestRecorderIsWater(uint8_t *data, size_t size);
 }
-#endif // RECORDERERVICESTUB_FUZZER
+#endif
