@@ -59,7 +59,7 @@ group("fuzztest") {
     "recorder_fuzztest/recoderiswater_fuzzer:RecorderIsWaterFuzzTest",
     "recorder_fuzztest/recodersetmeta_fuzzer:RecorderSetMetaFuzzTest",
     "recorder_fuzztest/recodersetwillmute_fuzzer:RecorderSetWillMuteFuzzTest",
-    "recorder_fuzztest/recoderservicesset_fuzzer:RecorderServicesSetFuzzTest",
+    "recorder_fuzztest/recoderservicesset_fuzzer:RecorderServiceSetFuzzTest",
     "transcoder_fuzztest/transcoderservicestub_fuzzer:TranscoderServiceStubFuzzTest",
     "transcoder_fuzztest/transcoderstub_fuzzer:TranscoderStubFuzzTest",
   ]
