@@ -82,7 +82,7 @@ bool FuzzTestRecorderSetMeta(uint8_t *data, size_t size)
         return true;
     }
 
-    if (size < 2*sizeof(int64_t)) {
+    if (size < sizeof(int64_t)) {
         return true;
     }
     RecorderSetMetaFuzzer testRecorder;
