@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2021 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,6 +26,8 @@
 using namespace std;
 using namespace OHOS;
 using namespace Media;
+using namespace PlayerTestParam;
+using namespace RecorderTestParam;
 
 namespace OHOS {
 namespace Media {
@@ -37,8 +39,6 @@ RecorderSetWillMuteFuzzer::~RecorderSetWillMuteFuzzer()
 {
 }
 
-const int32_t SYSTEM_ABILITY_ID = 3002;
-const bool RUN_ON_CREATE = false;
 bool RecorderSetWillMuteFuzzer::FuzzRecorderSetWillMute(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
@@ -56,7 +56,7 @@ bool RecorderSetWillMuteFuzzer::FuzzRecorderSetWillMute(uint8_t *data, size_t si
         g_baseFuzzData = data;
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
-        bool muteWhenInterrupted = GetData<int32_t>();
+        bool muteWhenInterrupted = GetData<bool>();
         TestRecorder::SetWillMuteWhenInterrupted(muteWhenInterrupted);
         TestRecorder::Prepare(g_videoRecorderConfig);
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
@@ -72,7 +72,7 @@ bool RecorderSetWillMuteFuzzer::FuzzRecorderSetWillMute(uint8_t *data, size_t si
 }
 }
 
-bool FuzzTestRecoderSetWillMute(uint8_t *data, size_t size)
+bool FuzzTestRecorderSetWillMute(uint8_t *data, size_t size)
 {
     if (data == nullptr) {
         return true;
@@ -81,7 +81,7 @@ bool FuzzTestRecoderSetWillMute(uint8_t *data, size_t size)
     if (size <= 0) {
         return true;
     }
-    RecorderSetMetaFuzzer testRecorder;
+    RecorderSetWillMuteFuzzer testRecorder;
     return testRecorder.FuzzRecorderSetWillMute(data, size);
 }
 }
@@ -90,6 +90,6 @@ bool FuzzTestRecoderSetWillMute(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     /* Run your code on data */
-    OHOS::FuzzTestRecoderSetWillMute(data, size);
+    OHOS::FuzzTestRecorderSetWillMute(data, size);
     return 0;
 }
