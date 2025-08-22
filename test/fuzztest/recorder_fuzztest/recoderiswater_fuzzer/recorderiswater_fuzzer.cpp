@@ -78,7 +78,7 @@ bool FuzzTestRecorderIsWater(uint8_t *data, size_t size)
         return true;
     }
 
-    if (size <=0) {
+    if (size <= 0) {
         return true;
     }
     RecorderIsWaterFuzzer testRecorder;
