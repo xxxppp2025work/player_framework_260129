@@ -57,7 +57,7 @@ ohos_fuzztest("RecorderIsWaterFuzzTest") {
   if (player_framework_support_recorder) {
     sources = [
       "../../../../test/fuzztest/common/stub_common.cpp",
-      "recoderiswater_fuzzer.cpp",
+      "recorderiswater_fuzzer.cpp",
     ]
   }
   deps = [
