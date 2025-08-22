@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2021 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "recodersetmeta_fuzzer.h"
+#include "recoderSetMeta_fuzzer.h"
 #include <iostream>
 #include <cmath>
 #include "aw_common.h"
@@ -26,6 +26,8 @@
 using namespace std;
 using namespace OHOS;
 using namespace Media;
+using namespace PlayerTestParam;
+using namespace RecorderTestParam;
 
 namespace OHOS {
 namespace Media {
@@ -37,8 +39,6 @@ RecorderSetMetaFuzzer::~RecorderSetMetaFuzzer()
 {
 }
 
-const int32_t SYSTEM_ABILITY_ID = 3002;
-const bool RUN_ON_CREATE = false;
 bool RecorderSetMetaFuzzer::FuzzRecorderSetMeta(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
@@ -76,12 +76,13 @@ bool RecorderSetMetaFuzzer::FuzzRecorderSetMeta(uint8_t *data, size_t size)
 }
 }
 
-bool FuzzTestRecoderSetMeta(uint8_t *data, size_t size)
+bool FuzzTestRecorderSetMeta(uint8_t *data, size_t size)
 {
     if (data == nullptr) {
         return true;
     }
-    if (size < sizeof(int64_t)) {
+
+    if (size < 2*sizeof(int64_t)) {
         return true;
     }
     RecorderSetMetaFuzzer testRecorder;
@@ -93,6 +94,6 @@ bool FuzzTestRecoderSetMeta(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     /* Run your code on data */
-    OHOS::FuzzTestRecoderSetMeta(data, size);
+    OHOS::FuzzTestRecorderSetMeta(data, size);
     return 0;
 }
