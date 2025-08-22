@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2022 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,6 +26,8 @@
 using namespace std;
 using namespace OHOS;
 using namespace Media;
+using namespace PlayerTestParam;
+using namespace RecorderTestParam;
 
 namespace OHOS {
 namespace Media {
@@ -37,8 +39,6 @@ RecorderServicesSetFuzzer::~RecorderServicesSetFuzzer()
 {
 }
 
-const int32_t SYSTEM_ABILITY_ID = 3002;
-const bool RUN_ON_CREATE = false;
 bool RecorderServicesSetFuzzer::FuzzRecorderServicesSet(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
@@ -57,7 +57,7 @@ bool RecorderServicesSetFuzzer::FuzzRecorderServicesSet(uint8_t *data, size_t si
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         g_videoRecorderConfig.videoSourceId = GetData<int32_t>();
-        g_videoRecorderConfig.enabletype = GetData<bool>();
+        g_videoRecorderConfig.enabletype = static_cast(bool)(size%2);
         TestRecorder::SetVideoIsHdr(g_videoRecorderConfig);
         TestRecorder::SetVideoEnableTemporalScale(g_videoRecorderConfig);
         TestRecorder::SetVideoEnableStableQualityMode(g_videoRecorderConfig);
@@ -76,13 +76,13 @@ bool RecorderServicesSetFuzzer::FuzzRecorderServicesSet(uint8_t *data, size_t si
 }
 }
 
-bool FuzzTestRecoderServicesSet(uint8_t *data, size_t size)
+bool FuzzTestRecorderServicesSet(uint8_t *data, size_t size)
 {
     if (data == nullptr) {
         return true;
     }
 
-    if (size < sizeof(int32_t) + sizeof(bool)) {
+    if (size < sizeof(int32_t)) {
         return true;
     }
     RecorderServicesSetFuzzer testRecorder;
@@ -94,6 +94,6 @@ bool FuzzTestRecoderServicesSet(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     /* Run your code on data */
-    OHOS::FuzzTestRecoderServicesSet(data, size);
+    OHOS::FuzzTestRecorderServicesSet(data, size);
     return 0;
 }
