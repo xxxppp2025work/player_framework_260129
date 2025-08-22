@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2021 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "recorderiswater_fuzzer.h"
+#include "recoderiswater_fuzzer.h"
 #include <iostream>
 #include <cmath>
 #include "aw_common.h"
@@ -26,6 +26,8 @@
 using namespace std;
 using namespace OHOS;
 using namespace Media;
+using namespace PlayerTestParam;
+using namespace RecorderTestParam;
 
 namespace OHOS {
 namespace Media {
@@ -37,8 +39,6 @@ RecorderIsWaterFuzzer::~RecorderIsWaterFuzzer()
 {
 }
 
-const int32_t SYSTEM_ABILITY_ID = 3002;
-const bool RUN_ON_CREATE = false;
 bool RecorderIsWaterFuzzer::FuzzRecorderIsWater(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
@@ -57,7 +57,6 @@ bool RecorderIsWaterFuzzer::FuzzRecorderIsWater(uint8_t *data, size_t size)
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         bool isWatermarkSupported = GetData<bool>();
-
         TestRecorder::IsWatermarkSupported(isWatermarkSupported);
         TestRecorder::Prepare(g_videoRecorderConfig);
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
@@ -73,17 +72,17 @@ bool RecorderIsWaterFuzzer::FuzzRecorderIsWater(uint8_t *data, size_t size)
 }
 }
 
-bool FuzzTestRecoderIsWater(uint8_t *data, size_t size)
+bool FuzzTestRecorderIsWater(uint8_t *data, size_t size)
 {
     if (data == nullptr) {
         return true;
     }
 
-    if (size < sizeof(int32_t)) {
+    if (size <=0) {
         return true;
     }
-    RecorderServiceStubFuzzer testRecorder;
-    return testRecorder.FuzzRecorderOnRemoteRequest(data, size);
+    RecorderIsWaterFuzzer testRecorder;
+    return testRecorder.FuzzRecorderIsWater(data, size);
 }
 }
 
@@ -91,6 +90,6 @@ bool FuzzTestRecoderIsWater(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     /* Run your code on data */
-    OHOS::FuzzTestRecoderIsWater(data, size);
+    OHOS::FuzzTestRecorderIsWater(data, size);
     return 0;
 }
