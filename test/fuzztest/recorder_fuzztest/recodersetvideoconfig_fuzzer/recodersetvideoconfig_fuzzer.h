@@ -24,17 +24,17 @@
 #include <fcntl.h>
 #include "test_recorder.h"
 
-#define FUZZ_PROJECT_NAME "recorderservicesset_fuzzer"
+#define FUZZ_PROJECT_NAME "recordersetvideoconfig_fuzzer"
 
 namespace OHOS {
 namespace Media {
-class RecorderServicesSetFuzzer : public TestRecorder {
+class RecorderSetVideoConfigFuzzer : public TestRecorder {
 public:
-    RecorderServicesSetFuzzer();
-    ~RecorderServicesSetFuzzer();
-    bool FuzzRecorderServicesSet(uint8_t *data, size_t size);
+    RecorderSetVideoConfigFuzzer();
+    ~RecorderSetVideoConfigFuzzer();
+    bool FuzzRecorderSetVideoConfig(uint8_t *data, size_t size);
 };
 }
-bool FuzzTestRecorderServicesSet(uint8_t *data, size_t size);
+bool FuzzTestRecorderSetVideoConfig(uint8_t *data, size_t size);
 }
 #endif

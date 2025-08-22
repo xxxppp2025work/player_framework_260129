@@ -56,7 +56,7 @@ group("fuzztest") {
     "recorder_fuzztest/recordersetvideoframerate_fuzzer:RecorderSetVideoFrameRateFuzzTest",
     "recorder_fuzztest/recordersetvideosize_fuzzer:RecorderSetVideoSizeFuzzTest",
     "recorder_fuzztest/recordersetvideosource_fuzzer:RecorderSetVideoSourceFuzzTest",
-    "recorder_fuzztest/recoderiswater_fuzzer:RecorderIsWaterFuzzTest",
+    "recorder_fuzztest/recoderiswatermarksupported_fuzzer:RecorderIsWaterMarkSupportedFuzzTest",
     "recorder_fuzztest/recodersetmeta_fuzzer:RecorderSetMetaFuzzTest",
     "recorder_fuzztest/recodersetwillmute_fuzzer:RecorderSetWillMuteFuzzTest",
     "recorder_fuzztest/recoderservicesset_fuzzer:RecorderServiceSetFuzzTest",

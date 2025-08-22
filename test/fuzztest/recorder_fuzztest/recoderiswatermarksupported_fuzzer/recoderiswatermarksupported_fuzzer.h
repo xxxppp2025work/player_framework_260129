@@ -28,13 +28,13 @@
 
 namespace OHOS {
 namespace Media {
-class RecorderIsWaterFuzzer : public TestRecorder {
+class RecorderIsWaterMarkSupportedFuzzer : public TestRecorder {
 public:
-    RecorderIsWaterFuzzer();
-    ~RecorderIsWaterFuzzer();
-    bool FuzzRecorderIsWater(uint8_t *data, size_t size);
+    RecorderIsWaterMarkSupportedFuzzer();
+    ~RecorderIsWaterMarkSupportedFuzzer();
+    bool FuzzRecorderIsWaterMarkSupported(uint8_t *data, size_t size);
 };
 }
-bool FuzzTestRecorderIsWater(uint8_t *data, size_t size);
+bool FuzzTestRecorderIsWaterMarkSupported(uint8_t *data, size_t size);
 }
 #endif

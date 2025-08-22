@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "recoderiswater_fuzzer.h"
+#include "recoderiswatermarksupported_fuzzer.h"
 #include <iostream>
 #include <cmath>
 #include "aw_common.h"
@@ -31,15 +31,15 @@ using namespace RecorderTestParam;
 
 namespace OHOS {
 namespace Media {
-RecorderIsWaterFuzzer::RecorderIsWaterFuzzer()
+RecorderIsWaterMarkSupportedFuzzer::RecorderIsWaterMarkSupportedFuzzer()
 {
 }
 
-RecorderIsWaterFuzzer::~RecorderIsWaterFuzzer()
+RecorderIsWaterMarkSupportedFuzzer::~RecorderIsWaterMarkSupportedFuzzer()
 {
 }
 
-bool RecorderIsWaterFuzzer::FuzzRecorderIsWater(uint8_t *data, size_t size)
+bool RecorderIsWaterMarkSupportedFuzzer::FuzzRecorderIsWaterMarkSupported(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
@@ -72,7 +72,7 @@ bool RecorderIsWaterFuzzer::FuzzRecorderIsWater(uint8_t *data, size_t size)
 }
 }
 
-bool FuzzTestRecorderIsWater(uint8_t *data, size_t size)
+bool FuzzTestRecorderIsWaterMarkSupported(uint8_t *data, size_t size)
 {
     if (data == nullptr) {
         return true;
@@ -81,8 +81,8 @@ bool FuzzTestRecorderIsWater(uint8_t *data, size_t size)
     if (size <= 0) {
         return true;
     }
-    RecorderIsWaterFuzzer testRecorder;
-    return testRecorder.FuzzRecorderIsWater(data, size);
+    RecorderIsWaterMarkSupportedFuzzer testRecorder;
+    return testRecorder.FuzzRecorderIsWaterMarkSupported(data, size);
 }
 }
 
@@ -90,6 +90,6 @@ bool FuzzTestRecorderIsWater(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     /* Run your code on data */
-    OHOS::FuzzTestRecorderIsWater(data, size);
+    OHOS::FuzzTestRecorderIsWaterMarkSupported(data, size);
     return 0;
 }
