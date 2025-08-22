@@ -54,7 +54,7 @@ ohos_fuzztest("RecorderIsWaterFuzzTest") {
     sources = [
       "$MEDIA_ROOT_DIR/test/fuzztest/common/aw_common.cpp",
       "$MEDIA_ROOT_DIR/test/fuzztest/common/test_recorder.cpp",
-      "recoderiswater_fuzzer.cpp",
+      "recorderiswater_fuzzer.cpp",
     ]
   }
   deps = [
