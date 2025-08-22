@@ -14,15 +14,14 @@
  */
 
 #include "recodersetmeta_fuzzer.h"
-#include <cmath>
 #include <iostream>
+#include <cmath>
+#include "aw_common.h"
 #include "string_ex.h"
+#include "media_errors.h"
 #include "directory_ex.h"
-#include <unistd.h>
-#include "media_server.h"
-#include "media_parcel.h"
-#include "i_standard_recorder_service.h"
-#include "stub_common.h"
+#include "recorder.h"
+#include "test_template.h"
 
 using namespace std;
 using namespace OHOS;
