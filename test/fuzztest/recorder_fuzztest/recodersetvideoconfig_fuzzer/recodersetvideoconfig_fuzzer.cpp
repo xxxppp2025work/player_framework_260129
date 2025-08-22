@@ -57,7 +57,7 @@ bool RecorderServicesSetFuzzer::FuzzRecorderServicesSet(uint8_t *data, size_t si
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         g_videoRecorderConfig.videoSourceId = GetData<int32_t>();
-        g_videoRecorderConfig.enabletype = static_cast(bool)(size%2);
+        g_videoRecorderConfig.enabletype = GetData<bool>();
         TestRecorder::SetVideoIsHdr(g_videoRecorderConfig);
         TestRecorder::SetVideoEnableTemporalScale(g_videoRecorderConfig);
         TestRecorder::SetVideoEnableStableQualityMode(g_videoRecorderConfig);
