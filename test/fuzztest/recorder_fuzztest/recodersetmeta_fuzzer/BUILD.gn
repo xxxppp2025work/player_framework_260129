@@ -20,7 +20,7 @@ MEDIA_ROOT_DIR = "//foundation/multimedia/player_framework/"
 ##############################fuzztest##########################################
 ohos_fuzztest("RecorderSetMetaFuzzTest") {
   module_out_path = "$MODULE_SCREENCAPTURE_OUTPUT_PATH/recorder"
-  fuzz_config_file = "$MEDIA_ROOT_DIR/test/fuzztest/recorder_fuzztest/recoderSetMeta_fuzzer"
+  fuzz_config_file = "$MEDIA_ROOT_DIR/test/fuzztest/recorder_fuzztest/recodersetmeta_fuzzer"
   resource_config_file = "$MEDIA_ROOT_DIR/test/fuzztest/resource/ohos_test.xml"
 
   include_dirs = [
@@ -57,7 +57,7 @@ ohos_fuzztest("RecorderSetMetaFuzzTest") {
   if (player_framework_support_recorder) {
     sources = [
       "../../../../test/fuzztest/common/stub_common.cpp",
-      "recoderSetMeta_fuzzer.cpp",
+      "recodersetmeta_fuzzer.cpp",
     ]
   }
   deps = [
