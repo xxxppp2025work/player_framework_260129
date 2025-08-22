@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "recodersetmeta.h"
+#include "recodersetmeta_fuzzer.h"
 #include <cmath>
 #include <iostream>
 #include "string_ex.h"
