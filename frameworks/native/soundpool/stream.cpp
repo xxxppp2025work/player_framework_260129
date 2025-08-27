@@ -179,6 +179,8 @@ std::unique_ptr<AudioStandard::AudioRenderer> Stream::CreateAudioRenderer(
         [](void *) {
             MEDIA_LOGI("AudioRenderer::Create time out");
         });
+    /* Set isOffloadAllowed in rendererOptions before renderer creation because setOffloadAllowed is deprecated.*/
+    rendererOptions.rendererInfo.isOffloadAllowed = false;
     std::unique_ptr<AudioStandard::AudioRenderer> audioRenderer =
         AudioStandard::AudioRenderer::Create(cacheDir, rendererOptions);
     soundPoolXCollie.CancelXCollieTimer();
@@ -240,7 +242,6 @@ AudioStandard::AudioRendererRate Stream::CheckAndAlignRendererRate(const int32_t
 void Stream::DealPlayParamsBeforePlay(const PlayParams &playParams)
 {
     MediaTrace trace("Stream::DealPlayParamsBeforePlay");
-    audioRenderer_->SetOffloadAllowed(false);
     loop_ = playParams.loop;
     audioRenderer_->SetRenderRate(CheckAndAlignRendererRate(playParams.rate));
     audioRenderer_->SetVolume(playParams.leftVolume);
