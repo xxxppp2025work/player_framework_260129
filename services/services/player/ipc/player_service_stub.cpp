@@ -262,6 +262,8 @@ void PlayerServiceStub::FillPlayerFuncPart3()
         [this](MessageParcel &data, MessageParcel &reply) { return SetLoudnessGain(data, reply); } };
     playerFuncs_[SET_CAMERA_POST_POSTPROCESSING] = { "Player::SetCameraPostprocessing",
         [this](MessageParcel &data, MessageParcel &reply) { return SetCameraPostprocessing(data, reply); } };
+    playerFuncs_[IS_LOCAL_FD] = { "Player::IsLocalFd",
+        [this](MessageParcel &data, MessageParcel &reply) { return IsLocalFd(data, reply); } };
     playerFuncs_[GET_GLOBAL_INFO] = { "Player::GetGlobalInfo",
         [this](MessageParcel &data, MessageParcel &reply) { return GetGlobalInfo(data, reply); } };
 }
@@ -782,6 +784,21 @@ int32_t PlayerServiceStub::SetReopenFd(int32_t fd)
     MediaTrace trace("PlayerServiceStub::SetReopenFd");
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
     return playerServer_->SetReopenFd(fd);
+}
+
+bool PlayerServiceStub::IsLocalFd(MessageParcel &data, MessageParcel &reply)
+{
+    int32_t fd = data.ReadFileDescriptor();
+    reply.WriteBool(IsLocalFd(fd));
+    (void)::close(fd);
+    return MSERR_OK;
+}
+
+bool PlayerServiceStub::IsLocalFd(int32_t fd)
+{
+    MediaTrace trace("PlayerServiceStub::IsLocalFd");
+    CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
+    return playerServer_->IsLocalFd(fd);
 }
 
 int32_t PlayerServiceStub::SetListenerObject(MessageParcel &data, MessageParcel &reply)

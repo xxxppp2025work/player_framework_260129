@@ -30,7 +30,7 @@ namespace Media {
 namespace {
 constexpr size_t MAX_ATTR_NAME = 64;
 const std::string CLOUD_LOCATION_ATTR = "user.cloud.location";
-static const std::string LOCAL = "1";
+static const std::string LOCAL_FD = "1";
 }
 #endif
 
@@ -63,6 +63,45 @@ public:
         return FdsanFd();
     }
 
+    static FdsanFd ReOpenFdOld(int32_t fd, bool isLocalFd)
+    {
+#ifdef __linux__
+        if (fd > 0 && isLocalFd) {
+            MEDIA_LOGI("ReOpenFdOld In");
+            std::stringstream ss;
+            ss << "/proc/self/fd/" << fd;
+            std::string fdPathStr = ss.str();
+            char realPath[PATH_MAX_REAL];
+            ssize_t result = readlink(fdPathStr.c_str(), realPath, sizeof(realPath));
+            if (result == RESULT_ERROR) {
+                MEDIA_LOGW("ReOpenFdOld readlink invalid fd: %{public}d, error: %{public}s", fd, std::strerror(errno));
+                return FdsanFd();
+            }
+            int32_t newFd = dup(fd);
+            if (newFd < 0) {
+                MEDIA_LOGW("ReOpenFdOld invalid fd: %{public}d, error: %{public}s", fd, std::strerror(errno));
+                return FdsanFd();
+            }
+            return FdsanFd(newFd);
+        }
+#endif
+        MEDIA_LOGW("=== fd is cloud");
+        return FdsanFd();
+    }
+
+    static bool LocalFdOld(int32_t fd)
+    {
+#ifdef __linux__
+        int loc;
+        int ioResult = ioctl(fd, HMDFS_IOC_GET_LOCATION, &loc);
+        if (ioResult == 0 && loc != IOCTL_CLOUD) {
+            return true;
+        }
+#endif
+        MEDIA_LOGW("fd is cloud");
+        return false;
+    }
+
 private:
 #if __linux__
     static bool LocalFd(int32_t fd)
@@ -76,7 +115,7 @@ private:
         std::string local(value, static_cast<size_t>(size));
         MEDIA_LOGD("Getxattr value, local is %{public}s", local.c_str());
 
-        return local == LOCAL;
+        return local == LOCAL_FD;
     }
 #endif
 

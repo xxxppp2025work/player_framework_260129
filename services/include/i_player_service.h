@@ -701,6 +701,12 @@ public:
         return 0;
     }
 
+    virtual bool IsLocalFd(int32_t fd)
+    {
+        (void)fd;
+        return false;
+    }
+
     virtual int32_t SetCameraPostprocessing(bool isOpen)
     {
         (void)isOpen;
