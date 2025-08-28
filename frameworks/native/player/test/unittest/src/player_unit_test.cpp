@@ -5520,5 +5520,37 @@ HWTEST_F(PlayerUnitTest, Player_SetStartFrameRateOptEnabled_003, TestSize.Level1
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->Stop());
 }
+
+/**
+ * @tc.name  : Test EnableReportMediaProgress API
+ * @tc.number: Player_GetPlayerPids_001
+ * @tc.desc  : Test Player GetPlayerPids
+ * */
+HWTEST_F(PlayerUnitTest, Player_GetPlayerPids_001, TestSize.Level0)
+{
+    auto ret = PlayerFactory::GetPlayerPids();
+    EXPECT_FALSE(ret.empty());
+}
+
+/**
+ * @tc.name  : Test SetMediaMuted
+ * @tc.number: Player_SetMediaMuted_003
+ * @tc.desc  : Test Player SetMediaMuted
+ */
+HWTEST_F(PlayerUnitTest, Player_SetMediaMuted_003, TestSize.Level0)
+{
+    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, false));
+    ASSERT_EQ(MSERR_OK, player_->PrepareAsync());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, false));
+    ASSERT_EQ(MSERR_OK, player_->Pause());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_OK, player_->Play());
+    ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, false));
+    ASSERT_EQ(MSERR_OK, player_->Stop());
+}
 } // namespace Media
 } // namespace OHOS
