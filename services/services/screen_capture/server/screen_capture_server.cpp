@@ -1856,7 +1856,14 @@ int32_t ScreenCaptureServer::OnStartScreenCapture()
 {
     MediaTrace trace("ScreenCaptureServer::OnStartScreenCapture");
     MEDIA_LOGI("OnStartScreenCapture start, dataType:%{public}d", captureConfig_.dataType);
-    captureState_ = AVScreenCaptureState::STARTING;
+    if (captureConfig_.captureMode == CaptureMode::CAPTURE_SPECIFIED_WINDOW) {
+        selectionInfo.selectType = SELECT_TYPE_WINDOW;
+        sptr<Rosen::Display> defaultDisplay = Rosen::DisplayManager::GetInstance().GetDefaultDisplaySync();
+        CHECK_AND_RETURN_LOG(defaultDisplay != nullptr, "PrepareUserSelectionInfo GetDefaultDisplaySync failed");
+        selectionInfo.displayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
+        auto ret = WindowManager::GetInstance().UpdateOutline();
+        //missionIds_
+    }
     int32_t ret = MSERR_UNSUPPORT;
     if (captureConfig_.dataType == DataType::ORIGINAL_STREAM) {
         ret = StartScreenCaptureStream();
@@ -4103,6 +4110,14 @@ void ScreenCaptureServer::PostStopScreenCapture(AVScreenCaptureStateCode stateCo
     MediaTrace trace("ScreenCaptureServer::PostStopScreenCapture");
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStopScreenCapture start, stateCode:%{public}d.",
         FAKE_POINTER(this), stateCode);
+    if (captureConfig_.captureMode == CaptureMode::CAPTURE_SPECIFIED_WINDOW) {
+        selectionInfo.selectType = SELECT_TYPE_WINDOW;
+        sptr<Rosen::Display> defaultDisplay = Rosen::DisplayManager::GetInstance().GetDefaultDisplaySync();
+        CHECK_AND_RETURN_LOG(defaultDisplay != nullptr, "PrepareUserSelectionInfo GetDefaultDisplaySync failed");
+        selectionInfo.displayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
+        auto ret = WindowManager::GetInstance().UpdateOutline(nullptr, );
+        //missionIds_
+    }
     SetSystemScreenRecorderStatus(false);
     ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureFinished(appInfo_.appPid);
     if (screenCaptureCb_ != nullptr && stateCode != AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID) {
@@ -4184,6 +4199,15 @@ void ScreenCaptureServer::ReleaseInner()
     skipPrivacyWindowIDsVec_.clear();
     SetMetaDataReport();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner E", FAKE_POINTER(this));
+}
+
+int32_t ScreenCaptureServer::SetCaptureAreaHighlight(AVScreenCaptureHighLightConfig config)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    MEDIA_LOGI("SetCaptureAreaHighlight lineThickness: %{public}d, lineColor: %{public}d, mode: %{public}d",
+        config.lineThickness, config.lineColor, static_cast<int32_t>(config.mode));
+    captureConfig_.config = config;
+    return MSERR_OK;
 }
 
 int32_t ScreenCaptureServer::SetScreenCaptureStrategy(ScreenCaptureStrategy strategy)
