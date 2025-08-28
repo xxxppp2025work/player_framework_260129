@@ -51,6 +51,7 @@ public:
     MOCK_METHOD(int32_t, UnbindOutputBuffers, ());
     MOCK_METHOD(int32_t, GetShareBuffer, (int& fd));
     MOCK_METHOD(int32_t, SetTunnelId, (uint64_t tunnelId));
+    MOCK_METHOD(int32_t, GetLatestPts, (int64_t &pts));
 };
 } // V1_0
 } // LowPowerPlayer
