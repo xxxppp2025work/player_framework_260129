@@ -1,43 +1,15 @@
-From 33b8f932d957909ccce2c668cc1bbf0a65fd9c07 Mon Sep 17 00:00:00 2001
-From: z00654174 <z00654174@notesmail.huawei.com/>
-Date: Thu, 28 Aug 2025 09:55:56 +0800
-Subject: [PATCH] TicketNo:DTS2022071803909 Description:  pts Team:OTHERS
- Feature or Bugfix:Bugfix Binary Source:NA PrivateCode(Yes/No):No
+commit 33b8f932d957909ccce2c668cc1bbf0a65fd9c07
+Author: z00654174 <z00654174@notesmail.huawei.com/>
+Date:   Thu Aug 28 09:55:56 2025 +0800
 
-Change-Id: Ic56a08bf0e57af135fe5d42d8c021fdd0250cf41
----
- .../lppplayer/native_lpp_video_streamer.cpp   | 12 ++++++++++
- .../video_streamer_impl.cpp                   | 10 ++++++++
- .../lpp_video_streamer/video_streamer_impl.h  |  2 ++
- .../inner_api/native/lpp_video_streamer.h     |  2 ++
- interfaces/kits/c/lowpower_video_sink.h       | 14 +++++++++++
- .../lpp/lpp_sync_manager/lpp_sync_manager.h   |  1 +
- .../lpp_sync_manager_adapter.h                |  2 ++
- .../lpp_sync_manager/src/lpp_sync_manager.cpp | 10 ++++++++
- .../src/lpp_sync_manager_adapter.cpp          |  8 +++++++
- .../lpp_video_streamer/hilpp_vstreamer_impl.h |  1 +
- .../src/hilpp_vstreamer_impl.cpp              |  7 ++++++
- .../include/i_lpp_video_streamer_service.h    |  2 ++
- .../services/engine_intf/i_lpp_sync_manager.h |  1 +
- .../engine_intf/i_lpp_video_streamer.h        |  1 +
- .../client/lpp_video_streamer_client.cpp      | 10 ++++++++
- .../client/lpp_video_streamer_client.h        |  2 ++
- .../i_standard_lpp_video_streamer_service.h   |  3 +++
- .../ipc/lpp_video_streamer_service_proxy.cpp  | 19 +++++++++++++++
- .../ipc/lpp_video_streamer_service_proxy.h    |  2 ++
- .../ipc/lpp_video_streamer_service_stub.cpp   | 24 +++++++++++++++++++
- .../ipc/lpp_video_streamer_service_stub.h     |  4 ++++
- .../server/lpp_video_streamer_server.cpp      |  9 +++++++
- .../server/lpp_video_streamer_server.h        |  2 ++
- .../mock/i_lpp_sync_manager.h                 |  1 +
- .../mock/hilpp_vstreamer_impl.h               |  1 +
- .../mock/lpp_sync_manager.h                   |  1 +
- .../mock/lpp_sync_manager_adapter.h           |  1 +
- .../mock/v1_0/ilpp_sync_manager_adapter.h     |  1 +
- .../mock/lpp_sync_manager.h                   |  2 +-
- .../mock/lpp_sync_manager_adapter.h           |  1 +
- .../mock/lpp_sync_manager.h                   |  1 +
- 31 files changed, 156 insertions(+), 1 deletion(-)
+    TicketNo:DTS2022071803909
+    Description:  pts
+    Team:OTHERS
+    Feature or Bugfix:Bugfix
+    Binary Source:NA
+    PrivateCode(Yes/No):No
+    
+    Change-Id: Ic56a08bf0e57af135fe5d42d8c021fdd0250cf41
 
 diff --git a/frameworks/native/capi/lppplayer/native_lpp_video_streamer.cpp b/frameworks/native/capi/lppplayer/native_lpp_video_streamer.cpp
 index 2147b2427..5ed1622b2 100644
@@ -569,6 +541,3 @@ index f7b3c55f1..6f4f09db0 100644
  };
  }  // namespace Media
  }  // namespace OHOS
--- 
-2.45.2.huawei.10
-
