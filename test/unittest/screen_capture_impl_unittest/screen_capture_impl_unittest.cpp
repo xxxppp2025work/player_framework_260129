@@ -30,6 +30,7 @@ void ScreenCaptureImplUnitTest::TearDownTestCase(void) {}
 
 void ScreenCaptureImplUnitTest::SetUp(void)
 {
+    // test
     screenCaptureImpl_ = std::make_shared<ScreenCaptureImpl>();
 }
 
