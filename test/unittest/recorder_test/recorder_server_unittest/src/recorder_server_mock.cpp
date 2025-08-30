@@ -351,7 +351,7 @@ int32_t RecorderServerMock::RequesetBuffer(const std::string &recorderType, Vide
 
 void RecorderServerMock::StopBuffer(const std::string &recorderType)
 {
-    if (recorderType != PURE_AUDIO && camereHDIThread_ != nullptr) {
+    if (camereHDIThread_ != nullptr && camereHDIThread_->joinable()) {
         camereHDIThread_->join();
     }
 }
