@@ -28,7 +28,7 @@ void ScreenCaptureImplUnitTest::SetUpTestCase(void) {}
 
 void ScreenCaptureImplUnitTest::TearDownTestCase(void) {}
 
-void ScreenCaptureImplUnitTest::SetUp(void)
+void ScreenCaptureImplUnitTest::SetUp(void) override
 {
     screenCaptureImpl_ = std::make_shared<ScreenCaptureImpl>();
 }
