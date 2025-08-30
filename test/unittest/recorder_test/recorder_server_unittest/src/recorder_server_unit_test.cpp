@@ -186,8 +186,8 @@ HWTEST_F(RecorderServerUnitTest, recorder_Repeat_001, TestSize.Level2)
     EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->Pause());
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->Resume());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
     recorderServer_->StopBuffer(PURE_VIDEO);
+    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
