@@ -28,7 +28,7 @@ class ScreenCaptureImplUnitTest : public testing::Test {
 public:
     static void SetUpTestCase(void);
     static void TearDownTestCase(void);
-    void SetUp(void);
+    void SetUp(void) override;
     void TearDown(void);
     std::shared_ptr<ScreenCaptureImpl> screenCaptureImpl_ { nullptr };
 };
