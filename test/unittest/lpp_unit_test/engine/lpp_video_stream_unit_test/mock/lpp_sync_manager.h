@@ -1,4 +1,4 @@
-/*
+:/*
  * Copyright (C) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,7 +53,8 @@ public:
     MOCK_METHOD(int32_t, SetTunnelId, (uint64_t tunnelId), (override));
     MOCK_METHOD(int32_t, SetAudioIsLpp, (bool isLpp), (override));
     MOCK_METHOD(void, SetEventReceiver, (std::shared_ptr<Pipeline::EventReceiver> eventReceiver), (override));
+    MOCK_METHOD(int32_t, GetLatestPts, (int64_t &pts), (override));
 };
 }  // namespace Media
 }  // namespace OHOS
-#endif
+#endif
