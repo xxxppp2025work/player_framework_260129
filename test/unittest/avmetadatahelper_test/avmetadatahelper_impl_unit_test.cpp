@@ -114,6 +114,12 @@ int32_t MediaClient::ResetAllProxy()
     return 0;
 }
 
+LppAvCapabilityInfo* MediaClient::GetLppCapacity()
+{
+    LppAvCapabilityInfo *lppAvCapabilityInfo = new LppAvCapabilityInfo();
+    return lppAvCapabilityInfo;
+}
+
 namespace Test {
 void AVMetadtahelperImplUnitTest::SetUpTestCase(void) {}
 
