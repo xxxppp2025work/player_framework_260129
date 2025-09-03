@@ -357,7 +357,7 @@ int32_t LppAudioRenderAdapter::GetAudioPosition(timespec &time, uint32_t &frameP
     AudioStandard::Timestamp audioPositionTimestamp;
     int32_t ret = audioRenderer_->GetAudioTimestampInfo(
         audioPositionTimestamp, AudioStandard::Timestamp::Timestampbase::BOOTTIME);
-    FALSE_RETURN_V_MSG(audioPositionTimestamp.framePosition != 0, 
+    FALSE_RETURN_V_MSG(audioPositionTimestamp.framePosition != 0,
         MSERR_INVALID_OPERATION, "GetAudioPosition framePosition is 0");
     FALSE_RETURN_V_MSG(ret == MSERR_OK, AudioStandardStatusToMSError(ret), "GetAudioPosition failed");
     time = audioPositionTimestamp.time;
