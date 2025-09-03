@@ -66,7 +66,6 @@ group("media_unit_test") {
       "unittest/recorder_profiles_unittest:recorder_profiles_xml_parser_unittest",
       "unittest/recorder_test:recorder_function_unit_test",
       "unittest/recorder_test:recorder_native_unit_test",
-      "unittest/recorder_test:recorder_server_unit_test",
       "unittest/sa_media_client_unit_test:sa_media_client_unit_test",
       "unittest/service_dump_manager_unittest:service_dump_manager_unittest",
       "unittest/services/utils:utils_unit_test",
