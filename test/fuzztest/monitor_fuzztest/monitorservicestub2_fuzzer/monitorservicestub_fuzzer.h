@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,15 +13,27 @@
  * limitations under the License.
  */
 
-#ifndef PLAYERSTUB_FUZZER_H
-#define PLAYERSTUB_FUZZER_H
+#ifndef MONITORSERVICESTUB_FUZZER
+#define MONITORSERVICESTUB_FUZZER
 
-#define FUZZ_PROJECT_NAME "playerstub_fuzzer"
-#include "player_service_proxy_fuzzer.h"
+#include <cstdint>
+#include <unistd.h>
+#include <climits>
+#include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
+
+#define FUZZ_PROJECT_NAME "monitorservicestub_fuzzer"
 
 namespace OHOS {
 namespace Media {
-bool FuzzPlayerStub(uint8_t *data, size_t size);
+class MonitorServiceStubFuzzer {
+public:
+    MonitorServiceStubFuzzer();
+    ~MonitorServiceStubFuzzer();
+    bool FuzzMonitorOnRemoteRequest(uint8_t *data, size_t size);
+};
 }
+bool FuzzTestMonitorOnRemoteRequest(uint8_t *data, size_t size);
 }
-#endif // PLAYERSTUB_FUZZER_H
+#endif // MONITORSERVICESTUB_FUZZER

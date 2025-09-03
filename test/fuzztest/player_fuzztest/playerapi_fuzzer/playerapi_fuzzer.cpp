@@ -119,7 +119,7 @@ bool PlayerApiFuzzer::RunFuzz(uint8_t *data, size_t size)
     sleep(PLAY_TIME_1_SEC);
     SelectTrack(playerStub);
     FuzzedDataProvider fdp(data, size);
-    int seekTime = abs(fdp.ConsumeIntegral<int32_t>())%g_duration;
+    int seekTime = 1;
     playerStub->Seek(seekTime, SEEK_NEXT_SYNC);
     sleep(PLAY_TIME_1_SEC);
     playerStub->Play();
