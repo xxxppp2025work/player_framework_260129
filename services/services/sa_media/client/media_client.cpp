@@ -238,12 +238,12 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
     CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "media service does not exist.");
     auto playerAbility = IStandardMediaService::MediaSystemAbility::MEDIA_PLAYER;
     std::string bundleName = GetClientBundleName(getuid());
-    bool isHuaweiAppGallery = false;
+    bool isSysAppGallery = false;
     if (bundleName.find("appgallery") != std::string::npos) {
         uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
-        isHuaweiAppGallery = OHOS::Security::AccessToken::AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
+        isSysAppGallery = OHOS::Security::AccessToken::AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
     }
-    object = isHuaweiAppGallery?
+    object = isSysAppGallery?
         mediaProxy_ -> GetSubSystemAbility(playerAbility, listenerStub_->AsObject())
         : mediaProxy_ ->GetSubSystemAbilityWithTimeOut(playerAbility, listenerStub_->AsObject(), MAX_WAIT_TIME);
 #endif
