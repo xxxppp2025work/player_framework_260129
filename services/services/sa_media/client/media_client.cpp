@@ -241,7 +241,7 @@ std::shared_ptr<IPlayerService> MediaClient::CreatePlayerService()
     bool isSysAppGallery = false;
     if (bundleName.find("appgallery") != std::string::npos) {
         uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
-        isSysAppGallery = OHOS::Security::AccessToken::AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
+        isSysAppGallery = Security::AccessToken::AccessTokenKit::IsSystemAppByFullTokenID(tokenId);
     }
     object = isSysAppGallery?
         mediaProxy_ -> GetSubSystemAbility(playerAbility, listenerStub_->AsObject())
