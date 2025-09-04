@@ -126,6 +126,8 @@ public:
         (AudioStandard::Timestamp &, AudioStandard::Timestamp::Timestampbase), (const, override));
     MOCK_METHOD(void, SetFastStatusChangeCallback,
         (const std::shared_ptr<AudioStandard::AudioRendererFastStatusChangeCallback> &), (override));
+    MOCK_METHOD(int32_t, SetTarget, (RenderTarget target), (const, override));
+    MOCK_METHOD(RenderTarget, GetTarget, (), (const, override));
 };
 } // namespace Media
 } // namespace OHOS
