@@ -199,6 +199,18 @@ public:
         return 0;
     }
 
+    virtual int32_t SetLoudnessGain(float loudnessGain)
+    {
+        (void)loudnessGain;
+        return 0;
+    }
+    
+    virtual int32_t GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
+    {
+        (void)globalInfo;
+        return 0;
+    }
+
     /**
      * IPC code ID
      */
@@ -264,8 +276,10 @@ public:
         ENABLE_REPORT_MEDIA_PROGRESS,
         ENABLE_REPORT_AUDIO_INTERRUPT,
         FORCE_LOAD_VIDEO,
+        SET_LOUDNESSGAIN,
         SET_CAMERA_POST_POSTPROCESSING,
         MAX_IPC_ID,                   // all IPC codes should be added before MAX_IPC_ID
+        GET_GLOBAL_INFO,
     };
 
     DECLARE_INTERFACE_DESCRIPTOR(u"IStandardPlayerService");

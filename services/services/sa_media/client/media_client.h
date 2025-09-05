@@ -56,7 +56,7 @@ public:
     int32_t ProxyForFreeze(const std::set<int32_t> &pidList, bool isProxy) override;
     int32_t ResetAllProxy() override;
     sptr<IStandardMonitorService> GetMonitorProxy() override;
-    void ReleaseClientListener() override;
+    bool ReleaseClientListener() override;
     bool CanKillMediaService() override;
 #ifdef SUPPORT_RECORDER
     std::shared_ptr<IRecorderService> CreateRecorderService() override;
@@ -94,6 +94,7 @@ public:
 #ifdef SUPPORT_LPP_VIDEO_STRAMER
     std::shared_ptr<ILppVideoStreamerService> CreateLppVideoStreamerService() override;
     int32_t DestroyLppVideoStreamerService(std::shared_ptr<ILppVideoStreamerService> lppAudioPlayer) override;
+    LppAvCapabilityInfo *GetLppCapacity() override;
 #endif
 
 private:

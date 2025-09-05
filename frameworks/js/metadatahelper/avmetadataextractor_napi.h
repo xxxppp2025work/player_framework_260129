@@ -61,6 +61,7 @@ private:
     static void CommonCallbackRoutine(
         napi_env env, AVMetadataExtractorAsyncContext *&asyncContext, const napi_value &valueParam);
     static void HandleMetaDataResult(napi_env env, AVMetadataExtractorAsyncContext* &promiseCtx, napi_value &result);
+    static std::string StringifyMeta(const Any& value);
     static void ResolveMetadataComplete(napi_env env, napi_status status, void *data);
     static void GetTimeByFrameIndexComplete(napi_env env, napi_status status, void *data);
     static void GetFrameIndexByTimeComplete(napi_env env, napi_status status, void *data);
@@ -99,8 +100,8 @@ struct AVMetadataExtractorAsyncContext : public MediaAsyncContext {
     int32_t status = 0;
     int32_t option = 0;
     int64_t timeUs = 0;
-    uint64_t timeStamp_;
-    uint32_t index_;
+    uint64_t timeStamp_ = 0;
+    uint32_t index_ = 0;
     PixelMapParams param_;
 };
 }  // namespace Media

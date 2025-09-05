@@ -855,5 +855,50 @@ void PlayerMock::ReleaseClientListener()
     UNITTEST_CHECK_AND_RETURN_LOG(player_ != nullptr, "player_ == nullptr");
     player_->ReleaseClientListener();
 }
+
+int32_t PlayerMock::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+{
+    (void)start;
+    (void)end;
+    (void)mode;
+    return 0;
+}
+
+int32_t PlayerMock::SetPlayRangeUsWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+{
+    (void)start;
+    (void)end;
+    (void)mode;
+    return 0;
+}
+
+bool PlayerMock::IsSeekContinuousSupported()
+{
+    return false;
+}
+
+int32_t PlayerMock::GetApiVersion(int32_t &apiVersion)
+{
+    (void)apiVersion;
+    return 0;
+}
+
+int32_t PlayerMock::GetPlaybackPosition(int32_t &playbackPosition)
+{
+    playbackPosition = 0;
+    return 0;
+}
+
+int32_t PlayerMock::SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->SetSeiMessageCbStatus(status, payloadTypes);
+}
+
+int32_t PlayerMock::SetStartFrameRateOptEnabled(bool enabled)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(player_ != nullptr, -1, "player_ == nullptr");
+    return player_->SetStartFrameRateOptEnabled(enabled);
+}
 } // namespace Media
 } // namespace OHOS

@@ -240,12 +240,12 @@ void AVMetadataExtractorNapi::HandleMetaDataResult(napi_env env, AVMetadataExtra
     napi_create_object(env, &customInfo);
     napi_get_undefined(env, &tracks);
     std::shared_ptr<Meta> metadata = promiseCtx->metadata_;
+    std::string notFoundKey = {};
     for (const auto &key : g_Metadata) {
         if (metadata->Find(key) == metadata->end()) {
-            MEDIA_LOGE("failed to find key: %{public}s", key.c_str());
+            notFoundKey += (std::string{" "} + key);
             continue;
         }
-        MEDIA_LOGE("success to find key: %{public}s", key.c_str());
         if (key == "latitude" || key == "longitude") {
             CHECK_AND_CONTINUE_LOG(CommonNapi::SetPropertyByValueType(env, location, metadata, key),
                 "SetProperty failed, key: %{public}s", key.c_str());
@@ -256,10 +256,10 @@ void AVMetadataExtractorNapi::HandleMetaDataResult(napi_env env, AVMetadataExtra
             ret = metadata->GetData(key, customData);
             CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
             for (auto iter = customData->begin(); iter != customData->end(); ++iter) {
-                AnyValueType type = customData->GetValueType(iter->first);
-                CHECK_AND_CONTINUE_LOG(type == AnyValueType::STRING, "key is not string");
-                CHECK_AND_CONTINUE_LOG(CommonNapi::SetPropertyByValueType(env, customInfo, customData, iter->first),
-                    "SetProperty failed, key: %{public}s", key.c_str());
+                std::string curKey = iter->first;
+                std::string curValue = StringifyMeta(iter->second);
+                CHECK_AND_CONTINUE_LOG(CommonNapi::SetPropertyString(env, customInfo, curKey, curValue),
+                    "SetPropertyString failed, key: %{public}s", key.c_str());
             }
             continue;
         }
@@ -275,9 +275,32 @@ void AVMetadataExtractorNapi::HandleMetaDataResult(napi_env env, AVMetadataExtra
         CHECK_AND_CONTINUE_LOG(CommonNapi::SetPropertyByValueType(env, result, metadata, key),
             "SetProperty failed, key: %{public}s", key.c_str());
     }
+    MEDIA_LOGE("keys not found:%{public}s", notFoundKey.c_str());
     napi_set_named_property(env, result, "location", location);
     napi_set_named_property(env, result, "customInfo", customInfo);
     napi_set_named_property(env, result, "tracks", tracks);
+}
+
+std::string AVMetadataExtractorNapi::StringifyMeta(const Any& value)
+{
+    static const std::unordered_map<std::string, std::function<std::string(const Any&)>> valueType2ConvertFunc = {
+        { "bool", [](const Any& value) {return std::to_string(AnyCast<bool>(value)); } },
+        { "int8_t", [](const Any& value) {return std::to_string(AnyCast<int8_t>(value)); } },
+        { "uint8_t", [](const Any& value) {return std::to_string(AnyCast<uint8_t>(value)); } },
+        { "int32_t", [](const Any& value) {return std::to_string(AnyCast<int32_t>(value)); } },
+        { "uint32_t", [](const Any& value) {return std::to_string(AnyCast<uint32_t>(value)); } },
+        { "int64_t", [](const Any& value) {return std::to_string(AnyCast<int64_t>(value)); } },
+        { "uint64_t", [](const Any& value) {return std::to_string(AnyCast<uint64_t>(value)); } },
+        { "float", [](const Any& value) {return std::to_string(AnyCast<float>(value)); } },
+        { "double", [](const Any& value) {return std::to_string(AnyCast<double>(value)); } },
+        { "std::string", [](const Any& value) {return AnyCast<std::string>(value); } }
+    };
+    std::string valueType(value.TypeName());
+    auto it = valueType2ConvertFunc.find(valueType);
+    CHECK_AND_RETURN_RET_LOG(it != valueType2ConvertFunc.end(), "",
+        "can't find mapped valueType in valueType2ConvertFunc, valueType is %{public}s", valueType.c_str());
+    std::function<std::string(const Any&)> func = it->second;
+    return func(value);
 }
 
 static std::unique_ptr<PixelMap> ConvertMemToPixelMap(std::shared_ptr<AVSharedMemory> sharedMemory)

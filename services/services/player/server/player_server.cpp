@@ -1393,6 +1393,7 @@ void PlayerServer::HandleEos()
 
         auto cancelTask = std::make_shared<TaskHandler<void>>([this]() {
             MEDIA_LOGI("Interrupted seek action");
+            CHECK_AND_RETURN_LOG(playerEngine_ != nullptr, "PlayerEngine is null.");
             playerEngine_->SetEosInLoopForFrozen(false);
             taskMgr_.MarkTaskDone("interrupted seek done");
             disableNextSeekDone_ = false;
@@ -2436,6 +2437,36 @@ int32_t PlayerServer::ForceLoadVideo(bool status)
         return res;
     });
     taskMgr_.LaunchTask(forceLoadVideoTask, PlayerServerTaskType::LIGHT_TASK, "ForceLoadVideo");
+    return MSERR_OK;
+}
+
+int32_t PlayerServer::SetLoudnessGain(float loudnessGain)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine is nullptr");
+    constexpr float maxLoudnessGain = 24.0f;
+    constexpr float minLoudnessGain = -90.0f;
+    if ((loudnessGain < minLoudnessGain) || (loudnessGain > maxLoudnessGain)) {
+        MEDIA_LOGE("SetLoudnessGain failed, the loudnessGain should be set to a value ranging from -90 to 24");
+        return MSERR_INVALID_OPERATION;
+    }
+    
+    if (GetCurrState() == preparedState_ || GetCurrState() == playingState_ ||
+        GetCurrState() == pausedState_ || GetCurrState() == playbackCompletedState_ ||
+        GetCurrState() == stoppedState_) {
+        return playerEngine_->SetLoudnessGain(loudnessGain);
+    }
+    MEDIA_LOGW("SetLoudnessGain called in invalid state");
+    return MSERR_INVALID_OPERATION;
+}
+
+int32_t PlayerServer::GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
+    MEDIA_LOGI("PlayerServer GetGlobalInfo in");
+    int32_t ret = playerEngine_->GetGlobalInfo(globalInfo);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "get global info failed");
     return MSERR_OK;
 }
 } // namespace Media

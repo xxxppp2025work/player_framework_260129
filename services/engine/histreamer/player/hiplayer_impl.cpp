@@ -2787,6 +2787,8 @@ void HiPlayerImpl::HandleCompleteEvent(const Event& event)
     MEDIA_LOG_D_SHORT("HandleCompleteEvent");
     AutoLock lock(handleCompleteMutex_);
     FALSE_RETURN_NOLOG(curState_ != PlayerStateId::STOPPED && HandleEosFlagState(event));
+    FALSE_RETURN_MSG(syncManager_ != nullptr, "syncManager_ is nullptr");
+    syncManager_->ReportStreamEos();
     FALSE_RETURN_MSG(!inEosPlayingSeekContinuous_, "Skip complete event in seek continous!");
     std::unique_lock<std::mutex> freezeLock(freezeMutex_);
     MEDIA_LOG_I("OnComplete looping: " PUBLIC_LOG_D32 ".", singleLoop_.load());
@@ -2842,7 +2844,7 @@ void HiPlayerImpl::HandleDrmInfoUpdatedEvent(const Event& event)
         MEDIA_LOG_E("HandleDrmInfoUpdatedEvent info count is invalid");
         return;
     }
-    DrmInfoItem *drmInfoArray = new DrmInfoItem[infoCount];
+    DrmInfoItem *drmInfoArray = new(std::nothrow) DrmInfoItem[infoCount];
     if (drmInfoArray == nullptr) {
         MEDIA_LOG_E("HandleDrmInfoUpdatedEvent new drm info failed");
         return;
@@ -3024,6 +3026,7 @@ void HiPlayerImpl::NotifyAudioInterrupt(const Event& event)
             std::unique_lock<std::mutex> freezeLock(freezeMutex_);
             isHintPauseReceived_ = true;
             Status ret = Status::OK;
+            CacheBuffer();
             ret = pipeline_->Pause();
             syncManager_->Pause();
             if (ret != Status::OK) {
@@ -4025,6 +4028,33 @@ void HiPlayerImpl::ReleaseVideoDecoderOnMuted()
     if (videoDecoder_ != nullptr) {
         videoDecoder_->ReleaseOnMuted(!keepDecodingOnMute_);
     }
+}
+
+int32_t HiPlayerImpl::SetLoudnessGain(float loudnessGain)
+{
+    MEDIA_LOG_D("SetLoudnessGain in");
+    FALSE_RETURN_V_MSG_E(audioSink_ != nullptr, (int32_t)TransStatus(Status::ERROR_INVALID_OPERATION),
+        "SetLoudnessGain failed, audio sink is nullptr");
+    return TransStatus(audioSink_->SetLoudnessGain(loudnessGain));
+}
+
+int32_t HiPlayerImpl::GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
+{
+    MEDIA_LOG_D("GetGlobalInfo in");
+    FALSE_RETURN_V(demuxer_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
+    globalInfo = demuxer_->GetGlobalInfo();
+    FALSE_RETURN_V(globalInfo != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
+    return TransStatus(Status::OK);
+}
+
+void HiPlayerImpl::CacheBuffer()
+{
+    FALSE_RETURN(demuxer_ != nullptr && !demuxer_->IsAudioDemuxDecodeAsync() && audioSink_ != nullptr);
+    Status ret = Status::OK;
+    audioSink_->Pause();
+    ret = audioSink_->CacheBuffer();
+    FALSE_RETURN(ret != Status::OK);
+    UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
 }
 }  // namespace Media
 }  // namespace OHOS

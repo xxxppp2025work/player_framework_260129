@@ -28,6 +28,7 @@
 #include "tokenid_kit.h"
 #include "token_setproc.h"
 #include "ringtone_proxy_uri.h"
+#include "ringtone_check_utils.h"
 
 #include "system_sound_log.h"
 #include "media_errors.h"
@@ -1847,9 +1848,10 @@ int32_t SystemSoundManagerImpl::OpenToneUri(const std::shared_ptr<AbilityRuntime
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, ERROR,
         "Failed to CreateDataShareHelper! datashare or ringtone library error.");
     DatabaseTool databaseTool = {true, isProxy, dataShareHelper};
-    int32_t ret = OpenToneUri(databaseTool, uri, toneType);
-    MEDIA_LOGI("Open tone uri: open result : %{public}d, type %{public}d, uri %{public}s,",
-        ret, toneType, uri.c_str());
+    std::string newAudioUri = RingtoneCheckUtils::GetCustomRingtoneCurrentPath(uri);
+    int32_t ret = OpenToneUri(databaseTool, newAudioUri, toneType);
+    MEDIA_LOGI("Open tone uri: open result : %{public}d, type %{public}d, newAudioUri %{public}s,",
+        ret, toneType, newAudioUri.c_str());
     dataShareHelper->Release();
     return ret;
 }
@@ -3356,6 +3358,45 @@ std::string SystemSoundManagerImpl::GetBundleName()
     }
     MEDIA_LOGI("GetBundleName: bundleName is %{public}s", bundleName.c_str());
     return bundleName;
+}
+
+std::vector<ToneInfo> SystemSoundManagerImpl::GetCurrentToneInfos()
+{
+    std::vector<ToneInfo> toneInfos = {};
+    ToneAttrs toneAttrs = { "", "", "", CUSTOMISED, TONE_CATEGORY_INVALID };
+    Security::AccessToken::AccessTokenID tokenCaller = IPCSkeleton::GetCallingTokenID();
+    int32_t result =  Security::AccessToken::AccessTokenKit::VerifyAccessToken(tokenCaller,
+        "ohos.permission.ACCESS_CUSTOM_RINGTONE");
+    bool isProxy = (result == Security::AccessToken::PermissionState::PERMISSION_GRANTED &&
+        SystemSoundManagerUtils::GetScannerFirstParameter(RINGTONE_PARAMETER_SCANNER_FIRST_KEY, RINGTONEPARA_SIZE) &&
+        SystemSoundManagerUtils::CheckCurrentUser()) ? true : false;
+    std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = isProxy ?
+        SystemSoundManagerUtils::CreateDataShareHelperUri(STORAGE_MANAGER_MANAGER_ID) :
+        SystemSoundManagerUtils::CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
+    CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, toneInfos,
+        "Failed to CreateDataShareHelper! datashare or ringtone library error.");
+    DatabaseTool databaseTool = {true, isProxy, dataShareHelper};
+    toneAttrs = GetRingtoneAttrs(databaseTool, RINGTONE_TYPE_SIM_CARD_0);
+    toneInfos.push_back({EXT_TYPE_RINGTONE_ONE, toneAttrs.GetUri(), toneAttrs.GetTitle()});
+
+    toneAttrs = GetRingtoneAttrs(databaseTool, RINGTONE_TYPE_SIM_CARD_1);
+    toneInfos.push_back({EXT_TYPE_RINGTONE_TWO, toneAttrs.GetUri(), toneAttrs.GetTitle()});
+
+    toneAttrs = GetSystemToneAttrs(databaseTool, SYSTEM_TONE_TYPE_SIM_CARD_0);
+    toneInfos.push_back({EXT_TYPE_MESSAGETONE_ONE, toneAttrs.GetUri(), toneAttrs.GetTitle()});
+
+    toneAttrs = GetSystemToneAttrs(databaseTool, SYSTEM_TONE_TYPE_SIM_CARD_1);
+    toneInfos.push_back({EXT_TYPE_MESSAGETONE_TWO, toneAttrs.GetUri(), toneAttrs.GetTitle()});
+
+    toneAttrs = GetSystemToneAttrs(databaseTool, SYSTEM_TONE_TYPE_NOTIFICATION);
+    toneInfos.push_back({EXT_TYPE_NOTIFICATION, toneAttrs.GetUri(), toneAttrs.GetTitle()});
+
+    toneAttrs = GetAlarmToneAttrs(databaseTool);
+    toneInfos.push_back({EXT_TYPE_ALARMTONE, toneAttrs.GetUri(), toneAttrs.GetTitle()});
+
+    dataShareHelper->Release();
+    MEDIA_LOGI("Finish to get tone infos!");
+    return toneInfos;
 }
 } // namesapce Media
 } // namespace OHOS

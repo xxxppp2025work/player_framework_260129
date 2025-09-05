@@ -22,6 +22,7 @@
 #include "surface.h"
 #endif
 #include "meta/format.h"
+#include "meta/meta.h"
 #include "media_data_source.h"
 #include "loading_request.h"
 #include "media_source.h"
@@ -848,7 +849,7 @@ public:
         return 0;
     }
 
-    virtual void ReleaseClientListener() = 0;
+    virtual bool ReleaseClientListener() = 0;
 
     /**
      * @brief Enables render video first frame of the media playback.
@@ -1113,6 +1114,18 @@ public:
 
     virtual int32_t ForceLoadVideo(bool /* status */)
     {
+        return 0;
+    }
+
+    virtual int32_t SetLoudnessGain(float loudnessGain)
+    {
+        (void)loudnessGain;
+        return 0;
+    }
+    
+    virtual int32_t GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
+    {
+        (void)globalInfo;
         return 0;
     }
 };

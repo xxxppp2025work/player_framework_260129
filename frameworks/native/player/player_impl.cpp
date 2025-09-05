@@ -976,11 +976,11 @@ int32_t PlayerImpl::EnableReportAudioInterrupt(bool enable)
     return ret;
 }
 
-void PlayerImpl::ReleaseClientListener()
+bool PlayerImpl::ReleaseClientListener()
 {
     ScopedTimer timer("ReleaseClientListener", OVERTIME_WARNING_MS);
     MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " ReleaseClientListener in", FAKE_POINTER(this));
-    MediaServiceFactory::GetInstance().ReleaseClientListener(); // not related to playerService_ thus no XCollie
+    return MediaServiceFactory::GetInstance().ReleaseClientListener(); // not related to playerService_ thus no XCollie
 }
 
 int32_t PlayerImpl::SetStartFrameRateOptEnabled(bool enabled)
@@ -1003,6 +1003,14 @@ int32_t PlayerImpl::ForceLoadVideo(bool status)
     MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " ForceLoadVideo %{public}d", FAKE_POINTER(this), status);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->ForceLoadVideo(status);
+}
+
+int32_t PlayerImpl::SetLoudnessGain(float loudnessGain)
+{
+    ScopedTimer timer("SetLoudnessGain", OVERTIME_WARNING_MS);
+    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetLoudnessGain(%{public}f) in", FAKE_POINTER(this), loudnessGain);
+    CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    LISTENER(return playerService_->SetLoudnessGain(loudnessGain), "SetLoudnessGain", false, TIME_OUT_SECOND);
 }
 
 PlayerImplCallback::PlayerImplCallback(const std::shared_ptr<PlayerCallback> playerCb,
@@ -1046,5 +1054,17 @@ void PlayerImplCallback::OnError(int32_t errorCode, const std::string &errorMsg)
     playerCb->OnError(errorCode, errorMsg);
 }
 
+int32_t PlayerImpl::GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
+{
+    int64_t startTime = SteadyClock::GetCurrentTimeMs();
+    ScopedTimer timer("GetGlobalInfo", OVERTIME_WARNING_MS);
+    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetGlobalInfo in", FAKE_POINTER(this));
+    CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    int32_t ret = MSERR_OK;
+    LISTENER(ret = playerService_->GetGlobalInfo(globalInfo), "GetGlobalInfo", false, TIME_OUT_SECOND);
+    CHECK_AND_RETURN_RET_NOLOG(ret != MSERR_OK && hiAppEventAgent_ != nullptr, ret);
+    hiAppEventAgent_->TraceApiEvent(ret, "GetGlobalInfo", startTime, traceId_);
+    return ret;
+}
 } // namespace Media
 } // namespace OHOS
