@@ -89,6 +89,8 @@ enum OutputFormatType : int32_t {
     FORMAT_MPEG_4 = 2,
     /** M4A format */
     FORMAT_M4A = 6,
+    /** MKV format */
+    FORMAT_MKV = 7,
     /** AMR format */
     FORMAT_AMR = 8,
     /** mp3 format */
@@ -134,6 +136,10 @@ enum AudioCodecFormat : int32_t {
     AUDIO_MPEG = 4,
     /** G711-mulaw format */
     AUDIO_G711MU = 5,
+    /** G711-mulaw format */
+    AUDIO_OPUS = 6,
+    /** G711-mulaw format */
+    AUDIO_FLAC = 7,
     /** AUDIO_AMR_NB format */
     AUDIO_AMR_NB = 9,
     /** AUDIO_AMR_WB format */

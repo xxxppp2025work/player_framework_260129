@@ -637,6 +637,8 @@ AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config
         config_.recorderInfo.fileFormat = ContainerFormatType::CFT_MPEG_4A;
     } else if (config.recorderInfo.fileFormat == CFT_MPEG_4) {
         config_.recorderInfo.fileFormat = ContainerFormatType::CFT_MPEG_4;
+    } else if (config.recorderInfo.fileFormat == CFT_MKV) {
+        config_.recorderInfo.fileFormat = ContainerFormatType::CFT_MKV;
     }
     return config_;
 }

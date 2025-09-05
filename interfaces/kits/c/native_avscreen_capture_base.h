@@ -99,6 +99,12 @@ typedef enum OH_AudioCodecFormat {
     OH_AUDIO_DEFAULT = 0,
     /* Advanced Audio Coding Low Complexity (AAC-LC) */
     OH_AAC_LC = 3,
+    /* (MP3) */
+    OH_MP3 = 4,
+    /* (OPUS) */
+    OH_OPUS = 6,
+    /* (FLAC) */
+    OH_FLAC = 7,
     /* Invalid value */
     OH_AUDIO_CODEC_FORMAT_BUTT,
 } OH_AudioCodecFormat;
@@ -174,7 +180,9 @@ typedef enum OH_ContainerFormatType {
     /* Audio format type -- m4a */
     CFT_MPEG_4A = 0,
     /* Video format type -- mp4 */
-    CFT_MPEG_4 = 1
+    CFT_MPEG_4 = 1,
+    /* Video format type -- mkv */
+    CFT_MKV = 2
 } OH_ContainerFormatType;
 
 /**

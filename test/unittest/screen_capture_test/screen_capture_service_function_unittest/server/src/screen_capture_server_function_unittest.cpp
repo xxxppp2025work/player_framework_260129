@@ -269,7 +269,7 @@ int32_t ScreenCaptureServerFunctionTest::SetRecorderInfo(std::string name,
 {
     OpenFileFd(name);
     recorderInfo.url = "fd://" + std::to_string(outputFd_);
-    recorderInfo.fileFormat = "mp4";
+    recorderInfo.fileFormat = "mkv";
     return MSERR_OK;
 }
 
