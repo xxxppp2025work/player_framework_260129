@@ -64,7 +64,6 @@ namespace Media {
 
 static const std::string MP4 = "mp4";
 static const std::string M4A = "m4a";
-static const std::string MKV = "mkv";
 
 static const std::string USER_CHOICE_ALLOW = "true";
 static const std::string USER_CHOICE_DENY = "false";
@@ -1154,8 +1153,6 @@ int32_t ScreenCaptureServer::SetRecorderInfo(RecorderInfo recorderInfo)
         fileFormat_ = OutputFormatType::FORMAT_MPEG_4;
     } else if (M4A.compare(recorderInfo.fileFormat) == 0) {
         fileFormat_ = OutputFormatType::FORMAT_M4A;
-    } else if (MKV.compare(recorderInfo.fileFormat) == 0) {
-        fileFormat_ = OutputFormatType::FORMAT_MKV;
     } else {
         MEDIA_LOGE("invalid fileFormat type");
         FaultScreenCaptureEventWrite(appName_, instanceId_, avType_, dataMode_,

@@ -568,7 +568,7 @@ int32_t ScreenCaptureUnitTest::SetRecorderInfo(std::string name, RecorderInfo &r
 {
     OpenFileFd(name);
     recorderInfo.url = "fd://" + to_string(outputFd_);
-    recorderInfo.fileFormat = "mkv";
+    recorderInfo.fileFormat = "mp4";
     return MSERR_OK;
 }
 
