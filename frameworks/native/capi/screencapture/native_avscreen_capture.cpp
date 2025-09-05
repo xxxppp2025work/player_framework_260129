@@ -632,7 +632,7 @@ AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config
     };
     if (config.recorderInfo.url != nullptr) {
         config_.recorderInfo.url = config.recorderInfo.url;
-    }
+    }/
     if (config.recorderInfo.fileFormat == CFT_MPEG_4A) {
         config_.recorderInfo.fileFormat = ContainerFormatType::CFT_MPEG_4A;
     } else if (config.recorderInfo.fileFormat == CFT_MPEG_4) {
