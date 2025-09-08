@@ -117,6 +117,7 @@ void PlayerServiceProxy::InitPlayerFuncsPart2()
     playerFuncs_[ENABLE_REPORT_MEDIA_PROGRESS] = "Player::EnableReportMediaProgress";
     playerFuncs_[ENABLE_REPORT_AUDIO_INTERRUPT] = "Player::EnableReportAudioInterrupt";
     playerFuncs_[SET_CAMERA_POST_POSTPROCESSING] = "Player::SetCameraPostprocessing";
+    playerFuncs_[IS_LOCAL_FD] = "Player::IsLocalFd";
     playerFuncs_[GET_GLOBAL_INFO] = "Player::GetGlobalInfo";
 }
 
@@ -1254,6 +1255,24 @@ int32_t PlayerServiceProxy::SetReopenFd(int32_t fd)
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "SetReopenFd failed, error: %{public}d", error);
     return reply.ReadInt32();
+}
+
+bool PlayerServiceProxy::IsLocalFd(int32_t fd)
+{
+    MediaTrace trace("PlayerServiceProxy::IsLocalFd");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
+
+    MEDIA_LOGI("IsLocalFd in fd: %{public}d", fd);
+    (void)data.WriteFileDescriptor(fd);
+    int32_t error = SendRequest(IS_LOCAL_FD, data, reply, option);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
+        "IsLocalFd failed, error: %{public}d", error);
+    return reply.ReadBool();
 }
  
 int32_t PlayerServiceProxy::EnableCameraPostprocessing()

@@ -914,13 +914,22 @@ int32_t PlayerImpl::EnableCameraPostprocessing()
     CHECK_AND_RETURN_RET_LOG(fdsanFd_ != nullptr, MSERR_OK, "source fd does not exist.");
     int fd = fdsanFd_->Get();
     MEDIA_LOGD("PlayerImpl EnableCameraPostprocessing reopen fd: %{public}d ", fd);
-    FdsanFd reopenFd = FdUtils::ReOpenFd(fd);
+    bool isLocalFd = IsLocalFd(fd);
+    FdsanFd reopenFd = FdUtils::ReOpenFdOld(fd, isLocalFd);
     CHECK_AND_RETURN_RET_LOG(reopenFd.Get() >= 0, MSERR_UNKNOWN, "EnableCameraPostprocessing: reopen failed");
     auto ret = SetReopenFd(reopenFd.Get());
     reopenFd.Reset();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_OK, "SetReopenFd failed.");
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     LISTENER(return playerService_->EnableCameraPostprocessing(), "EnableCameraPostprocessing", false, TIME_OUT_SECOND);
+}
+
+bool PlayerImpl::IsLocalFd(int32_t fd)
+{
+    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR "IsLocalFd  in", FAKE_POINTER(this));
+    ScopedTimer timer("IsLocalFd", OVERTIME_WARNING_MS);
+    CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
+    LISTENER(return playerService_->IsLocalFd(fd), "IsLocalFd", false, TIME_OUT_SECOND);
 }
 
 int32_t PlayerImpl::SetCameraPostprocessing(bool isOpen)

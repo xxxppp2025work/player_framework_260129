@@ -36,6 +36,7 @@
 #include "audio_info.h"
 #include "osal/utils/steady_clock.h"
 #include "common/event.h"
+#include "fd_utils.h"
 
 using namespace OHOS::QOS;
 
@@ -2384,6 +2385,16 @@ int32_t PlayerServer::SetReopenFd(int32_t fd)
     MEDIA_LOGD("Set reopenFd success, fd = %{public}d", fd);
     CHECK_AND_RETURN_RET_NOLOG(playerEngine_ == nullptr, playerEngine_->SetReopenFd(fd));
     return MSERR_OK;
+}
+
+bool PlayerServer::IsLocalFd(int32_t fd)
+{
+    MEDIA_LOGD("IsLocalFd success, fd = %{public}d", fd);
+    bool isLocalFd = false;
+#if __linux__
+    isLocalFd = FdUtils::LocalFdOld(fd);
+#endif
+    return isLocalFd;
 }
  
 int32_t PlayerServer::EnableCameraPostprocessing()

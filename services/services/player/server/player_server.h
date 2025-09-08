@@ -162,6 +162,7 @@ public:
     int32_t ForceLoadVideo(bool status) override;
     int32_t SetLoudnessGain(float loudnessGain) override;
     int32_t GetGlobalInfo(std::shared_ptr<Meta> &globalInfo) override;
+    bool IsLocalFd(int32_t fd) override;
 
 protected:
     class BaseState;

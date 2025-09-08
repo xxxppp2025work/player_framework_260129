@@ -176,6 +176,12 @@ public:
         return 0;
     }
 
+    virtual bool IsLocalFd(int32_t fd)
+    {
+        (void)fd;
+        return false;
+    }
+
     virtual int32_t SetCameraPostprocessing(bool isOpen)
     {
         (void)isOpen;
@@ -278,6 +284,7 @@ public:
         FORCE_LOAD_VIDEO,
         SET_LOUDNESSGAIN,
         SET_CAMERA_POST_POSTPROCESSING,
+        IS_LOCAL_FD,
         MAX_IPC_ID,                   // all IPC codes should be added before MAX_IPC_ID
         GET_GLOBAL_INFO,
     };

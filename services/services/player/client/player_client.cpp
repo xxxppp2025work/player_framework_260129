@@ -532,6 +532,13 @@ int32_t PlayerClient::SetReopenFd(int32_t fd)
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerProxy_->SetReopenFd(fd);
 }
+
+bool PlayerClient::IsLocalFd(int32_t fd)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
+    return playerProxy_->IsLocalFd(fd);
+}
  
 int32_t PlayerClient::EnableCameraPostprocessing()
 {
