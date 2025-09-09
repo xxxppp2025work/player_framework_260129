@@ -493,7 +493,7 @@ void ResetMaxInsNumberMap(CallType callType, std::map<int32_t, int32_t>& infoMap
         infoMap.clear();
         return;
     }
-    std:vector<int32_t> keysToRemove;
+    std::vector<int32_t> keysToRemove;
     for (auto &info : infoMap) {
         int32_t uid = info.first;
         auto& maxNum = info.second;
@@ -518,7 +518,7 @@ int32_t GetMediaInfoInstanceNum(CallType callType, int32_t uid)
     if (it1 = mediaInfoMap_.end()) {
         const auto& uidMap = it1->second;
         auto it2 = uidMap.find(uid);
-        if (it2 = uidMap.end()) {
+        if (it2 != uidMap.end()) {
             mediaInsNum = it2->second.size();
         }
     }
