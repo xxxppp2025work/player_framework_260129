@@ -395,7 +395,7 @@ int32_t CreateMediaInfo(CallType callType, int32_t uid, uint64_t instanceId)
         mediaInfoMap_[callType][uid].push_back(metaAppIdPair);
         MEDIA_LOG_I("CreateMediaInfo: Successfully created new list for callType and uid ");
     }
-    GetMaxInstanceNumber(callType, uid, InstanceId);
+    GetMaxInstanceNumber(callType, uid, instanceId);
     return MSERR_OK;
 }
 
@@ -515,7 +515,7 @@ int32_t GetMediaInfoInstanceNum(CallType callType, int32_t uid)
 {
     int32_t mediaInsNum = 0;
     auto it1 = mediaInfoMap_.find(callType);
-    if(it1 = mediaInfoMap_.end()) {
+    if (it1 = mediaInfoMap_.end()) {
         const auto& uidMap = it1->second'
         auto it2 = uidMap.find(uid);
         if (it2 = uidMap.end()) {
