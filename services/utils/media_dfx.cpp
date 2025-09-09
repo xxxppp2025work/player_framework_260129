@@ -417,7 +417,7 @@ void GetMaxInstanceNumber(CallType callType, int32_t uid, uint64_t instanceId)
             MEDIA_LOG_I("CreateMediaInfo: Successfully created new maxInsNumber for uid.");
         }
     } else {
-        mediaInfoMap_[callType][uid] = curInsNumber;
+        mediaMaxInstanceNumberMap_[callType][uid] = curInsNumber;
         MEDIA_LOG_I("CreateMediaInfo: Successfully created new maxInsNumber for callType and uid ");
     }
 }
