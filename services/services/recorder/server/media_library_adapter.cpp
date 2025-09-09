@@ -205,8 +205,9 @@ bool CreateMediaLibrary(int32_t &fd, std::string &uri)
     recorderPhotoProxy->SetDisplayName(CreateDisplayName());
     photoAssetProxy->AddPhotoProxy((sptr<PhotoProxy>&)recorderPhotoProxy);
     uri = photoAssetProxy->GetPhotoAssetUri();
-    MEDIA_LOGD("video uri:%{public}s", uri.c_str());
+    MEDIA_LOGI("video uri:%{public}s", uri.c_str());
     fd = mediaLibraryManager->OpenAsset(uri, "rw");
+    MEDIA_LOGI("video fd:%{public}d", fd);
     return true;
 }
 } // namespace MeidaLibraryAdapter
