@@ -96,7 +96,8 @@ __attribute__((visibility("default"))) int32_t AppendMediaInfo(const std::shared
 __attribute__((visibility("default"))) int32_t ReportMediaInfo(uint64_t instanceId);
 __attribute__((visibility("default"))) uint64_t GetMediaInfoContainInstanceNum();
 __attribute__((visibility("default"))) int32_t GetMediaInfoInstanceNum(CallType callType, int32_t uid);
-__attribute__((visibility("default"))) void ResetMaxInsNumberMap(CallType callType, std::map<int32_t, int32_t>& infoMap);
+__attribute__((visibility("default"))) void ResetMaxInsNumberMap(CallType callType,
+    std::map<int32_t, int32_t>& infoMap);
 __attribute__((visibility("default"))) void GetMaxInstanceNumber(CallType callType, int32_t uid, uint64_t instanceId);
 
 class __attribute__((visibility("default"))) MediaTrace : public NoCopyable {
