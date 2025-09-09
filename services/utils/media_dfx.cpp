@@ -402,7 +402,7 @@ int32_t CreateMediaInfo(CallType callType, int32_t uid, uint64_t instanceId)
 void GetMaxInstanceNumber(CallType callType, int32_t uid, uint64_t instanceId)
 {
     std::lock_guard<std::mutex> lock(maxReportMut_);
-    int32_t curInsNumber = GetMediaInfoInstanceNumber(callType, uid);
+    int32_t curInsNumber = GetMediaInfoInstanceNum(callType, uid);
     auto ctUidToMaxInsNum = mediaMaxInstanceNumberMap_.find(callType);
     if (ctUidToMaxInsNum != mediaMaxInstanceNumberMap_.end()) {
         auto it = ctUidToMaxInsNum->second.find(uid);
@@ -516,7 +516,7 @@ int32_t GetMediaInfoInstanceNum(CallType callType, int32_t uid)
     int32_t mediaInsNum = 0;
     auto it1 = mediaInfoMap_.find(callType);
     if (it1 = mediaInfoMap_.end()) {
-        const auto& uidMap = it1->second'
+        const auto& uidMap = it1->second;
         auto it2 = uidMap.find(uid);
         if (it2 = uidMap.end()) {
             mediaInsNum = it2->second.size();
