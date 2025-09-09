@@ -1394,9 +1394,11 @@ void PlayerServer::HandleEos()
 
         auto cancelTask = std::make_shared<TaskHandler<void>>([this]() {
             MEDIA_LOGI("Interrupted seek action");
-            playerEngine_->SetEosInLoopForFrozen(false);
-            taskMgr_.MarkTaskDone("interrupted seek done");
-            disableNextSeekDone_ = false;
+            if (playerEngine_ != nullptr) {
+                playerEngine_->SetEosInLoopForFrozen(false);
+                taskMgr_.MarkTaskDone("interrupted seek done");
+                disableNextSeekDone_ = false;
+            }
         });
 
         int32_t ret = taskMgr_.SeekTask(seekTask, cancelTask, "eos seek", SEEK_PREVIOUS_SYNC, 0);
