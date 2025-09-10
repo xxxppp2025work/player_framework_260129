@@ -142,12 +142,12 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri, bool isFo
         MEDIA_LOGI("Watch detected, boosting read thread priority");
         Status boostRet = mediaDemuxer_->BoostReadThreadPriority();
         if (boostRet != Status::OK) {
-            MEDIA_LOGW("Failed to boost read thread priority, ret: %{public}d", static_cast<int32_t>(boostRet));
+            MEDIA_LOGW("Boosting for watch ended in failure, ret: %{public}d", static_cast<int32_t>(boostRet));
         } else {
-            MEDIA_LOGI("Successfully boosted read thread priority for watch");
+            MEDIA_LOGI("Boosting for watch ended successfully");
         }
     } else {
-        MEDIA_LOGD("Non-watch detected, no boosting");
+        MEDIA_LOGD("Non-watch detected, not boosting");
     }
     return Status::OK;
 }
@@ -183,12 +183,12 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::shared_ptr<IMediaDataS
         MEDIA_LOGI("Watch detected, boosting read thread priority");
         Status boostRet = mediaDemuxer_->BoostReadThreadPriority();
         if (boostRet != Status::OK) {
-            MEDIA_LOGW("Failed to boost read thread priority, ret: %{public}d", static_cast<int32_t>(boostRet));
+            MEDIA_LOGW("Boosting for watch ended in failure, ret: %{public}d", static_cast<int32_t>(boostRet));
         } else {
-            MEDIA_LOGI("Successfully boosted read thread priority for watch");
+            MEDIA_LOGI("Boosting for watch ended successfully");
         }
     } else {
-        MEDIA_LOGD("Non-watch detected, no boosting");
+        MEDIA_LOGD("Non-watch detected, not boosting");
     }
     return Status::OK;
 }
@@ -220,12 +220,12 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri,
         MEDIA_LOGI("Watch detected, boosting read thread priority");
         Status boostRet = mediaDemuxer_->BoostReadThreadPriority();
         if (boostRet != Status::OK) {
-            MEDIA_LOGW("Failed to boost read thread priority, ret: %{public}d", static_cast<int32_t>(boostRet));
+            MEDIA_LOGW("Boosting ended in failure, ret: %{public}d", static_cast<int32_t>(boostRet));
         } else {
-            MEDIA_LOGI("Successfully boosted read thread priority for watch");
+            MEDIA_LOGI("Boosting ended successfully");
         }
     } else {
-        MEDIA_LOGD("Non-watch detected, no boosting");
+        MEDIA_LOGD("Non-watch detected, not boosting");
     }
     return Status::OK;
 }
