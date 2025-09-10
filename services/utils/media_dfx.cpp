@@ -515,7 +515,7 @@ int32_t GetMediaInfoInstanceNum(CallType callType, int32_t uid)
 {
     int32_t mediaInsNum = 0;
     auto it1 = mediaInfoMap_.find(callType);
-    if (it1 = mediaInfoMap_.end()) {
+    if (it1 == mediaInfoMap_.end()) {
         const auto& uidMap = it1->second;
         auto it2 = uidMap.find(uid);
         if (it2 != uidMap.end()) {
