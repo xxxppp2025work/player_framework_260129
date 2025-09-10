@@ -725,7 +725,7 @@ int32_t RecorderServer::SetFileGenerationMode(FileGenerationMode mode)
     CHECK_AND_RETURN_RET_LOG(config_.withVideo, MSERR_INVALID_OPERATION, "Audio-only scenarios are not supported");
     CHECK_AND_RETURN_RET_LOG(MeidaLibraryAdapter::CreateMediaLibrary(config_.url, config_.uri),
         MSERR_UNKNOWN, "get fd failed");
-    MEDIA_LOGD("video Fd:%{public}d", config_.url);
+    MEDIA_LOGI("video Fd:%{public}d", config_.url);
     config_.fileGenerationMode = mode;
     OutFd outFileFd(config_.url);
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
