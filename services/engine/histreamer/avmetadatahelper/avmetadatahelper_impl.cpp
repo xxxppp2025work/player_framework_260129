@@ -139,16 +139,16 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri, bool isFo
         "0x%{public}06" PRIXPTR " SetSourceInternel demuxer failed to call SetDataSource", FAKE_POINTER(this));
     bool isWatchDevice = mediaDemuxer_->IsWatchDevice();
     if (isWatchDevice) {
-        MEDIA_LOGI("Watch device detected, attempting to boost read thread priority");
+        MEDIA_LOGI("Watch detected, boosting read thread priority");
         Status boostRet = mediaDemuxer_->BoostReadThreadPriority();
         if (boostRet != Status::OK) {
             MEDIA_LOGW("Failed to boost read thread priority, ret: %{public}d", static_cast<int32_t>(boostRet));
         } else {
-            MEDIA_LOGI("Successfully boosted read thread priority for watch device");
+            MEDIA_LOGI("Successfully boosted read thread priority for watch");
         }
     } else {
-        MEDIA_LOGD("Non-watch device detected, skipping read thread priority boost");
-    }   
+        MEDIA_LOGD("Non-watch detected, no boosting");
+    }
     return Status::OK;
 }
 
@@ -180,16 +180,16 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::shared_ptr<IMediaDataS
     CHECK_AND_RETURN_RET_LOG(ret == Status::OK, ret, "Failed to call SetDataSource");
     bool isWatchDevice = mediaDemuxer_->IsWatchDevice();
     if (isWatchDevice) {
-        MEDIA_LOGI("Watch device detected, attempting to boost read thread priority");
+        MEDIA_LOGI("Watch detected, boosting read thread priority");
         Status boostRet = mediaDemuxer_->BoostReadThreadPriority();
         if (boostRet != Status::OK) {
             MEDIA_LOGW("Failed to boost read thread priority, ret: %{public}d", static_cast<int32_t>(boostRet));
         } else {
-            MEDIA_LOGI("Successfully boosted read thread priority for watch device");
+            MEDIA_LOGI("Successfully boosted read thread priority for watch");
         }
     } else {
-        MEDIA_LOGD("Non-watch device detected, skipping read thread priority boost");
-    }   
+        MEDIA_LOGD("Non-watch detected, no boosting");
+    }
     return Status::OK;
 }
 
@@ -217,16 +217,16 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri,
         "0x%{public}06" PRIXPTR " SetSourceInternel demuxer failed to call SetDataSource", FAKE_POINTER(this));
     bool isWatchDevice = mediaDemuxer_->IsWatchDevice();
     if (isWatchDevice) {
-        MEDIA_LOGI("Watch device detected, attempting to boost read thread priority");
+        MEDIA_LOGI("Watch detected, boosting read thread priority");
         Status boostRet = mediaDemuxer_->BoostReadThreadPriority();
         if (boostRet != Status::OK) {
             MEDIA_LOGW("Failed to boost read thread priority, ret: %{public}d", static_cast<int32_t>(boostRet));
         } else {
-            MEDIA_LOGI("Successfully boosted read thread priority for watch device");
+            MEDIA_LOGI("Successfully boosted read thread priority for watch");
         }
     } else {
-        MEDIA_LOGD("Non-watch device detected, skipping read thread priority boost");
-    }   
+        MEDIA_LOGD("Non-watch detected, no boosting");
+    }
     return Status::OK;
 }
 
