@@ -108,8 +108,16 @@ int32_t AVMetadataHelperServiceStub::DestroyStub()
 int AVMetadataHelperServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub: OnRemoteRequest of code: %{public}u is received",
-        FAKE_POINTER(this), code);
+    switch (static_cast<AVMetadataHelperServiceMsg>(code)) {
+        case SET_CALLBACK:
+        case SET_LISTENER_OBJ:
+        case SET_METADATA_CALLER:
+            break;
+        default:
+            MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub: OnRemoteRequest of code: %{public}u is received",
+               FAKE_POINTER(this), code);
+            break;
+    }
 
     auto remoteDescriptor = data.ReadInterfaceToken();
     if (AVMetadataHelperServiceStub::GetDescriptor() != remoteDescriptor) {
