@@ -226,7 +226,13 @@ void MediaEvent::CommonStatisicsEventWrite(CallType callType, OHOS::HiviewDFX::H
         eventInfoJson["mediaEvents"] = mediaEvents;
         {
             std::lock_guard<std::mutex> lock(maxReportMut_);
-            eventInfoJson["maxInstanceNum"] = mediaMaxInstanceNumberMap_[callType][kv.first];
+            auto it = mediaMaxInstanceNumberMap_[callType].find(kv.first);
+            if (it != mediaMaxInstanceNumberMap_[callType].end()) {
+                eventInfoJson["maxInstanceNum"] = it->second;
+            } else {
+                eventInfoJson["maxInstanceNum"] = 0;
+            }
+            
         }
         jsonArray.push_back(eventInfoJson);
         infoArr.push_back(jsonArray.dump());
@@ -489,6 +495,7 @@ int32_t ReportMediaInfo(uint64_t instanceId)
 void UpdateMaxInsNumberMap(CallType callType)
 {
     MEDIA_LOG_I("UpdateMaxInsNumberMap start.");
+    std::lock_guard<std::mutex> lock(maxReportMut_);
     auto ctUidToMediaInfo = mediaInfoMap_.find(callType);
     if (ctUidToMediaInfo == mediaInfoMap_.end()) {
         return;
