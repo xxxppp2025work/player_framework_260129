@@ -495,13 +495,17 @@ int32_t ReportMediaInfo(uint64_t instanceId)
 void UpdateMaxInsNumberMap(CallType callType)
 {
     MEDIA_LOG_I("UpdateMaxInsNumberMap start.");
-    std::lock_guard<std::mutex> lock(maxReportMut_);
     auto ctUidToMediaInfo = mediaInfoMap_.find(callType);
     if (ctUidToMediaInfo == mediaInfoMap_.end()) {
         return;
     }
-
-    auto& infoMap = mediaMaxInstanceNumberMap_.find(callType)->second;
+    
+    std::lock_guard<std::mutex> lock(maxReportMut_);
+    auto it = mediaMaxInstanceNumberMap_.find(callType);
+    if (it == mediaMaxInstanceNumberMap_.end()) {
+        return;
+    }
+    auto& infoMap = it->second;
     std::vector<int32_t> keysToRemove;
     for (auto &info : infoMap) {
         int32_t uid = info.first;
