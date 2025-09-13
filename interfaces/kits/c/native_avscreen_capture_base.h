@@ -292,6 +292,19 @@ typedef struct OH_RecorderInfo {
 } OH_RecorderInfo;
 
 /**
+ * @brief set the highlight style of recording area.
+ * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
+ *
+ * @since 20
+ * @version 1.0
+ */
+typedef struct OH_AVScreenCaptureHighLightConfig {
+    uint32_t lineThickness;
+    uint32_t lineColor;
+    OH_ScreenCapture_HighLight_Mode mode;
+} OH_AVScreenCaptureHighLightConfig;
+
+/**
  * @brief AV screeen capture config info
  * @syscap SystemCapability.Multimedia.Media.AVScreenCapture
  *
@@ -513,6 +526,20 @@ typedef enum OH_AVScreenCapture_FillMode {
      */
     OH_SCREENCAPTURE_FILLMODE_SCALE_TO_FILL = 1,
 } OH_AVScreenCapture_FillMode;
+
+/**
+ * @brief high light mode.
+ *
+ * @since 20
+ */
+typedef enum OH_ScreenCapture_HighLight_Mode {
+    /* Default mode */
+    OH_HIGHLIGHT_MODE_CLOSED = 0,
+    /* corner wrap mode */
+    OH_HIGHLIGHT_MODE_CORNER_WRAP = 1,
+    /* rectangle wrap mode */
+    OH_HIGHLIGHT_MODE_RECTANGLE_WRAP = 2,
+} OH_ScreenCapture_HighLight_Mode;
 
 /**
  * @brief When state of OH_AVScreenCapture is changed, the function pointer will be called.
