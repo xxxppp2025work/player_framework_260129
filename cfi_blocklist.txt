@@ -1,1 +1,1326 @@
-src:*frameworks/native/capi/*
+From 075cb42554c855f05aeff3c25141f281e8cf766b Mon Sep 17 00:00:00 2001
+From: z00654174 <z00654174@notesmail.huawei.com/>
+Date: Sun, 24 Aug 2025 18:46:13 +0800
+Subject: [PATCH] TicketNo:DTS2022071803909 Description:  lppbug Team:OTHERS
+ Feature or Bugfix:Bugfix Binary Source:NA PrivateCode(Yes/No):No
+
+Change-Id: I7abc64d758de105c85d3613b9b9fcb0881fe4175
+---
+ .../native/capi/common/native_player_magic.h  |   4 +
+ .../native/capi/lppplayer/native_lpp_common.h |  10 +
+ .../lppplayer/native_lpp_video_streamer.cpp   |  16 ++
+ .../video_streamer_impl.cpp                   |   7 +
+ .../native/media_service_helper/BUILD.gn      |   8 +-
+ interfaces/inner_api/native/BUILD.gn          |   7 +
+ interfaces/inner_api/native/lpp_capability.h  | 195 ++++++++++++++++++
+ interfaces/inner_api/native/lpp_common.h      |   2 +-
+ .../inner_api/native/lpp_video_streamer.h     |   9 +-
+ .../native/player_framework.versionscript     |   2 +
+ interfaces/kits/c/BUILD.gn                    |  46 +++++
+ interfaces/kits/c/lowpower_audio_sink_base.h  |   2 +-
+ interfaces/kits/c/lowpower_avsink_base.h      |  22 +-
+ interfaces/kits/c/lowpower_video_sink.h       |   1 -
+ .../src/hilpp_vstreamer_impl.cpp              |   1 +
+ services/include/i_media_service.h            |   2 +
+ services/services/BUILD.gn                    |   9 +-
+ .../server/lpp_video_streamer_server.h        |   2 +-
+ .../services/sa_media/client/media_client.cpp |  10 +
+ .../services/sa_media/client/media_client.h   |   1 +
+ .../sa_media/ipc/i_standard_media_service.h   |   5 +
+ .../sa_media/ipc/media_service_proxy.cpp      |  18 ++
+ .../sa_media/ipc/media_service_proxy.h        |   1 +
+ .../sa_media/ipc/media_service_stub.cpp       |  27 +++
+ .../sa_media/ipc/media_service_stub.h         |   2 +
+ .../server_manager/media_server_manager.cpp   |  16 ++
+ .../server_manager/media_server_manager.h     |   7 +-
+ test/BUILD.gn                                 |   2 -
+ .../avmetadatahelper_fuzzer/BUILD.gn          |   6 +
+ .../avmetadatahelperdatasrc_fuzzer/BUILD.gn   |  12 ++
+ .../avmetadatastub_fuzzer/BUILD.gn            |   6 +
+ .../avmetadatastublocal_fuzzer/BUILD.gn       |   6 +
+ test/fuzztest/common/stub_common.cpp          |   6 +
+ test/fuzztest/common/stub_common.h            |   1 +
+ .../lowpoweraudiosink_fuzzer/BUILD.gn         |   6 +
+ .../lowpowervideosink_fuzzer/BUILD.gn         |   6 +
+ .../player_fuzztest/playerapi_fuzzer/BUILD.gn |   6 +
+ .../playerdatasrc_fuzzer/BUILD.gn             |   6 +
+ .../player_fuzztest/playermp4_fuzzer/BUILD.gn |   6 +
+ .../player_fuzztest/playersei_fuzzer/BUILD.gn |   6 +
+ .../playerservicestub_fuzzer/BUILD.gn         |   6 +
+ .../playerservicestub_fuzzer.cpp              |   5 +
+ .../playerstub_fuzzer/BUILD.gn                |   6 +
+ .../screencaptureservicestub_fuzzer/BUILD.gn  |   6 +
+ test/unittest/avmetadatahelper_test/BUILD.gn  |   6 +
+ .../avmetadatahelper_impl_unit_test.cpp       |   6 +
+ .../lpp_video_streamer_unit_test/BUILD.gn     |   8 +-
+ .../media_server_manager_test/BUILD.gn        |   6 +
+ .../media_service_helper_test/BUILD.gn        |   6 +
+ .../player_service_stub_test/BUILD.gn         |   6 +
+ .../sa_media_client_unit_test/BUILD.gn        |   6 +
+ test/unittest/timeout_test/BUILD.gn           |   6 +
+ .../timeout_test/mock/mock_i_media_service.h  |   1 +
+ 53 files changed, 568 insertions(+), 13 deletions(-)
+ create mode 100644 interfaces/inner_api/native/lpp_capability.h
+
+diff --git a/frameworks/native/capi/common/native_player_magic.h b/frameworks/native/capi/common/native_player_magic.h
+index 83a1344c7..fea52bdea 100644
+--- a/frameworks/native/capi/common/native_player_magic.h
++++ b/frameworks/native/capi/common/native_player_magic.h
+@@ -90,4 +90,8 @@ struct OH_AVTranscoder_Config : public OHOS::RefBase {
+     virtual ~OH_AVTranscoder_Config() = default;
+ };
+ 
++struct OH_LowPowerAVSink_Capability : public OHOS::RefBase {
++    OH_LowPowerAVSink_Capability() = default;
++    virtual ~OH_LowPowerAVSink_Capability() = default;
++};
+ #endif // NATIVE_SCREEN_CAPTURE_MAGIC_H
+\ No newline at end of file
+diff --git a/frameworks/native/capi/lppplayer/native_lpp_common.h b/frameworks/native/capi/lppplayer/native_lpp_common.h
+index e72ec635e..4780f568e 100644
+--- a/frameworks/native/capi/lppplayer/native_lpp_common.h
++++ b/frameworks/native/capi/lppplayer/native_lpp_common.h
+@@ -35,6 +35,7 @@
+ #include "lpp_video_streamer.h"
+ #include "lpp_common.h"
+ #include "native_window.h"
++#include "lpp_capability.h"
+ 
+ namespace OHOS {
+ namespace Media {
+@@ -93,6 +94,15 @@ struct LowPowerVideoSinkObject : public OH_LowPowerVideoSink {
+     const std::shared_ptr<VideoStreamer> videoStreamer_ = nullptr;
+     AVSamplesBufferObject *framePacket_ = nullptr;
+ };
++
++struct LowPowerAVSinkCapabilityObject : public OH_LowPowerAVSink_Capability {
++    explicit LowPowerAVSinkCapabilityObject(std::shared_ptr<LppAvCapabilityInfo> lppCapibility)
++        : lppCapibility_(lppCapibility)
++    {}
++    ~LowPowerAVSinkCapabilityObject()  = default;
++    
++    std::shared_ptr<LppAvCapabilityInfo> lppCapibility_ = nullptr;
++};
+ }  // namespace Media
+ }  // namespace OHOS
+ #endif  // NATIVE_LPP_COMMON_H
+\ No newline at end of file
+diff --git a/frameworks/native/capi/lppplayer/native_lpp_video_streamer.cpp b/frameworks/native/capi/lppplayer/native_lpp_video_streamer.cpp
+index 2147b2427..94c60dfe5 100644
+--- a/frameworks/native/capi/lppplayer/native_lpp_video_streamer.cpp
++++ b/frameworks/native/capi/lppplayer/native_lpp_video_streamer.cpp
+@@ -634,6 +634,7 @@ OH_AVErrCode OH_LowPowerVideoSinkCallback_SetStreamChangedListener(
+     int32_t res = callback->SetStreamChangedListener(onStreamChanged, userData);
+     return LppMsErrToOHAvErr(res);
+ }
++
+ OH_AVErrCode OH_LowPowerVideoSinkCallback_SetFirstFrameDecodedListener(OH_LowPowerVideoSinkCallback *callback,
+     OH_LowPowerVideoSink_OnFirstFrameDecoded onFirstFrameDecoded, void *userData)
+ {
+@@ -643,3 +644,18 @@ OH_AVErrCode OH_LowPowerVideoSinkCallback_SetFirstFrameDecodedListener(OH_LowPow
+     int32_t res = callback->SetFirstFrameReadyListener(onFirstFrameDecoded, userData);
+     return LppMsErrToOHAvErr(res);
+ }
++
++OH_LowPowerAVSink_Capability *OH_LowPowerAVSink_GetCapability()
++{
++    MEDIA_LOGD("OH_LowPowerAVSink_GetCapability");
++    LppAvCapabilityInfo *info = VideoStreamerFactory::GetLppCapacity();
++    CHECK_AND_RETURN_RET_LOG(info != nullptr, nullptr, "info is nullptr!");
++    std::shared_ptr<LppAvCapabilityInfo> sharedPtr(info);
++    info = nullptr;
++    CHECK_AND_RETURN_RET_LOG(sharedPtr != nullptr, nullptr, "sharedPtr is nullptr!");
++    LowPowerAVSinkCapabilityObject *object = new(std::nothrow) LowPowerAVSinkCapabilityObject(sharedPtr);
++    CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "object is nullptr!");
++    MEDIA_LOGI("OH_LowPowerAVSink_Capability *OH_LowPowerAVSink_GetCapability() %{public}zu %{public}zu", 
++        object->lppCapibility_->videoCap_.size(), object->lppCapibility_->audioCap_.size());
++    return object;
++}
+diff --git a/frameworks/native/lpp_video_streamer/video_streamer_impl.cpp b/frameworks/native/lpp_video_streamer/video_streamer_impl.cpp
+index f7adadd72..d7bf73f3f 100644
+--- a/frameworks/native/lpp_video_streamer/video_streamer_impl.cpp
++++ b/frameworks/native/lpp_video_streamer/video_streamer_impl.cpp
+@@ -34,6 +34,13 @@ std::shared_ptr<VideoStreamer> VideoStreamerFactory::CreateByMime(const std::str
+     return impl;
+ }
+ 
++LppAvCapabilityInfo *VideoStreamerFactory::GetLppCapacity()
++{
++    LppAvCapabilityInfo *lppAvCapability = MediaServiceFactory::GetInstance().GetLppCapacity();
++    CHECK_AND_RETURN_RET_LOG(lppAvCapability != nullptr, nullptr, "VideoStreamerFactory::failed to GetLppCapacity");
++    return lppAvCapability;
++}
++
+ int32_t VideoStreamerImpl::Init(const std::string &mime)
+ {
+     MEDIA_LOGI("VideoStreamerImpl Init, mime %{public}s", mime.c_str());
+diff --git a/frameworks/native/media_service_helper/BUILD.gn b/frameworks/native/media_service_helper/BUILD.gn
+index a4124df86..357530135 100644
+--- a/frameworks/native/media_service_helper/BUILD.gn
++++ b/frameworks/native/media_service_helper/BUILD.gn
+@@ -100,9 +100,15 @@ ohos_shared_library("media_helper_client") {
+     "hilog:libhilog",
+     "image_framework:image_native",
+     "ipc:ipc_single",
+-    "media_foundation:media_foundation"
++    "media_foundation:media_foundation",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   innerapi_tags = [ "platformsdk" ]
+   subsystem_name = "multimedia"
+   part_name = "player_framework"
+diff --git a/interfaces/inner_api/native/BUILD.gn b/interfaces/inner_api/native/BUILD.gn
+index 10b2a4ae0..a89225c8c 100644
+--- a/interfaces/inner_api/native/BUILD.gn
++++ b/interfaces/inner_api/native/BUILD.gn
+@@ -218,8 +218,15 @@ ohos_shared_library("media_client") {
+     "ipc:ipc_single",
+     "qos_manager:qos",
+     "samgr:samgr_proxy",
++    "hdf_core:libhdi",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   public_external_deps = [
+     "graphic_2d:color_manager",
+     "media_foundation:media_foundation",
+diff --git a/interfaces/inner_api/native/lpp_capability.h b/interfaces/inner_api/native/lpp_capability.h
+new file mode 100644
+index 000000000..b78d734de
+--- /dev/null
++++ b/interfaces/inner_api/native/lpp_capability.h
+@@ -0,0 +1,195 @@
++/*
++ * Copyright (C) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#ifndef LPP_CAPABILITY_H
++#define LPP_CAPABILITY_H
++
++#include "media_log.h"
++#include <refbase.h>
++#ifdef SUPPORT_LPP_VIDEO_STRAMER
++#include "v1_0/ilow_power_player_factory.h"
++namespace PlayerHDI = OHOS::HDI::LowPowerPlayer::V1_0;
++#endif
++
++namespace OHOS {
++namespace Media {
++struct VideoMimeCapIpc : public Parcelable {
++public:
++	std::string mime_ = "";                              /** video/avc, video/hevc */
++	uint32_t minWidth_ = 0;
++	uint32_t minHeight_ = 0;
++	uint32_t maxWidth_ = 0;
++	uint32_t maxHeight_ = 0;
++    uint32_t maxPixelPerSecond_ = 0;
++    uint32_t maxInstance_ = 0;
++    bool isSupportDRM_ = false;
++    std::vector<uint32_t> supportHDRTypes_ = {};             /** HDR10, HDR10+, HDRVivid */
++#ifdef SUPPORT_LPP_VIDEO_STRAMER
++    VideoMimeCapIpc(const PlayerHDI::VideoMimeCap &videoMimeCap) 
++    {
++        mime_ = videoMimeCap.mime;
++        minWidth_ = videoMimeCap.minWidth;
++        minHeight_ = videoMimeCap.minHeight;
++        maxWidth_ = videoMimeCap.maxWidth;
++        maxHeight_ = videoMimeCap.maxHeight;
++        maxPixelPerSecond_ = videoMimeCap.maxPixelPerSecond;
++        maxInstance_ = videoMimeCap.maxInstance;
++        isSupportDRM_ = videoMimeCap.isSupportDRM;
++        for (uint32_t i = 0; i < videoMimeCap.supportHDRTypes.size(); i++) {
++            supportHDRTypes_.push_back(videoMimeCap.supportHDRTypes[i]);
++        }
++    }
++#endif
++
++    VideoMimeCapIpc() {}
++
++    bool Marshalling(Parcel &parcel) const override
++    {
++        parcel.WriteString(mime_);
++        parcel.WriteUint32(minWidth_);
++        parcel.WriteUint32(minHeight_);
++        parcel.WriteUint32(maxWidth_);
++        parcel.WriteUint32(maxHeight_);
++        parcel.WriteUint32(maxPixelPerSecond_);
++        parcel.WriteUint32(maxInstance_);
++        parcel.WriteBool(isSupportDRM_);
++        uint32_t typeSize = supportHDRTypes_.size();
++        parcel.WriteUint32(typeSize);
++        for (uint32_t i = 0; i < typeSize; i++) {
++            parcel.WriteUint32(supportHDRTypes_[i]);
++        }
++        return true;
++    }
++
++    void UnmarshallingSelf(Parcel &parcel)
++    {
++        mime_ = parcel.ReadString();
++        minWidth_ = parcel.ReadUint32();
++        minHeight_ = parcel.ReadUint32();
++        maxWidth_ = parcel.ReadUint32();
++        maxHeight_ = parcel.ReadUint32();
++        maxPixelPerSecond_ = parcel.ReadUint32();
++        maxInstance_ = parcel.ReadUint32();
++        isSupportDRM_ = parcel.ReadBool();
++        uint32_t typeSize = parcel.ReadUint32();
++        for (uint32_t i = 0; i < typeSize; i++) {
++            supportHDRTypes_.push_back(parcel.ReadUint32());
++        }
++    }
++};
++
++struct AudioMimeCapIpc : public Parcelable {
++public:
++	std::string mime_ = "";                               /** AAC, Flac, Vorbis, MPEG, G711mu, AMR(amrnb, amrwb), APE */
++	uint32_t sampleRate_ = 0;
++	uint32_t channelCount_ = 0;
++#ifdef SUPPORT_LPP_VIDEO_STRAMER
++    AudioMimeCapIpc(const PlayerHDI::AudioMimeCap &audioMimeCap)
++    {
++        mime_ = audioMimeCap.mime;
++        sampleRate_ = audioMimeCap.sampleRate;
++        channelCount_ = audioMimeCap.channelCount;
++    }
++#endif
++
++    AudioMimeCapIpc() {}
++
++    bool Marshalling(Parcel &parcel) const override
++    {
++        parcel.WriteString(mime_);
++        parcel.WriteUint32(sampleRate_);
++        parcel.WriteUint32(channelCount_);
++        return true;
++    }
++
++    void UnmarshallingSelf(Parcel &parcel)
++    {
++        mime_ = parcel.ReadString();
++        sampleRate_ = parcel.ReadUint32();
++        channelCount_ = parcel.ReadUint32();
++    }
++};
++
++struct LppAvCapabilityInfo : public Parcelable {
++public:
++    uint32_t maxInstance_ = 0;
++    std::vector<VideoMimeCapIpc> videoCap_ = {};           /** videoCap */
++    std::vector<AudioMimeCapIpc> audioCap_ = {};
++    
++    LppAvCapabilityInfo() {}
++
++#ifdef SUPPORT_LPP_VIDEO_STRAMER
++    void SetLppAvCapabilityInfo(PlayerHDI::LppAVCap &lppAVCap) 
++    {
++       maxInstance_ = lppAVCap.maxInstance;
++       for (uint32_t i = 0; i < lppAVCap.videoCap.size(); i++) {
++           VideoMimeCapIpc videoMimeCapIpc(lppAVCap.videoCap[i]);
++           videoCap_.push_back(videoMimeCapIpc);
++       }
++
++       for (uint32_t i = 0; i < lppAVCap.audioCap.size(); i++) {
++           AudioMimeCapIpc audioMimeCapIpc(lppAVCap.audioCap[i]);
++           audioCap_.push_back(audioMimeCapIpc);
++       }
++    }
++#endif
++
++    bool Marshalling(Parcel &parcel) const override
++    {
++        parcel.WriteUint32(maxInstance_);
++
++        parcel.WriteUint32(videoCap_.size());
++        for (uint32_t i = 0; i< videoCap_.size(); i++) {
++            videoCap_[i].Marshalling(parcel);
++        }
++
++        parcel.WriteUint32(audioCap_.size());
++        for (uint32_t i = 0; i< audioCap_.size(); i++) {
++            audioCap_[i].Marshalling(parcel);
++        }
++        return true;
++    }
++
++    static LppAvCapabilityInfo Unmarshalling(Parcel &parcel)
++    {
++        const uint32_t MAX_SIZE = 65535;
++        LppAvCapabilityInfo info;
++        info.maxInstance_ = parcel.ReadUint32();
++
++        uint32_t videoCapSize = parcel.ReadUint32();
++        if (videoCapSize > MAX_SIZE) {
++            return info;
++        }
++        for (uint32_t i = 0; i< videoCapSize; i++) {
++            VideoMimeCapIpc videoCap;
++            videoCap.UnmarshallingSelf(parcel);
++            info.videoCap_.push_back(videoCap);
++        }
++
++        uint32_t audioCapSize = parcel.ReadUint32();
++        if (audioCapSize > MAX_SIZE) {
++            return info;
++        }
++        for (uint32_t i = 0; i< audioCapSize; i++) {
++            AudioMimeCapIpc audioCap;
++            audioCap.UnmarshallingSelf(parcel);
++            info.audioCap_.push_back(audioCap);
++        }
++        return info;
++    }
++};
++}
++}
++#endif  // LPP_CAPABILITY_H
+\ No newline at end of file
+diff --git a/interfaces/inner_api/native/lpp_common.h b/interfaces/inner_api/native/lpp_common.h
+index 17f2ecac2..f42e2448e 100644
+--- a/interfaces/inner_api/native/lpp_common.h
++++ b/interfaces/inner_api/native/lpp_common.h
+@@ -27,7 +27,7 @@ enum LppErrCode : int32_t {
+     LPP_ERROR_OK = 0,
+     LPP_ERROR_UNKONWN,
+ };
+- 
++
+ class LppDataPacket : public OHOS::RefBase {
+ public:
+     
+diff --git a/interfaces/inner_api/native/lpp_video_streamer.h b/interfaces/inner_api/native/lpp_video_streamer.h
+index d29cd78a0..ac6a72fac 100644
+--- a/interfaces/inner_api/native/lpp_video_streamer.h
++++ b/interfaces/inner_api/native/lpp_video_streamer.h
+@@ -22,10 +22,9 @@
+ #include "meta/format.h"
+ #include "lpp_audio_streamer.h"
+ #include "lpp_common.h"
+-
++#include "lpp_capability.h"
+ namespace OHOS {
+ namespace Media {
+-
+ class VideoStreamerKeys {
+ public:
+     static constexpr std::string_view LPP_CURRENT_POSITION = "current_position";
+@@ -113,9 +112,15 @@ public:
+         (void)mime;
+         return nullptr;
+     }
++    static LppAvCapabilityInfo *GetLppCapacity()
++    {
++        return nullptr;
++    }
+ #else
+     static std::shared_ptr<VideoStreamer> CreateByMime(const std::string &mime);
++    static LppAvCapabilityInfo *GetLppCapacity();
+ #endif
++    
+ private:
+     VideoStreamerFactory() = default;
+     ~VideoStreamerFactory() = default;
+diff --git a/interfaces/inner_api/native/player_framework.versionscript b/interfaces/inner_api/native/player_framework.versionscript
+index e6a712c86..7dc3297e6 100644
+--- a/interfaces/inner_api/native/player_framework.versionscript
++++ b/interfaces/inner_api/native/player_framework.versionscript
+@@ -28,6 +28,8 @@
+       *OHOS::Media::ScreenCaptureFactory::CreateScreenCaptureMonitor*;
+       *OHOS::Media::ScreenCaptureControllerFactory::CreateScreenCaptureController*;
+       *OHOS::Media::AudioStreamerFactory::CreateByMime*;
++      *OHOS::Media::VideoStreamerFactory::CreatePlayer*;
++      *OHOS::Media::VideoStreamerFactory::GetLppCapacity*;
+       *OHOS::Media::VideoStreamerFactory::CreateByMime*;
+       *OHOS::Media::Format::*;
+       *OHOS::Media::VideoCaps::*;
+diff --git a/interfaces/kits/c/BUILD.gn b/interfaces/kits/c/BUILD.gn
+index 3e308f4a6..3d533721d 100644
+--- a/interfaces/kits/c/BUILD.gn
++++ b/interfaces/kits/c/BUILD.gn
+@@ -93,6 +93,13 @@ ohos_shared_library("native_avscreen_capture") {
+     "qos_manager:qos",
+     "window_manager:libdm",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   output_extension = "so"
+   subsystem_name = "multimedia"
+   part_name = "player_framework"
+@@ -133,6 +140,13 @@ ohos_shared_library("avplayer") {
+     "samgr:samgr_proxy",
+     "window_manager:libdm",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   if (player_framework_support_drm) {
+     public_external_deps = [
+       "drm_framework:drm_framework",
+@@ -187,6 +201,12 @@ ohos_shared_library("avrecorder") {
+     "window_manager:libdm",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   if (player_framework_support_auto_create_file) {
+     external_deps += [
+       "media_library:media_library",
+@@ -240,6 +260,12 @@ ohos_shared_library("avimage_generator") {
+     "window_manager:libdm",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   innerapi_tags = [ "ndk" ]
+ 
+   output_extension = "so"
+@@ -287,6 +313,13 @@ ohos_shared_library("avmetadata_extractor") {
+     "samgr:samgr_proxy",
+     "window_manager:libdm",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++  
+   if (player_framework_support_drm) {
+     public_external_deps = [
+       "drm_framework:drm_framework",
+@@ -341,6 +374,13 @@ ohos_shared_library("lowpower_avsink") {
+     "image_framework:pixelmap",
+     "hisysevent:libhisysevent",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   innerapi_tags = [ "ndk" ]
+ 
+   output_extension = "so"
+@@ -388,6 +428,12 @@ ohos_shared_library("avtranscoder") {
+     "window_manager:libdm",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   innerapi_tags = [ "ndk" ]
+ 
+   defines = []
+diff --git a/interfaces/kits/c/lowpower_audio_sink_base.h b/interfaces/kits/c/lowpower_audio_sink_base.h
+index 51fea73d2..93589ce6f 100644
+--- a/interfaces/kits/c/lowpower_audio_sink_base.h
++++ b/interfaces/kits/c/lowpower_audio_sink_base.h
+@@ -59,7 +59,7 @@ typedef struct OH_LowPowerAudioSink OH_LowPowerAudioSink;
+  * @since 20
+  */
+ typedef struct OH_LowPowerAudioSinkCallback OH_LowPowerAudioSinkCallback;
+- 
++
+ /**
+  * @brief When an error occurs in the running of the OH_LowPowerAudioSink instance, the function pointer will be called
+  * to report specific error information.
+diff --git a/interfaces/kits/c/lowpower_avsink_base.h b/interfaces/kits/c/lowpower_avsink_base.h
+index 27483c91d..1f5fdeb2e 100644
+--- a/interfaces/kits/c/lowpower_avsink_base.h
++++ b/interfaces/kits/c/lowpower_avsink_base.h
+@@ -52,7 +52,14 @@ extern "C" {
+  * @since 20
+  */
+ typedef struct OH_AVSamplesBuffer OH_AVSamplesBuffer;
+- 
++
++/**
++ * @brief Forward declaration of OH_LowPowerAVSink_Capability.
++ *
++ * @since 21
++ */
++typedef struct OH_LowPowerAVSink_Capability OH_LowPowerAVSink_Capability;
++
+ /**
+  * @brief Append one OH_AVBuffer data to framePacketBuffer instance.
+  *
+@@ -76,7 +83,20 @@ OH_AVErrCode OH_AVSamplesBuffer_AppendOneBuffer(OH_AVSamplesBuffer *samplesBuffe
+  * @since 20
+  */
+ int32_t OH_AVSamplesBuffer_GetRemainedCapacity(OH_AVSamplesBuffer *samplesBuffer);
++
++/**
++ * @brief Query the supported capabilities of a lowpower audio/video sink.
++ *
++ * This function queries and returns the capability set supported by the current 
++ * lowpower audio/video sink, including but not limited to supported media formats, etc.
++ *
++ * @return {OH_LowPowerAVSink_Capability*} 
++ *         - A pointer to the capability structure if the sink supports capability queries and the query is successful.
++ *         - nullptr if the sink does not support capability queries or the query fails.
+  
++ * @since 21
++ */
++OH_LowPowerAVSink_Capability *OH_LowPowerAVSink_GetCapability();
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/interfaces/kits/c/lowpower_video_sink.h b/interfaces/kits/c/lowpower_video_sink.h
+index d1c11f7e3..f363d3aa9 100644
+--- a/interfaces/kits/c/lowpower_video_sink.h
++++ b/interfaces/kits/c/lowpower_video_sink.h
+@@ -470,7 +470,6 @@ OH_AVErrCode OH_LowPowerVideoSinkCallback_SetFirstFrameDecodedListener(
+  */
+ OH_AVErrCode OH_LowPowerVideoSinkCallback_SetEosListener(OH_LowPowerVideoSinkCallback* callback,
+     OH_LowPowerVideoSink_OnEos onEos, void* userData);
+- 
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/services/engine/histreamer/lpp/lpp_video_streamer/src/hilpp_vstreamer_impl.cpp b/services/engine/histreamer/lpp/lpp_video_streamer/src/hilpp_vstreamer_impl.cpp
+index 782c14678..78becd0f9 100644
+--- a/services/engine/histreamer/lpp/lpp_video_streamer/src/hilpp_vstreamer_impl.cpp
++++ b/services/engine/histreamer/lpp/lpp_video_streamer/src/hilpp_vstreamer_impl.cpp
+@@ -85,6 +85,7 @@ int32_t HiLppVideoStreamerImpl::Init(const std::string &mime)
+     vdec_ = std::make_shared<LppVideoDecoderAdapter>(streamerId_, isLpp_);
+     bool switchToCommon = false;
+     auto ret = vdec_->Init(mime, switchToCommon);
++    FALSE_RETURN_V_MSG(switchToCommon == false, AV_ERR_UNSUPPORT, "lpp is not support");
+     FALSE_RETURN_V_MSG(ret == MSERR_OK, ret, "vdec_ init failed");
+     FALSE_LOG_MSG_W(!switchToCommon, "switch isLpp_ to false");
+     isLpp_ = isLpp_ ? !switchToCommon : isLpp_;
+diff --git a/services/include/i_media_service.h b/services/include/i_media_service.h
+index 9eed996ec..1c010933d 100644
+--- a/services/include/i_media_service.h
++++ b/services/include/i_media_service.h
+@@ -234,6 +234,8 @@ public:
+     virtual std::shared_ptr<ILppVideoStreamerService> CreateLppVideoStreamerService() = 0;
+ 
+     virtual int32_t DestroyLppVideoStreamerService(std::shared_ptr<ILppVideoStreamerService> lppVideoPlayer) = 0;
++
++    virtual LppAvCapabilityInfo *GetLppCapacity() = 0;
+ #endif
+ 
+     /**
+diff --git a/services/services/BUILD.gn b/services/services/BUILD.gn
+index 84494960d..e90102cd1 100644
+--- a/services/services/BUILD.gn
++++ b/services/services/BUILD.gn
+@@ -318,7 +318,14 @@ ohos_shared_library("media_service") {
+       "window_manager:session_manager_lite",
+     ]
+   }
+-
++  
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++      "hdf_core:libhdi",
++    ]
++  }
++  
+   if (player_framework_support_avsession_background) {
+     sources += [ "player/avsession_background/avsession_background.cpp" ]
+     external_deps += [
+diff --git a/services/services/lpp_video_streamer/server/lpp_video_streamer_server.h b/services/services/lpp_video_streamer/server/lpp_video_streamer_server.h
+index beec97728..1544d4297 100644
+--- a/services/services/lpp_video_streamer/server/lpp_video_streamer_server.h
++++ b/services/services/lpp_video_streamer/server/lpp_video_streamer_server.h
+@@ -102,7 +102,7 @@ public:
+     void OnTargetArrived(const int64_t targetPts, const bool isTimeout) override;
+     void OnFirstFrameReady() override;
+     void OnStreamChanged(Format &format) override;
+-
++    
+ private:
+     int32_t CreateStreamerEngine();
+     bool StateEnter(VideoState targetState, const std::string funcName = "");
+diff --git a/services/services/sa_media/client/media_client.cpp b/services/services/sa_media/client/media_client.cpp
+index 8252b1744..beab36136 100644
+--- a/services/services/sa_media/client/media_client.cpp
++++ b/services/services/sa_media/client/media_client.cpp
+@@ -399,6 +399,16 @@ int32_t MediaClient::DestroyLppAudioStreamerService(std::shared_ptr<ILppAudioStr
+ #endif
+ 
+ #ifdef SUPPORT_LPP_VIDEO_STRAMER
++LppAvCapabilityInfo *MediaClient::GetLppCapacity()
++{
++    MEDIA_LOGI("MediaClient::GetLppCapacity");
++    LppAvCapabilityInfo *lppAvCapabilityInfo = new LppAvCapabilityInfo();
++    CHECK_AND_RETURN_RET_LOG(IsAlived(), nullptr, "MediaServer Is Not Alived");
++    int32_t ret = mediaProxy_->GetLppCapacity(*lppAvCapabilityInfo);
++    CHECK_AND_RETURN_RET_LOG(ret == 0, nullptr, "MediaClient::GetLppCapacityfailed");
++    return lppAvCapabilityInfo;
++}
++
+ std::shared_ptr<ILppVideoStreamerService> MediaClient::CreateLppVideoStreamerService()
+ {
+     MEDIA_LOGI("CreateLppVideoStreamerService start");
+diff --git a/services/services/sa_media/client/media_client.h b/services/services/sa_media/client/media_client.h
+index 92e597c70..bad6945f6 100644
+--- a/services/services/sa_media/client/media_client.h
++++ b/services/services/sa_media/client/media_client.h
+@@ -94,6 +94,7 @@ public:
+ #ifdef SUPPORT_LPP_VIDEO_STRAMER
+     std::shared_ptr<ILppVideoStreamerService> CreateLppVideoStreamerService() override;
+     int32_t DestroyLppVideoStreamerService(std::shared_ptr<ILppVideoStreamerService> lppAudioPlayer) override;
++    LppAvCapabilityInfo *GetLppCapacity() override;
+ #endif
+     std::vector<pid_t> GetPlayerPids() override;
+ 
+diff --git a/services/services/sa_media/ipc/i_standard_media_service.h b/services/services/sa_media/ipc/i_standard_media_service.h
+index 80f81713f..f387decaa 100644
+--- a/services/services/sa_media/ipc/i_standard_media_service.h
++++ b/services/services/sa_media/ipc/i_standard_media_service.h
+@@ -20,6 +20,7 @@
+ #include "iremote_broker.h"
+ #include "iremote_proxy.h"
+ #include "iremote_stub.h"
++#include "lpp_capability.h"
+ #include <set>
+ 
+ namespace OHOS {
+@@ -81,6 +82,8 @@ public:
+ 
+     virtual int32_t ResetAllProxy() = 0;
+ 
++    virtual int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) = 0;
++
+     /**
+      * IPC code ID
+      */
+@@ -92,6 +95,8 @@ public:
+         GET_PLAYER_PIDS = 4,
+         FREEZE = 5,
+         RESET_ALL_PROXY = 6,
++        GET_RAMAINED_CAPACITY = 7,
++        GET_LPP_CAPABILITY = 8,
+     };
+ 
+     DECLARE_INTERFACE_DESCRIPTOR(u"IStandardMediaService");
+diff --git a/services/services/sa_media/ipc/media_service_proxy.cpp b/services/services/sa_media/ipc/media_service_proxy.cpp
+index c91e6ab56..595fd4b46 100644
+--- a/services/services/sa_media/ipc/media_service_proxy.cpp
++++ b/services/services/sa_media/ipc/media_service_proxy.cpp
+@@ -76,6 +76,24 @@ std::vector<pid_t> MediaServiceProxy::GetPlayerPids()
+     return res;
+ }
+ 
++int32_t MediaServiceProxy::GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) {
++    MEDIA_LOGI("MediaServiceProxy::GetLppCapacity");
++    MessageParcel data;
++    MessageParcel reply;
++    MessageOption option;
++    int32_t error = -1;
++    bool token = data.WriteInterfaceToken(MediaServiceProxy::GetDescriptor());
++    CHECK_AND_RETURN_RET_LOG(token, error, "Failed to write descriptor!");
++    error = Remote()->SendRequest(MediaServiceMsg::GET_LPP_CAPABILITY, data, reply, option);
++    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, error, "Failed to SendRequest");
++    int32_t ret = reply.ReadInt32();
++    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "Fail to MediaServiceProxy::GetLppCapacity");
++    lppAvCapability = LppAvCapabilityInfo::Unmarshalling(reply);
++    MEDIA_LOGI("MediaServiceProxy::GetLppCapacity %{public}zu %{public}zu", 
++        lppAvCapability.videoCap_.size(), lppAvCapability.audioCap_.size());
++    return ret;
++}
++
+ sptr<IRemoteObject> MediaServiceProxy::GetSubSystemAbility(IStandardMediaService::MediaSystemAbility subSystemId,
+     const sptr<IRemoteObject> &listener)
+ {
+diff --git a/services/services/sa_media/ipc/media_service_proxy.h b/services/services/sa_media/ipc/media_service_proxy.h
+index d43cf9827..3ce5b8619 100644
+--- a/services/services/sa_media/ipc/media_service_proxy.h
++++ b/services/services/sa_media/ipc/media_service_proxy.h
+@@ -41,6 +41,7 @@ public:
+ 
+     int32_t ResetAllProxy() override;
+ 
++    int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) override;
+ private:
+     bool IsGetSubSystemAbilityASync() const;
+     static inline BrokerDelegator<MediaServiceProxy> delegator_;
+diff --git a/services/services/sa_media/ipc/media_service_stub.cpp b/services/services/sa_media/ipc/media_service_stub.cpp
+index 0c701f82c..8955b126e 100644
+--- a/services/services/sa_media/ipc/media_service_stub.cpp
++++ b/services/services/sa_media/ipc/media_service_stub.cpp
+@@ -58,6 +58,8 @@ void MediaServiceStub::Init()
+         [this](MessageParcel &data, MessageParcel &reply) { return HandleFreezeStubForPids(data, reply); };
+     mediaFuncs_[RESET_ALL_PROXY] =
+         [this](MessageParcel &data, MessageParcel &reply) { return HandleResetAllProxy(data, reply); };
++    mediaFuncs_[GET_LPP_CAPABILITY] =
++        [this] (MessageParcel &data, MessageParcel &reply) { return GetLppCapacityStub(data, reply); };
+ }
+ 
+ int32_t MediaServiceStub::HandleFreezeStubForPids(MessageParcel &data, MessageParcel &reply)
+@@ -199,6 +201,17 @@ int32_t MediaServiceStub::ReleaseClientListenerStub(MessageParcel &data, Message
+     return MSERR_OK;
+ }
+ 
++int32_t MediaServiceStub::GetLppCapacityStub(MessageParcel &data, MessageParcel &reply)
++{
++    (void)data;
++    LppAvCapabilityInfo info;
++    int32_t ret = GetLppCapacity(info);
++    CHECK_AND_RETURN_RET_LOG(ret == 0, ret, "Failed to write descriptor!");
++    reply.WriteInt32(ret);
++    info.Marshalling(reply);
++    return MSERR_OK;
++}
++
+ int32_t MediaServiceStub::GetPlayerPidsStub(MessageParcel &data, MessageParcel &reply)
+ {
+     (void)data;
+@@ -222,6 +235,20 @@ std::vector<pid_t> MediaServiceStub::GetPlayerPids()
+     return MediaServerManager::GetInstance().GetPlayerPids();
+ }
+ 
++int32_t MediaServiceStub::GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) 
++{
++    MEDIA_LOGI("MediaServiceStub::GetLppCapacity");
++    #ifdef SUPPORT_LPP_VIDEO_STRAMER
++    int32_t ret = MediaServerManager::GetInstance().GetLppCapacity(lppAvCapability);
++    #else
++    int32_t ret = MSERR_UNKNOWN;
++    #endif
++    MEDIA_LOGI("MediaServiceStub::GetLppCapacity %{public}lu %{public}lu", 
++      lppAvCapability.videoCap_.size(), lppAvCapability.audioCap_.size());
++    CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_UNKNOWN, "MediaServiceStub::GetLppCapacity GetLppCapacity");
++    return ret;
++}
++
+ int32_t MediaServiceStub::GetSystemAbility(MessageParcel &data, MessageParcel &reply)
+ {
+     int32_t mediaSystemAbility = data.ReadInt32();
+diff --git a/services/services/sa_media/ipc/media_service_stub.h b/services/services/sa_media/ipc/media_service_stub.h
+index 46dbe0648..52e01926e 100644
+--- a/services/services/sa_media/ipc/media_service_stub.h
++++ b/services/services/sa_media/ipc/media_service_stub.h
+@@ -44,6 +44,8 @@ private:
+     int32_t HandleKillMediaService(MessageParcel &data, MessageParcel &reply);
+     void ReleaseClientListener() override;
+     std::vector<pid_t> GetPlayerPids() override;
++    int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) override;
++    int32_t GetLppCapacityStub(MessageParcel &data, MessageParcel &reply);
+     int32_t HandleFreezeStubForPids(MessageParcel &data, MessageParcel &reply);
+     int32_t HandleResetAllProxy(MessageParcel &data, MessageParcel &reply);
+     void ClientDied(pid_t pid);
+diff --git a/services/services/sa_media/server_manager/media_server_manager.cpp b/services/services/sa_media/server_manager/media_server_manager.cpp
+index 800e338f1..8579f7162 100644
+--- a/services/services/sa_media/server_manager/media_server_manager.cpp
++++ b/services/services/sa_media/server_manager/media_server_manager.cpp
+@@ -50,6 +50,10 @@
+ #include "player_xcollie.h"
+ #include "client/memory_collector_client.h"
+ #include <set>
++#ifdef SUPPORT_LPP_VIDEO_STRAMER
++#include "v1_0/ilow_power_player_factory.h"
++namespace PlayerHDI = OHOS::HDI::LowPowerPlayer::V1_0;
++#endif
+ 
+ namespace {
+ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "MediaServerManager"};
+@@ -530,6 +534,18 @@ sptr<IRemoteObject> MediaServerManager::CreateLppAudioPlayerStubObject()
+ #endif
+  
+ #ifdef SUPPORT_LPP_VIDEO_STRAMER
++int32_t MediaServerManager::GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) {
++    auto factory = PlayerHDI::ILowPowerPlayerFactory::Get(true);
++    CHECK_AND_RETURN_RET_LOG(factory != nullptr, UNKNOWN_ERROR, "MediaServerManager::GetLppCapacity is failed");
++    PlayerHDI::LppAVCap lppAVCap;
++    int32_t ret = factory->GetAVCapability(lppAVCap);
++    MEDIA_LOGI("MediaServerManager::GetLppCapacity %{public}lu %{public}lu", 
++        lppAVCap.videoCap.size(), lppAVCap.audioCap.size());
++    CHECK_AND_RETURN_RET_LOG(ret == 0, ret, "FAILED MediaServerManager::GetLppCapacity");
++    lppAvCapability.SetLppAvCapabilityInfo(lppAVCap);
++    return ret;
++}
++
+ sptr<IRemoteObject> MediaServerManager::CreateLppVideoPlayerStubObject()
+ {
+     MEDIA_LOGI("CreateLppVideoPlayerStubObject start");
+diff --git a/services/services/sa_media/server_manager/media_server_manager.h b/services/services/sa_media/server_manager/media_server_manager.h
+index ddc10e4bd..cf1f13ef2 100644
+--- a/services/services/sa_media/server_manager/media_server_manager.h
++++ b/services/services/sa_media/server_manager/media_server_manager.h
+@@ -25,10 +25,11 @@
+ #include "nocopyable.h"
+ #include "osal/task/task.h"
+ #include <set>
+-
++#include "lpp_capability.h"
+ namespace OHOS {
+ namespace Media {
+ using DumperEntry = std::function<int32_t(int32_t)>;
++
+ struct Dumper {
+     pid_t pid_;
+     pid_t uid_;
+@@ -79,6 +80,10 @@ public:
+ #endif
+     bool CanKillMediaService();
+     std::vector<pid_t> GetPlayerPids();
++#ifdef SUPPORT_LPP_VIDEO_STRAMER
++    int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability);
++#endif
++
+ private:
+     MediaServerManager();
+ #ifdef SUPPORT_PLAYER
+diff --git a/test/BUILD.gn b/test/BUILD.gn
+index b77ddfe3e..5026df271 100644
+--- a/test/BUILD.gn
++++ b/test/BUILD.gn
+@@ -106,7 +106,5 @@ group("media_unit_test") {
+ group("media_fuzz_test") {
+   testonly = true
+   deps = []
+-  if (player_framework_support_test) {
+     deps += [ "fuzztest:fuzztest" ]
+-  }
+ }
+diff --git a/test/fuzztest/avmetadata_fuzztest/avmetadatahelper_fuzzer/BUILD.gn b/test/fuzztest/avmetadata_fuzztest/avmetadatahelper_fuzzer/BUILD.gn
+index f56f5c51f..c28ba3a1e 100644
+--- a/test/fuzztest/avmetadata_fuzztest/avmetadatahelper_fuzzer/BUILD.gn
++++ b/test/fuzztest/avmetadata_fuzztest/avmetadatahelper_fuzzer/BUILD.gn
+@@ -51,4 +51,10 @@ ohos_fuzztest("AVmetadataHelperFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/avmetadata_fuzztest/avmetadatahelperdatasrc_fuzzer/BUILD.gn b/test/fuzztest/avmetadata_fuzztest/avmetadatahelperdatasrc_fuzzer/BUILD.gn
+index c10fb043f..a13ed5c15 100644
+--- a/test/fuzztest/avmetadata_fuzztest/avmetadatahelperdatasrc_fuzzer/BUILD.gn
++++ b/test/fuzztest/avmetadata_fuzztest/avmetadatahelperdatasrc_fuzzer/BUILD.gn
+@@ -62,4 +62,16 @@ ohos_fuzztest("AVmetadataHelperDataSrcFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/BUILD.gn b/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/BUILD.gn
+index e9cc035a6..792000b20 100644
+--- a/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/BUILD.gn
++++ b/test/fuzztest/avmetadata_fuzztest/avmetadatastub_fuzzer/BUILD.gn
+@@ -72,4 +72,10 @@ ohos_fuzztest("AVmetadataStubFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/avmetadata_fuzztest/avmetadatastublocal_fuzzer/BUILD.gn b/test/fuzztest/avmetadata_fuzztest/avmetadatastublocal_fuzzer/BUILD.gn
+index 75f52dfe9..5b51b1603 100644
+--- a/test/fuzztest/avmetadata_fuzztest/avmetadatastublocal_fuzzer/BUILD.gn
++++ b/test/fuzztest/avmetadata_fuzztest/avmetadatastublocal_fuzzer/BUILD.gn
+@@ -72,4 +72,10 @@ ohos_fuzztest("AVmetadataStubLocalFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++  
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/common/stub_common.cpp b/test/fuzztest/common/stub_common.cpp
+index dbe61db79..9d37ef03e 100644
+--- a/test/fuzztest/common/stub_common.cpp
++++ b/test/fuzztest/common/stub_common.cpp
+@@ -84,5 +84,11 @@ int32_t MediaServiceProxyFuzzer::ResetAllProxy()
+ {
+     return 0;
+ }
++
++int32_t MediaServiceProxyFuzzer::GetLppCapacity(LppAvCapabilityInfo &lppAvCapability)
++{
++    (void)lppAvCapability;
++    return 0;
++}
+ }
+ }
+\ No newline at end of file
+diff --git a/test/fuzztest/common/stub_common.h b/test/fuzztest/common/stub_common.h
+index d4d0d8465..fbec84cc6 100644
+--- a/test/fuzztest/common/stub_common.h
++++ b/test/fuzztest/common/stub_common.h
+@@ -42,6 +42,7 @@ public:
+     std::vector<pid_t> GetPlayerPids();
+     int32_t FreezeStubForPids(const std::set<int32_t> &pidList, bool isProxy);
+     int32_t ResetAllProxy();
++    int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability);
+ private:
+     static inline BrokerDelegator<MediaServiceProxyFuzzer> delegator_;
+ };
+diff --git a/test/fuzztest/lowpoweravsink_fuzztest/lowpoweraudiosink_fuzzer/BUILD.gn b/test/fuzztest/lowpoweravsink_fuzztest/lowpoweraudiosink_fuzzer/BUILD.gn
+index 741d4c9e6..0b013668d 100644
+--- a/test/fuzztest/lowpoweravsink_fuzztest/lowpoweraudiosink_fuzzer/BUILD.gn
++++ b/test/fuzztest/lowpoweravsink_fuzztest/lowpoweraudiosink_fuzzer/BUILD.gn
+@@ -88,4 +88,10 @@ ohos_fuzztest("LowPowerAudioSinkFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+\ No newline at end of file
+diff --git a/test/fuzztest/lowpoweravsink_fuzztest/lowpowervideosink_fuzzer/BUILD.gn b/test/fuzztest/lowpoweravsink_fuzztest/lowpowervideosink_fuzzer/BUILD.gn
+index c04d02a17..6549162fd 100644
+--- a/test/fuzztest/lowpoweravsink_fuzztest/lowpowervideosink_fuzzer/BUILD.gn
++++ b/test/fuzztest/lowpoweravsink_fuzztest/lowpowervideosink_fuzzer/BUILD.gn
+@@ -87,4 +87,10 @@ ohos_fuzztest("LowPowerVideoSinkFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+\ No newline at end of file
+diff --git a/test/fuzztest/player_fuzztest/playerapi_fuzzer/BUILD.gn b/test/fuzztest/player_fuzztest/playerapi_fuzzer/BUILD.gn
+index 1e1c412f4..5d11c1e30 100644
+--- a/test/fuzztest/player_fuzztest/playerapi_fuzzer/BUILD.gn
++++ b/test/fuzztest/player_fuzztest/playerapi_fuzzer/BUILD.gn
+@@ -86,4 +86,10 @@ ohos_fuzztest("PlayerApiFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+\ No newline at end of file
+diff --git a/test/fuzztest/player_fuzztest/playerdatasrc_fuzzer/BUILD.gn b/test/fuzztest/player_fuzztest/playerdatasrc_fuzzer/BUILD.gn
+index 679781a6f..6e7cd6556 100644
+--- a/test/fuzztest/player_fuzztest/playerdatasrc_fuzzer/BUILD.gn
++++ b/test/fuzztest/player_fuzztest/playerdatasrc_fuzzer/BUILD.gn
+@@ -86,4 +86,10 @@ ohos_fuzztest("PlayerDataSrcFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/player_fuzztest/playermp4_fuzzer/BUILD.gn b/test/fuzztest/player_fuzztest/playermp4_fuzzer/BUILD.gn
+index 7af6a73db..57250f252 100644
+--- a/test/fuzztest/player_fuzztest/playermp4_fuzzer/BUILD.gn
++++ b/test/fuzztest/player_fuzztest/playermp4_fuzzer/BUILD.gn
+@@ -72,4 +72,10 @@ ohos_fuzztest("PlayerMp4FuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/player_fuzztest/playersei_fuzzer/BUILD.gn b/test/fuzztest/player_fuzztest/playersei_fuzzer/BUILD.gn
+index 92bfc0496..5beb67f81 100644
+--- a/test/fuzztest/player_fuzztest/playersei_fuzzer/BUILD.gn
++++ b/test/fuzztest/player_fuzztest/playersei_fuzzer/BUILD.gn
+@@ -88,4 +88,10 @@ ohos_fuzztest("PlayerSeiFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/BUILD.gn b/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/BUILD.gn
+index 3f5c3455a..842919407 100644
+--- a/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/BUILD.gn
++++ b/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/BUILD.gn
+@@ -65,4 +65,10 @@ ohos_fuzztest("PlayerServiceStubFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/playerservicestub_fuzzer.cpp b/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/playerservicestub_fuzzer.cpp
+index 5375ce0fc..2adbafc08 100644
+--- a/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/playerservicestub_fuzzer.cpp
++++ b/test/fuzztest/player_fuzztest/playerservicestub_fuzzer/playerservicestub_fuzzer.cpp
+@@ -100,6 +100,11 @@ public:
+         return 0;
+     }
+ 
++    int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability)
++    {
++        (void)lppAvCapability;
++        return 0;
++    }
+ private:
+     static inline BrokerDelegator<MediaServiceProxyFuzzer> delegator_;
+ };
+diff --git a/test/fuzztest/player_fuzztest/playerstub_fuzzer/BUILD.gn b/test/fuzztest/player_fuzztest/playerstub_fuzzer/BUILD.gn
+index 7f2a5f875..9f5d404e6 100644
+--- a/test/fuzztest/player_fuzztest/playerstub_fuzzer/BUILD.gn
++++ b/test/fuzztest/player_fuzztest/playerstub_fuzzer/BUILD.gn
+@@ -72,4 +72,10 @@ ohos_fuzztest("PlayerStubFuzzTest") {
+     "safwk:system_ability_fwk",
+     "samgr:samgr_proxy",
+   ]
++
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ }
+diff --git a/test/fuzztest/screen_capture_fuzztest/screencaptureservicestub_fuzzer/BUILD.gn b/test/fuzztest/screen_capture_fuzztest/screencaptureservicestub_fuzzer/BUILD.gn
+index 6259df197..2a09ec0dc 100644
+--- a/test/fuzztest/screen_capture_fuzztest/screencaptureservicestub_fuzzer/BUILD.gn
++++ b/test/fuzztest/screen_capture_fuzztest/screencaptureservicestub_fuzzer/BUILD.gn
+@@ -78,5 +78,11 @@ ohos_fuzztest("ScreenCaptureServiceStubFuzzTest") {
+     "samgr:samgr_proxy",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++  
+   part_name = "player_framework"
+ }
+diff --git a/test/unittest/avmetadatahelper_test/BUILD.gn b/test/unittest/avmetadatahelper_test/BUILD.gn
+index fc9a6f0b2..fa8d2d30b 100644
+--- a/test/unittest/avmetadatahelper_test/BUILD.gn
++++ b/test/unittest/avmetadatahelper_test/BUILD.gn
+@@ -176,6 +176,12 @@ ohos_unittest("avmetadatahelper_unit_test") {
+     "samgr:samgr_proxy",
+     "window_manager:libwm",
+   ]
++  
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ 
+   if (player_framework_support_video) {
+     external_deps += [ "graphic_surface:surface" ]
+diff --git a/test/unittest/avmetadatahelper_test/avmetadatahelper_impl_unit_test.cpp b/test/unittest/avmetadatahelper_test/avmetadatahelper_impl_unit_test.cpp
+index 8d4166ebe..e5d703a2b 100644
+--- a/test/unittest/avmetadatahelper_test/avmetadatahelper_impl_unit_test.cpp
++++ b/test/unittest/avmetadatahelper_test/avmetadatahelper_impl_unit_test.cpp
+@@ -114,6 +114,12 @@ int32_t MediaClient::ResetAllProxy()
+     return 0;
+ }
+ 
++LppAvCapabilityInfo* MediaClient::GetLppCapacity()
++{
++    LppAvCapabilityInfo *lppAvCapabilityInfo = new LppAvCapabilityInfo();
++    return lppAvCapabilityInfo;
++}
++
+ namespace Test {
+ void AVMetadtahelperImplUnitTest::SetUpTestCase(void) {}
+ 
+diff --git a/test/unittest/lpp_unit_test/inner/lpp_video_streamer_unit_test/BUILD.gn b/test/unittest/lpp_unit_test/inner/lpp_video_streamer_unit_test/BUILD.gn
+index 172487a43..d0b1cc797 100644
+--- a/test/unittest/lpp_unit_test/inner/lpp_video_streamer_unit_test/BUILD.gn
++++ b/test/unittest/lpp_unit_test/inner/lpp_video_streamer_unit_test/BUILD.gn
+@@ -48,6 +48,12 @@ ohos_unittest("lpp_video_streamer_unit_test") {
+     "media_foundation:media_foundation"
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++  
+   resource_config_file =
+       "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
+-}
+\ No newline at end of file
++}
+diff --git a/test/unittest/media_server_manager_test/BUILD.gn b/test/unittest/media_server_manager_test/BUILD.gn
+index 833753a60..cc4174ef8 100644
+--- a/test/unittest/media_server_manager_test/BUILD.gn
++++ b/test/unittest/media_server_manager_test/BUILD.gn
+@@ -125,6 +125,12 @@ ohos_unittest("media_server_manager_test") {
+     "samgr:samgr_proxy",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   if (player_framework_support_video) {
+     external_deps += [ "graphic_surface:surface" ]
+   }
+diff --git a/test/unittest/media_service_helper_test/BUILD.gn b/test/unittest/media_service_helper_test/BUILD.gn
+index 292d28380..fd91a2a29 100644
+--- a/test/unittest/media_service_helper_test/BUILD.gn
++++ b/test/unittest/media_service_helper_test/BUILD.gn
+@@ -67,6 +67,12 @@ ohos_unittest("media_service_helper_unit_test") {
+     "ipc:ipc_single",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++
+   if (defined(global_parts_info) &&
+       defined(global_parts_info.multimedia_histreamer_ext)) {
+     defines = [ "SUBSCRIBE_HISTREAMER_EXT" ]
+diff --git a/test/unittest/player_service_stub_test/BUILD.gn b/test/unittest/player_service_stub_test/BUILD.gn
+index bd0938811..374bb3469 100644
+--- a/test/unittest/player_service_stub_test/BUILD.gn
++++ b/test/unittest/player_service_stub_test/BUILD.gn
+@@ -117,6 +117,12 @@ ohos_unittest("player_service_stub_test") {
+     external_deps += [ "graphic_surface:surface" ]
+   }
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++ 
+   if (player_framework_support_screen_capture_stopbycall) {
+     external_deps += [
+       "call_manager:tel_call_manager_api",
+diff --git a/test/unittest/sa_media_client_unit_test/BUILD.gn b/test/unittest/sa_media_client_unit_test/BUILD.gn
+index 475525407..354aca6d0 100644
+--- a/test/unittest/sa_media_client_unit_test/BUILD.gn
++++ b/test/unittest/sa_media_client_unit_test/BUILD.gn
+@@ -145,6 +145,12 @@ include_dirs = [
+     "$MEDIA_PLAYER_ROOT_DIR/services/services:media_service",
+     "$MEDIA_PLAYER_ROOT_DIR/services/utils:media_service_utils",
+   ]
++  
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
+ 
+   resource_config_file =
+       "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
+diff --git a/test/unittest/timeout_test/BUILD.gn b/test/unittest/timeout_test/BUILD.gn
+index 33812ec07..272035ee1 100644
+--- a/test/unittest/timeout_test/BUILD.gn
++++ b/test/unittest/timeout_test/BUILD.gn
+@@ -76,6 +76,12 @@ ohos_unittest("player_timeout_unit_test") {
+     "window_manager:libwm",
+   ]
+ 
++  if (player_framework_support_lowpower_av_sink) {
++    external_deps += [
++      "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
++    ]
++  }
++  
+   if (defined(global_parts_info) &&
+       defined(global_parts_info.multimedia_histreamer_ext)) {
+     defines = [ "SUBSCRIBE_HISTREAMER_EXT" ]
+diff --git a/test/unittest/timeout_test/mock/mock_i_media_service.h b/test/unittest/timeout_test/mock/mock_i_media_service.h
+index d95abad8c..4e3284a56 100644
+--- a/test/unittest/timeout_test/mock/mock_i_media_service.h
++++ b/test/unittest/timeout_test/mock/mock_i_media_service.h
+@@ -71,6 +71,7 @@ public:
+     MOCK_METHOD(std::shared_ptr<ILppVideoStreamerService>, CreateLppVideoStreamerService, (), (override));
+     MOCK_METHOD(int32_t,
+         DestroyLppVideoStreamerService, (std::shared_ptr<ILppVideoStreamerService> lppAudioPlayer), (override));
++    MOCK_METHOD(LppAvCapabilityInfo*, GetLppCapacity, (), (override));
+ #endif
+ 
+     MOCK_METHOD(sptr<IStandardMonitorService>, GetMonitorProxy, (), (override));
+-- 
+2.45.2.huawei.10
+
