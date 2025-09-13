@@ -41,6 +41,7 @@ std::string TimeFormatUtils::FormatDateTimeByTimeZone(const std::string &iso8601
 
     std::istringstream iss(iso8601Str);
     std::tm tm;
+    tm.tm_isdst = -1;
     if (!(iss >> std::get_time(&tm, "%Y-%m-%dT%H:%M:%S"))) {
         return iso8601Str;  // cant prase time
     }
