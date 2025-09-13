@@ -18,10 +18,10 @@ import("//foundation/multimedia/player_framework/config.gni")
 MEDIA_ROOT_DIR = "//foundation/multimedia/player_framework/"
 
 ##############################fuzztest##########################################
-ohos_fuzztest("MonitorServiceStubFuzzTest") {
+ohos_fuzztest("MonitorServiceStub1FuzzTest") {
   module_out_path = "$MODULE_OUTPUT_PATH/monitor"
   fuzz_config_file =
-      "$MEDIA_ROOT_DIR/test/fuzztest/monitor_fuzztest/monitorservicestub_fuzzer"
+      "$MEDIA_ROOT_DIR/test/fuzztest/monitor_fuzztest/monitorservicestub1_fuzzer"
   resource_config_file = "$MEDIA_ROOT_DIR/test/fuzztest/resource/ohos_test.xml"
 
   include_dirs = [
@@ -61,7 +61,7 @@ ohos_fuzztest("MonitorServiceStubFuzzTest") {
   if (player_framework_support_monitor) {
     sources = [
       "../../../../test/fuzztest/common/stub_common.cpp",
-      "monitorservicestub_fuzzer.cpp",
+      "monitorservicestub1_fuzzer.cpp",
     ]
   }
   deps = [
