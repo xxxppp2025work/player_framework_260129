@@ -223,6 +223,7 @@ private:
     int32_t HandlePopupWindowCase(Json::Value& root, const std::string &content);
     int32_t HandleStreamDataCase(Json::Value& root, const std::string &content);
     void PrepareSelectWindow(Json::Value &root);
+    bool IsSkipPrivacyWindow();
 
 #ifdef PC_STANDARD
     bool CheckCaptureSpecifiedWindowForSelectWindow();
@@ -235,6 +236,7 @@ private:
     int32_t MakeVirtualScreenMirrorForSpecifiedScreenForHopper(sptr<Rosen::Display> defaultDisplay,
         std::vector<ScreenId> mirrorIds);
     bool IsPickerPopUp();
+    bool CheckCustScrRecPermission();
 #endif
 #ifdef SUPPORT_SCREEN_CAPTURE_WINDOW_NOTIFICATION
     int32_t TryStartNotification();
@@ -301,6 +303,7 @@ private:
     std::vector<uint8_t> surfaceTypeList_ = {};
     std::atomic<bool> stopAcquireAudioBufferFromAudio_ = false;
     AVScreenCaptureMixMode recorderFileAudioType_ = AVScreenCaptureMixMode::INVALID_MODE;
+    std::atomic<bool> isSkipPrivacyWindow_ = false;
 
     int32_t sessionId_ = 0;
     int32_t notificationId_ = 0;
