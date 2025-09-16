@@ -78,9 +78,11 @@ static const std::string ICON_PATH_MIC = "/etc/screencapture/mic.svg";
 static const std::string ICON_PATH_MIC_OFF = "/etc/screencapture/mic_off.svg";
 static const std::string ICON_PATH_STOP = "/etc/screencapture/light.svg";
 static const std::string BACK_GROUND_COLOR = "#E84026";
+static const std::string SYS_SCR_RECR_KEY = "const.multimedia.screencapture.screenrecorderbundlename";
 #ifdef PC_STANDARD
 static const std::string SELECT_ABILITY_NAME = "SelectWindowAbility";
 static const int32_t SELECT_WINDOW_MISSION_ID_NUM_MAX = 2;
+static const std::string PERM_CUST_SCR_REC = "ohos.permission.CUSTOM_SCREEN_RECORDING";
 #endif
 static const int32_t SVG_HEIGHT = 80;
 static const int32_t SVG_WIDTH = 80;
@@ -1611,13 +1613,11 @@ int32_t ScreenCaptureServer::RequestUserPrivacyAuthority()
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " RequestUserPrivacyAuthority start.", FAKE_POINTER(this));
 
     if (isPrivacyAuthorityEnabled_) {
-        if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
-                .compare(appName_) != 0) {
-            return StartPrivacyWindow();
-        } else {
-            MEDIA_LOGI("ScreenCaptureServer::RequestUserPrivacyAuthority support screenrecorder");
+        if (IsSkipPrivacyWindow()) {
+            MEDIA_LOGI("ScreenCaptureServer::RequestUserPrivacyAuthority skip privacy window");
             return MSERR_OK;
         }
+        return StartPrivacyWindow();
     }
 
     MEDIA_LOGI("privacy notification window not support, go on to check CAPTURE_SCREEN permission");
@@ -2345,9 +2345,7 @@ int32_t ScreenCaptureServer::StartScreenCaptureInner(bool isPrivacyAuthorityEnab
             return ret;
         }
 
-        if (isPrivacyAuthorityEnabled_ &&
-            GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
-                .compare(appName_) != 0) {
+        if (isPrivacyAuthorityEnabled_ && !IsSkipPrivacyWindow()) {
             MEDIA_LOGI("Wait for user interactions to ALLOW/DENY capture");
             return MSERR_OK;
         }
@@ -2936,6 +2934,16 @@ uint64_t ScreenCaptureServer::GetDisplayIdOfWindows(uint64_t displayId)
 }
 
 #ifdef PC_STANDARD
+bool ScreenCaptureServer::CheckCustScrRecPermission()
+{
+    CHECK_AND_RETURN_RET_LOG(Security::AccessToken::AccessTokenKit::VerifyAccessToken(
+        appInfo_.appTokenId, PERM_CUST_SCR_REC) == Security::AccessToken::PERMISSION_GRANTED,
+        false, "verify custom screen recording failed");
+    auto ret = PrivacyKit::AddPermissionUsedRecord(appInfo_.appTokenId, PERM_CUST_SCR_REC, 1, 0);
+    TRUE_LOG(ret != 0, MEDIA_LOGE, "add screen capture record error: %{public}d", ret);
+    return true;
+}
+
 bool ScreenCaptureServer::IsHopper()
 {
     std::string foldScreenFlag = system::GetParameter("const.window.foldscreen.type", "0,0,0,0");
@@ -4170,6 +4178,9 @@ int32_t ScreenCaptureServer::StopScreenCapture()
 
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCapture E", FAKE_POINTER(this));
     isScreenCaptureAuthority_ = false;
+#ifdef PC_STANDARD
+    isSkipPrivacyWindow_ = false;
+#endif
     return ret;
 }
 
@@ -4285,6 +4296,19 @@ void ScreenCaptureServer::AppPrivacyProtected(ScreenId& virtualScreenId, bool ap
     } else {
         MEDIA_LOGI("AppPrivacyProtected SetScreenSkipProtectedWindow failed, ret: %{public}d", ret);
     }
+}
+
+bool ScreenCaptureServer::IsSkipPrivacyWindow()
+{
+#ifdef PC_STANDARD
+    if (isSkipPrivacyWindow_) {
+        return !IsPickerPopUp();
+    }
+    isSkipPrivacyWindow_ = GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_ || CheckCustScrRecPermission();
+    return isSkipPrivacyWindow_ && !IsPickerPopUp();
+#else
+    return GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_;
+#endif
 }
 
 ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(
