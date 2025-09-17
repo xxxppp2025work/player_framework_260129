@@ -385,7 +385,8 @@ int32_t CreateMediaInfo(CallType callType, int32_t uid, uint64_t instanceId)
             auto it = ctUidToMediaInfo->second.find(uid);
             if (it != ctUidToMediaInfo->second.end()) {
                 it->second.push_back(metaAppIdPair);
-                curInsNumber = it->second.size();
+                auto sizeVal = it->second.size();
+                curInsNumber = static_cast<int32_t>(sizeVal);
                 MEDIA_LOG_I("CreateMediaInfo: Successfully inserted metaAppIdPair for uid ");
             } else {
                 ctUidToMediaInfo->second[uid].push_back(metaAppIdPair);
@@ -501,7 +502,8 @@ void UpdateMaxInsNumberMap(CallType callType)
         int32_t& maxNum = info.second;
         auto it = ctUidToMediaInfo->second.find(uid);
         if (it != ctUidToMediaInfo->second.end()) {
-            maxNum = it->second.size();
+            auto sizeVal = it->second.size();
+            maxNum = static_cast<int32_t>(sizeVal);
         } else {
             maxNum = 0;
             keysToRemove.push_back(uid);
