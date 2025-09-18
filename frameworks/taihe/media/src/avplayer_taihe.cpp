@@ -1669,10 +1669,7 @@ void AVPlayerImpl::StopSync()
         MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask Out", FAKE_POINTER(this));
     }
     MEDIA_LOGI("Wait TaiheStop Task Start");
-    auto t1 = std::thread([context]() {
-        context->CheckTaskResult();
-    });
-    t1.detach();
+    context->CheckTaskResult();
     MEDIA_LOGI("Wait TaiheStop Task End");
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop Out", FAKE_POINTER(this));
 }
