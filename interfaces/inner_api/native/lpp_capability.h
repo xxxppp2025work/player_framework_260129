@@ -83,6 +83,8 @@ public:
         maxInstance_ = parcel.ReadUint32();
         isSupportDRM_ = parcel.ReadBool();
         uint32_t typeSize = parcel.ReadUint32();
+        if(typeSize > 1000)
+            typeSize = 1000;
         for (uint32_t i = 0; i < typeSize; i++) {
             supportHDRTypes_.push_back(parcel.ReadUint32());
         }
