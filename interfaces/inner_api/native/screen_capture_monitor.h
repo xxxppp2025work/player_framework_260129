@@ -80,7 +80,7 @@ public:
 
         /**
          * @brief Notify when screen capture died.
-         * @since 22
+         * @since 1.0
          * @version 1.0
          */
         virtual void OnScreenCaptureDied() = 0;
