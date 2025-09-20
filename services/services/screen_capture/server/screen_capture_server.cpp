@@ -2980,7 +2980,7 @@ bool ScreenCaptureServer::IsPickerPopUp()
 
 void ScreenCaptureServer::SetTimeoutScreenoffDisableLock(bool lockScreen)
 {
-    MEDIA_LOGI("SetTimeoutScreenoffDisableLock Start lockScreen %{public}d",lockScreen);
+    MEDIA_LOGI("SetTimeoutScreenoffDisableLock Start lockScreen %{public}d", lockScreen);
         int result = Security::AccessToken::AccessTokenKit::VerifyAccessToken(appInfo_.appTokenId,
         "ohos.permission.TIMEOUT_SCREENOFF_DISABLE_LOCK");
     if (result != Security::AccessToken::PERMISSION_GRANTED) {
@@ -2992,9 +2992,9 @@ void ScreenCaptureServer::SetTimeoutScreenoffDisableLock(bool lockScreen)
     auto powerErrors = OHOS::PowerMgr::PowerMgrClient::GetInstance()
                                 .LockScreenAfterTimingOutWithAppid(appInfo_.appTokenId, lockScreen);
     MEDIA_LOGI("SetTimeoutScreenoffDisableLock PowerMgrClient::LockScreenAfterTimingOutWithAppid end");
-    if (powerErrors == OHOS::PowerMgr::PowerErrors::ERR_OK ) {
+    if (powerErrors == OHOS::PowerMgr::PowerErrors::ERR_OK) {
         MEDIA_LOGI("SetTimeoutScreenoffDisableLock success");
-    }else{
+    } else {
         MEDIA_LOGE("SetTimeoutScreenoffDisableLock error %{public}d", powerErrors);
     }
 }
