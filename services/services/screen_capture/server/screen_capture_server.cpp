@@ -2938,11 +2938,12 @@ uint64_t ScreenCaptureServer::GetDisplayIdOfWindows(uint64_t displayId)
 #ifdef PC_STANDARD
 bool ScreenCaptureServer::CheckCustScrRecPermission()
 {
+    MEDIA_LOGI("Verify custom screen recording permission");
     CHECK_AND_RETURN_RET_LOG(Security::AccessToken::AccessTokenKit::VerifyAccessToken(
         appInfo_.appTokenId, PERM_CUST_SCR_REC) == Security::AccessToken::PERMISSION_GRANTED,
-        false, "verify custom screen recording failed");
+        false, "Verify custom screen recording failed");
     auto ret = PrivacyKit::AddPermissionUsedRecord(appInfo_.appTokenId, PERM_CUST_SCR_REC, 1, 0);
-    TRUE_LOG(ret != 0, MEDIA_LOGE, "add screen capture record error: %{public}d", ret);
+    TRUE_LOG(ret != 0, MEDIA_LOGE, "Add screen capture record error: %{public}d", ret);
     return true;
 }
 
