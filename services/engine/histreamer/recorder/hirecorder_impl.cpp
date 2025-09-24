@@ -365,7 +365,8 @@ sptr<Surface> HiRecorderImpl::GetMetaSurface(int32_t sourceId)
 
     if (SourceIdGenerator::IsMeta(sourceId) &&
         (GetMetaSourceType(sourceId) > VIDEO_META_SOURCE_INVALID &&
-        GetMetaSourceType(sourceId) < VIDEO_META_SOURCE_BUTT)) {
+        GetMetaSourceType(sourceId) < VIDEO_META_SOURCE_BUTT) &&
+        metaDataFilters_.find(sourceId) != metaDataFilters_.end()) {
         producerMetaSurface_ = metaDataFilters_.at(sourceId)->GetInputMetaSurface();
     }
     return producerMetaSurface_;

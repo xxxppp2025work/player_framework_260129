@@ -572,6 +572,10 @@ int32_t RecorderServiceStub::SetVideoSource(MessageParcel &data, MessageParcel &
     if (!(data.ReadInt32(source))) {
         return MSERR_INVALID_VAL;
     }
+    if (source < static_cast<int32_t>(VideoSourceType::VIDEO_SOURCE_SURFACE_YUV) ||
+        source >= static_cast<int32_t>(VideoSourceType::VIDEO_SOURCE_BUTT)) {
+        return MSERR_INVALID_VAL;
+    }
 
     VideoSourceType sourceType = static_cast<VideoSourceType>(source);
     int32_t sourceId = 0;
@@ -587,6 +591,10 @@ int32_t RecorderServiceStub::SetVideoEncoder(MessageParcel &data, MessageParcel 
     int32_t encoder = 0;
 
     if (!(data.ReadInt32(sourceId) && data.ReadInt32(encoder))) {
+        return MSERR_INVALID_VAL;
+    }
+    if (encoder < static_cast<int32_t>(VideoCodecFormat::VIDEO_DEFAULT) ||
+        encoder >= static_cast<int32_t>(VideoCodecFormat::VIDEO_CODEC_FORMAT_BUTT)) {
         return MSERR_INVALID_VAL;
     }
 
@@ -707,6 +715,10 @@ int32_t RecorderServiceStub::SetMetaSource(MessageParcel &data, MessageParcel &r
     if (!(data.ReadInt32(source))) {
         return MSERR_INVALID_VAL;
     }
+    if (source <= static_cast<int32_t>(MetaSourceType::VIDEO_META_SOURCE_INVALID) ||
+        source >= static_cast<int32_t>(MetaSourceType::VIDEO_META_SOURCE_BUTT)) {
+        return MSERR_INVALID_VAL;
+    }
 
     MetaSourceType sourceType = static_cast<MetaSourceType>(source);
     int32_t sourceId = 0;
@@ -813,6 +825,10 @@ int32_t RecorderServiceStub::SetAudioEncoder(MessageParcel &data, MessageParcel 
     if (!(data.ReadInt32(sourceId) && data.ReadInt32(format))) {
         return MSERR_INVALID_VAL;
     }
+    if (format < static_cast<int32_t>(AudioCodecFormat::AUDIO_DEFAULT) ||
+        format >= static_cast<int32_t>(AudioCodecFormat::AUDIO_CODEC_FORMAT_BUTT)) {
+        return MSERR_INVALID_VAL;
+    }
 
     AudioCodecFormat encoderFormat = static_cast<AudioCodecFormat>(format);
     reply.WriteInt32(SetAudioEncoder(sourceId, encoderFormat));
@@ -865,6 +881,10 @@ int32_t RecorderServiceStub::SetDataSource(MessageParcel &data, MessageParcel &r
     if (!(data.ReadInt32(type))) {
         return MSERR_INVALID_VAL;
     }
+    if (type <= static_cast<int32_t>(DataSourceType::DATA_SOURCE_INVALID) ||
+        type >= static_cast<int32_t>(DataSourceType::DATA_SOURCE_BUTT)) {
+        return MSERR_INVALID_VAL;
+    }
 
     int32_t sourceId = 0;
     DataSourceType dataType = static_cast<DataSourceType>(type);
@@ -893,6 +913,10 @@ int32_t RecorderServiceStub::SetOutputFormat(MessageParcel &data, MessageParcel 
     if (!(data.ReadInt32(type))) {
         return MSERR_INVALID_VAL;
     }
+    if (type < static_cast<int32_t>(OutputFormatType::FORMAT_DEFAULT) ||
+        type >= static_cast<int32_t>(OutputFormatType::FORMAT_BUTT)) {
+        return MSERR_INVALID_VAL;
+    }
 
     OutputFormatType formatType = static_cast<OutputFormatType>(type);
     reply.WriteInt32(SetOutputFormat(formatType));
@@ -912,6 +936,10 @@ int32_t RecorderServiceStub::SetFileGenerationMode(MessageParcel &data, MessageP
     int32_t mode = 0;
 
     if (!(data.ReadInt32(mode))) {
+        return MSERR_INVALID_VAL;
+    }
+    if (mode <= static_cast<int32_t>(FileGenerationMode::FILE_GENERATION_MODE_INVALID) ||
+        mode >= static_cast<int32_t>(FileGenerationMode::FILE_GENERATION_MODE_BUTT)) {
         return MSERR_INVALID_VAL;
     }
 
@@ -1176,6 +1204,10 @@ int32_t RecorderServiceStub::TransmitQos(MessageParcel &data, MessageParcel &rep
     int32_t level = 0;
 
     if (!(data.ReadInt32(level))) {
+        return MSERR_INVALID_VAL;
+    }
+    if (level < static_cast<int32_t>(QOS::QosLevel::QOS_BACKGROUND) ||
+        level > static_cast<int32_t>(QOS::QosLevel::QOS_MAX)) {
         return MSERR_INVALID_VAL;
     }
 
