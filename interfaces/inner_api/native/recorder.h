@@ -35,8 +35,12 @@ using ConfigMap = std::map<std::string, int32_t>;
 constexpr size_t DEVICE_INFO_SIZE_LIMIT = 30; // 30 from audioCapture
 
 enum FileGenerationMode : int32_t {
+    /** Invalid file generation mode */
+    FILE_GENERATION_MODE_INVALID = -1,
     APP_CREATE = 0,
     AUTO_CREATE_CAMERA_SCENE = 1,
+    /** Invalid value */
+    FILE_GENERATION_MODE_BUTT,
 };
 
 /**
@@ -107,8 +111,12 @@ enum AudioSourceType : int32_t {
  * @version 1.0
  */
 enum DataSourceType : int32_t {
+    /** Invalid data source */
+    DATA_SOURCE_INVALID = -1,
     /** meta data source */
-    METADATA = 0
+    METADATA = 0,
+    /** Invalid value */
+    DATA_SOURCE_BUTT,
 };
 
 /**
