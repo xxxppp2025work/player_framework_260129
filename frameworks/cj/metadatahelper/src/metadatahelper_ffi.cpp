@@ -84,6 +84,15 @@ FFI_EXPORT int32_t FfiFetchMetadata(int64_t id, CAVMetadata* data)
     return instance->FetchMetadata(data);
 }
 
+FFI_EXPORT int32_t FfiFetchMetadataV2(int64_t id, CAVMetadataV2* data)
+{
+    auto instance = FFI::FFIData::GetData<CJAVMetadataExtractorImpl>(id);
+    if (instance == nullptr) {
+        return MSERR_UNKNOWN;
+    }
+    return instance->FetchMetadataV2(data);
+}
+
 FFI_EXPORT int64_t FfiFetchAlbumCover(int64_t id)
 {
     auto instance = FFI::FFIData::GetData<CJAVMetadataExtractorImpl>(id);
@@ -91,6 +100,15 @@ FFI_EXPORT int64_t FfiFetchAlbumCover(int64_t id)
         return 0;
     }
     return instance->FetchAlbumCover();
+}
+
+FFI_EXPORT RetDataI64 FfiFetchAlbumCoverV2(int64_t id)
+{
+    auto instance = FFI::FFIData::GetData<CJAVMetadataExtractorImpl>(id);
+    if (instance == nullptr) {
+        return {.code = MSERR_UNKNOWN, .data = 0};
+    }
+    return instance->FetchAlbumCoverV2();
 }
 
 FFI_EXPORT int32_t FfiAVMetadataExtractorGetFdSrc(int64_t id, CAVFileDescriptor* fd)
@@ -147,6 +165,49 @@ FFI_EXPORT int32_t FfiAVMetadataExtractorRelease(int64_t id)
     }
     instance->Release();
     return MSERR_OK;
+}
+
+FFI_EXPORT int32_t FfiAVMetadataExtractorReleaseV2(int64_t id)
+{
+    auto instance = FFI::FFIData::GetData<CJAVMetadataExtractorImpl>(id);
+    if (instance == nullptr) {
+        return MSERR_UNKNOWN;
+    }
+    return instance->ReleaseV2();
+}
+
+FFI_EXPORT void FfiCCustomInfoFree(CCustomInfo obj)
+{
+    int index = 0;
+    for (; index < obj.size; index++) {
+        free(obj.key + index);
+        free(obj.value + index);
+    }
+    free(obj.key);
+    free(obj.value);
+    obj.size = 0;
+}
+
+FFI_EXPORT void FfiCAVMetadataV2Free(CAVMetadataV2 obj)
+{
+    free(obj.album);
+    free(obj.albumArtist);
+    free(obj.artist);
+    free(obj.author);
+    free(obj.dateTime);
+    free(obj.dateTimeFormat);
+    free(obj.composer);
+    free(obj.duration);
+    free(obj.genre);
+    free(obj.hasAudio);
+    free(obj.hasVideo);
+    free(obj.mimeType);
+    free(obj.trackCount);
+    free(obj.sampleRate);
+    free(obj.title);
+    free(obj.videoHeight);
+    free(obj.videoWidth);
+    free(obj.videoOrientation);
 }
 }
 } // namespace Media

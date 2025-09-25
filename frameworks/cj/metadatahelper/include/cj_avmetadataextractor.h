@@ -36,13 +36,16 @@ public:
     CJAVMetadataExtractorImpl();
     ~CJAVMetadataExtractorImpl();
     int32_t FetchMetadata(CAVMetadata* data);
+    int32_t FetchMetadataV2(CAVMetadataV2* data);
     int64_t FetchAlbumCover();
+    RetDataI64 FetchAlbumCoverV2();
     int32_t SetAVFileDescriptor(CAVFileDescriptor file);
     int32_t GetAVFileDescriptor(CAVFileDescriptor* file);
     int32_t SetAVDataSrcDescriptor(CAVDataSrcDescriptor data);
     int32_t GetAVDataSrcDescriptor(CAVDataSrcDescriptor* data);
     RetDataI64 FetchFrameByTime(int64_t timeUs, int32_t option, const CPixelMapParams& param);
     void Release();
+    int32_t ReleaseV2();
 private:
     std::shared_ptr<AVMetadataHelper> helper_ = nullptr;
     std::shared_ptr<CJHelperDataSourceCallback> dataSrcCb_ = nullptr;

@@ -38,9 +38,20 @@ typedef struct {
 } CAVDataSrcDescriptor;
 
 typedef struct {
+    int32_t value;
+    bool isValid;
+} CHdrType;
+
+typedef struct {
     float latitude;
     float longitude;
 } CLocation;
+
+typedef struct {
+    float latitude;
+    float longitude;
+    bool isValid;
+} CLocationV2;
 
 typedef struct {
     char** key;
@@ -71,5 +82,29 @@ typedef struct {
     CLocation location;
     CCustomInfo customInfo;
 } CAVMetadata;
+
+typedef struct {
+    char* album;
+    char* albumArtist;
+    char* artist;
+    char* author;
+    char* dateTime;
+    char* dateTimeFormat;
+    char* composer;
+    char* duration;
+    char* genre;
+    char* hasAudio;
+    char* hasVideo;
+    char* mimeType;
+    char* trackCount;
+    char* sampleRate;
+    char* title;
+    char* videoHeight;
+    char* videoWidth;
+    char* videoOrientation;
+    CHdrType hdrType;
+    CLocationV2 location;
+    CCustomInfo customInfo;
+} CAVMetadataV2;
 
 #endif // METADATAHELPER_UTIL_H

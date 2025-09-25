@@ -101,6 +101,23 @@ bool CreateLocation(std::shared_ptr<Meta>& meta, CLocation& loc, std::string key
     return ret;
 }
 
+bool CreateLocation(std::shared_ptr<Meta>& meta, CLocationV2& loc, std::string key)
+{
+    bool ret = true;
+    float dValue;
+    ret = meta->GetData(key, dValue);
+    CHECK_AND_RETURN_RET_LOG(ret, ret, "GetData failed, key %{public}s", key.c_str());
+    if (key == "latitude") {
+        loc.latitude = dValue;
+        loc.isValid = true;
+    }
+    if (key == "longitude") {
+        loc.longitude = dValue;
+        loc.isValid = true;
+    }
+    return ret;
+}
+
 bool SetHdrType(std::shared_ptr<Meta>& meta, std::string key, CAVMetadata& result)
 {
     bool ret = true;
@@ -108,6 +125,17 @@ bool SetHdrType(std::shared_ptr<Meta>& meta, std::string key, CAVMetadata& resul
     ret = meta->GetData(key, value);
     CHECK_AND_RETURN_RET_LOG(ret, ret, "GetData failed, key %{public}s", key.c_str());
     result.hdrType = value;
+    return ret;
+}
+
+bool SetHdrType(std::shared_ptr<Meta>& meta, std::string key, CAVMetadataV2& result)
+{
+    bool ret = true;
+    int32_t value;
+    ret = meta->GetData(key, value);
+    CHECK_AND_RETURN_RET_LOG(ret, ret, "GetData failed, key %{public}s", key.c_str());
+    result.hdrType.value = value;
+    result.hdrType.isValid = true;
     return ret;
 }
 
@@ -135,7 +163,47 @@ char** CAVMetadataGetStrValue(CAVMetadata& data, const std::string key)
     return ret;
 }
 
+char** CAVMetadataGetStrValue(CAVMetadataV2& data, const std::string key)
+{
+    char** ret = nullptr;
+    if (key == "album") { ret = &(data.album); }
+    if (key == "albumArtist") { ret = &(data.albumArtist); }
+    if (key == "artist") { ret = &(data.artist); }
+    if (key == "author") { ret = &(data.author); }
+    if (key == "dateTime") { ret = &(data.dateTime); }
+    if (key == "dateTimeFormat") { ret = &(data.dateTimeFormat); }
+    if (key == "composer") { ret = &(data.composer); }
+    if (key == "duration") { ret = &(data.duration); }
+    if (key == "genre") { ret = &(data.genre); }
+    if (key == "hasAudio") { ret = &(data.hasAudio); }
+    if (key == "hasVideo") { ret = &(data.hasVideo); }
+    if (key == "mimeType") { ret = &(data.mimeType); }
+    if (key == "trackCount") { ret = &(data.trackCount); }
+    if (key == "sampleRate") { ret = &(data.sampleRate); }
+    if (key == "title") { ret = &(data.title); }
+    if (key == "videoHeight") { ret = &(data.videoHeight); }
+    if (key == "videoWidth") { ret = &(data.videoWidth); }
+    if (key == "videoOrientation") { ret = &(data.videoOrientation); }
+    return ret;
+}
+
 bool SetMetadata(std::shared_ptr<Meta>& meta, std::string key, CAVMetadata& result)
+{
+    bool ret = true;
+    std::string sValue;
+    ret = meta->GetData(key, sValue);
+    CHECK_AND_RETURN_RET_LOG(ret, ret, "GetData failed, key %{public}s", key.c_str());
+    auto ptr = CAVMetadataGetStrValue(result, key);
+    if (ptr == nullptr) {
+        MEDIA_LOGE("GetValue failed, key %{public}s", key.c_str());
+        return false;
+    }
+    CHECK_AND_RETURN_RET_LOG(CreateCString(sValue, ptr), false,
+        "Failed to set value, key %{public}s", key.c_str());
+    return ret;
+}
+
+bool SetMetadata(std::shared_ptr<Meta>& meta, std::string key, CAVMetadataV2& result)
 {
     bool ret = true;
     std::string sValue;
@@ -189,6 +257,36 @@ void InitAVMetadata(CAVMetadata* data)
     data->hdrType = 0;
     data->location.latitude = 0.0;
     data->location.longitude = 0.0;
+    data->customInfo.key = nullptr;
+    data->customInfo.value = nullptr;
+    data->customInfo.size = 0;
+}
+
+void InitAVMetadataV2(CAVMetadataV2* data)
+{
+    data->album = nullptr;
+    data->albumArtist = nullptr;
+    data->artist = nullptr;
+    data->author = nullptr;
+    data->dateTime = nullptr;
+    data->dateTimeFormat = nullptr;
+    data->composer = nullptr;
+    data->duration = nullptr;
+    data->genre = nullptr;
+    data->hasAudio = nullptr;
+    data->hasVideo = nullptr;
+    data->mimeType = nullptr;
+    data->trackCount = nullptr;
+    data->sampleRate = nullptr;
+    data->title = nullptr;
+    data->videoHeight = nullptr;
+    data->videoWidth = nullptr;
+    data->videoOrientation = nullptr;
+    data->hdrType.value = 0;
+    data->hdrType.isValid = false;
+    data->location.latitude = 0.0;
+    data->location.longitude = 0.0;
+    data->location.isValid = false;
     data->customInfo.key = nullptr;
     data->customInfo.value = nullptr;
     data->customInfo.size = 0;
@@ -261,6 +359,47 @@ int32_t CJAVMetadataExtractorImpl::FetchMetadata(CAVMetadata* data)
     return MSERR_OK;
 }
 
+int32_t CJAVMetadataExtractorImpl::FetchMetadataV2(CAVMetadataV2* data)
+{
+    bool ret = true;
+    if (data == nullptr) {
+        return MSERR_INVALID_VAL;
+    }
+    InitAVMetadataV2(data);
+    if (state_ != HelperState::HELPER_STATE_RUNNABLE) {
+        MEDIA_LOGE("Current state is not runnable, can't fetchFrame.");
+        return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
+    }
+    auto metadata = helper_->GetAVMetadata();
+    for (const auto &key : g_Metadata) {
+        if (metadata->Find(key) == metadata->end()) {
+            MEDIA_LOGE("failed to find key: %{public}s", key.c_str());
+            continue;
+        }
+        MEDIA_LOGI("success to find key: %{public}s", key.c_str());
+        if (key == "latitude" || key == "longitude") {
+            ret = CreateLocation(metadata, data->location, key);
+            CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
+            continue;
+        }
+        if (key == "hdrType") {
+            ret = SetHdrType(metadata, key, *data);
+            CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key hdrType");
+            continue;
+        }
+        if (key == "customInfo") {
+            std::shared_ptr<Meta> customData = std::make_shared<Meta>();
+            ret = metadata->GetData(key, customData);
+            CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
+            ret = CreateCustomInfo(customData, data->customInfo);
+            continue;
+        }
+        ret = SetMetadata(metadata, key, *data);
+        CHECK_AND_CONTINUE_LOG(ret, "GetData failed, key %{public}s", key.c_str());
+    }
+    return MSERR_OK;
+}
+
 int64_t CJAVMetadataExtractorImpl::FetchAlbumCover()
 {
     if (state_ != HelperState::HELPER_STATE_RUNNABLE) {
@@ -278,6 +417,25 @@ int64_t CJAVMetadataExtractorImpl::FetchAlbumCover()
         return 0;
     }
     return result->GetID();
+}
+
+RetDataI64 CJAVMetadataExtractorImpl::FetchAlbumCoverV2()
+{
+    if (state_ != HelperState::HELPER_STATE_RUNNABLE) {
+        MEDIA_LOGE("Current state is not runnable, can't fetchFrame.");
+        return {.code = MSERR_EXT_API9_OPERATE_NOT_PERMIT, .data = 0};
+    }
+    auto sharedMemory = helper_->FetchArtPicture();
+    auto pixelMap = ConvertMemToPixelMap(sharedMemory);
+    if (pixelMap == nullptr) {
+        MEDIA_LOGE("Failed to fetchAlbumCover.");
+        return {.code = MSERR_EXT_API9_UNSUPPORT_FORMAT, .data = 0};
+    }
+    auto result = FFI::FFIData::Create<PixelMapImpl>(move(pixelMap));
+    if (result == nullptr) {
+        return {.code = MSERR_EXT_API9_NO_MEMORY, .data = 0};
+    }
+    return {.code = MSERR_OK, .data = result->GetID()};
 }
 
 int32_t CJAVMetadataExtractorImpl::SetAVFileDescriptor(CAVFileDescriptor file)
@@ -357,7 +515,7 @@ RetDataI64 CJAVMetadataExtractorImpl::FetchFrameByTime(int64_t timeUs, int32_t o
         PixelMapParams{param.width, param.height, PixelFormat::RGBA_8888});
     if (pixelMap == nullptr) {
         MEDIA_LOGE("Failed to fetchFrameByTime.");
-        return {.code = MSERR_EXT_API9_UNSUPPORT_FORMAT, .data =0};
+        return {.code = MSERR_EXT_API9_UNSUPPORT_FORMAT, .data = 0};
     }
     auto result = FFI::FFIData::Create<PixelMapImpl>(move(pixelMap));
     if (result == nullptr) {
@@ -378,6 +536,24 @@ void CJAVMetadataExtractorImpl::Release()
         dataSrcCb_ = nullptr;
     }
     helper_->Release();
+}
+
+int32_t CJAVMetadataExtractorImpl::ReleaseV2()
+{
+    if (state_ == HelperState::HELPER_STATE_RELEASED) {
+        MEDIA_LOGE("Has released once, can't release again.");
+        return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
+    }
+    if (dataSrcCb_ != nullptr) {
+        dataSrcCb_->ClearCallbackReference();
+        dataSrcCb_ = nullptr;
+    }
+    if (helper_ == nullptr) {
+        MEDIA_LOGE("Invalid context.");
+        return MSERR_OK;
+    }
+    helper_->Release();
+    return MSERR_OK;
 }
 
 } // namespace Media
