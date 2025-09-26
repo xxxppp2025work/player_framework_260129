@@ -426,7 +426,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromAVShareMemory(
     pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(pixelMap->GetPixels()),
                                 pixelMap->GetByteCount(), opts);
     sptr<SurfaceBuffer> surfaceBuffer = nullptr;
-    SetPixelMapYuvInfo(surfaceBuffer, pixelMap, pixelMapInfo);
+    SetPixelMapYuvInfo(nullptr, pixelMap, pixelMapInfo);
     return pixelMap;
 }
 
