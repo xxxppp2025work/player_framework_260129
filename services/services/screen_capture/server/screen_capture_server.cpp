@@ -1733,7 +1733,7 @@ int32_t ScreenCaptureServer::StartFileInnerAudioCapture()
     if (captureConfig_.audioInfo.innerCapInfo.state == AVScreenCaptureParamValidationState::VALIDATION_VALID) {
         MediaTrace trace("ScreenCaptureServer::StartFileInnerAudioCaptureInner");
         {
-            std::unique_lock<std::shared_mutex> lock(innerAudioMutex_);
+            std::lock_guard<std::mutex> lock(innerAudioMutex_);
             innerAudioCapture_ = std::make_shared<AudioCapturerWrapper>(
                 captureConfig_.audioInfo.innerCapInfo, screenCaptureCb_,
                 std::string(GenerateThreadNameByPrefix("OS_FInnAd")), contentFilter_);
@@ -3490,7 +3490,7 @@ int32_t ScreenCaptureServer::SetMicrophoneOff()
 int32_t ScreenCaptureServer::OnSpeakerAliveStatusChanged(bool speakerAliveStatus)
 {
     int32_t ret = MSERR_UNKNOWN;
-    std::shared_lock<std::shared_mutex> lock(innerAudioMutex_);
+    std::lock_guard<std::mutex> lock(innerAudioMutex_);
     CHECK_AND_RETURN_RET_LOG(innerAudioCapture_, MSERR_UNKNOWN, "innerAudioCapture_ is nullptr");
     if (!speakerAliveStatus && recorderFileAudioType_ == AVScreenCaptureMixMode::MIX_MODE &&
         innerAudioCapture_->IsStop()) { // back to headset
