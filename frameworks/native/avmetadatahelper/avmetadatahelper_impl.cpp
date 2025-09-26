@@ -59,7 +59,6 @@ constexpr uint8_t RANGE_OFFSET = 21;
 namespace OHOS {
 namespace Media {
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
-static constexpr uint8_t PIXEL_SIZE_HDR_YUV = 3;
 static std::map<Scene, long> SCENE_CODE_MAP = { { Scene::AV_META_SCENE_CLONE, 1 },
                                                 { Scene::AV_META_SCENE_BATCH_HANDLE, 2 } };
 static std::map<Scene, int64_t> SCENE_TIMESTAMP_MAP = { { Scene::AV_META_SCENE_CLONE, 0 },
@@ -166,16 +165,6 @@ static void FreeAvBufferData(void *addr, void *context, uint32_t size)
     CHECK_AND_RETURN_LOG(context != nullptr, "context is nullptr");
     AVBufferHolder *holder = reinterpret_cast<AVBufferHolder *>(context);
     delete holder;
-}
-
-static void FreeSurfaceBuffer(void *addr, void *context, uint32_t size)
-{
-    (void)addr;
-    (void)size;
-    CHECK_AND_RETURN_LOG(context != nullptr, "context is nullptr");
-    void* nativeBuffer = context;
-    RefBase *ref = reinterpret_cast<RefBase *>(nativeBuffer);
-    ref->DecStrongRef(ref);
 }
 
 static PixelMapMemHolder *CreatePixelMapData(const std::shared_ptr<AVSharedMemory> &mem, const OutputFrame &frame)
@@ -437,7 +426,7 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromAVShareMemory(
     pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(pixelMap->GetPixels()),
                                 pixelMap->GetByteCount(), opts);
     sptr<SurfaceBuffer> surfaceBuffer = nullptr;
-    SetPixelMapYuvInfo(surfaceBuffer, pixelMap, pixelMapInfo, false);
+    SetPixelMapYuvInfo(surfaceBuffer, pixelMap, pixelMapInfo);
     return pixelMap;
 }
 
@@ -529,55 +518,8 @@ std::shared_ptr<PixelMap> AVMetadataHelperImpl::CreatePixelMapFromSurfaceBuffer(
                                                                                 PixelMapInfo &pixelMapInfo)
 {
     CHECK_AND_RETURN_RET_LOG(surfaceBuffer != nullptr, nullptr, "surfaceBuffer is nullptr");
-    auto getColorSpaceInfoRes = convertColorSpace_ ? GetColorSpace(surfaceBuffer, pixelMapInfo) :
-        GetColorSpaceWithDefaultValue(surfaceBuffer, pixelMapInfo);
-    InitializationOptions options = { .size = { .width = pixelMapInfo.width, .height = pixelMapInfo.height } };
-    bool isHdr = pixelMapInfo.isHdr;
-    options.srcPixelFormat = isHdr ? PixelFormat::YCBCR_P010 : PixelFormat::NV12;
-    options.pixelFormat = isHdr ? PixelFormat::YCBCR_P010 : PixelFormat::NV12;
-    options.useDMA = isHdr;
-    bool needModifyStride = false;
-    options.convertColorSpace.srcRange = pixelMapInfo.srcRange;
-    int32_t colorLength = pixelMapInfo.width * pixelMapInfo.height * PIXEL_SIZE_HDR_YUV;
-    colorLength = isHdr ? colorLength : colorLength / HDR_PIXEL_SIZE;
-    std::shared_ptr<PixelMap> pixelMap;
-
-    if (!options.useDMA) {
-        pixelMap = PixelMap::Create(options);
-        CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create pixelMap failed");
-        auto ret = CopySurfaceBufferToPixelMap(surfaceBuffer, pixelMap, pixelMapInfo);
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, nullptr, "CopySurfaceBufferToPixelMap failed");
-        options.pixelFormat = pixelMapInfo.pixelFormat;
-        int32_t primaries = pixelMapInfo.primaries;
-        options.convertColorSpace.srcYuvConversion = primaries == CM_ColorPrimaries::COLORPRIMARIES_BT709 ?
-            YuvConversion::BT709 : YuvConversion::BT601;
-        options.convertColorSpace.dstYuvConversion = primaries == CM_ColorPrimaries::COLORPRIMARIES_BT709 ?
-            YuvConversion::BT709 : YuvConversion::BT601;
-        MEDIA_LOGD("conversion: %{public}d", options.convertColorSpace.srcYuvConversion);
-        pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(pixelMap->GetPixels()),
-                                    pixelMap->GetByteCount(), options);
-        CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create non-DMA pixelMap failed");
-        pixelMap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(
-            getColorSpaceInfoRes == Status::OK ? pixelMapInfo.colorSpaceName : ColorManager::SRGB));
-    } else {
-        pixelMap = PixelMap::Create(reinterpret_cast<const uint32_t *>(surfaceBuffer->GetVirAddr()),
-                                    static_cast<uint32_t>(colorLength), options);
-        CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, nullptr, "Create DMA pixelMap failed");
-        void* nativeBuffer = surfaceBuffer.GetRefPtr();
-        RefBase *ref = reinterpret_cast<RefBase *>(nativeBuffer);
-        ref->IncStrongRef(ref);
-        if (isHdr) {
-            pixelMap->SetHdrType(ImageHdrType::HDR_VIVID_SINGLE);
-            pixelMap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(
-                getColorSpaceInfoRes == Status::OK ? pixelMapInfo.colorSpaceName : ColorManager::BT2020_HLG));
-        }
-        pixelMap->SetPixelsAddr(surfaceBuffer->GetVirAddr(), surfaceBuffer.GetRefPtr(), surfaceBuffer->GetSize(),
-                                AllocatorType::DMA_ALLOC, FreeSurfaceBuffer);
-        needModifyStride = true;
-    }
-    
-    SetPixelMapYuvInfo(surfaceBuffer, pixelMap, pixelMapInfo, needModifyStride);
-
+    std::shared_ptr<PixelMap> pixelMap = PixelMap::CreatePixelMapFromSurfaceBuffer(surfaceBuffer);
+    SetPixelMapYuvInfo(surfaceBuffer, pixelMap, pixelMapInfo);
     return pixelMap;
 }
 
@@ -628,7 +570,7 @@ int32_t AVMetadataHelperImpl::CopySurfaceBufferToPixelMap(sptr<SurfaceBuffer> &s
 }
 
 void AVMetadataHelperImpl::SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer, std::shared_ptr<PixelMap> pixelMap,
-                                              PixelMapInfo &pixelMapInfo, bool needModifyStride)
+                                              PixelMapInfo &pixelMapInfo)
 {
     CHECK_AND_RETURN_LOG(pixelMap != nullptr, "invalid pixelMap");
     uint8_t ratio = pixelMapInfo.isHdr ? HDR_PIXEL_SIZE : SDR_PIXEL_SIZE;
@@ -642,7 +584,7 @@ void AVMetadataHelperImpl::SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer
                                 .uvStride = srcWidth,
                                 .uvOffset = srcWidth * srcHeight};
 
-    if (surfaceBuffer == nullptr || !needModifyStride) {
+    if (surfaceBuffer == nullptr) {
         pixelMap->SetImageYUVInfo(yuvDataInfo);
         return;
     }

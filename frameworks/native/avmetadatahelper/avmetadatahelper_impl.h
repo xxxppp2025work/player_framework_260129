@@ -112,7 +112,7 @@ private:
     std::shared_ptr<PixelMap> CreatePixelMapFromSurfaceBuffer(sptr<SurfaceBuffer> &mySurfaceBuffer,
                                                               PixelMapInfo &pixelMapInfo);
     void SetPixelMapYuvInfo(sptr<SurfaceBuffer> &surfaceBuffer, std::shared_ptr<PixelMap> pixelMap,
-                            PixelMapInfo &pixelMapInfo, bool needModifyStride);
+                            PixelMapInfo &pixelMapInfo);
     std::string pixelFormatToString(PixelFormat pixelFormat);
     static void ScalePixelMapByMode(std::shared_ptr<PixelMap> &pixelMap, PixelMapInfo &info,
                                     const PixelMapParams &param, int32_t scaleMode);
