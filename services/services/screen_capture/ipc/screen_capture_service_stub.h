@@ -89,6 +89,7 @@ private:
     int32_t SetMaxVideoFrameRate(MessageParcel &data, MessageParcel &reply);
     int32_t ExcludeContent(MessageParcel &data, MessageParcel &reply);
     int32_t SetScreenCaptureStrategy(MessageParcel &data, MessageParcel &reply);
+    int32_t SetCaptureAreaHighlight(MessageParcel &data, MessageParcel &reply);
     int32_t UpdateSurface(MessageParcel &data, MessageParcel &reply);
     int32_t SetCaptureArea(MessageParcel &data, MessageParcel &reply);
 
