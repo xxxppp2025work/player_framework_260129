@@ -391,29 +391,6 @@ public:
             (*cacheCallback)(audioStreamDeviceChangeInfo);
         }
     };
-    struct ObjectArray : public Base {
-        std::multimap<std::string, std::vector<uint8_t>> infoMap;
-        void UvWork() override
-        {
-            std::shared_ptr<AutoRef> mapRef = callback.lock();
-            CHECK_AND_RETURN_LOG(mapRef != nullptr,
-                "%{public}s AutoRef is nullptr", callbackName.c_str());
-
-            auto func = mapRef->callbackRef_;
-            CHECK_AND_RETURN_LOG(func != nullptr, "failed to get callback");
-            std::shared_ptr<taihe::callback<void(array_view<MediaKeySystemInfo> data)>> cacheCallback =
-                std::reinterpret_pointer_cast<taihe::callback<void(array_view<MediaKeySystemInfo> data)>>(func);
-            std::vector<MediaKeySystemInfo> infoArray;
-            for (auto item : infoMap) {
-                MediaKeySystemInfo info{
-                    item.first,
-                    array<uint8_t>(copy_data_t{}, item.second.data(), item.second.size())
-                };
-                infoArray.push_back(info);
-            }
-            (*cacheCallback)(array<MediaKeySystemInfo>(copy_data_t{}, infoArray.data(), infoArray.size()));
-        }
-    };
 
     struct SubtitleInfo : public Base {
         struct SubtitleParam {
@@ -530,8 +507,6 @@ AVPlayerCallback::AVPlayerCallback(AVPlayerNotify *listener)
             [this](const int32_t extra, const Format &infoBody) { OnSetDecryptConfigDoneCb(extra, infoBody); } },
         { INFO_TYPE_MAX_AMPLITUDE_COLLECT,
              [this](const int32_t extra, const Format &infoBody) { OnMaxAmplitudeCollectedCb(extra, infoBody); } },
-        { INFO_TYPE_DRM_INFO_UPDATED,
-            [this](const int32_t extra, const Format &infoBody) { OnDrmInfoUpdatedCb(extra, infoBody); } },
         { INFO_TYPE_SUPER_RESOLUTION_CHANGED,
             [this](const int32_t extra, const Format &infoBody) { OnSuperResolutionChangedCb(extra, infoBody); } },
         { INFO_TYPE_SEI_UPDATE_INFO,
@@ -1019,42 +994,6 @@ void AVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Form
     AniCallback::CompleteCallback(cb, mainHandler_);
 }
 
-void AVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody)
-{
-    (void)extra;
-    MEDIA_LOGI("AVPlayerCallback OnDrmInfoUpdatedCb is called");
-    if (refMap_.find(AVPlayerEvent::EVENT_DRM_INFO_UPDATE) == refMap_.end()) {
-        MEDIA_LOGI("can not find drm info updated callback!");
-        return;
-    }
-    if (!infoBody.ContainKey(std::string(PlayerKeys::PLAYER_DRM_INFO_ADDR))) {
-        MEDIA_LOGI("there's no drminfo-update drm_info_addr key");
-        return;
-    }
-    if (!infoBody.ContainKey(std::string(PlayerKeys::PLAYER_DRM_INFO_COUNT))) {
-        MEDIA_LOGI("there's no drminfo-update drm_info_count key");
-        return;
-    }
-
-    uint8_t *drmInfoAddr = nullptr;
-    size_t size  = 0;
-    int32_t infoCount = 0;
-    infoBody.GetBuffer(std::string(PlayerKeys::PLAYER_DRM_INFO_ADDR), &drmInfoAddr, size);
-    CHECK_AND_RETURN_LOG(drmInfoAddr != nullptr && size > 0, "get drminfo buffer failed");
-    infoBody.GetIntValue(std::string(PlayerKeys::PLAYER_DRM_INFO_COUNT), infoCount);
-    CHECK_AND_RETURN_LOG(infoCount > 0, "get drminfo count is illegal");
-
-    std::multimap<std::string, std::vector<uint8_t>> drmInfoMap;
-    int32_t ret = SetDrmInfoData(drmInfoAddr, infoCount, drmInfoMap);
-    CHECK_AND_RETURN_LOG(ret == MSERR_OK, "SetDrmInfoData err");
-    AniCallback::ObjectArray *cb = new(std::nothrow) AniCallback::ObjectArray();
-    CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new ObjectArray");
-    cb->callback = refMap_.at(AVPlayerEvent::EVENT_DRM_INFO_UPDATE);
-    cb->callbackName = AVPlayerEvent::EVENT_DRM_INFO_UPDATE;
-    cb->infoMap = drmInfoMap;
-    AniCallback::CompleteCallback(cb, mainHandler_);
-}
-
 void AVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
@@ -1186,35 +1125,6 @@ void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &
     cb->reason = reason;
 
     AniCallback::CompleteCallback(cb, mainHandler_);
-}
-
-int32_t AVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
-    std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap)
-{
-    DrmInfoItem *drmInfos = reinterpret_cast<DrmInfoItem*>(const_cast<uint8_t *>(drmInfoAddr));
-    if (drmInfos == nullptr) {
-        MEDIA_LOGI("cast drmInfos nullptr");
-        return MSERR_INVALID_VAL;
-    }
-    for (int32_t i = 0; i < infoCount; i++) {
-        DrmInfoItem temp = drmInfos[i];
-        std::stringstream ssConverter;
-        std::string uuid;
-        for (uint32_t index = 0; index < DrmConstant::DRM_MAX_M3U8_DRM_UUID_LEN; index++) {
-            int32_t singleUuid = static_cast<int32_t>(temp.uuid[index]);
-            ssConverter << std::hex << std::setfill('0') << std::setw(2) << singleUuid; // 2:w
-            uuid = ssConverter.str();
-        }
-        if (temp.psshLen > 0 && temp.psshLen <= DrmConstant::DRM_MAX_M3U8_DRM_PSSH_LEN) {
-            std::vector<uint8_t> pssh(temp.pssh, temp.pssh + temp.psshLen);
-            drmInfoMap.insert({ uuid, pssh });
-        }
-    }
-
-    if (listener_ != nullptr) {
-        listener_->NotifyDrmInfoUpdated(drmInfoMap);
-    }
-    return MSERR_OK;
 }
 
 void AVPlayerCallback::SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref)

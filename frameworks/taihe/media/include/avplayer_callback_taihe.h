@@ -40,7 +40,6 @@ public:
     virtual void NotifyState(PlayerStates state) = 0;
     virtual void NotifyVideoSize(int32_t width, int32_t height) = 0;
     virtual void NotifyIsLiveStream() = 0;
-    virtual void NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos) = 0;
     virtual int32_t GetJsApiVersion();
 };
 
@@ -73,12 +72,9 @@ public:
     void OnTrackChangedCb(const int32_t extra, const Format &infoBody);
     void OnAudioInterruptCb(const int32_t extra, const Format &infoBody);
     void OnAudioDeviceChangeCb(const int32_t extra, const Format &infoBody);
-    void OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody);
     void OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody);
     void OnSeiInfoCb(const int32_t extra, const Format &infoBody);
     void OnSubtitleInfoCb(const int32_t extra, const Format &infoBody);
-    int32_t SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
-        std::multimap<std::string, std::vector<uint8_t>> &drmInfoMap);
     void SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref);
     void ClearCallbackReference(const std::string &name);
     void Start();
