@@ -2478,6 +2478,8 @@ int32_t ScreenCaptureServer::StartPrivacyWindow()
         want.SetParam("showSensitiveCheckBox", showSensitiveCheckBox_);
         want.SetParam("checkBoxSelected", checkBoxSelected_);
         want.SetParam("showShareSystemAudioBox", showShareSystemAudioBox_);
+        want.SetParam("excludedWindowIDs", excludedWindowIDsVec_);
+        want.SetParam("pickerMode", pickerMode_);
         SendConfigToUIParams(want);
         ret = AAFwk::AbilityManagerClient::GetInstance()->StartAbility(want);
         MEDIA_LOGI("StartAbility end %{public}d, DeviceType : PC", ret);
@@ -3337,6 +3339,28 @@ int32_t ScreenCaptureServer::ExcludeContent(ScreenCaptureContentFilter &contentF
             "ExcludeContent failed, UpdateAudioCapturerConfig failed");
     }
     return ret;
+}
+
+int32_t ScreenCaptureServer::ExcludePickerWindows(std::vector<int32_t> &windowIDsVec)
+{
+    MEDIA_LOGD("ScreenCaptureServer::ExcludePickerWindows start");
+    excludedWindowIDsVec_.clear();
+    for (auto id : windowIDsVec) {
+        if (id > static_cast<int32_t>(std::numeric_limits<int>::max())) {
+            continue;
+        }
+        excludedWindowIDsVec_.push_back(static_cast<int>(id));
+    }
+    MEDIA_LOGD("ScreenCaptureServer::ExcludePickerWindows end");
+    return MSERR_OK;
+}
+
+int32_t ScreenCaptureServer::SetPickerMode(PickerMode pickerMode)
+{
+    MEDIA_LOGD("ScreenCaptureServer::SetPickerMode start");
+    pickerMode_ = pickerMode;
+    MEDIA_LOGD("ScreenCaptureServer::SetPickerMode end");
+    return MSERR_OK;
 }
 
 int32_t ScreenCaptureServer::SetCaptureArea(uint64_t displayId, OHOS::Rect area)
