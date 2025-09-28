@@ -31,7 +31,6 @@
 namespace ANI::Media {
 using namespace taihe;
 using namespace ohos::multimedia::media;
-using namespace ohos::multimedia::drm;
 using TaskRet = std::pair<int32_t, std::string>;
 using StateChangeCallback = void(string_view, ohos::multimedia::media::StateChangeReason);
 
@@ -84,7 +83,6 @@ namespace AVPlayerEvent {
     const std::string EVENT_AVAILABLE_BITRATES = "availableBitrates";
     const std::string EVENT_TRACKCHANGE = "trackChange";
     const std::string EVENT_TRACK_INFO_UPDATE = "trackInfoUpdate";
-    const std::string EVENT_DRM_INFO_UPDATE = "mediaKeySystemInfoUpdate";
     const std::string EVENT_SET_DECRYPT_CONFIG_DONE = "setDecryptConfigDone";
     const std::string EVENT_AUDIO_DEVICE_CHANGE = "audioOutputDeviceChangeWithInfo";
     const std::string EVENT_SUBTITLE_UPDATE = "subtitleUpdate";
@@ -128,8 +126,6 @@ public:
     array<map<string, MediaDescriptionValue>> GetTrackDescriptionSync();
     int32_t GetPlaybackPosition();
     void SetBitrate(int32_t bitrate);
-    void SetDecryptionConfig(ohos::multimedia::drm::weak::MediaKeySession mediaKeySession, bool secureVideoPath);
-    ::taihe::array<MediaKeySystemInfo> GetMediaKeySystemInfos();
     void StopSync();
     void PlaySync();
     void ResetSync();
@@ -155,7 +151,6 @@ public:
     void SetPlaybackStrategySync(::ohos::multimedia::media::PlaybackStrategy const& strategy);
     void OnError(callback_view<void(uintptr_t)> callback);
     void OnStateChange(callback_view<void(string_view, ohos::multimedia::media::StateChangeReason)> callback);
-    void OnMediaKeySystemInfoUpdate(callback_view<void(array_view<MediaKeySystemInfo> data)> callback);
     void OnEndOfStream(callback_view<void(uintptr_t)> callback);
     void OnStartRenderFrame(callback_view<void(uintptr_t)> callback);
     void OnSeekDone(callback_view<void(int32_t)> callback);
@@ -181,7 +176,6 @@ public:
     void OffError(optional_view<callback<void(uintptr_t)>> callback);
     void OffStateChange(optional_view<callback<void(string_view,
             ohos::multimedia::media::StateChangeReason)>> callback);
-    void OffMediaKeySystemInfoUpdate(optional_view<callback<void(array_view<MediaKeySystemInfo> data)>> callback);
     void OffEndOfStream(optional_view<callback<void(uintptr_t)>> callback);
     void OffStartRenderFrame(optional_view<callback<void(uintptr_t)>> callback);
     void OffSeekDone(optional_view<callback<void(int32_t)>> callback);
@@ -213,7 +207,6 @@ public:
     void NotifyState(OHOS::Media::PlayerStates state) override;
     void NotifyVideoSize(int32_t width, int32_t height) override;
     void NotifyIsLiveStream() override;
-    void NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos) override;
     int32_t GetJsApiVersion() override;
     void EnqueueNetworkTask(const std::string url);
     void EnqueueFdTask(const int32_t fd);
@@ -275,12 +268,10 @@ private:
     std::condition_variable stateChangeCond_;
     bool isLiveStream_ = false;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;
-    std::shared_mutex drmMutex_{};
     int32_t width_ = 0;
     int32_t height_ = 0;
     int32_t duration_ = -1;
     int32_t position_ = -1;
-    std::multimap<std::string, std::vector<uint8_t>> localDrmInfos_;
     std::shared_ptr<MediaDataSourceCallback> dataSrcCb_ = nullptr;
     struct DataSrcDescriptor dataSrcDescriptor_;
     int32_t audioEffectMode_ = OHOS::AudioStandard::AudioEffectMode::EFFECT_DEFAULT;

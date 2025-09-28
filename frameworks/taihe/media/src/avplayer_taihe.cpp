@@ -18,9 +18,6 @@
 #include "media_errors.h"
 #include "media_taihe_utils.h"
 #include "media_dfx.h"
-#ifdef SUPPORT_AVPLAYER_DRM
-#include "key_session_taihe.h"
-#endif
 #ifdef SUPPORT_VIDEO
 #include "surface_utils.h"
 #endif
@@ -1433,57 +1430,6 @@ void AVPlayerImpl::SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
     MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange Out", FAKE_POINTER(this));
 }
 
-#ifdef SUPPORT_AVPLAYER_DRM
-void AVPlayerImpl::SetDecryptionConfig(ohos::multimedia::drm::weak::MediaKeySession mediaKeySession,
-    bool secureVideoPath)
-{
-    MediaTrace trace("AVPlayerImpl::SetDecryptionConfig");
-    MEDIA_LOGI("SetDecryptionConfig In");
-    OHOS::DrmStandard::MediaKeySessionImpl* keySessionImpl =
-        reinterpret_cast<OHOS::DrmStandard::MediaKeySessionImpl*>(mediaKeySession->GetMediaKeySessionNative());
-    if (keySessionImpl != nullptr) {
-        OHOS::sptr<OHOS::DrmStandard::IMediaKeySessionService> keySessionServiceProxy =
-            keySessionImpl->GetMediaKeySessionServiceProxy();
-        MEDIA_LOGD("And it's count is: %{public}d", keySessionServiceProxy->GetSptrRefCount());
-        {
-            std::lock_guard<std::mutex> lock(syncMutex_);
-            CHECK_AND_RETURN_LOG((player_ != nullptr), "SetDecryptConfig player_ nullptr");
-            (void)player_->SetDecryptConfig(keySessionServiceProxy, secureVideoPath);
-        }
-    } else {
-        MEDIA_LOGE("SetDecryptConfig keySessionImpl is nullptr!");
-    }
-}
-#else
-void AVPlayerImpl::SetDecryptionConfig(weak::MediaKeySession mediaKeySession, bool secureVideoPath)
-{
-    MEDIA_LOGI("SetDecryptConfig is not surpport.");
-    (void)mediaKeySession;
-    (void)secureVideoPath;
-    return nullptr;
-}
-#endif
-
-array<MediaKeySystemInfo> AVPlayerImpl::GetMediaKeySystemInfos()
-{
-    MediaTrace trace("AVPlayerImpl::GetMediaKeySystemInfos");
-    std::vector<MediaKeySystemInfo> infoArray;
-    
-    MEDIA_LOGI("GetMediaKeySystemInfos In");
-
-    CHECK_AND_RETURN_RET_LOG(!localDrmInfos_.empty(), array<MediaKeySystemInfo>(copy_data_t{},
-        infoArray.data(), infoArray.size()), "localDrmInfo is empty");
-
-    for (auto item : localDrmInfos_) {
-        MediaKeySystemInfo info{
-            item.first,
-            array<uint8_t>(copy_data_t{}, item.second.data(), item.second.size())
-        };
-        infoArray.push_back(info);
-    }
-    return array<MediaKeySystemInfo>(copy_data_t{}, infoArray.data(), infoArray.size());
-}
-
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::EqueueSetPlayRangeTask(int32_t start, int32_t end, int32_t mode)
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, start, end, mode]() {
@@ -2037,26 +1983,6 @@ void AVPlayerImpl::OnError(callback_view<void(uintptr_t)> callback)
     return;
 }
 
-void AVPlayerImpl::OnMediaKeySystemInfoUpdate(callback_view<void(array_view<MediaKeySystemInfo> data)> callback)
-{
-    MediaTrace trace("AVPlayerImpl::OnMediaKeySystemInfoUpdate");
-    MEDIA_LOGD("TaiheOnMediaKeySystemInfoUpdate In");
-    
-    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
-        OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
-        return;
-    }
-    ani_env *env = taihe::get_env();
-    std::shared_ptr<taihe::callback<void(array_view<MediaKeySystemInfo> data)>> taiheCallback =
-        std::make_shared<taihe::callback<void(array_view<MediaKeySystemInfo> data)>>(callback);
-    std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
-    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
-    SaveCallbackReference(AVPlayerEvent::EVENT_DRM_INFO_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR
-        " TaiheOnMediaKeySystemInfoUpdate callbackName: mediaKeySystemInfoUpdate success", FAKE_POINTER(this));
-    return;
-}
-
 void AVPlayerImpl::OnStateChange(callback_view<void(string_view, ohos::multimedia::media::StateChangeReason)> callback)
 {
     MediaTrace trace("AVPlayerImpl::OnStateChange");
@@ -2475,22 +2401,6 @@ void AVPlayerImpl::OffError(optional_view<callback<void(uintptr_t)>> callback)
     MaxAmplitudeCallbackOff(callbackName);
     ClearCallbackReference(callbackName);
     MEDIA_LOGI("OffError End");
-}
-
-void AVPlayerImpl::OffMediaKeySystemInfoUpdate(optional_view<callback<void(
-    array_view<MediaKeySystemInfo> data)>> callback)
-{
-    MediaTrace trace("AVPlayerImpl::OffMediaKeySystemInfoUpdate");
-    MEDIA_LOGD("OffMediaKeySystemInfoUpdate In");
-
-    if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
-        return;
-    }
-
-    std::string callbackName = "mediaKeySystemInfoUpdate";
-    MaxAmplitudeCallbackOff(callbackName);
-    ClearCallbackReference(callbackName);
-    MEDIA_LOGI("OffMediaKeySystemInfoUpdate End");
 }
 
 void AVPlayerImpl::OffStateChange(optional_view<callback<void(string_view,
@@ -2913,29 +2823,6 @@ void AVPlayerImpl::NotifyVideoSize(int32_t width, int32_t height)
 void AVPlayerImpl::NotifyIsLiveStream()
 {
     isLiveStream_ = true;
-}
-
-void AVPlayerImpl::NotifyDrmInfoUpdated(const std::multimap<std::string, std::vector<uint8_t>> &infos)
-{
-    MEDIA_LOGD("NotifyDrmInfoUpdated");
-    std::unique_lock<std::shared_mutex> lock(drmMutex_);
-    for (auto &newItem : infos) {
-        auto pos = localDrmInfos_.equal_range(newItem.first);
-        if (pos.first == pos.second && pos.first == localDrmInfos_.end()) {
-            localDrmInfos_.insert(newItem);
-            continue;
-        }
-        bool isSame = false;
-        for (; pos.first != pos.second; ++pos.first) {
-            if (newItem.second == pos.first->second) {
-                isSame = true;
-                break;
-            }
-        }
-        if (!isSame) {
-            localDrmInfos_.insert(newItem);
-        }
-    }
 }
 
 bool AVPlayerImpl::IsLiveSource() const

@@ -25,7 +25,6 @@ loadLibrary("soundpool_taihe.z");
 
 use ohos.multimedia.image.image as image;
 use ohos.multimedia.audio as audio;
-use ohos.multimedia.drm as drm;
 from soundPool use PlayParameters;
 from soundPool use SoundPool;
 
@@ -242,8 +241,6 @@ interface AVPlayer {
     IsSeekContinuousSupported() : bool;
     GetPlaybackPosition(): i32;
     SetBitrate(bitrate: i32): void;
-    SetDecryptionConfig(mediaKeySession: drm.MediaKeySession, secureVideoPath: bool): void;
-    GetMediaKeySystemInfos(): Array<drm.MediaKeySystemInfo>;
 
     @gen_async("getTrackDescription")
     @gen_promise("getTrackDescription")
@@ -314,8 +311,6 @@ interface AVPlayer {
     @!sts_inject_into_class("""on(type: string, callback: object): void {
         if (type === "stateChange") {
             this.onStateChange(callback as (state: String, reason: StateChangeReason)=> void);
-        } else if (type === "mediaKeySystemInfoUpdate") {
-            this.onMediaKeySystemInfoUpdate(callback as (data: Array<drm.MediaKeySystemInfo>)=> void);
         } else if (type === "error") {
             this.onError(callback as (err: BusinessError<void>)=> void);
         } else if (type === "endOfStream") {
@@ -359,7 +354,6 @@ interface AVPlayer {
         }
     }""")
     OnError(callback: (err: @sts_type("BusinessError<void>") Opaque )=> void): void;
-    OnMediaKeySystemInfoUpdate(callback: (data: Array<drm.MediaKeySystemInfo>)=> void): void;
     OnStateChange(callback: (state: String, reason: StateChangeReason)=> void): void;
     OnEndOfStream(callback: (data: @sts_type("undefined") Opaque) => void): void;
     OnStartRenderFrame(callback: (data: @sts_type("undefined") Opaque) => void): void;
@@ -394,8 +388,6 @@ interface AVPlayer {
     @!sts_inject_into_class("""off(type: string, callback?: object): void {
         if (type === "error") {
             this.offError(callback as (((err: BusinessError<void>)=> void) | undefined));
-        } else if (type === "mediaKeySystemInfoUpdate") {
-            this.offMediaKeySystemInfoUpdate(callback as (((data: Array<drm.MediaKeySystemInfo>)=> void) | undefined));
         } else if (type === "stateChange") {
             this.offStateChange(callback as (((state: String, reason: StateChangeReason)=> void)) | undefined);
         } else if (type === "endOfStream") {
@@ -439,7 +431,6 @@ interface AVPlayer {
         }
     }""")
     OffError(callback: Optional<(err: @sts_type("BusinessError<void>") Opaque)=> void>): void;
-    OffMediaKeySystemInfoUpdate(callback: Optional<(data: Array<drm.MediaKeySystemInfo>)=> void>): void;
     OffStateChange(callback: Optional<(state: String, reason: StateChangeReason)=> void>): void;
     OffEndOfStream(callback: Optional<(data: @sts_type("undefined") Opaque) => void>): void;
     OffStartRenderFrame(callback: Optional<(data: @sts_type("undefined") Opaque) => void>): void;
