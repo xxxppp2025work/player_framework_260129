@@ -298,5 +298,10 @@ int32_t ScreenCaptureNativeMock::StrategyForFillMode(AVScreenCaptureFillMode val
     strategy_.fillMode = value;
     return MSERR_OK;
 }
+
+int32_t SetCaptureAreaHighlight(AVScreenCaptureHighlightConfig config)
+{
+    return MSERR_OK;
+}
 } // namespace Media
 } // namespace OHOS
