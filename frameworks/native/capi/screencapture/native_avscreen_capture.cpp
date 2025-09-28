@@ -604,6 +604,20 @@ VideoCodecFormat ConvertOHVideoCodecFormat(OH_VideoCodecFormat ohVideoCodec)
     MEDIA_LOGE("videoCodec is invalid, value is: %{public}d", static_cast<int32_t>(ohVideoCodec));
     return VideoCodecFormat::VIDEO_CODEC_FORMAT_BUTT;
 }
+
+PickerMode ConvertCapturePickerMode(OH_CapturePickerMode pickerMode)
+{
+    static const std::map<OH_CapturePickerMode, PickerMode> pickerModeMap = {
+        {OH_CapturePickerMode::OH_CAPTURE_PICKER_MODE_SCREEN_ONLY, PickerMode::SCREEN_ONLY},
+        {OH_CapturePickerMode::OH_CAPTURE_PICKER_MODE_WINDOW_ONLY, PickerMode::WINDOW_ONLY},
+        {OH_CapturePickerMode::OH_CAPTURE_PICKER_MODE_SCREEN_AND_WINDOW, PickerMode::SCREEN_AND_WINDOW},
+    };
+    if (pickerModeMap.find(pickerMode) != pickerModeMap.end()) {
+        return pickerModeMap.at(pickerMode);
+    }
+    MEDIA_LOGE("pickerMode is invalid, value is: %{public}d", static_cast<int32_t>(pickerMode));
+    return PickerMode::SCREEN_AND_WINDOW;
+}
 }
 
 AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config)
@@ -639,6 +653,44 @@ AVScreenCaptureConfig OH_AVScreenCapture_Convert(OH_AVScreenCaptureConfig config
         config_.recorderInfo.fileFormat = ContainerFormatType::CFT_MPEG_4;
     }
     return config_;
+}
+
+OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ExcludePickerWindows(
+    struct OH_AVScreenCapture *capture, const int32_t *excludedWindowIDs, uint32_t windowCount)
+{
+    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
+    struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
+        AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is null");
+
+    CHECK_AND_RETURN_RET_LOG(!(excludedWindowIDs == nullptr && windowCount > 0),
+        AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input excludedWindowIDs invalid, nullptr but size is not 0!");
+
+    std::vector<int32_t> vec;
+    for (uint32_t i = 0; i < windowCount; i++) {
+        if (static_cast<int32_t>(*(excludedWindowIDs + i)) >= 0) {
+            vec.push_back(static_cast<int32_t>(*(excludedWindowIDs + i)));
+        }
+    }
+
+    int32_t ret = screenCaptureObj->screenCapture_->ExcludePickerWindows(vec);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_SCREEN_CAPTURE_ERR_UNSUPPORT, "ExcludePickerWindows failed!");
+    return AV_SCREEN_CAPTURE_ERR_OK;
+}
+
+OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetPickerMode(
+    struct OH_AVScreenCapture *capture, OH_CapturePickerMode pickerMode)
+{
+    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
+    struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
+        AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is null");
+
+    PickerMode mode = ConvertCapturePickerMode(pickerMode);
+
+    int32_t ret = screenCaptureObj->screenCapture_->SetPickerMode(mode);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_SCREEN_CAPTURE_ERR_UNSUPPORT, "SetPickerMode failed!");
+    return AV_SCREEN_CAPTURE_ERR_OK;
 }
 
 OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Init(struct OH_AVScreenCapture *capture, OH_AVScreenCaptureConfig config)
