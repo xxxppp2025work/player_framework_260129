@@ -154,6 +154,17 @@ enum AVScreenCaptureFillMode {
     SCALE_TO_FILL = 1,
 };
 
+enum class ScreenCaptureHighlightMode : int32_t {
+    HIGHLIGHT_MODE_CLOSED = 0,
+    HIGHLIGHT_MODE_CORNER_WRAP = 1,
+};
+
+struct AVScreenCaptureHighlightConfig {
+    uint32_t lineThickness = 0;
+    uint32_t lineColor = 0;
+    ScreenCaptureHighlightMode mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED;
+};
+
 struct ScreenCaptureContentFilter {
     std::set<AVScreenCaptureFilterableAudioContent> filteredAudioContents;
     std::vector<uint64_t> windowIDsVec;
