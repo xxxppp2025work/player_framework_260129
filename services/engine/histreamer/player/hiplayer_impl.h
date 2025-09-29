@@ -201,6 +201,8 @@ public:
     int32_t SetLoudnessGain(float loudnessGain) override;
     int32_t GetGlobalInfo(std::shared_ptr<Meta> &globalInfo) override;
     void CleanUnusedListener();
+    void SetAudioBuffering(bool isBuffering);
+    void SetVideoBuffering(bool isBuffering);
 
 private:
     enum HiplayerSvpMode : int32_t {
