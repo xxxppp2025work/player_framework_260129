@@ -364,7 +364,8 @@ int32_t HiLppVideoStreamerImpl::SetTargetStartFrame(const int64_t targetPts, con
     FALSE_RETURN_V_MSG(syncMgr_ != nullptr && vdec_ != nullptr, MSERR_INVALID_OPERATION, "syncMgr_ nullptr");
     int32_t ret = vdec_->SetTargetPts(targetPts);
     FALSE_RETURN_V_MSG(ret == MSERR_OK, ret, "vdec_ SetTargetPts failed");
-    syncMgr_->SetTargetStartFrame(targetPts, timeoutMs);
+    ret = syncMgr_->SetTargetStartFrame(targetPts, timeoutMs);
+    FALSE_RETURN_V_MSG(ret == MSERR_OK, ret, "syncMgr_ SetTargetStartFrame failed");
     return MSERR_OK;
 }
 int32_t HiLppVideoStreamerImpl::ReturnFrames(sptr<LppDataPacket> framePacket)

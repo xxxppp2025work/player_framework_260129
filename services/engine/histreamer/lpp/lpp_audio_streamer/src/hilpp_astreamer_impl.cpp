@@ -391,8 +391,9 @@ int32_t HiLppAudioStreamerImpl::EosPause()
 void HiLppAudioStreamerImpl::HandleErrorEvent(const Event &event)
 {
     FALSE_RETURN_MSG(callbackLooper_ != nullptr, "callbackLooper_ nullptr");
-    std::pair<MediaServiceErrCode, std::string> errorPair =
-        AnyCast<std::pair<MediaServiceErrCode, std::string>>(event.param);
+    auto* errorPairPtr = AnyCast<std::pair<MediaServiceErrCode, std::string>>(&event.param);
+    FALSE_RETURN_MSG(errorPairPtr != nullptr, "errorPairPtr nullptr");
+    std::pair<MediaServiceErrCode, std::string> errorPair = *errorPairPtr;
     MEDIA_LOG_I("HiLppAudioStreamer errorcode: %{public}d, errorMsg: %{public}s",
         static_cast<int32_t>(errorPair.first), errorPair.second.c_str());
     callbackLooper_->OnError(errorPair.first, errorPair.second);
