@@ -154,6 +154,12 @@ enum AVScreenCaptureFillMode {
     SCALE_TO_FILL = 1,
 };
 
+enum class PickerMode : int32_t {
+    WINDOW_ONLY = 0,
+    SCREEN_ONLY = 1,
+    SCREEN_AND_WINDOW = 2,
+};
+
 struct ScreenCaptureContentFilter {
     std::set<AVScreenCaptureFilterableAudioContent> filteredAudioContents;
     std::vector<uint64_t> windowIDsVec;
