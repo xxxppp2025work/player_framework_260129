@@ -160,7 +160,7 @@ enum class AVScreenCapturePickerPopUp : int32_t {
     SCREEN_CAPTURE_PICKER_POPUP_ENABLE = 1,
 };
 
-enum class PickerMode {
+enum PickerMode {
     WINDOW_ONLY = 0,
     SCREEN_ONLY = 1,
     SCREEN_AND_WINDOW = 2,
