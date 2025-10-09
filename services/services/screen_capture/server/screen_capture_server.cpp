@@ -334,6 +334,7 @@ void ScreenCaptureServer::SetDisplayId(uint64_t displayId)
 
 void ScreenCaptureServer::SetMissionId(uint64_t missionId)
 {
+    std::unique_lock<std::shared_mutex> write_lock(rw_lock_);
     missionIds_.emplace_back(missionId);
 }
 
@@ -1798,6 +1799,7 @@ int32_t ScreenCaptureServer::CreateVirtualScreen(const std::string &name, sptr<O
                    display->GetHeight(), display->GetDpi());
         virScrOption.density_ = display->GetDpi();
     }
+    std::shared_lock<std::shared_mutex> read_lock(rw_lock_);
     if (missionIds_.size() > 0 && captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
         virScrOption.missionIds_ = missionIds_;
     } else if (captureConfig_.videoInfo.videoCapInfo.taskIDs.size() > 0 &&
