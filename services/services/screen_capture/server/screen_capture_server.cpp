@@ -1027,6 +1027,7 @@ void ScreenCaptureServer::HandleSetDisplayIdAndMissionId(Json::Value &root)
 {
     MEDIA_LOGI("ScreenCaptureServer::HandleSetDisplayIdAndMissionId start");
     missionIds_.clear();
+    UpdateHighlightOutline(false);
     const Json::Value displayIdJson = root["displayId"];
     if (!displayIdJson.isNull() && displayIdJson.isInt() && displayIdJson.asInt64() >= 0) {
         uint64_t displayId = static_cast<uint64_t>(displayIdJson.asInt64());
@@ -1041,6 +1042,8 @@ void ScreenCaptureServer::HandleSetDisplayIdAndMissionId(Json::Value &root)
         SetMissionId(missionId);
         SetCaptureConfig(CaptureMode::CAPTURE_SPECIFIED_WINDOW, missionId);
     }
+    UpdateHighlightOutline(true);
+    MEDIA_LOGI("ScreenCaptureServer::HandleSetDisplayIdAndMissionId end");
 }
 
 int32_t ScreenCaptureServer::PresentPicker()
