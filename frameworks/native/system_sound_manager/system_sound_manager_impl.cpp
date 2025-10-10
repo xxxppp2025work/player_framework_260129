@@ -2090,6 +2090,10 @@ int32_t SystemSoundManagerImpl::AddCustomizedTone(const std::shared_ptr<DataShar
             valuesBucket.Put(RINGTONE_COLUMN_TONE_TYPE, static_cast<int>(TONE_TYPE_CONTACTS));
             MEDIA_LOGI("displayName : %{public}s", displayName_.c_str());
             break;
+        case TONE_CATEGORY_NOTIFICATION_APP:
+            toneAttrs->SetUri(RINGTONE_CUSTOMIZED_NOTIFICATIONS_PATH + RINGTONE_SLASH_CHAR + displayName_);
+            valuesBucket.Put(RINGTONE_COLUMN_TONE_TYPE, static_cast<int>(TONE_TYPE_NOTIFICATION_APP));
+            break;
         default:
             break;
     }
@@ -2132,6 +2136,9 @@ bool SystemSoundManagerImpl::DeleteCustomizedTone(const std::shared_ptr<DataShar
             break;
         case TONE_CATEGORY_CONTACTS:
             predicates.EqualTo(RINGTONE_COLUMN_TONE_TYPE, static_cast<int>(TONE_TYPE_CONTACTS));
+            break;
+        case TONE_CATEGORY_NOTIFICATION_APP:
+            predicates.EqualTo(RINGTONE_COLUMN_TONE_TYPE, static_cast<int>(TONE_TYPE_NOTIFICATION_APP));
             break;
         default:
             break;
