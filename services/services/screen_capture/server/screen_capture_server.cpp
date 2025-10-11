@@ -998,7 +998,6 @@ int32_t ScreenCaptureServer::HandlePresentPickerWindowCase(Json::Value& root, co
     if (showShareSystemAudioBox_) {
         GetValueFromJson(root, content, std::string("isInnerAudioBoxSelected"), isInnerAudioBoxSelected_);
     }
-    isPresentPickerPopWindow_ = false;
     MEDIA_LOGI("HandlePresentPickerWindowCase showShareSystemAudioBox: %{public}d, isInnerAudioBoxSelected: %{public}d,"
         " dataType: %{public}d, choice: %{public}s, mode: %{public}d", showShareSystemAudioBox_,
         isInnerAudioBoxSelected_, captureConfig_.dataType, choice.c_str(), captureConfig_.captureMode);
@@ -1062,7 +1061,6 @@ int32_t ScreenCaptureServer::PresentPicker()
     MediaTrace trace("ScreenCaptureServer::PresentPicker");
     std::lock_guard<std::mutex> lock(mutex_);
     isPresentPicker_ = true;
-    isPresentPickerPopWindow_ = true;
     int32_t ret = StartPrivacyWindow();
     return ret;
 #endif
@@ -4177,13 +4175,6 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
         return MSERR_OK;
     }
     CHECK_AND_RETURN_RET(captureState_ != AVScreenCaptureState::STOPPED, MSERR_OK);
-#ifdef PC_STANDARD
-    if (isPresentPickerPopWindow_) {
-        MEDIA_LOGI("ScreenCaptureServer presentPickerPopWindow destroy.");
-        DestroyPopWindow();
-        isPresentPickerPopWindow_ = false;
-    }
-#endif
     int32_t ret = MSERR_OK;
     DestroyPrivacySheet();
     if (captureConfig_.dataType == DataType::CAPTURE_FILE) {
@@ -4259,7 +4250,7 @@ bool ScreenCaptureServer::DestroyPrivacySheet()
 
 bool ScreenCaptureServer::DestroyPopWindow()
 {
-    if (captureState_ != AVScreenCaptureState::POPUP_WINDOW && !isPresentPickerPopWindow_) {
+    if (captureState_ != AVScreenCaptureState::POPUP_WINDOW) {
         MEDIA_LOGI("window not pop up, no need to destroy.");
         return true;
     }
@@ -4372,7 +4363,6 @@ int32_t ScreenCaptureServer::StopScreenCapture()
     MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCapture E", FAKE_POINTER(this));
     isScreenCaptureAuthority_ = false;
     isPresentPicker_ = false;
-    isPresentPickerPopWindow_ = false;
     return ret;
 }
 

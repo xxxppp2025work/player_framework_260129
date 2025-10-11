@@ -329,7 +329,6 @@ private:
     OHOS::AudioStandard::AppInfo appInfo_;
     bool isScreenCaptureAuthority_ = false;
     bool isPresentPicker_ = false;
-    bool isPresentPickerPopWindow_ = false;
     std::string appName_ = "";
     AVScreenCaptureConfig captureConfig_;
     AVScreenCaptureAvType avType_ = AVScreenCaptureAvType::INVALID_TYPE;
