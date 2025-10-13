@@ -1054,6 +1054,12 @@ void ScreenCaptureMonitorListenerMock::OnScreenCaptureFinished(int32_t pid)
     stateFlag_ = 2; // 2 finish
 }
 
+void ScreenCaptureMonitorListenerMock::OnScreenCaptureDied()
+{
+    MEDIA_LOGI("OnScreenCaptureDied name %{public}s", name_.c_str());
+    stateFlag_ = 3; // 3 deid
+}
+
 void ScreenCaptureUnitTest::BeforeScreenCaptureSpecifiedWindowCbCase07(void)
 {
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_specified_window_cb_07 before");
@@ -1063,6 +1069,7 @@ void ScreenCaptureUnitTest::BeforeScreenCaptureSpecifiedWindowCbCase07(void)
     config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_DEFAULT;
     config_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW;
 }
+
 /**
  * @tc.name: screen_capture_specified_window_cb_07
  * @tc.desc: Enable microphone, capture screen only
