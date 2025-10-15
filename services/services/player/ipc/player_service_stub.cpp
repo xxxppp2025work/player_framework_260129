@@ -1543,7 +1543,6 @@ int32_t PlayerServiceStub::GetMediaDescription(MessageParcel &data, MessageParce
 {
     (void)data;
     Format format;
-    (void)MediaParcel::Unmarshalling(data, format);
     int32_t ret = GetMediaDescription(format);
     (void)MediaParcel::Marshalling(reply, format);
     reply.WriteInt32(ret);
