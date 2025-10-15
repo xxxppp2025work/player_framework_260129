@@ -131,6 +131,7 @@ private:
     void ReleaseMemoryReportTask();
     bool GetMemUsageForPlayer();
     void ReportAppMemoryUsage();
+    void SetCritical(bool critical);
 
     std::atomic<bool> isMemMgrLoaded_ {false};
 

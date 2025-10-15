@@ -49,6 +49,8 @@
 #include "service_dump_manager.h"
 #include "player_xcollie.h"
 #include "client/memory_collector_client.h"
+#include "system_abiliyt_definition.h"
+#include "mem_mgr_client.h"
 #include <set>
 #ifdef SUPPORT_LPP_VIDEO_STRAMER
 #include "v1_0/ilow_power_player_factory.h"
@@ -385,6 +387,7 @@ sptr<IRemoteObject> MediaServerManager::CreateRecorderStubObject()
     MEDIA_LOGD("The number of recorder services(%{public}zu) pid(%{public}d).",
         recorderStubMap_.size(), pid);
     (void)Dump(-1, std::vector<std::u16string>());
+    SetCritical(true);
     return object;
 }
 
@@ -404,6 +407,7 @@ sptr<IRemoteObject> MediaServerManager::CreateRecorderProfilesStubObject()
     pid_t pid = IPCSkeleton::GetCallingPid();
     recorderProfilesStubMap_[object] = pid;
     MEDIA_LOGD("The number of recorder_profiles services(%{public}zu).", recorderProfilesStubMap_.size());
+    SetCritical(true);
     return object;
 }
 #endif
@@ -482,6 +486,7 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureStubObject()
     dumperTbl_[StubType::SCREEN_CAPTURE].emplace_back(dumper);
     MEDIA_LOGD("The number of screen capture services(%{public}zu).", screenCaptureStubMap_.size());
     (void)Dump(-1, std::vector<std::u16string>());
+    SetCritical(true);
     return object;
 }
 
@@ -504,6 +509,7 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureMonitorStubObject()
     dumperTbl_[StubType::SCREEN_CAPTURE_MONITOR].emplace_back(dumper);
     MEDIA_LOGD("The number of screen capture monitor services(%{public}zu).", screenCaptureMonitorStubMap_.size());
     (void)Dump(-1, std::vector<std::u16string>());
+    SetCritical(true);
     return object;
 }
 
@@ -519,6 +525,7 @@ sptr<IRemoteObject> MediaServerManager::CreateScreenCaptureControllerStubObject(
     pid_t pid = IPCSkeleton::GetCallingPid();
     screenCaptureControllerStubMap_[object] = pid;
     MEDIA_LOGD("The number of screen capture services(%{public}zu).", screenCaptureControllerStubMap_.size());
+    SetCritical(true);
     MEDIA_LOGI("MediaServerManager::CreateScreenCaptureControllerStubObject() end");
     return object;
 }
@@ -710,6 +717,7 @@ void MediaServerManager::DestroyAVRecorderStub(StubType type, sptr<IRemoteObject
                 if (it->first == object) {
                     MEDIA_LOGD("destroy recorder stub services(%{public}zu) pid(%{public}d).",
                         recorderStubMap_.size(), pid);
+                    SetCritical(false);
                     (void)recorderStubMap_.erase(it);
                     return;
                 }
@@ -722,6 +730,7 @@ void MediaServerManager::DestroyAVRecorderStub(StubType type, sptr<IRemoteObject
                 if (it->first == object) {
                     MEDIA_LOGD("destroy mediaprofile stub services(%{public}zu) pid(%{public}d).",
                         recorderProfilesStubMap_.size(), pid);
+                    SetCritical(false);
                     (void)recorderProfilesStubMap_.erase(it);
                     return;
                 }
@@ -742,6 +751,7 @@ void MediaServerManager::DestroyAVScreenCaptureStub(StubType type, sptr<IRemoteO
                 if (it->first == object) {
                     MEDIA_LOGD("destroy screen capture stub services(%{public}zu) pid(%{public}d).",
                         screenCaptureStubMap_.size(), pid);
+                    SetCritical(false);
                     (void)screenCaptureStubMap_.erase(it);
                     return;
                 }
@@ -754,6 +764,7 @@ void MediaServerManager::DestroyAVScreenCaptureStub(StubType type, sptr<IRemoteO
                 if (it->first == object) {
                     MEDIA_LOGD("destroy screen capture monitor stub services(%{public}zu) pid(%{public}d).",
                         screenCaptureMonitorStubMap_.size(), pid);
+                    SetCritical(false);
                     (void)screenCaptureMonitorStubMap_.erase(it);
                     return;
                 }
@@ -767,6 +778,7 @@ void MediaServerManager::DestroyAVScreenCaptureStub(StubType type, sptr<IRemoteO
                 if (it->first == object) {
                     MEDIA_LOGD("destroy screen capture controller stub services(%{public}zu) pid(%{public}d).",
                         screenCaptureControllerStubMap_.size(), pid);
+                    SetCritical(false);
                     (void)screenCaptureControllerStubMap_.erase(it);
                     return;
                 }
@@ -867,6 +879,7 @@ void MediaServerManager::DestroyAVScreenCaptureStubForPid(pid_t pid)
     for (auto itScreenCapture = screenCaptureStubMap_.begin(); itScreenCapture != screenCaptureStubMap_.end();) {
         if (itScreenCapture->second == pid) {
             executor_.Commit(itScreenCapture->first);
+            SetCritical(false);
             itScreenCapture = screenCaptureStubMap_.erase(itScreenCapture);
         } else {
             itScreenCapture++;
@@ -879,6 +892,7 @@ void MediaServerManager::DestroyAVScreenCaptureStubForPid(pid_t pid)
          itScreenCaptureMonitor != screenCaptureMonitorStubMap_.end();) {
         if (itScreenCaptureMonitor->second == pid) {
             executor_.Commit(itScreenCaptureMonitor->first);
+            SetCritical(false);
             itScreenCaptureMonitor = screenCaptureMonitorStubMap_.erase(itScreenCaptureMonitor);
         } else {
             itScreenCaptureMonitor++;
@@ -891,6 +905,7 @@ void MediaServerManager::DestroyAVScreenCaptureStubForPid(pid_t pid)
          itScreenCaptureController != screenCaptureControllerStubMap_.end();) {
         if (itScreenCaptureController->second == pid) {
             executor_.Commit(itScreenCaptureController->first);
+            SetCritical(false);
             itScreenCaptureController = screenCaptureControllerStubMap_.erase(itScreenCaptureController);
         } else {
             itScreenCaptureController++;
@@ -973,6 +988,7 @@ void MediaServerManager::DestroyAVRecorderStubForPid(pid_t pid)
     for (auto itRecorder = recorderStubMap_.begin(); itRecorder != recorderStubMap_.end();) {
         if (itRecorder->second == pid) {
             executor_.Commit(itRecorder->first);
+            SetCritical(false);
             itRecorder = recorderStubMap_.erase(itRecorder);
         } else {
             itRecorder++;
@@ -984,6 +1000,7 @@ void MediaServerManager::DestroyAVRecorderStubForPid(pid_t pid)
     for (auto itMediaProfile = recorderProfilesStubMap_.begin(); itMediaProfile != recorderProfilesStubMap_.end();) {
         if (itMediaProfile->second == pid) {
             executor_.Commit(itMediaProfile->first);
+            SetCritical(false);
             itMediaProfile = recorderProfilesStubMap_.erase(itMediaProfile);
         } else {
             itMediaProfile++;
@@ -1148,6 +1165,16 @@ void MediaServerManager::ReportAppMemoryUsage()
         memList.emplace_back(memoryCaller);
     }
     memoryCollector->SetSplitMemoryValue(memList);
+}
+
+void MediaServerManager::SetCritical(bool critical)
+{
+    auto ret = Memory::MemMgrClient::GetInstance().SetCritical(getpid(), critical, PLAYER_DISTRIBUTED_SERVICE_ID);
+    if (ret == 0) {
+        MEDIA_LOGI("MediaServerManager::SetCritical set critical to %{public}d success.", critical);
+    } else {
+        MEDIA_LOGE("MediaServerManager::SetCritical set critical to %{public}d fail.", critical);
+    }
 }
 
 void MediaServerManager::NotifyMemMgrLoaded()
