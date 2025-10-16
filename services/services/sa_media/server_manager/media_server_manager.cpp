@@ -263,13 +263,14 @@ int32_t MediaServerManager::ResetAllProxy()
     return MSERR_OK;
 }
 
-sptr<IRemoteObject> MediaServerManager::CreateStubObject(StubType type){
+sptr<IRemoteObject> MediaServerManager::CreateStubObject(StubType type)
+{
     std::lock_guard<std::mutex> lock(mutex_);
-    bool IsEmpty = GetStubMapCount();
+    bool isEmpty = GetStubMapCount();
 
     auto res = CreateStubObject1(type);
 
-    if (IsEmpty && !GetStubMapCount()) {
+    if (isEmpty && !GetStubMapCount()) {
         SetCritical(true);
     }
 }
