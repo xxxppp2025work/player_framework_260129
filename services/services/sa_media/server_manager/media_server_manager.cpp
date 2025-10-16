@@ -274,7 +274,7 @@ sptr<IRemoteObject> MediaServerManager::CreateStubObject(StubType type){
     }
 }
 
-sptr<IRemoteObject> MediaServerManager::CreateStubObjectType(StubType type)
+sptr<IRemoteObject> MediaServerManager::CreateStubObjectByType(StubType type)
 {
     switch (type) {
 #ifdef SUPPORT_RECORDER

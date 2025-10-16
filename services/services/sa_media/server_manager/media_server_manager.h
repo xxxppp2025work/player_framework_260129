@@ -111,8 +111,8 @@ private:
     sptr<IRemoteObject> CreateLppVideoPlayerStubObject();
 #endif
     sptr<IRemoteObject> GetMonitorStubObject();
-    sptr<IRemoteObject> MediaServerManager::CreateStubObjectType(StubType type);
-    
+    sptr<IRemoteObject> MediaServerManager::CreateStubObjectByType(StubType type);
+
     void DestroyAVCodecStub(StubType type, sptr<IRemoteObject> object, pid_t pid);
     void DestroyAVPlayerStub(StubType type, sptr<IRemoteObject> object, pid_t pid);
     void DestroyAVRecorderStub(StubType type, sptr<IRemoteObject> object, pid_t pid);
