@@ -2542,10 +2542,12 @@ bool AVPlayerNapi::JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi
     int32_t usage = -1;
     int32_t rendererFlags = -1;
     int32_t volumeMode = -1;
+    int32_t privacyType = 0;
     (void)CommonNapi::GetPropertyInt32(env, args, "content", content);
     (void)CommonNapi::GetPropertyInt32(env, args, "usage", usage);
     (void)CommonNapi::GetPropertyInt32(env, args, "rendererFlags", rendererFlags);
     (void)CommonNapi::GetPropertyInt32(env, args, "volumeMode", volumeMode);
+    (void)CommonNapi::GetPropertyInt32(env, args, "privacyType", privacyType);
     MEDIA_LOGI("content = %{public}d, usage = %{public}d, rendererFlags = %{public}d, volumeMode = %{public}d",
         content, usage, rendererFlags, volumeMode);
     std::vector<int32_t> contents = {
@@ -2554,14 +2556,12 @@ bool AVPlayerNapi::JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi
         CONTENT_TYPE_SONIFICATION, CONTENT_TYPE_RINGTONE
     };
     std::vector<int32_t> usages = {
-        STREAM_USAGE_UNKNOWN, STREAM_USAGE_MEDIA,
-        STREAM_USAGE_MUSIC, STREAM_USAGE_VOICE_COMMUNICATION,
+        STREAM_USAGE_UNKNOWN, STREAM_USAGE_MEDIA, STREAM_USAGE_MUSIC, STREAM_USAGE_VOICE_COMMUNICATION,
         STREAM_USAGE_VOICE_ASSISTANT, STREAM_USAGE_ALARM,
         STREAM_USAGE_VOICE_MESSAGE, STREAM_USAGE_NOTIFICATION_RINGTONE,
         STREAM_USAGE_RINGTONE, STREAM_USAGE_NOTIFICATION,
         STREAM_USAGE_ACCESSIBILITY, STREAM_USAGE_SYSTEM,
-        STREAM_USAGE_MOVIE, STREAM_USAGE_GAME,
-        STREAM_USAGE_AUDIOBOOK, STREAM_USAGE_NAVIGATION,
+        STREAM_USAGE_MOVIE, STREAM_USAGE_GAME, STREAM_USAGE_AUDIOBOOK, STREAM_USAGE_NAVIGATION,
         STREAM_USAGE_DTMF, STREAM_USAGE_ENFORCED_TONE,
         STREAM_USAGE_ULTRASONIC, STREAM_USAGE_VIDEO_COMMUNICATION
     };
@@ -2585,7 +2585,8 @@ bool AVPlayerNapi::JsHandleParameter(napi_env env, napi_value args, AVPlayerNapi
         static_cast<AudioStandard::ContentType>(content),
         static_cast<AudioStandard::StreamUsage>(usage),
         rendererFlags,
-        static_cast<AudioStandard::AudioVolumeMode>(volumeMode)
+        static_cast<AudioStandard::AudioVolumeMode>(volumeMode),
+        static_cast<AudioStandard::AudioPrivacyType>(privacyType)
     };
     return true;
 }
@@ -2638,6 +2639,7 @@ napi_value AVPlayerNapi::JsSetAudioRendererInfo(napi_env env, napi_callback_info
             (void)format.PutIntValue(PlayerKeys::STREAM_USAGE, jsPlayer->audioRendererInfo_.streamUsage);
             (void)format.PutIntValue(PlayerKeys::RENDERER_FLAG, jsPlayer->audioRendererInfo_.rendererFlags);
             (void)format.PutIntValue(PlayerKeys::VOLUME_MODE, jsPlayer->audioRendererInfo_.volumeMode);
+            (void)format.PutIntValue(PlayerKeys::PRIVACY_TYPE, jsPlayer->audioRendererInfo_.privacyType);
             (void)jsPlayer->player_->SetParameter(format);
         }
     });
@@ -2660,11 +2662,13 @@ napi_value AVPlayerNapi::JsGetAudioRendererInfo(napi_env env, napi_callback_info
     int32_t usage = static_cast<int32_t>(jsPlayer->audioRendererInfo_.streamUsage);
     int32_t rendererFlags = jsPlayer->audioRendererInfo_.rendererFlags;
     int32_t volumeMode = static_cast<int32_t>(jsPlayer->audioRendererInfo_.volumeMode);
+    int32_t privacyType = static_cast<int32_t>(jsPlayer->audioRendererInfo_.privacyType);
     (void)napi_create_object(env, &result);
     CommonNapi::SetPropertyInt32(env, result, "content", content);
     CommonNapi::SetPropertyInt32(env, result, "usage", usage);
     CommonNapi::SetPropertyInt32(env, result, "rendererFlags", rendererFlags);
     CommonNapi::SetPropertyInt32(env, result, "volumeMode", volumeMode);
+    CommonNapi::SetPropertyInt32(env, result, "privacyType", privacyType);
     MEDIA_LOGI("JsGetAudioRendererInfo Out");
     return result;
 }
