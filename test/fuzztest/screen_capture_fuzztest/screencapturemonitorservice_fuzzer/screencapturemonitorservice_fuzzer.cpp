@@ -55,14 +55,14 @@ bool ScreenCaptureMonitorServiceFuzzer::FuzzScreenCaptureMonitorCase(uint8_t *da
     if (data == nullptr || size < sizeof(int64_t)) {
         return true;
     }
-
     std::shared_ptr<ScreenCaptureMonitorServer> screenCaptureMonitorServer =
         ScreenCaptureMonitorServer::GetInstance();
     sptr<ScreenCaptureMonitorListenerTest> listener = new ScreenCaptureMonitorListenerTest();
     screenCaptureMonitorServer->SetScreenCaptureMonitorCallback(listener);
     screenCaptureMonitorServer->RegisterScreenCaptureMonitorListener(listener);
     screenCaptureMonitorServer->UnregisterScreenCaptureMonitorListener(listener);
-    screenCaptureMonitorServer->CallOnScreenCaptureStarted(data[0] % 2);
+    int32_t Started = data[0] % 2;
+    screenCaptureMonitorServer->CallOnScreenCaptureStarted(Started);
     int32_t maxPid = 10000;
     screenCaptureMonitorServer->SetSystemScreenRecorderStatus(data[0] % maxPid);
     screenCaptureMonitorServer->RemoveScreenCaptureMonitorCallback(listener);
