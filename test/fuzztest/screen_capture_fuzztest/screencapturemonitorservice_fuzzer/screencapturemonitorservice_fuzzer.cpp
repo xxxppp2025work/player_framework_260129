@@ -61,8 +61,8 @@ bool ScreenCaptureMonitorServiceFuzzer::FuzzScreenCaptureMonitorCase(uint8_t *da
     screenCaptureMonitorServer->SetScreenCaptureMonitorCallback(listener);
     screenCaptureMonitorServer->RegisterScreenCaptureMonitorListener(listener);
     screenCaptureMonitorServer->UnregisterScreenCaptureMonitorListener(listener);
-    int32_t Started = data[0] % 2;
-    screenCaptureMonitorServer->CallOnScreenCaptureStarted(Started);
+    int32_t started = data[0] % 2;
+    screenCaptureMonitorServer->CallOnScreenCaptureStarted(started);
     int32_t maxPid = 10000;
     screenCaptureMonitorServer->SetSystemScreenRecorderStatus(data[0] % maxPid);
     screenCaptureMonitorServer->RemoveScreenCaptureMonitorCallback(listener);
