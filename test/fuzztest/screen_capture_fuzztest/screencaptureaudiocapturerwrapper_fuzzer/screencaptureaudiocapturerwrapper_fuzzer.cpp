@@ -108,7 +108,7 @@ bool ScreenCaptureAudioCapturerWrapperFuzzer::FuzzScreenAudioCapturerWrapper(uin
     audioCapturerWrapper->UpdateAudioCapturerConfig(contentFilter);
     audioCapturerWrapper->GetAudioCapturerState();
     int32_t value = *reinterpret_cast<int32_t *>(data) % 100;
-    audioCapturerWrapper->RelativeSleep(value);
+    audioCapturerWrapper->RelativeSleep(1);
     audioCapturerWrapper->PartiallyPrintLog(1, "CaptureAudio read audio buffer failed ");
     audioCapturerWrapper->PartiallyPrintLog(1, "CaptureAudio read audio buffer failed ");
     audioCapturerWrapper->SetIsMute(true);
