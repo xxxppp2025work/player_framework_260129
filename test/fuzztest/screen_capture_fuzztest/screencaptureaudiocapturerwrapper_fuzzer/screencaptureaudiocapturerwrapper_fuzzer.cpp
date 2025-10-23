@@ -107,20 +107,20 @@ bool ScreenCaptureAudioCapturerWrapperFuzzer::FuzzScreenAudioCapturerWrapper(uin
     contentFilter.filteredAudioContents.insert(AVScreenCaptureFilterableAudioContent::SCREEN_CAPTURE_CURRENT_APP_AUDIO);
     audioCapturerWrapper->UpdateAudioCapturerConfig(contentFilter);
     audioCapturerWrapper->GetAudioCapturerState();
-    audioCapturerWrapper->RelativeSleep((*reinterpret_cast<int32_t *>(data)) % 2);
+    int32_t value = *reinterpret_cast<int32_t *>(data);
+    audioCapturerWrapper->RelativeSleep(value % 2);
     audioCapturerWrapper->PartiallyPrintLog(1, "CaptureAudio read audio buffer failed ");
     audioCapturerWrapper->PartiallyPrintLog(1, "CaptureAudio read audio buffer failed ");
     audioCapturerWrapper->SetIsMute(true);
-    audioCapturerWrapper->UseUpAllLeftBufferUntil((*reinterpret_cast<int32_t *>(data)) % 2);
+    audioCapturerWrapper->UseUpAllLeftBufferUntil(value % 2);
     size_t  buffersize = 1;
     int64_t currentAudioTime;
     uint8_t *buffer = (uint8_t *)malloc(buffersize);
     shared_ptr<AudioBuffer> audioBuffer = make_shared<AudioBuffer>(buffer, 0, 0, AudioCaptureSourceType::ALL_PLAYBACK);
     audioCapturerWrapper->GetBufferSize(buffersize);
-    audioCapturerWrapper->AddBufferFrom((*reinterpret_cast<int32_t *>(data)) % 2,
-        (*reinterpret_cast<int32_t *>(data)) % 1000, (*reinterpret_cast<int32_t *>(data)) % 2);
+    audioCapturerWrapper->AddBufferFrom(value % 2, value % 1000, value % 2);
     audioCapturerWrapper->AcquireAudioBuffer(audioBuffer);
-    audioCapturerWrapper->DropBufferUntil((*reinterpret_cast<int32_t *>(data)) % 40);
+    audioCapturerWrapper->DropBufferUntil(value % 40);
     audioCapturerWrapper->GetCurrentAudioTime(currentAudioTime);
     audioCapturerWrapper->ReleaseAudioBuffer();
     audioCapturerWrapper->IsRecording();
