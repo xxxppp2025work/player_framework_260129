@@ -498,6 +498,10 @@ void TestRecorder::StopBuffer(const std::string &recorderType)
         camereHDIThread->join();
     }
 }
+void TestRecorder::SetAacProfile(int32_t sourceId, int32_t aacProfile)
+{
+    recorder->SetAacProfile(sourceId, aacProfile);
+}
 
 void TestRecorder::CloseFile()
 {

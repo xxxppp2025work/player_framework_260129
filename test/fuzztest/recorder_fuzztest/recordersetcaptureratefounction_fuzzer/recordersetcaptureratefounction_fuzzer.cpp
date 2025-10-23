@@ -62,6 +62,10 @@ bool RecorderSetCaptureRateFouncFuzzer::FuzzRecorderSetCaptureRate(uint8_t *data
     TestRecorder::SetVideoEnableStableQualityMode(g_videoRecorderConfig.audioSourceId, qualityMode);
     TestRecorder::SetVideoEnableBFrame(g_videoRecorderConfig.audioSourceId, enableBFrame);
 
+    int32_t aacProfile = GetData<int32_t>();
+    int32_t aacSize = 3;
+    aacProfile %= aacSize;
+    TestRecorder::SetAacProfile(g_videoRecorderConfig.audioSourceId, aacProfile);
     TestRecorder::GetMetaSurface(g_videoRecorderConfig.audioSourceId);
     TestRecorder::SetMetaConfigs(g_videoRecorderConfig.audioSourceId);
     TestRecorder::GetMaxAmplitude();
