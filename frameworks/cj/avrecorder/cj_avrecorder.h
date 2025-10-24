@@ -137,6 +137,7 @@ struct CjAVRecorderProfile {
     bool enableTemporalScale = false;
     VideoCodecFormat videoCodecFormat = VideoCodecFormat::VIDEO_DEFAULT;
     OutputFormatType fileFormat = OutputFormatType::FORMAT_DEFAULT;
+    AacProfile aacProfile = AacProfile::AAC_LC;
 };
 
 struct CjAVRecorderConfig {
