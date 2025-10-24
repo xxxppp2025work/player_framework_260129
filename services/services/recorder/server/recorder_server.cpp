@@ -1110,6 +1110,7 @@ int32_t RecorderServer::GetAVRecorderConfig(ConfigMap &configMap)
     configMap["withVideo"] = config_.withVideo;
     configMap["withAudio"] = config_.withAudio;
     configMap["withLocation"] = config_.withLocation;
+    configMap["aacProfile"] = config_.aacProfile;
     return MSERR_OK;
 }
 

@@ -975,6 +975,7 @@ int32_t CjAVRecorder::DoGetAVRecorderConfig(std::shared_ptr<CjAVRecorderConfig> 
     config->profile.videoFrameHeight = configMap["videoFrameHeight"];
     config->profile.videoFrameWidth = configMap["videoFrameWidth"];
     config->profile.videoFrameRate = configMap["videoFrameRate"];
+    config->profile.aacProfile = configMap["aacProfile"];
 
     config->audioSourceType = static_cast<AudioSourceType>(configMap["audioSourceType"]);
     config->videoSourceType = static_cast<VideoSourceType>(configMap["videoSourceType"]);
