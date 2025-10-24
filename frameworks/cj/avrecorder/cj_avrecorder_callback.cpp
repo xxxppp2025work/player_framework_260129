@@ -83,6 +83,7 @@ void CJAVRecorderCallback::UnRegister(const int32_t type)
 
 void CJAVRecorderCallback::ExecuteStateCallback(CStateChangeHandler &handler)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     currentState_ = handler.state;
     if (!onStateChange) {
         MEDIA_LOGE("onStateChange is null");
@@ -95,6 +96,11 @@ void CJAVRecorderCallback::ExecuteStateCallback(CStateChangeHandler &handler)
 
 void CJAVRecorderCallback::OnError(RecorderErrorType errorType, int32_t errCode)
 {
+    CStateChangeHandler handler {};
+    handler.state = MallocCString(CjAVRecorderState::STATE_ERROR);
+    handler.reason = static_cast<int32_t>(StateChangeReason::BACKGROUND);
+    ExecuteStateCallback(handler);
+    std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGI("OnError is called, name: %{public}d, error message: %{public}d", errorType, errCode);
     if (!onError) {
         MEDIA_LOGE("onError is null");
@@ -123,10 +129,6 @@ void CJAVRecorderCallback::OnError(RecorderErrorType errorType, int32_t errCode)
     onError(errorInfo);
     free(errorInfo.msg);
     errorInfo.msg = nullptr;
-    CStateChangeHandler handler {};
-    handler.state = MallocCString(CjAVRecorderState::STATE_ERROR);
-    handler.reason = static_cast<int32_t>(StateChangeReason::BACKGROUND);
-    ExecuteStateCallback(handler);
 }
 
 void CJAVRecorderCallback::OnInfo(int32_t type, int32_t extra)
@@ -143,6 +145,7 @@ void CJAVRecorderCallback::OnInfo(int32_t type, int32_t extra)
 
 void CJAVRecorderCallback::OnAudioCaptureChange(const AudioRecorderChangeInfo &audioRecorderChangeInfo)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!onAudioCapturerChange) {
         MEDIA_LOGE("onAudioCapturerChange is null");
         return;
@@ -158,6 +161,7 @@ void CJAVRecorderCallback::OnAudioCaptureChange(const AudioRecorderChangeInfo &a
 
 void CJAVRecorderCallback::OnPhotoAssertAvailable(const std::string &uri)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!onPhotoAssertAvailable) {
         MEDIA_LOGE("onPhotoAssertAvailable is null");
         return;
