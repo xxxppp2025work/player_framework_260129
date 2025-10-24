@@ -1586,6 +1586,7 @@ int32_t AVRecorderNapi::GetAVRecorderConfig(std::shared_ptr<AVRecorderConfig> &c
     config->profile.videoFrameHeight = configMap["videoFrameHeight"];
     config->profile.videoFrameWidth = configMap["videoFrameWidth"];
     config->profile.videoFrameRate = configMap["videoFrameRate"];
+    config->profile.aacProfile = configMap["aacProfile"];
 
     config->audioSourceType = static_cast<AudioSourceType>(configMap["audioSourceType"]);
     config->videoSourceType = static_cast<VideoSourceType>(configMap["videoSourceType"]);
