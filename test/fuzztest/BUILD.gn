@@ -118,6 +118,7 @@ group("fuzztest") {
       "screen_capture_fuzztest/screencapturevideosourcetype_fuzzer:ScreenCaptureVideoSourceTypeFuzzTest",
       "screen_capture_fuzztest/avscreencaptureservicestub_fuzzer:AvScreenCaptureServiceStubFuzzTest",
       "screen_capture_fuzztest/screencaptureaudiocapturerwrapper_fuzzer:ScreenCaptureAudioCapturerWrapperFuzzTest",
+      "screen_capture_fuzztest/screencaptureaudiocapturerwrapper2_fuzzer:ScreenCaptureAudioCapturerWrapperFuzzTest2",
     ]
   }
 }
