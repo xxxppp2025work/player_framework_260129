@@ -32,6 +32,11 @@ public:
     ~AvScreenCaptureServiceStubFuzzer();
     bool FuzzAvScreenCaptureServiceStub(uint8_t *data, size_t size);
     sptr<IRemoteStub<IStandardScreenCaptureService>> GetScreenCaptureStub();
+    void SetCaptureAreaHighlightStub(sptr<IRemoteStub<IStandardScreenCaptureService>> screencaptureStub,
+        uint32_t lineThickness, uint32_t lineColor);
+    void SetCapturePresentPickerStub(sptr<IRemoteStub<IStandardScreenCaptureService>> screencaptureStub);
+    void SetCapturePickerModeStub(sptr<IRemoteStub<IStandardScreenCaptureService>> screencaptureStub);
+    void ExcludePickerWindowsStub(sptr<IRemoteStub<IStandardScreenCaptureService>> screencaptureStub);
 };
 } // namespace Media
 bool FuzzTestAvScreenCaptureServiceStub(uint8_t *data, size_t size);
