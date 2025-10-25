@@ -171,6 +171,20 @@ void AVMetaDataCollector::GetAudioTrackInfo(const std::shared_ptr<Meta> &trackIn
     if (sampleDepth > 0) {
         audioTrackInfo.PutLongValue("sample_depth", sampleDepth);
     }
+    std::vector<int32_t> trackIds;
+    if (trackInfo->GetData(Tag::REFERENCE_TRACK_IDS, trackIds)) {
+        std::string stringTrackIds = VectorToString(trackIds);
+        audioTrackInfo.PutStringValue("ref_track_ids",stringTrackIds);
+    }
+
+    Plugins::MediaType mediaType = Plugins::MediaType::UNKNOW;
+    trackInfo->GetData(Tag::MEDIA_TYPE, mediaType);
+    if (mediaType == Plugins::MediaType::AUXILIARY || mediaType == Plugins::MediaType::TIMEDMETA) {
+        std::string referenceType ="";
+        if (trackInfo->GetData(Tag::TRACK_REFERENCE_TYPE, referenceType)) {
+            audioTrackInfo.PutStringValue("track_ref_type",referenceType);
+        }
+    }
 
     trackInfoVec_.emplace_back(std::move(audioTrackInfo));
 }
@@ -204,6 +218,22 @@ void AVMetaDataCollector::GetVideoTrackInfo(const std::shared_ptr<Meta> &trackIn
     bool isHdr = false;
     trackInfo->GetData(Tag::VIDEO_IS_HDR_VIVID, isHdr);
     videoTrackInfo.PutIntValue("hdr_type", static_cast<int32_t>(isHdr));
+
+    std::vector<int32_t> trackIds;
+    if (trackInfo->GetData(Tag::REFERENCE_TRACK_IDS, trackIds)) {
+        std::string stringTrackIds = VectorToString(trackIds);
+        videoTrackInfo.PutStringValue("ref_track_ids",stringTrackIds);
+    }
+
+    Plugins::MediaType mediaType = Plugins::MediaType::UNKNOW;
+    trackInfo->GetData(Tag::MEDIA_TYPE, mediaType);
+    if (mediaType == Plugins::MediaType::AUXILIARY || mediaType == Plugins::MediaType::TIMEDMETA) {
+        std::string referenceType ="";
+        if (trackInfo->GetData(Tag::TRACK_REFERENCE_TYPE, referenceType)) {
+            videoTrackInfo.PutStringValue("track_ref_type",referenceType);
+        }
+    }
+
     trackInfoVec_.emplace_back(std::move(videoTrackInfo));
 }
 
@@ -227,6 +257,20 @@ void AVMetaDataCollector::GetOtherTrackInfo(const std::shared_ptr<Meta> &trackIn
     Plugins::MediaType mediaType = Plugins::MediaType::UNKNOWN;
     trackInfo->GetData(Tag::MEDIA_TYPE, mediaType);
     otherTrackInfo.PutIntValue("track_type", static_cast<int32_t>(mediaType));
+
+    std::vector<int32_t> trackIds;
+    if (trackInfo->GetData(Tag::REFERENCE_TRACK_IDS, trackIds)) {
+        std::string stringTrackIds = VectorToString(trackIds);
+        audioTrackInfo.PutStringValue("ref_track_ids",stringTrackIds);
+    }
+
+    if (mediaType == Plugins::MediaType::AUXILIARY || mediaType == Plugins::MediaType::TIMEDMETA) {
+        std::string referenceType ="";
+        if (trackInfo->GetData(Tag::TRACK_REFERENCE_TYPE, referenceType)) {
+            audioTrackInfo.PutStringValue("track_ref_type",referenceType);
+        }
+    }
+
     trackInfoVec_.emplace_back(std::move(otherTrackInfo));
 }
 
@@ -265,6 +309,18 @@ bool AVMetaDataCollector::IsAudioMime(const std::string& mime) const
 bool AVMetaDataCollector::IsSubtitleMime(const std::string& mime) const
 {
     return mime == "application/x-subrip" || mime == "text/vtt";
+}
+
+std::string AVMetaDataCollector::VectorToString(const std::vector<int32_t> &vec) const
+{
+    std::stringstream ss;
+    for (size_t i = 0; i < vec.size(); i++) {
+        if (i != 0) {
+            ss << ",";
+        }
+        ss <<vec[i];
+    }
+    return ss.str();
 }
 
 std::shared_ptr<Meta> AVMetaDataCollector::GetAVMetadata()
