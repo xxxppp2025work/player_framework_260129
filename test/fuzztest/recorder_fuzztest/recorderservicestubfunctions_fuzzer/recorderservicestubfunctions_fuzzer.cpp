@@ -81,10 +81,7 @@ void RecorderServiceStubFunctionsFuzzer::SetRecorderConfig(
     sourceId = GetData<int32_t>();
     double fps = GetData<double>();
     recorderStub->SetCaptureRate(sourceId, fps);
-    int32_t aacProfile = GetData<int32_t>();
-    int32_t aacSize = 3;
-    aacProfile %= aacSize;
-    recorderStub->SetAacProfile(sourceId, aacProfile);
+
     sourceId = GetData<int32_t>();
     recorderStub->GetSurface(sourceId);
 
@@ -92,6 +89,7 @@ void RecorderServiceStubFunctionsFuzzer::SetRecorderConfig(
     recorderStub->GetMetaSurface(sourceId);
     ConfigMap configMap;
     recorderStub->GetAVRecorderConfig(configMap);
+
     AudioRecorderChangeInfo changeInfo;
     recorderStub->GetCurrentCapturerChangeInfo(changeInfo);
 

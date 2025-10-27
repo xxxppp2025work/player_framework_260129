@@ -90,7 +90,6 @@ public:
     void SetMetaConfigs(int32_t sourceId);
     void IsWatermarkSupported(bool &isWatermarkSupported);
     void SetWillMuteWhenInterrupted(bool muteWhenInterrupted);
-    void SetAacProfile(int32_t sourceId, int32_t aacProfile);
     void CloseFile();
 
 private:
