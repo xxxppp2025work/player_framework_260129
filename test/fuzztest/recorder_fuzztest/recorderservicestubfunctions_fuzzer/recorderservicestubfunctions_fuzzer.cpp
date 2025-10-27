@@ -89,8 +89,8 @@ void RecorderServiceStubFunctionsFuzzer::SetRecorderConfig(
     recorderStub->GetMetaSurface(sourceId);
     ConfigMap configMap;
     recorderStub->GetAVRecorderConfig(configMap);
-    AudioRecorderChangeInfo changeInfo;
 
+    AudioRecorderChangeInfo changeInfo;
     recorderStub->GetCurrentCapturerChangeInfo(changeInfo);
 
     std::vector<EncoderCapabilityData> encoderInfo;
