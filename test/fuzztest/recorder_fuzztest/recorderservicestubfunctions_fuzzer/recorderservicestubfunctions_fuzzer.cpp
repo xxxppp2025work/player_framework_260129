@@ -81,6 +81,7 @@ void RecorderServiceStubFunctionsFuzzer::SetRecorderConfig(
     sourceId = GetData<int32_t>();
     double fps = GetData<double>();
     recorderStub->SetCaptureRate(sourceId, fps);
+
     sourceId = GetData<int32_t>();
     recorderStub->GetSurface(sourceId);
 
@@ -89,6 +90,7 @@ void RecorderServiceStubFunctionsFuzzer::SetRecorderConfig(
     ConfigMap configMap;
     recorderStub->GetAVRecorderConfig(configMap);
     AudioRecorderChangeInfo changeInfo;
+
     recorderStub->GetCurrentCapturerChangeInfo(changeInfo);
 
     std::vector<EncoderCapabilityData> encoderInfo;
