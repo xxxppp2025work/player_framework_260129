@@ -2728,6 +2728,8 @@ napi_status MediaJsAVRecorderConfig::audioToSet(napi_env env, napi_value &profil
     CHECK_AND_RETURN_RET(setState == MSERR_OK, napi_generic_failure);
     setRet = CommonNapi::SetPropertyString(env, profile, "audioCodec", audioCodec);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyString(env, profile, "aacProfile", static_cast<int32_t>(value_->profile.audioCodecFormat));
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     return napi_ok;
 }
 
