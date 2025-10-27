@@ -1085,7 +1085,7 @@ int32_t RecorderServiceStub::GetAVRecorderConfig(MessageParcel &data, MessagePar
     (void)reply.WriteInt32(configMap["withVideo"]);
     (void)reply.WriteInt32(configMap["withAudio"]);
     (void)reply.WriteInt32(configMap["withLocation"]);
-
+    (void)reply.WriteInt32(configMap["aacProfile"]);
     return MSERR_OK;
 }
 

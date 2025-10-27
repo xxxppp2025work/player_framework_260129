@@ -892,7 +892,7 @@ int32_t RecorderServiceProxy::GetAVRecorderConfig(ConfigMap &configMap)
     configMap["withVideo"] = reply.ReadInt32();
     configMap["withAudio"] = reply.ReadInt32();
     configMap["withLocation"] = reply.ReadInt32();
-
+    configMap["aacProfile"] = reply.ReadInt32();
     return MSERR_OK;
 }
 
