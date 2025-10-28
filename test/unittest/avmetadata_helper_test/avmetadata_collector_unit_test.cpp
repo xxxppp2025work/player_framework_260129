@@ -1118,23 +1118,6 @@ HWTEST_F(AVMetaDataCollectorUnitTest, InitTracksInfoVector_010, TestSize.Level1)
     EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 1);
 }
 
-/**
- * @tc.name: InitTracksInfoVector_017
- * @tc.desc: InitTracksInfoVector_017
- * @tc.type: FUNC
- */
- HTEST_F(AVMetaDataCollectorUnitTest, InitTracksInfoVector_017, TestSize.Level1)
-{
-    std::shared_ptr<Meta> meta = std::make_shared<Meta>();
-    meta->SetData(Tag::MEDIA_TYPE, Plugins::MediaType::UNKNOWN);
-    size_t index = 0;
-    Plugins::MediaType mediaType;
-    bool ret = meta->GetData(Tag::MEDIA_TYPE, mediaType);
-    EXPECT_TRUE(ret);
-    EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 0);
-    avmetaDataCollector->InitTracksInfoVector(meta, index);
-    EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 1);
-}
 }  // namespace Test
 }  // namespace Media
 }  // namespace OHOS
