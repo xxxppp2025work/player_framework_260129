@@ -24,7 +24,7 @@
 #include "surface_buffer.h"
 
 namespace {
-constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVMetadataHelperServiceStub"};
+constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "MetaHelperStub"};
 constexpr uint32_t MAX_MAP_SIZE = 100;
 }
 
@@ -108,8 +108,7 @@ int32_t AVMetadataHelperServiceStub::DestroyStub()
 int AVMetadataHelperServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub: OnRemoteRequest of code: %{public}u is received",
-        FAKE_POINTER(this), code);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnRemoteRequest: %{public}u", FAKE_POINTER(this), code);
 
     auto remoteDescriptor = data.ReadInterfaceToken();
     if (AVMetadataHelperServiceStub::GetDescriptor() != remoteDescriptor) {
