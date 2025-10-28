@@ -1150,6 +1150,20 @@ void ScreenCaptureServer::SetMissionId(uint64_t missionId)
     missionIds_.emplace_back(missionId);
 }
 
+void ScreenCaptureServer::SetDisplayIds(uint64_t displayId)
+{
+    std::unique_lock<std::shared_mutex> write_lock(rw_lock_);
+    displayIds_.clear();
+    displayIds_.emplace_back(displayId);
+}
+
+uint64_t ScreenCaptureServer::GetFirstDisplayIdInDisplayIds()
+{
+    std::shared_lock<std::shared_mutex> read_lock(rw_lock_);
+    CHECK_AND_RETURN_RET_LOG(!displayIds_.size() != 0, 0, "displayIds_size is 0");
+    return displayIds_[0];
+}
+
 AVScreenCaptureState ScreenCaptureServer::GetSCServerCaptureState()
 {
     return captureState_;
@@ -2124,7 +2138,7 @@ void ScreenCaptureServer::PrepareUserSelectionInfo(ScreenCaptureUserSelectionInf
         selectionInfo.displayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
     } else {
         selectionInfo.selectType = SELECT_TYPE_SCREEN;
-        selectionInfo.displayId = captureConfig_.videoInfo.videoCapInfo.displayId;
+        selectionInfo.displayId = GetFirstDisplayIdInDisplayIds();
     }
 }
 
@@ -2310,6 +2324,7 @@ int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
     int ret = CheckVideoCapInfo(videoInfo);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "InitVideoCap CheckVideoCapInfo failed");
     captureConfig_.videoInfo.videoCapInfo = videoInfo;
+    SetDisplayIds(captureConfig_.videoInfo.videoCapInfo.displayId);
     avType_ = (avType_ == AVScreenCaptureAvType::AUDIO_TYPE) ? AVScreenCaptureAvType::AV_TYPE :
         AVScreenCaptureAvType::VIDEO_TYPE;
     statisticalEventInfo_.videoResolution = std::to_string(videoInfo.videoFrameWidth) + " * " +
@@ -2591,10 +2606,10 @@ bool ScreenCaptureServer::CheckCaptureSpecifiedWindowForSelectWindow()
 
 void ScreenCaptureServer::SendConfigToUIParams(AAFwk::Want& want)
 {
-    want.SetParam("displayId", static_cast<int32_t>(captureConfig_.videoInfo.videoCapInfo.displayId));
+    want.SetParam("displayId", static_cast<int32_t>(GetFirstDisplayIdInDisplayIds()));
     if (captureConfig_.captureMode == CAPTURE_SPECIFIED_SCREEN) {
         MEDIA_LOGI("CAPTURE_SPECIFIED_SCREEN, displayId: %{public}" PRId64 " missionId is dropped.",
-            captureConfig_.videoInfo.videoCapInfo.displayId);
+            GetFirstDisplayIdInDisplayIds());
         captureConfig_.videoInfo.videoCapInfo.taskIDs = {};
         want.SetParam("missionId", -1); // -1 无效值
     } else if (CheckCaptureSpecifiedWindowForSelectWindow() &&
@@ -3239,19 +3254,19 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreen(sptr<Rose
     CHECK_AND_RETURN_RET_LOG(screens.size() > 0, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed to GetAllScreens, ret:%{public}d", ret);
     for (uint32_t i = 0; i < screens.size() ; i++) {
-        if (screens[i]->GetId() == captureConfig_.videoInfo.videoCapInfo.displayId) {
+        if (screens[i]->GetId() == GetFirstDisplayIdInDisplayIds()) {
             ScreenId mirrorGroup = defaultDisplay->GetScreenId();
             ret = ScreenManager::GetInstance().MakeMirror(screens[i]->GetId(), mirrorIds, mirrorGroup);
             CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
                 "MakeVirtualScreenMirror failed to MakeMirror for CAPTURE_SPECIFIED_SCREEN, ret:%{public}d", ret);
             displayScreenId_ = screens[i]->GetId();
             MEDIA_LOGI("MakeVirtualScreenMirror extend screen success, screenId:%{public}" PRIu64,
-                captureConfig_.videoInfo.videoCapInfo.displayId);
+                GetFirstDisplayIdInDisplayIds());
             return MSERR_OK;
         }
     }
     MEDIA_LOGE("MakeVirtualScreenMirror failed to find screenId:%{public}" PRIu64,
-        captureConfig_.videoInfo.videoCapInfo.displayId);
+        GetFirstDisplayIdInDisplayIds());
     FaultScreenCaptureEventWrite(appName_, instanceId_, avType_, dataMode_, SCREEN_CAPTURE_ERR_UNKNOWN,
         "MakeVirtualScreenMirror failed to find screenId");
     return MSERR_UNKNOWN;
@@ -3265,7 +3280,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreenForHopper(
     CHECK_AND_RETURN_RET_LOG(allDisplayIds.size() > 0, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed to GetAllDisplayIds, allDisplayIds is empty");
     for (uint32_t i = 0; i < allDisplayIds.size() ; i++) {
-        if (allDisplayIds[i] == captureConfig_.videoInfo.videoCapInfo.displayId) {
+        if (allDisplayIds[i] == GetFirstDisplayIdInDisplayIds()) {
             ScreenId mirrorGroup = defaultDisplay->GetScreenId();
             DMError ret = ScreenManager::GetInstance().MakeMirrorForRecord(allDisplayIds[i], mirrorIds, mirrorGroup);
             CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
@@ -3273,12 +3288,12 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreenForHopper(
                 ret);
             displayScreenId_ = allDisplayIds[i];
             MEDIA_LOGI("MakeVirtualScreenMirrorForHopper extend screen success, displayId:%{public}" PRIu64,
-                captureConfig_.videoInfo.videoCapInfo.displayId);
+                GetFirstDisplayIdInDisplayIds());
             return MSERR_OK;
         }
     }
     MEDIA_LOGE("MakeVirtualScreenMirror failed to find displayId:%{public}" PRIu64,
-        captureConfig_.videoInfo.videoCapInfo.displayId);
+        GetFirstDisplayIdInDisplayIds());
     FaultScreenCaptureEventWrite(appName_, instanceId_, avType_, dataMode_, SCREEN_CAPTURE_ERR_UNKNOWN,
         "MakeVirtualScreenMirror failed to find displayId");
     return MSERR_UNKNOWN;

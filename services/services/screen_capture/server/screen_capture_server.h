@@ -209,6 +209,8 @@ private:
 
     VirtualScreenOption InitVirtualScreenOption(const std::string &name, sptr<OHOS::Surface> consumer);
     int32_t GetMissionIds(std::vector<uint64_t> &missionIds);
+    void SetDisplayIds(uint64_t displayId);
+    uint64_t GetFirstDisplayIdInDisplayIds();
     int32_t MakeVirtualScreenMirrorForWindow(sptr<Rosen::Display> defaultDisplay,
         std::vector<ScreenId> mirrorIds);
     int32_t MakeVirtualScreenMirrorForHomeScreen(sptr<Rosen::Display> defaultDisplay,
@@ -347,6 +349,7 @@ private:
     ScreenId virtualScreenId_ = SCREEN_ID_INVALID;
     ScreenId displayScreenId_ = SCREEN_ID_INVALID;
     std::vector<uint64_t> missionIds_;
+    std::vector<uint64_t> displayIds_;
     std::vector<int32_t> windowIdList_ = {};
     ScreenId curWindowInDisplayId_ = SCREEN_ID_INVALID;
     ScreenCaptureContentFilter contentFilter_;
