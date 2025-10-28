@@ -1101,8 +1101,8 @@ HWTEST_F(AVMetaDataCollectorUnitTest, InitTracksInfoVector_010, TestSize.Level1)
 }
 
 /**
- * @tc.name: InitTracksInfoVector_013
- * @tc.desc: InitTracksInfoVector_013
+ * @tc.name: InitTracksInfoVector_016
+ * @tc.desc: InitTracksInfoVector_016
  * @tc.type: FUNC
  */
  HWTEST_F(AVMetaDataCollectorUnitTest, InitTracksInfoVector_016, TestSize.Level1)
@@ -1130,6 +1130,10 @@ HWTEST_F(AVMetaDataCollectorUnitTest, InitTracksInfoVector_010, TestSize.Level1)
     size_t index = 0;
     Plugins::MediaType mediaType;
     bool ret = meta->GetData(Tag::MEDIA_TYPE, mediaType);
+    EXPECT_TRUE(ret);
+    EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 0);
+    avmetaDataCollector->InitTracksInfoVector(meta, index);
+    EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 1);
 }
 }  // namespace Test
 }  // namespace Media
