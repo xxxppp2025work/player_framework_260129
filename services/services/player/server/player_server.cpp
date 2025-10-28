@@ -458,7 +458,7 @@ int32_t PlayerServer::OnPrepare(bool sync)
             std::lock_guard<std::mutex> lock(surfaceMutex_);
             if (surface_ != nullptr) {
                 CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr,
-                        MSERR_NO_MEMORY, "playerEngine_ is nullptr");
+                    static_cast<int32_t>(MSERR_NO_MEMORY), "playerEngine_ is nullptr");
                 int32_t res = playerEngine_->SetVideoSurface(surface_);
                 CHECK_AND_RETURN_RET_LOG(res == MSERR_OK,
                     static_cast<int32_t>(MSERR_INVALID_OPERATION), "Engine SetVideoSurface Failed!");
@@ -1507,7 +1507,7 @@ int32_t PlayerServer::SetVideoSurface(sptr<Surface> surface)
         GetStatusDescription(lastOpStatus_).c_str(), playerEngine_ == nullptr);
     auto task = std::make_shared<TaskHandler<void>>([this]() {
         std::lock_guard<std::mutex> surfaceLock(surfaceMutex_);
-        CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_INVALID_VAL, "playerEngine_ is nullptr");
+        CHECK_AND_RETURN_LOG(playerEngine_ != nullptr, "PlayerEngine is null.");
         (void)playerEngine_->SetVideoSurface(surface_);
         taskMgr_.MarkTaskDone("SetVideoSurface done");
     });
