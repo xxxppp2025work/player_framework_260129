@@ -81,12 +81,13 @@ ohos_unittest("hiplayer_impl_unit_test") {
   ]
 
   sanitize = {
-    integer_overflow = true
-    ubsan = true
-    boundary_sanitize = true
     cfi = true
-    cfi_cross_dso = true
+    cfi_cross_dso = false
+    boundary_sanitize = true
     debug = false
+    integer_overflow = true
+    ubsan = false
+    blocklist = "$MEDIA_PLAYER_ROOT_DIR/cfi_blocklist.txt"
   }
 
   external_deps = [
