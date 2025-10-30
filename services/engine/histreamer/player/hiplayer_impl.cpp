@@ -3042,7 +3042,7 @@ void HiPlayerImpl::NotifySeekDone(int32_t seekPos)
     NotifyBufferEnd();
     
     MEDIA_LOG_D_SHORT("NotifySeekDone seekPos: %{public}d", seekPos);
-    syncManager_->UpdataPausedMediaTime(seekPos);
+    syncManager_->UpdataPausedMediaTime(seekPos * TIME_CONVERSION_UNIT);
     callbackLooper_.OnInfo(INFO_TYPE_POSITION_UPDATE, seekPos, format);
     callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, seekPos, format);
 }
@@ -4034,6 +4034,7 @@ void HiPlayerImpl::DoInitDemuxer()
         ScopedTimer timer("Demuxer Init", DEMUXER_INIT_WARNING_MS);
         demuxer_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
     }
+    (void)demuxer_->SetPlayerMode();
 }
 
 Status HiPlayerImpl::InitVideoDecoder()
