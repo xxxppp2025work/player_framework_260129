@@ -23,7 +23,6 @@
 #include "hitrace/tracechain.h"
 #include "ipc_skeleton.h"
 #include "media_utils.h"
-#include "hitrace/tracechain.h"
 #include "common/log.h"
 #include "common/media_core.h"
 #include "meta/any.h"
