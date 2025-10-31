@@ -952,7 +952,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, MixAudio_003, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ScreenConnectListenerInScreenCapture_001, TestSize.Level2)
 {
-    screenCaptureServer_->displayScreenId_ = 1; // 1 display screen id
+    screenCaptureServer_->SetDisplayScreenId(1); // 1 display screen id
     screenCaptureServer_->RegisterScreenConnectListener();
     uint64_t screenId = 1; // 1 disconnect screen id
     screenCaptureServer_->screenConnectListener_->OnConnect(screenId);
@@ -963,7 +963,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ScreenConnectListenerInScreenCapture_0
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ScreenConnectListenerInScreenCapture_002, TestSize.Level2)
 {
-    screenCaptureServer_->displayScreenId_ = 2;  // 2 display screen id
+    screenCaptureServer_->SetDisplayScreenId(2);  // 2 display screen id
     screenCaptureServer_->RegisterScreenConnectListener();
     uint64_t screenId = 1; // 1 disconnect screen id
     screenCaptureServer_->screenConnectListener_->OnConnect(screenId);
@@ -2660,7 +2660,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UserSelected_001, TestSize.Level2)
     selectionInfo.selectType = 0;
     selectionInfo.displayId = 0;
     screenCaptureServer_->NotifyUserSelected(selectionInfo);
-    screenCaptureServer_->displayScreenId_ = 0;
+    screenCaptureServer_->SetDisplayScreenId(0);
     screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW;
     screenCaptureServer_->PostStartScreenCaptureSuccessAction();
     EXPECT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
@@ -2668,7 +2668,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UserSelected_001, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetVirtualScreenAutoRotation_001, TestSize.Level2)
 {
-    screenCaptureServer_->displayScreenId_ = 0;
+    screenCaptureServer_->SetDisplayScreenId(0);
     screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
     EXPECT_NE(screenCaptureServer_->SetVirtualScreenAutoRotation(), MSERR_OK);
     screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
