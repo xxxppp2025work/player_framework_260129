@@ -211,11 +211,11 @@ private:
     VirtualScreenOption InitVirtualScreenOption(const std::string &name, sptr<OHOS::Surface> consumer);
     int32_t GetMissionIds(std::vector<uint64_t> &missionIds);
     int32_t MakeVirtualScreenMirrorForWindow(const sptr<Rosen::Display> &defaultDisplay,
-        const std::vector<ScreenId> &mirrorIds);
+        std::vector<ScreenId> &mirrorIds);
     int32_t MakeVirtualScreenMirrorForHomeScreen(const sptr<Rosen::Display> &defaultDisplay,
-         const std::vector<ScreenId> &mirrorIds);
+        std::vector<ScreenId> &mirrorIds);
     int32_t MakeVirtualScreenMirrorForSpecifiedScreen(const sptr<Rosen::Display> &defaultDisplay,
-        const std::vector<ScreenId> &mirrorIds);
+        std::vector<ScreenId> &mirrorIds);
     int32_t MakeVirtualScreenMirror();
     int32_t CreateVirtualScreen(const std::string &name, sptr<OHOS::Surface> consumer);
     int32_t SetVirtualScreenAutoRotation();
@@ -243,11 +243,11 @@ private:
     void SendConfigToUIParams(AAFwk::Want& want);
     bool IsHopper();
     int32_t MakeVirtualScreenMirrorForWindowForHopper(const sptr<Rosen::Display> &defaultDisplay,
-        const std::vector<ScreenId> &mirrorIds);
+        std::vector<ScreenId> &mirrorIds);
     int32_t MakeVirtualScreenMirrorForHomeScreenForHopper(const sptr<Rosen::Display> &defaultDisplay,
-        const std::vector<ScreenId> &mirrorIds);
+        std::vector<ScreenId> &mirrorIds);
     int32_t MakeVirtualScreenMirrorForSpecifiedScreenForHopper(const sptr<Rosen::Display> &defaultDisplay,
-        const std::vector<ScreenId> &mirrorIds);
+        std::vector<ScreenId> &mirrorIds);
     bool IsPickerPopUp();
     bool CheckCustScrRecPermission();
     void SetTimeoutScreenoffDisableLock(bool lockScreen);

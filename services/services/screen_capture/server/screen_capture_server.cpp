@@ -3163,7 +3163,7 @@ bool ScreenCaptureServer::IsHopper()
 }
 
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindowForHopper(const sptr<Rosen::Display> &defaultDisplay,
-    const std::vector<ScreenId> &mirrorIds)
+    std::vector<ScreenId> &mirrorIds)
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     uint64_t defaultDisplayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
@@ -3208,7 +3208,7 @@ void ScreenCaptureServer::SetTimeoutScreenoffDisableLock(bool lockScreen)
 #endif
 
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindow(const sptr<Rosen::Display> &defaultDisplay,
-    const std::vector<ScreenId> &mirrorIds)
+    std::vector<ScreenId> &mirrorIds)
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     uint64_t defaultDisplayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
@@ -3221,7 +3221,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindow(const sptr<Rosen::
 }
 
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreen(const sptr<Rosen::Display> &defaultDisplay,
-    const std::vector<ScreenId> &mirrorIds)
+    std::vector<ScreenId> &mirrorIds)
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     MEDIA_LOGI("MakeVirtualScreenMirror DefaultDisplay, screenId:%{public}" PRIu64, mirrorGroup);
@@ -3236,7 +3236,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreen(const sptr<Ros
 
 #ifdef PC_STANDARD
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreenForHopper(const sptr<Rosen::Display> &defaultDisplay,
-    const std::vector<ScreenId> &mirrorIds)
+    std::vector<ScreenId> &mirrorIds)
 {
     ScreenId mirrorGroup = 0;
     std::vector<ScreenId> displayIds{defaultDisplay->GetScreenId()};
@@ -3277,7 +3277,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreen(const spt
 
 #ifdef PC_STANDARD
 int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreenForHopper(
-    const sptr<Rosen::Display> &defaultDisplay, const std::vector<ScreenId> &mirrorIds)
+    const sptr<Rosen::Display> &defaultDisplay, std::vector<ScreenId> &mirrorIds)
 {
     std::vector<Rosen::DisplayId> allDisplayIds = Rosen::DisplayManager::GetInstance().GetAllDisplayIds();
     CHECK_AND_RETURN_RET_LOG(!allDisplayIds.empty() && !displayIds_.empty(), MSERR_UNKNOWN,
