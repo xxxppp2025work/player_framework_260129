@@ -1215,7 +1215,6 @@ HWTEST_F(AVMetaDataCollectorUnitTest, GetAudioTrackInfo_SampleRate_001, TestSize
     EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 0);
     avmetaDataCollector->GetAudioTrackInfo(meta, mime, index);
     EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 1);
-    
     auto& trackInfo = avmetaDataCollector->trackInfoVec_.back();
     int32_t sampleRate = 0;
     trackInfo.GetIntValue("sample_rate", sampleRate);
@@ -1439,6 +1438,7 @@ HWTEST_F(AVMetaDataCollectorUnitTest, GetOtherTrackInfo_001, TestSize.Level1)
 {
     std::shared_ptr<Meta> meta = std::make_shared<Meta>();
     size_t index = 0;
+    
     meta->SetData(Tag::MEDIA_TYPE, Plugins::MediaType::AUXILIARY);
     EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 0);
     avmetaDataCollector->GetOtherTrackInfo(meta, index);
