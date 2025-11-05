@@ -1439,7 +1439,7 @@ HWTEST_F(AVMetaDataCollectorUnitTest, GetOtherTrackInfo_001, TestSize.Level1)
 {
     std::shared_ptr<Meta> meta = std::make_shared<Meta>();
     size_t index = 0;
-    meta->SetData(Tag::MEDIA_TYPE, Plugins::MediaType::AUXILIARY);   
+    meta->SetData(Tag::MEDIA_TYPE, Plugins::MediaType::AUXILIARY);
     EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 0);
     avmetaDataCollector->GetOtherTrackInfo(meta, index);
     EXPECT_EQ(avmetaDataCollector->trackInfoVec_.size(), 1);
