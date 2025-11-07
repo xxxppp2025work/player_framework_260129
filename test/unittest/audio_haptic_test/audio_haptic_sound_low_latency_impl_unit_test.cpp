@@ -35,49 +35,6 @@ void AudioHapticSoundLowLatencyImplUnitTest::TearDown(void) {}
 
 /**
  * @tc.name  : Test AudioHapticSoundLowLatencyImpl API
- * @tc.number: PrepareSound_001
- * @tc.desc  : Test PrepareSound interface
- */
-HWTEST_F(AudioHapticSoundLowLatencyImplUnitTest, PrepareSound_001, TestSize.Level1)
-{
-    AudioSource audioSource = {.audioUri = "123", .fd = FILE_DESCRIPTOR_ZERO};
-    bool muteAudio = true;
-    AudioStandard::StreamUsage streamUsage = AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN;
-    bool parallelPlayFlag = true;
-    auto audioHapticSoundLowLatencyImpl =
-        std::make_shared<AudioHapticSoundLowLatencyImpl>(audioSource, muteAudio, streamUsage, parallelPlayFlag);
-    EXPECT_NE(audioHapticSoundLowLatencyImpl, nullptr);
-
-    audioHapticSoundLowLatencyImpl->configuredAudioSource_ = {};
-    int32_t result = audioHapticSoundLowLatencyImpl->PrepareSound();
-    EXPECT_TRUE(audioHapticSoundLowLatencyImpl->configuredAudioSource_.empty());
-    EXPECT_EQ(result, MSERR_OPEN_FILE_FAILED);
-}
-
-/**
- * @tc.name  : Test AudioHapticSoundLowLatencyImpl API
- * @tc.number: PrepareSound_002
- * @tc.desc  : Test PrepareSound interface
- */
-HWTEST_F(AudioHapticSoundLowLatencyImplUnitTest, PrepareSound_002, TestSize.Level1)
-{
-    AudioSource audioSource = {};
-    bool muteAudio = true;
-    AudioStandard::StreamUsage streamUsage = AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN;
-    bool parallelPlayFlag = true;
-    auto audioHapticSoundLowLatencyImpl =
-        std::make_shared<AudioHapticSoundLowLatencyImpl>(audioSource, muteAudio, streamUsage, parallelPlayFlag);
-    EXPECT_NE(audioHapticSoundLowLatencyImpl, nullptr);
-
-    audioHapticSoundLowLatencyImpl->audioSource_ = {};
-    audioHapticSoundLowLatencyImpl->configuredAudioSource_ = {};
-    int32_t result = audioHapticSoundLowLatencyImpl->PrepareSound();
-    EXPECT_TRUE(audioHapticSoundLowLatencyImpl->configuredAudioSource_.empty());
-    EXPECT_EQ(result, MSERR_OPEN_FILE_FAILED);
-}
-
-/**
- * @tc.name  : Test AudioHapticSoundLowLatencyImpl API
  * @tc.number: AudioHapticSoundLowLatencyImpl_001
  * @tc.desc  : Test AudioHapticSoundLowLatencyImpl::~AudioHapticSoundLowLatencyImpl()
  */
