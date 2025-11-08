@@ -4026,6 +4026,7 @@ int32_t HiPlayerImpl::NotifyMemoryExchange(bool status)
 
 void HiPlayerImpl::DoInitDemuxer()
 {
+    SetBundleName(bundleName_);
     demuxer_->SetPerfRecEnabled(isPerfRecEnabled_);
     demuxer_->SetApiVersion(apiVersion_);
     demuxer_->SetSyncCenter(syncManager_);
