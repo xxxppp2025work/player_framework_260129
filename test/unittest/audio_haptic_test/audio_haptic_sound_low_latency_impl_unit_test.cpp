@@ -35,7 +35,6 @@ void AudioHapticSoundLowLatencyImplUnitTest::TearDown(void) {}
 
 /**
  * @tc.name  : Test AudioHapticSoundLowLatencyImpl API
- * @tc.number: PrepareSound_001
  * @tc.desc  : Test PrepareSound interface
  */
 HWTEST_F(AudioHapticSoundLowLatencyImplUnitTest, PrepareSound_001, TestSize.Level1)
