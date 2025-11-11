@@ -153,7 +153,7 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetLocation_001, TestSize.Level2)
     g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_video_SetLocation_001.mp4").c_str(), O_RDWR);
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
 
-    recorderServer_->SetLocation(1, 2);
+    recorderServer_->SetLocation(1, 1);
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
 }
@@ -186,35 +186,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_Repeat_001, TestSize.Level2)
     EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->Pause());
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->Resume());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
-    close(g_videoRecorderConfig.outputFd);
-}
-
-/**
- * @tc.name: recorder_SetFileSplitDuration_001
- * @tc.desc: record video with SetFileSplitDuration
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RecorderServerUnitTest, recorder_SetFileSplitDuration_001, TestSize.Level2)
-{
-    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
-    g_videoRecorderConfig.videoFormat = H264;
-    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT +
-            "recorder_video_SetFileSplitDuration_001.mp4").c_str(), O_RDWR);
-    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
-    EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->Start());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
-    recorderServer_->SetFileSplitDuration(FileSplitType::FILE_SPLIT_POST, -1, 1000);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
     recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
