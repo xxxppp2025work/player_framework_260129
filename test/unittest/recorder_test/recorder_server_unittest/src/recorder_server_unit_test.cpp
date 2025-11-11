@@ -153,7 +153,7 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetLocation_001, TestSize.Level2)
     g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_video_SetLocation_001.mp4").c_str(), O_RDWR);
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
 
-    recorderServer_->SetLocation(1, 1);
+    recorderServer_->SetLocation(1, 2);
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
 }
