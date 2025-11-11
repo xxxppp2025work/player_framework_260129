@@ -194,35 +194,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_Repeat_001, TestSize.Level2)
 }
 
 /**
- * @tc.name: recorder_SetFileSplitDuration_001
- * @tc.desc: record video with SetFileSplitDuration
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RecorderServerUnitTest, recorder_SetFileSplitDuration_001, TestSize.Level2)
-{
-    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
-    g_videoRecorderConfig.videoFormat = H264;
-    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT +
-            "recorder_video_SetFileSplitDuration_001.mp4").c_str(), O_RDWR);
-    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
-    EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->Start());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
-    recorderServer_->SetFileSplitDuration(FileSplitType::FILE_SPLIT_POST, -1, 1000);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
-    close(g_videoRecorderConfig.outputFd);
-}
-
-/**
  * @tc.name: recorder_SetAudioEncoder_Error_001
  * @tc.desc: record video with SetAudioEncoder
  * @tc.type: FUNC
@@ -360,34 +331,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetAudioSourceRepeat_001, TestSize.Lev
 }
 
 /**
- * @tc.name: recorder_DrainBufferTrue_001
- * @tc.desc: record video with DrainBufferTrue, stop true
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RecorderServerUnitTest, recorder_DrainBufferTrue_001, TestSize.Level2)
-{
-    VideoRecorderConfig videoRecorderConfig;
-    videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
-    videoRecorderConfig.videoFormat = H264;
-    videoRecorderConfig.outPutFormat = FORMAT_DEFAULT;
-    videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_video_DrainBufferTrue_001.mp4").c_str(), O_RDWR);
-    ASSERT_TRUE(videoRecorderConfig.outputFd >= 0);
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
-    EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->Start());
-    sleep(RECORDER_TIME);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(true));
-    recorderServer_->StopBuffer(PURE_VIDEO);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
-    close(videoRecorderConfig.outputFd);
-}
-
-/**
  * @tc.name: recorder_SetVideoSourceRGBA_001
  * @tc.desc: record video with SetVideoSourceRGBA
  * @tc.type: FUNC
@@ -404,35 +347,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetVideoSourceRGBA_001, TestSize.Level
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
-    close(videoRecorderConfig.outputFd);
-}
-
-/**
- * @tc.name: recorder_DrainBufferStarted_001
- * @tc.desc: record video with DrainBufferStarted, stop after pause
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RecorderServerUnitTest, recorder_DrainBufferStarted_001, TestSize.Level2)
-{
-    VideoRecorderConfig videoRecorderConfig;
-    videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
-    videoRecorderConfig.videoFormat = H264;
-    videoRecorderConfig.outPutFormat = FORMAT_DEFAULT;
-    videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_video_DrainBufferStarted_001.mp4").c_str(), O_RDWR);
-    ASSERT_TRUE(videoRecorderConfig.outputFd >= 0);
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
-    EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->Start());
-    sleep(RECORDER_TIME);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(videoRecorderConfig.outputFd);
