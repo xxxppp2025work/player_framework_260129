@@ -175,7 +175,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_Repeat_001, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
@@ -187,7 +186,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_Repeat_001, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -209,14 +207,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetFileSplitDuration_001, TestSize.Lev
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     recorderServer_->SetFileSplitDuration(FileSplitType::FILE_SPLIT_POST, -1, 1000);
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -376,12 +372,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_DrainBufferTrue_001, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(true));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(videoRecorderConfig.outputFd);
@@ -426,13 +420,11 @@ HWTEST_F(RecorderServerUnitTest, recorder_DrainBufferStarted_001, TestSize.Level
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(videoRecorderConfig.outputFd);
@@ -683,14 +675,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_configure_012, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(videoRecorderConfig.outputFd);
@@ -992,12 +982,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_prepare, TestSize.Level0)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1018,13 +1006,11 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_yuv_H264, TestSize.Level0)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     system("hidumper -s 3002 -a recorder");
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1044,7 +1030,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_es, TestSize.Level0)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
@@ -1052,7 +1037,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_es, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
 }
@@ -1120,12 +1104,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_av_yuv_H264, TestSize.Level0)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1146,12 +1128,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_av_yuv_h264, TestSize.Level0)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     recorderServer_->Start();
     sleep(RECORDER_TIME);
     recorderServer_->Stop(false);
-    recorderServer_->StopBuffer(PURE_VIDEO);
     recorderServer_->Reset();
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1172,7 +1152,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_pause_resume, TestSize.Level0)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
@@ -1181,7 +1160,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_pause_resume, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1203,13 +1181,11 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_stop_start, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
     EXPECT_NE(MSERR_OK, recorderServer_->Start());
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1229,11 +1205,9 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_wrongsize, TestSize.Level2)
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_ERROR, g_videoRecorderConfig));
     recorderServer_->Start();
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     recorderServer_->Reset();
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1257,12 +1231,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_SetOrientationHint_001, TestSize
     recorderServer_->SetLocation(1, 1);
     recorderServer_->SetOrientationHint(90);
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1286,12 +1258,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_SetOrientationHint_002, TestSize
     recorderServer_->SetLocation(-91, 0);
     recorderServer_->SetOrientationHint(720);
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1316,12 +1286,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_SetOrientationHint_003, TestSize
     recorderServer_->SetOrientationHint(180);
     system("param set sys.media.dump.surfacesrc.enable true");
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1347,12 +1315,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_SetOrientationHint_004, TestSize
     recorderServer_->SetOrientationHint(270);
     system("param set sys.media.dump.surfacesrc.enable false");
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1375,12 +1341,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_UpdateRotation_001, TestSize.Lev
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     system("param set sys.media.dump.surfacesrc.enable false");
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
     recorderServer_->SetOrientationHint(0);
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1403,12 +1367,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_UpdateRotation_002, TestSize.Lev
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     system("param set sys.media.dump.surfacesrc.enable false");
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
     recorderServer_->SetOrientationHint(90);
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1431,12 +1393,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_UpdateRotation_003, TestSize.Lev
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     system("param set sys.media.dump.surfacesrc.enable false");
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
     recorderServer_->SetOrientationHint(180);
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1459,12 +1419,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_UpdateRotation_004, TestSize.Lev
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     system("param set sys.media.dump.surfacesrc.enable false");
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig));
     recorderServer_->SetOrientationHint(270);
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1581,14 +1539,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_SetGenre_001, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
     recorderServer_->SetGenre(videoRecorderConfig.genre);
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(videoRecorderConfig.outputFd);
@@ -1640,14 +1596,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_SetCustomInfo_001, TestSize.Leve
     customInfo.SetData("key", "value");
     recorderServer_->SetUserCustomInfo(customInfo);
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(videoRecorderConfig.outputFd);
@@ -1699,12 +1653,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_video_GetMetaSurface, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
     OHOS::sptr<OHOS::Surface> surface = recorderServer_->GetMetaSurface(g_videoRecorderConfig.metaSourceId);
     ASSERT_TRUE(surface != nullptr);
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1797,12 +1749,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_001, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1824,12 +1774,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_002, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1851,12 +1799,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_003, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1878,12 +1824,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_004, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1905,12 +1849,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_005, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1932,12 +1874,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_006, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1959,7 +1899,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_007, TestSize.Level2)
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
 
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME);
@@ -1968,7 +1907,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetMaxDuration_007, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     sleep(RECORDER_TIME);
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -1990,14 +1928,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableStableQualityMode_001, T
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME/2);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     sleep(RECORDER_TIME/2);
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
@@ -2021,14 +1957,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableStableQualityMode_002, T
 
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, g_videoRecorderConfig));
     EXPECT_EQ(MSERR_OK, recorderServer_->Start());
     sleep(RECORDER_TIME/2);
     EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
     sleep(RECORDER_TIME/2);
     EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
     EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
     close(g_videoRecorderConfig.outputFd);
