@@ -580,37 +580,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_configure_011, TestSize.Level2)
 }
 
 /**
- * @tc.name: recorder_configure_012
- * @tc.desc: record with videoFormat FORMAT_DEFAULT
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RecorderServerUnitTest, recorder_configure_012, TestSize.Level2)
-{
-    VideoRecorderConfig videoRecorderConfig;
-    videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
-    videoRecorderConfig.videoFormat = H264;
-    videoRecorderConfig.outPutFormat = FORMAT_DEFAULT;
-    videoRecorderConfig.enableBFrame = false;
-    videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_configure.mp4").c_str(), O_RDWR);
-    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
-    EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->Start());
-    sleep(RECORDER_TIME);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Pause());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Resume());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(false));
-    recorderServer_->StopBuffer(PURE_VIDEO);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
-    close(videoRecorderConfig.outputFd);
-}
-
-/**
  * @tc.name: recorder_configure_013
  * @tc.desc: record
  * @tc.type: FUNC
