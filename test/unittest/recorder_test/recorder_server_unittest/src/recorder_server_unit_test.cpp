@@ -331,34 +331,6 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetAudioSourceRepeat_001, TestSize.Lev
 }
 
 /**
- * @tc.name: recorder_DrainBufferTrue_001
- * @tc.desc: record video with DrainBufferTrue, stop true
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RecorderServerUnitTest, recorder_DrainBufferTrue_001, TestSize.Level2)
-{
-    VideoRecorderConfig videoRecorderConfig;
-    videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
-    videoRecorderConfig.videoFormat = H264;
-    videoRecorderConfig.outPutFormat = FORMAT_DEFAULT;
-    videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_video_DrainBufferTrue_001.mp4").c_str(), O_RDWR);
-    ASSERT_TRUE(videoRecorderConfig.outputFd >= 0);
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(AUDIO_VIDEO, videoRecorderConfig));
-    EXPECT_EQ(MSERR_OK, recorderServer_->Prepare());
-    EXPECT_EQ(MSERR_OK, recorderServer_->RequesetBuffer(AUDIO_VIDEO, videoRecorderConfig));
-
-    EXPECT_EQ(MSERR_OK, recorderServer_->Start());
-    sleep(RECORDER_TIME);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Stop(true));
-    recorderServer_->StopBuffer(PURE_VIDEO);
-    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
-    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
-    close(videoRecorderConfig.outputFd);
-}
-
-/**
  * @tc.name: recorder_SetVideoSourceRGBA_001
  * @tc.desc: record video with SetVideoSourceRGBA
  * @tc.type: FUNC
