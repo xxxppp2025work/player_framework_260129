@@ -127,14 +127,10 @@ Status SeekAgent::GetAllTrackInfo(int32_t &videoTrackId, std::vector<int32_t> &a
             continue;
         }
         if (trackMeta->Get<Tag::MIME_TYPE>(mimeType) && mimeType.find("video") == 0) {
-            MEDIA_LOG_I("Find video trackId: " PUBLIC_LOG_U32 
-                ", mimeType: " PUBLIC_LOG_S, trackIndex, mimeType.c_str());
             videoTrackId = trackIndex;
             continue;
         }
         if (trackMeta->Get<Tag::MIME_TYPE>(mimeType) && mimeType.find("audio") == 0) {
-            MEDIA_LOG_I("Find audio trackId: " PUBLIC_LOG_U32 
-                ", mimeType: " PUBLIC_LOG_S, index, mimeType.c_str());
             audioTrackIds.push_back(trackIndex);
         }
     }
