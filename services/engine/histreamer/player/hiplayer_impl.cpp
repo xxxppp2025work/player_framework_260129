@@ -2078,7 +2078,14 @@ int32_t HiPlayerImpl::GetCurrentTrack(int32_t trackType, int32_t &index)
 
 int32_t HiPlayerImpl::InnerSelectTrack(std::string mime, int32_t trackId, PlayerSwitchMode mode)
 {
-    if (Status::OK != demuxer_->SelectTrack(trackId)) {
+    std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
+    std::shared_ptr<Meta> meta = metaInfo[trackId];
+    int32_t trackIndex;
+    if (!meta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
+        MEDIA_LOG_E_SHORT("trackIndex not found, trackId is " PUBLIC_LOG_D32, trackId);
+        continue;
+    }
+    if (Status::OK != demuxer_->SelectTrack(trackIndex)) {
         MEDIA_LOG_E_SHORT("SelectTrack error. trackId is " PUBLIC_LOG_D32, trackId);
         return MSERR_UNKNOWN;
     }
@@ -3195,6 +3202,20 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
     int32_t trackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
+    auto iter = std::find_if(metaInfo.begin(), metaInfo.end(),
+        [trackId](const std::shared_ptr<Meta> &trackMeta) {
+            int32_t trackIndex;
+            if (trackMeta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
+                return trackIndex == trackId;
+            }
+            return false;
+        }
+    );
+    if (iter == metaInfo.end()) {
+        MEDIA_LOG_E("HandleAudioTrackChangeEvent trackId invalid");
+        return ;
+    }
+    int32_t index = std::distance(metaInfo.begin(), iter);
     FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
         "HandleAudioTrackChangeEvent trackId invalid");
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
@@ -3210,7 +3231,7 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
         audioDecoder_->DoFlush();
         audioSink_->DoFlush();
         audioDecoder_->Start();
-        if (IsNeedAudioSinkChangeTrack(metaInfo, trackId)) {
+        if (IsNeedAudioSinkChangeTrack(metaInfo, index)) {
             MEDIA_LOG_I("AudioSink changeTrack in");
             if (Status::OK != audioSink_->ChangeTrack(metaInfo[trackId])) {
                 MEDIA_LOG_E("HandleAudioTrackChangeEvent audioSink change track error");
@@ -3222,10 +3243,10 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
             return;
         }
         Format audioTrackInfo {};
-        audioTrackInfo.PutIntValue("track_index", static_cast<int32_t>(trackId));
+        audioTrackInfo.PutIntValue("track_index", static_cast<int32_t>(index));
         audioTrackInfo.PutIntValue("track_is_select", 1);
         callbackLooper_.OnInfo(INFO_TYPE_TRACKCHANGE, 0, audioTrackInfo);
-        currentAudioTrackId_ = trackId;
+        currentAudioTrackId_ = index;
 
         NotifyUpdateTrackInfo();
     }
@@ -3238,8 +3259,20 @@ void HiPlayerImpl::HandleVideoTrackChangeEvent(const Event& event)
     int32_t trackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
-        "HandleVideoTrackChangeEvent trackId invalid");
+    auto iter = std::find_if(metaInfo.begin(), metaInfo.end(),
+        [trackId](const std::shared_ptr<Meta> &trackMeta) {
+            int32_t trackIndex;
+            if (trackMeta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
+                return trackIndex == trackId;
+            }
+            return false;
+        }
+    );
+    if (iter == metaInfo.end()) {
+        MEDIA_LOG_E("HandleVideoTrackChangeEvent trackId invalid");
+        return ;
+    }
+    int32_t index = std::distance(metaInfo.begin(), iter);
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("HandleVideoTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
         return;
@@ -3250,10 +3283,10 @@ void HiPlayerImpl::HandleVideoTrackChangeEvent(const Event& event)
             return;
         }
         Format videoTrackInfo {};
-        videoTrackInfo.PutIntValue("track_index", static_cast<int32_t>(trackId));
+        videoTrackInfo.PutIntValue("track_index", static_cast<int32_t>(index));
         videoTrackInfo.PutIntValue("track_is_select", 1);
         callbackLooper_.OnInfo(INFO_TYPE_TRACKCHANGE, 0, videoTrackInfo);
-        currentVideoTrackId_ = trackId;
+        currentVideoTrackId_ = index;
     }
 #endif
     return;
@@ -3264,8 +3297,20 @@ void HiPlayerImpl::HandleSubtitleTrackChangeEvent(const Event& event)
     int32_t trackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
-        "HandleSubtitleTrackChangeEvent trackId invalid");
+    auto iter = std::find_if(metaInfo.begin(), metaInfo.end(),
+        [trackId](const std::shared_ptr<Meta> &trackMeta) {
+            int32_t trackIndex;
+            if (trackMeta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
+                return trackIndex == trackId;
+            }
+            return false;
+        }
+    );
+    if (iter == metaInfo.end()) {
+        MEDIA_LOG_E("HandleSubtitleTrackChangeEvent trackId invalid");
+        return ;
+    }
+    int32_t index = std::distance(metaInfo.begin(), iter);
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("HandleSubtitleTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
         return;
@@ -3280,10 +3325,10 @@ void HiPlayerImpl::HandleSubtitleTrackChangeEvent(const Event& event)
             return;
         }
         Format subtitleTrackInfo {};
-        subtitleTrackInfo.PutIntValue("track_index", static_cast<int32_t>(trackId));
+        subtitleTrackInfo.PutIntValue("track_index", static_cast<int32_t>(index));
         subtitleTrackInfo.PutIntValue("track_is_select", 1);
         callbackLooper_.OnInfo(INFO_TYPE_TRACKCHANGE, 0, subtitleTrackInfo);
-        currentSubtitleTrackId_ = trackId;
+        currentSubtitleTrackId_ = index;
         needUpdateSubtitle_.store(true);
     }
     return;
