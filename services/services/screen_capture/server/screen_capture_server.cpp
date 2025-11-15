@@ -5121,20 +5121,6 @@ AudioDataSourceReadAtActionState AudioDataSource::WriteMixAudio(std::shared_ptr<
     return MixModeBufferWrite(innerAudioBuffer, micAudioBuffer, bufferMem);
 }
 
-AudioDataSourceReadAtActionState AudioDataSource::HandleMicBeforeInnerSync(std::shared_ptr<AVBuffer> &buffer,
-    uint32_t length, std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer)
-{
-    int64_t timeDiff = innerAudioBuffer->timestamp - micAudioBuffer->timestamp;
-    if (timeDiff > MAX_MIC_BEFORE_INNER_TIME_IN_NS) {
-        // Drop mic data Before 40ms
-        if (micAudioBuffer && screenCaptureServer_->GetMicAudioCapture()) {
-
-        }
-        return AudioDataSourceReadAtActionState::SKIP_WITHOUT_LOG;
-    }
-    return WriteMicAudio(buffer, length, micAudioBuffer);
-}
-
 AudioDataSourceReadAtActionState AudioDataSource::InnerMicAudioSync(std::shared_ptr<AVBuffer> &buffer,
     uint32_t length, std::shared_ptr<AudioBuffer> &innerAudioBuffer, std::shared_ptr<AudioBuffer> &micAudioBuffer)
 {
