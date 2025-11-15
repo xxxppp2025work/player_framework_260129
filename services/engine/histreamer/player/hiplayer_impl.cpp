@@ -2080,12 +2080,12 @@ int32_t HiPlayerImpl::InnerSelectTrack(std::string mime, int32_t trackId, Player
 {
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::shared_ptr<Meta> meta = metaInfo[trackId];
-    int32_t trackIndex;
-    if (!meta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
+    int32_t innerTrackId;
+    if (!meta->GetData(Tag::REGULAR_TRACK_ID, innerTrackId)) {
         MEDIA_LOG_E_SHORT("trackIndex not found, trackId is " PUBLIC_LOG_D32, trackId);
         continue;
     }
-    if (Status::OK != demuxer_->SelectTrack(trackIndex)) {
+    if (Status::OK != demuxer_->SelectTrack(innerTrackId)) {
         MEDIA_LOG_E_SHORT("SelectTrack error. trackId is " PUBLIC_LOG_D32, trackId);
         return MSERR_UNKNOWN;
     }
@@ -3199,14 +3199,14 @@ void HiPlayerImpl::NotifySuperResolutionChanged(const Event& event)
 
 void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
 {
-    int32_t trackId = AnyCast<int32_t>(event.param);
+    int32_t innerTrackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
     auto iter = std::find_if(metaInfo.begin(), metaInfo.end(),
-        [trackId](const std::shared_ptr<Meta> &trackMeta) {
+        [innerTrackId](const std::shared_ptr<Meta> &trackMeta) {
             int32_t trackIndex;
             if (trackMeta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
-                return trackIndex == trackId;
+                return trackIndex == innerTrackId;
             }
             return false;
         }
@@ -3215,15 +3215,14 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
         MEDIA_LOG_E("HandleAudioTrackChangeEvent trackId invalid");
         return ;
     }
+    auto meta = *iter;
     int32_t index = std::distance(metaInfo.begin(), iter);
-    FALSE_RETURN_MSG(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
-        "HandleAudioTrackChangeEvent trackId invalid");
-    if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
-        MEDIA_LOG_E("HandleAudioTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
+    if (!(meta->GetData(Tag::MIME_TYPE, mime))) {
+        MEDIA_LOG_E("HandleAudioTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", innerTrackId);
         return;
     }
     if (IsAudioMime(mime)) {
-        if (Status::OK != audioDecoder_->ChangePlugin(metaInfo[trackId])) {
+        if (Status::OK != audioDecoder_->ChangePlugin(meta)) {
             MEDIA_LOG_E("HandleAudioTrackChangeEvent audioDecoder change plugin error");
             return;
         }
@@ -3233,13 +3232,13 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
         audioDecoder_->Start();
         if (IsNeedAudioSinkChangeTrack(metaInfo, index)) {
             MEDIA_LOG_I("AudioSink changeTrack in");
-            if (Status::OK != audioSink_->ChangeTrack(metaInfo[trackId])) {
+            if (Status::OK != audioSink_->ChangeTrack(meta)) {
                 MEDIA_LOG_E("HandleAudioTrackChangeEvent audioSink change track error");
                 return;
             }
         }
-        if (Status::OK != demuxer_->StartTask(trackId)) {
-            MEDIA_LOG_E("HandleAudioTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, trackId);
+        if (Status::OK != demuxer_->StartTask(innerTrackId)) {
+            MEDIA_LOG_E("HandleAudioTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, innerTrackId);
             return;
         }
         Format audioTrackInfo {};
@@ -3256,14 +3255,14 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
 void HiPlayerImpl::HandleVideoTrackChangeEvent(const Event& event)
 {
 #ifdef SUPPORT_VIDEO
-    int32_t trackId = AnyCast<int32_t>(event.param);
+    int32_t innerTrackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
     auto iter = std::find_if(metaInfo.begin(), metaInfo.end(),
-        [trackId](const std::shared_ptr<Meta> &trackMeta) {
+        [innerTrackId](const std::shared_ptr<Meta> &trackMeta) {
             int32_t trackIndex;
             if (trackMeta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
-                return trackIndex == trackId;
+                return trackIndex == innerTrackId;
             }
             return false;
         }
@@ -3273,13 +3272,14 @@ void HiPlayerImpl::HandleVideoTrackChangeEvent(const Event& event)
         return ;
     }
     int32_t index = std::distance(metaInfo.begin(), iter);
-    if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
-        MEDIA_LOG_E("HandleVideoTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
+    auto meta = *iter;
+    if (!(meta->GetData(Tag::MIME_TYPE, mime))) {
+        MEDIA_LOG_E("HandleVideoTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", innerTrackId);
         return;
     }
     if (IsVideoMime(mime)) {
-        if (Status::OK != demuxer_->StartTask(trackId)) {
-            MEDIA_LOG_E("HandleVideoTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, trackId);
+        if (Status::OK != demuxer_->StartTask(innerTrackId)) {
+            MEDIA_LOG_E("HandleVideoTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, innerTrackId);
             return;
         }
         Format videoTrackInfo {};
@@ -3294,14 +3294,14 @@ void HiPlayerImpl::HandleVideoTrackChangeEvent(const Event& event)
 
 void HiPlayerImpl::HandleSubtitleTrackChangeEvent(const Event& event)
 {
-    int32_t trackId = AnyCast<int32_t>(event.param);
+    int32_t innerTrackId = AnyCast<int32_t>(event.param);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
     auto iter = std::find_if(metaInfo.begin(), metaInfo.end(),
-        [trackId](const std::shared_ptr<Meta> &trackMeta) {
+        [innerTrackId](const std::shared_ptr<Meta> &trackMeta) {
             int32_t trackIndex;
             if (trackMeta->GetData(Tag::REGULAR_TRACK_ID, trackIndex)) {
-                return trackIndex == trackId;
+                return trackIndex == innerTrackId;
             }
             return false;
         }
@@ -3311,8 +3311,9 @@ void HiPlayerImpl::HandleSubtitleTrackChangeEvent(const Event& event)
         return ;
     }
     int32_t index = std::distance(metaInfo.begin(), iter);
-    if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
-        MEDIA_LOG_E("HandleSubtitleTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", trackId);
+    auto meta = *iter;
+    if (!(meta->GetData(Tag::MIME_TYPE, mime))) {
+        MEDIA_LOG_E("HandleSubtitleTrackChangeEvent trackId " PUBLIC_LOG_D32 "get mime error", innerTrackId);
         return;
     }
     if (IsSubtitleMime(mime)) {
@@ -3320,8 +3321,8 @@ void HiPlayerImpl::HandleSubtitleTrackChangeEvent(const Event& event)
             MEDIA_LOG_E("HandleSubtitleTrackChangeEvent DoFlush error");
             return;
         }
-        if (Status::OK != demuxer_->StartTask(trackId)) {
-            MEDIA_LOG_E("HandleSubtitleTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, trackId);
+        if (Status::OK != demuxer_->StartTask(innerTrackId)) {
+            MEDIA_LOG_E("HandleSubtitleTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, innerTrackId);
             return;
         }
         Format subtitleTrackInfo {};
