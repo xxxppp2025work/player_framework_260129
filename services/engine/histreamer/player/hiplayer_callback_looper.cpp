@@ -41,6 +41,8 @@ constexpr int32_t TUPLE_POS_0 = 0;
 constexpr int32_t TUPLE_POS_1 = 1;
 constexpr int32_t TUPLE_POS_2 = 2;
 constexpr int32_t MAX_AMPLITUDE_SIZE = 5;
+
+constexpr int PROGRESS_REPORT_INTERVAL = 100;
 }
 HiPlayerCallbackLooper::HiPlayerCallbackLooper()
 {
@@ -192,7 +194,7 @@ void HiPlayerCallbackLooper::DoReportMediaProgress(int type)
         int32_t currentPositionMs;
         if (playerEngine_->GetCurrentTime(currentPositionMs) == 0
             && (type == WHAT_MEDIA_PROGRESS_ONCE || (type == WHAT_MEDIA_PROGRESS
-            && SteadyClock::GetCurrentTimeMs() - lastReportTime_ >= 100))) {
+            && SteadyClock::GetCurrentTimeMs() - lastReportTime_ >= PROGRESS_REPORT_INTERVAL))) {
             lastReportTime_ = type == WHAT_MEDIA_PROGRESS ? SteadyClock::GetCurrentTimeMs() : lastReportTime_;
             MEDIA_LOG_D("EVENT_AUDIO_PROGRESS position updated: " PUBLIC_LOG_D32, currentPositionMs);
             obs->OnInfo(INFO_TYPE_POSITION_UPDATE, currentPositionMs, format);
