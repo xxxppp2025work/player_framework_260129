@@ -26,7 +26,6 @@
 #include <vector>
 #include <chrono>
 
-#include "audio_capturer_wrapper.h"
 #include "i_screen_capture_service.h"
 #include "nocopyable.h"
 #include "uri_helper.h"
@@ -53,7 +52,6 @@
 #include "incall_observer.h"
 #endif
 #include "account_observer.h"
-#include "media_data_source.h"
 #include "meta/meta.h"
 #include "audio_stream_manager.h"
 #include "screen_capture_monitor_server.h"
@@ -75,6 +73,7 @@ using namespace OHOS::Notification;
 using OHOS::Security::AccessToken::PrivacyKit;
 
 class ScreenCaptureServer;
+class AudioDataSource;
 
 class NotificationSubscriber : public OHOS::Notification::NotificationLocalLiveViewSubscriber {
 public:
@@ -96,20 +95,6 @@ enum AVScreenCaptureState : int32_t {
     STARTING = 2,
     STARTED = 3,
     STOPPED = 4
-};
-
-enum AVScreenCaptureMixMode : int32_t {
-    MIX_MODE = 0,
-    MIC_MODE = 1,
-    INNER_MODE = 2,
-    INVALID_MODE = 3
-};
-
-enum class AVScreenCaptureMixBufferType : int32_t {
-    MIX = 0,
-    MIC = 1,
-    INNER = 2,
-    INVALID = 3
 };
 
 enum AVScreenCaptureAvType : int8_t {
@@ -300,8 +285,7 @@ public:
         std::shared_ptr<AudioBuffer> &micAudioBuffer);
     ScreenCaptureServer* GetScreenCaptureServer();
 private:
-    void MixAudio(std::shared_ptr<AudioBuffer> &innerAudioBuffer,
-        std::shared_ptr<AudioBuffer> &micAudioBuffer, char* mixData, int channels);
+    void MixAudio(char** srcData, char* mixData, int channels, int bufferSize, int micBufferSize);
     AudioDataSourceReadAtActionState ReadAudioBuffer(std::shared_ptr<AVBuffer> &buffer, const uint32_t &length);
     int32_t LostFrameNum(const int64_t &timestamp);
     void FillLostBuffer(const int64_t &lostNum, const int64_t &timestamp, const uint32_t &bufferSize);
