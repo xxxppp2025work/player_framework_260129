@@ -200,6 +200,19 @@ std::string SystemSoundManagerUtils::GetErrorReason(const int32_t &errorCode)
     return errorReason;
 }
 
+std::string SystemSoundManagerUtils::GetTonePlaybackErrorReason(const int32_t &errorCode)
+{
+    std::string errorReason = "";
+    if (errorCode == INVALID_DATASHARE) {
+        errorReason = "Failed to CreateDataShareHelper!";
+    } else if (errorCode == OPEN_FAILED) {
+        errorReason = "Open audio uri failed!";
+    } else if (errorCode == QUERY_FAILED) {
+        errorReason = "query failed, ringtone library error!";
+    }
+    return errorReason;
+}
+
 MediaTrace::MediaTrace(const std::string &funcName)
 {
     StartTrace(HITRACE_TAG_ZMEDIA, funcName);
