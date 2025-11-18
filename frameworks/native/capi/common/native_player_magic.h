@@ -55,6 +55,11 @@ struct OH_AVRecorder : public OHOS::RefBase {
     virtual ~OH_AVRecorder() = default;
 };
 
+struct OH_AVMediaSource : public OHOS::RefBase {
+    OH_AVMediaSource() = default;
+    virtual ~OH_AVMediaSource() = default;
+};
+
 struct OH_AVImageGenerator : public OHOS::RefBase {
     OH_AVImageGenerator() = default;
     virtual ~OH_AVImageGenerator() = default;
