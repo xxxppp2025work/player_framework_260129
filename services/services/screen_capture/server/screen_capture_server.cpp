@@ -5123,7 +5123,9 @@ AudioDataSourceReadAtActionState AudioDataSource::InnerMicAudioSync(std::shared_
 {
     int64_t timeWindow = micAudioBuffer->timestamp - innerAudioBuffer->timestamp;
     if (timeWindow <= NEG_AUDIO_INTERVAL_IN_NS) { // mic before inner
-        auto count = screenCaptureServer_->GetMicAudioCapture()->DropBufferUntil(innerAudioBuffer->timestamp);
+        const auto &capture = screenCaptureServer_->GetMicAudioCapture();
+        CHECK_AND_RETURN_RET_NOLOG(capture != nullptr, AudioDataSourceReadAtActionState::SKIP_WITHOUT_LOG);
+        auto count = capture->DropBufferUntil(innerAudioBuffer->timestamp);
         MEDIA_LOGI("mic before inner timeDiff: %{public}" PRId64 " DropBufferUntil inner time: %{public}" PRId64
                    " lastAudioPts: %{public}" PRId64 " count: %{public}" PRId32,
                    timeWindow, innerAudioBuffer->timestamp, lastWriteAudioFramePts_.load(), count);
