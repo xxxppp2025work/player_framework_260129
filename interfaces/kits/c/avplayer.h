@@ -45,6 +45,7 @@
 #include "avplayer_base.h"
 #include "native_audiostream_base.h"
 #include "native_avcodec_base.h"
+#include "avmedia_source.h"
 
 
 #ifdef __cplusplus
