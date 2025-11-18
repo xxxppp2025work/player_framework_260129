@@ -58,6 +58,21 @@ extern "C" {
  */
 typedef struct OH_AVMetadataExtractor OH_AVMetadataExtractor;
 
+typedef struct OH_AVMetadataExtractor_PixelMapParams OH_AVMetadataExtractor_PixelMapParams;
+
+OH_AVMetadataExtractor_PixelMapParams* OH_AVMetadataExtractor_PixelMapParams_Create(void);
+
+OH_AVErrCode OH_AVMetadataExtractor_PixelMapParams_Destroy(OH_AVMetadataExtractor_PixelMapParams* params);
+
+OH_AVErrCode OH_AVMetadataExtractor_PixelMapParams_SetSize(OH_AVMetadataExtractor_PixelMapParams* params,
+    int32_t width, int32_t height);
+
+OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor,
+    int64_t timeUs, OH_AVMetadataExtractor_QueryOptions options,
+    const OH_AVMetadataExtractor_PixelMapParams* outputParams, OH_PixelmapNative** pixelMap);
+
+OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *extractor);
+
 /**
  * @brief Create a metadata extractor.
  *

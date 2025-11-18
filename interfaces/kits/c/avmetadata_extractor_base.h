@@ -216,6 +216,35 @@ static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LATITUDE = "latitude";
  */
 static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LONGITUDE = "longitude";
 
+/**
+ * @brief Enumerates the frame query options about the relationship between the given time and a frame.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+typedef enum OH_AVMetadataExtractor_QueryOptions {
+    /**
+     * This option is used to fetch a key frame from the given media
+     * resource that is located right after or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC = 0,
+    /**
+     * This option is used to fetch a key frame from the given media
+     * resource that is located right before or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_PREVIOUS_SYNC = 1,
+    /**
+     * This option is used to fetch a key frame from the given media
+     * resource that is located closest to or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_CLOSEST_SYNC = 2,
+    /**
+     * This option is used to fetch a frame (maybe not keyframe) from
+     * the given media resource that is located closest to or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_CLOSEST = 3,
+} OH_AVMetadataExtractor_QueryOptions;
+
 #ifdef __cplusplus
 }
 #endif

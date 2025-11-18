@@ -30,6 +30,17 @@ namespace {
 
 using namespace OHOS::Media;
 
+struct AVMetadataExtractorPixelMapParamsObject : public OH_AVMetadataExtractor_PixelMapParams {
+    explicit AVMetadataExtractorPixelMapParamsObject() = default;
+    ~AVMetadataExtractorPixelMapParamsObject() = default;
+
+    int32_t dstWidth = -1;
+    int32_t dstHeight = -1;
+    PixelFormat colorFormat = PixelFormat::RGB_565;
+    bool isSupportFlip = false;
+    bool convertColorSpace = true;
+};
+
 struct AVMetadataExtractorObject : public OH_AVMetadataExtractor {
     explicit AVMetadataExtractorObject(const std::shared_ptr<AVMetadataHelper> &aVMetadataHelper)
         : aVMetadataHelper_(aVMetadataHelper) {}
@@ -230,6 +241,97 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extr
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
     CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
     return AV_ERR_OK;
+}
+
+OH_AVMetadataExtractor_PixelMapParams* OH_AVMetadataExtractor_PixelMapParams_Create(void)
+{
+    struct AVMetadataExtractorPixelMapParamsObject *object =
+        new(std::nothrow) AVMetadataExtractorPixelMapParamsObject();
+    CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new AVMetadataExtractorObject");
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVMetadataExtractor", FAKE_POINTER(object));
+
+    return object;
+}
+
+OH_AVErrCode OH_AVMetadataExtractor_PixelMapParams_Destroy(OH_AVMetadataExtractor_PixelMapParams* params)
+{
+    CHECK_AND_RETURN_RET_LOG(params != nullptr, AV_ERR_INVALID_VAL, "input params is nullptr");
+    struct AVMetadataExtractorPixelMapParamsObject *paramsObj =
+        reinterpret_cast<AVMetadataExtractorPixelMapParamsObject *>(params);
+    delete paramsObj;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVMetadataExtractor_PixelMapParams_SetSize(OH_AVMetadataExtractor_PixelMapParams* params,
+    int32_t width, int32_t height)
+{
+    CHECK_AND_RETURN_RET_LOG(params != nullptr, AV_ERR_INVALID_VAL, "input params is nullptr");
+    struct AVMetadataExtractorPixelMapParamsObject *paramsObj =
+        reinterpret_cast<AVMetadataExtractorPixelMapParamsObject *>(params);
+    paramsObj->dstWidth = width;
+    paramsObj->dstHeight = height;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor,
+    int64_t timeUs, OH_AVMetadataExtractor_QueryOptions options,
+    const OH_AVMetadataExtractor_PixelMapParams* outputParams, OH_PixelmapNative** pixelMap)
+{
+    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input aVMetadataExtractor is nullptr");
+    CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, AV_ERR_INVALID_VAL, "input pixelMap is nullptr");
+    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
+    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
+                             "aVMetadataHelper_ is nullptr");
+
+    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
+                             AV_ERR_OPERATE_NOT_PERMIT, "Current state is not runnable, can't fetchFrame.");
+
+    const struct AVMetadataExtractorPixelMapParamsObject *paramsObj =
+        reinterpret_cast<const AVMetadataExtractorPixelMapParamsObject *>(outputParams);
+    CHECK_AND_RETURN_RET_LOG(paramsObj != nullptr, AV_ERR_INVALID_VAL, "input pixelMap is nullptr");
+    
+    PixelMapParams param = {
+        .dstWidth = paramsObj->dstWidth,
+        .dstHeight = paramsObj->dstHeight,
+        .colorFormat = paramsObj->colorFormat,
+    };
+    auto pixelMapInner = extractorObj->aVMetadataHelper_->FetchFrameYuv(timeUs, static_cast<int32_t>(options), param);
+    CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNSUPPORTED_FORMAT, "aVMetadataHelper FetchFrame failed");
+
+    *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
+    CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
+    return AV_ERR_OK;
+}
+
+OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *extractor)
+{
+    CHECK_AND_RETURN_RET_LOG(extractor != nullptr, nullptr, "input extractor is nullptr");
+    OH_AVFormat *avFormat = new (std::nothrow) OH_AVFormat();
+    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "OH_AVFormat is nullptr");
+    struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
+    CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, nullptr,
+                             "aVMetadataHelper_ is nullptr");
+    
+    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
+                             nullptr, "Current state is not runnable, can't fetchMetadata.");
+
+    std::shared_ptr<Meta> srcMeta = extractorObj->aVMetadataHelper_->GetAVMetadata();
+    CHECK_AND_RETURN_RET_LOG(srcMeta != nullptr, nullptr, "Metadata get failed");
+
+    std::shared_ptr<Meta> destMeta = std::make_shared<Meta>();
+    CHECK_AND_RETURN_RET_LOG(destMeta != nullptr, nullptr, "no memory to create Meta");
+
+    std::string key = "tracks";
+    CHECK_AND_RETURN_RET_LOG(srcMeta->Find(key) != srcMeta->end(), nullptr, "failed to find key: tracks");
+
+    std::vector<Format> trackInfoVec;
+    bool res = srcMeta->GetData(key, trackInfoVec);
+    CHECK_AND_RETURN_RET_LOG(res, nullptr, "GetData failed, key %{public}s", key.c_str());
+    destMeta->SetData(key, trackInfoVec);
+
+    auto ret = avFormat->format_.SetMeta(destMeta);
+    CHECK_AND_RETURN_RET_LOG(ret, nullptr, "AvMetadata set failed");
+    return avFormat;
 }
 
 OH_AVErrCode OH_AVMetadataExtractor_Release(OH_AVMetadataExtractor* extractor)

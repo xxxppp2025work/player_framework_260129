@@ -65,6 +65,11 @@ struct OH_AVMetadataExtractor : public OHOS::RefBase {
     virtual ~OH_AVMetadataExtractor() = default;
 };
 
+struct OH_AVMetadataExtractor_PixelMapParams : public OHOS::RefBase {
+    OH_AVMetadataExtractor_PixelMapParams() = default;
+    virtual ~OH_AVMetadataExtractor_PixelMapParams() = default;
+};
+
 struct OH_AVTranscoder : public OHOS::RefBase {
     OH_AVTranscoder() = default;
     virtual ~OH_AVTranscoder() = default;
