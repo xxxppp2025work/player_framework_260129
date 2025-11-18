@@ -37,6 +37,7 @@ private:
     };
     void OnScreenCaptureStarted(int32_t pid) override;
     void OnScreenCaptureFinished(int32_t pid) override;
+    void OnScreenCaptureDied() override;
     void OnTaiheCaptureCallBack(ScreenCaptureMonitorAniCallback *taiheCb) const;
 
     std::mutex mutex_;
