@@ -107,7 +107,7 @@ public:
             MEDIA_LOGI("JsCallBack %{public}s start", jsCb->callbackName.c_str());
             jsCb->UvWork();
             delete jsCb;
-        }, napi_eprio_high, taskname);
+        }, napi_eprio_high, taskname.c_str());
         if (ret != napi_ok) {
             MEDIA_LOGE("Failed to execute libuv work queue, ret = %{public}d", ret);
             delete jsCb;
