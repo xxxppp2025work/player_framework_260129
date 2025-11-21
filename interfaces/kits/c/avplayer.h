@@ -45,6 +45,7 @@
 #include "avplayer_base.h"
 #include "native_audiostream_base.h"
 #include "native_avcodec_base.h"
+#include "media_core.h"
 
 
 #ifdef __cplusplus
@@ -53,6 +54,7 @@ extern "C" {
 
 typedef struct MediaKeySession MediaKeySession;
 typedef struct DRM_MediaKeySystemInfo DRM_MediaKeySystemInfo;
+typedef struct OH_AVPlaybackStrategy OH_AVPlaybackStrategy;
 typedef void (*Player_MediaKeySystemInfoCallback)(OH_AVPlayer *play, DRM_MediaKeySystemInfo* mediaKeySystemInfo);
 
 /**
@@ -637,6 +639,277 @@ OH_AVFormat *OH_AVPlayer_GetMediaDescription(OH_AVPlayer *player);
  * @since 22
  */
 OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index);
+
+/**
+ * @brief Create a new OH_AVPlaybackStrategy instance.
+ *
+ * This function allocates and initializes a new playback strategy.
+ *
+ * @return Pointer to the created OH_AVPlaybackStrategy instance, or nullptr if creation fails.
+ * @since 22
+ */
+OH_AVPlaybackStrategy *OH_AVPlaybackStrategy_Create(void);
+
+/**
+ * @brief Destroy an OH_AVPlaybackStrategy instance.
+ *
+ * This function releases resources associated with the given playback strategy.
+ *
+ * @param strategy Pointer to the OH_AVPlaybackStrategy to destroy.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy);
+
+/**
+ * @brief Set a playback strategy for a player.
+ *
+ * @param player Pointer to an OH_AVPlayer instance.
+ * @param strategy Pointer to an OH_AVPlaybackStrategy instance to set.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlayer_SetPlaybackStrategy(OH_AVPlayer *player, OH_AVPlaybackStrategy *strategy);
+
+/**
+ * @brief Set the preferred width for video playback.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param width Preferred width in pixels.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredWidth(OH_AVPlaybackStrategy* strategy, uint32_t width);
+
+/**
+ * @brief Get the preferred width for video playback.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param width Pointer to store the preferred width in pixels.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredWidth(OH_AVPlaybackStrategy* strategy, uint32_t* width);
+
+/**
+ * @brief Set the preferred height for video playback.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param height Preferred height in pixels.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHeight(OH_AVPlaybackStrategy* strategy, uint32_t height);
+
+/**
+ * @brief Get the preferred height for video playback.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param height Pointer to store the preferred height in pixels.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy* strategy, uint32_t* height);
+
+/**
+ * @brief Set the preferred buffer duration in milliseconds.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param duration Preferred buffer duration in ms.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy* strategy, uint32_t duration);
+
+/**
+ * @brief Get the preferred buffer duration in milliseconds.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param duration Pointer to store the preferred buffer duration in ms.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy* strategy, uint32_t* duration);
+
+/**
+ * @brief Set preferred buffer duration for playing in seconds (double).
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param value Buffer duration in seconds.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy* strategy, double value);
+
+/**
+ * @brief Get preferred buffer duration for playing in seconds (double).
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param value Pointer to store buffer duration in seconds.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy* strategy, double* value);
+
+/**
+ * @brief Set the threshold for auto quick play.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param value Threshold value.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy* strategy, double value);
+
+/**
+ * @brief Get the threshold for auto quick play.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param value Pointer to store the threshold value.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy* strategy, double* value);
+
+/**
+ * @brief Enable or disable preferred HDR mode.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled true to enable HDR, false to disable.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHdr(OH_AVPlaybackStrategy* strategy, bool enabled);
+
+/**
+ * @brief Check whether preferred HDR mode is enabled.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled Pointer to store HDR status.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHdr(OH_AVPlaybackStrategy* strategy, bool* enabled);
+
+/**
+ * @brief Set whether to show the first frame on prepare.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled true to show, false otherwise.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy* strategy, bool enabled);
+
+/**
+ * @brief Get whether to show the first frame on prepare.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled Pointer to store status.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy* strategy, bool* enabled);
+
+/**
+ * @brief Enable or disable super resolution.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled true to enable, false to disable.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetSuperResolution(OH_AVPlaybackStrategy* strategy, bool enabled);
+
+/**
+ * @brief Check whether super resolution is enabled.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled Pointer to store status.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolution(OH_AVPlaybackStrategy* strategy, bool* enabled);
+
+/**
+ * @brief Set muted media type for playback.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param type Media type to mute.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy* strategy, OHOS::Media::MediaType type);
+
+/**
+ * @brief Get muted media type for playback.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param type Pointer to store muted media type.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy* strategy, OHOS::Media::MediaType* type);
+
+/**
+ * @brief Set preferred audio language.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param lang Audio language code (e.g., "en").
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredAudioLanguage(OH_AVPlaybackStrategy* strategy, const char* lang);
+
+/**
+ * @brief Get preferred audio language.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param lang Pointer to store audio language code.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredAudioLanguage(OH_AVPlaybackStrategy* strategy, const char** lang);
+
+/**
+ * @brief Set preferred subtitle language.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param lang Subtitle language code (e.g., "zh").
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredSubtitleLanguage(OH_AVPlaybackStrategy* strategy, const char* lang);
+
+/**
+ * @brief Get preferred subtitle language.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param lang Pointer to store subtitle language code.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredSubtitleLanguage(OH_AVPlaybackStrategy* strategy, const char** lang);
+
+/**
+ * @brief Set whether to keep decoding when muted.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled true to keep decoding, false to pause decoding when muted.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_SetKeepDecodingOnMute(OH_AVPlaybackStrategy* strategy, bool enabled);
+
+/**
+ * @brief Get whether decoding continues when muted.
+ *
+ * @param strategy Pointer to OH_AVPlaybackStrategy.
+ * @param enabled Pointer to store status.
+ * @return OH_AVErrCode indicating success or failure.
+ * @since 22
+ */
+OH_AVErrCode OH_AVPlaybackStrategy_GetKeepDecodingOnMute(OH_AVPlaybackStrategy* strategy, bool* enabled);
 
 #ifdef __cplusplus
 }

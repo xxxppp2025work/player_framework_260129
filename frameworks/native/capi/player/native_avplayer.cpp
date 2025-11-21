@@ -82,6 +82,22 @@ typedef struct PlayerOnInfoTypeConvert {
     AVPlayerOnInfoType aVPlayerOnInfoType;
 } PlayerOnInfoTypeConvert;
 
+typedef struct OH_AVPlaybackStrategy {
+    uint32_t preferredWidth = 0;
+    uint32_t preferredHeight = 0;
+    uint32_t preferredBufferDuration = 0;
+    double preferredBufferDurationForPlaying = 0;
+    double thresholdForAutoQuickPlay = -1;
+    bool preferredHdr = false;
+    bool showFirstFrameOnPrepare = false;
+    bool enableSuperResolution = false;
+    bool enableCameraPostprocessing = false;
+    OHOS::Media::MediaType mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    const char* preferredAudioLanguage = "";
+    const char* preferredSubtitleLanguage = "";
+    bool keepDecodingOnMute = false;
+} OH_AVPlaybackStrategy;
+
 static const PlayerErrorCodeApi9Convert ERROR_CODE_API9_MAP[ERROR_CODE_API9_MAP_LENGTH] = {
     {MSERR_EXT_API9_OK, AV_ERR_OK},
     {MSERR_EXT_API9_NO_PERMISSION, AV_ERR_OPERATE_NOT_PERMIT},
@@ -1519,4 +1535,272 @@ OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
     avFormat->format_ = format;
     return avFormat;
+}
+
+OH_AVPlaybackStrategy *OH_AVPlaybackStrategy_Create(void)
+{
+    return new (std::nothrow) OH_AVPlaybackStrategy();
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy)
+{
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is null");
+    delete strategy;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlayer_SetPlaybackStrategy(OH_AVPlayer *player, OH_AVPlaybackStrategy *strategy)
+{
+    CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
+
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
+
+    AVPlayerState state;
+    OH_AVErrCode err = OH_AVPlayer_GetState(player, &state);
+    CHECK_AND_RETURN_RET_LOG(err == AV_ERR_OK, err, "failed to get current state");
+    if (state != AV_INITIALIZED && state != AV_STOPPED) {
+        MEDIA_LOGE("current state is not initialized or stopped, unsupport set playback strategy");
+        return AV_ERR_OPERATE_NOT_PERMIT;
+    }
+
+    OHOS::Media::AVPlayStrategy internalStrategy;
+    internalStrategy.preferredWidth = strategy->preferredWidth;
+    internalStrategy.preferredHeight = strategy->preferredHeight;
+    internalStrategy.preferredBufferDuration = strategy->preferredBufferDuration;
+    internalStrategy.preferredBufferDurationForPlaying = 
+        (strategy->preferredBufferDurationForPlaying >= 0) ? strategy->preferredBufferDurationForPlaying : -1;
+    internalStrategy.thresholdForAutoQuickPlay =
+        (strategy->thresholdForAutoQuickPlay >= 0) ? strategy->thresholdForAutoQuickPlay : -1;
+    internalStrategy.preferredHdr = strategy->preferredHdr;
+    internalStrategy.showFirstFrameOnPrepare = strategy->showFirstFrameOnPrepare;
+    internalStrategy.enableSuperResolution = strategy->enableSuperResolution;
+    internalStrategy.enableCameraPostprocessing = strategy->enableCameraPostprocessing;
+    internalStrategy.mutedMediaType = static_cast<OHOS::Media::MediaType>(strategy->mutedMediaType);
+    internalStrategy.keepDecodingOnMute = strategy->keepDecodingOnMute;
+    internalStrategy.preferredAudioLanguage = 
+        (strategy->preferredAudioLanguage != nullptr) ? strategy->preferredAudioLanguage : std::string();
+    internalStrategy.preferredSubtitleLanguage = 
+        (strategy->preferredSubtitleLanguage != nullptr) ? strategy->preferredSubtitleLanguage : std::string();
+
+    int32_t ret = playerObj->player_->SetPlaybackStrategy(internalStrategy);
+    CHECK_AND_RETURN_RET_LOG(ret == 0, AV_ERR_INVALID_VAL, "SetPlaybackStrategy failed");
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredWidth(OH_AVPlaybackStrategy* strategy, uint32_t width)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredWidth = width;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredWidth(OH_AVPlaybackStrategy* strategy, uint32_t* width)
+{
+    if (strategy == NULL || width == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *width = strategy->preferredWidth;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHeight(OH_AVPlaybackStrategy* strategy, uint32_t height)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredHeight = height;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy* strategy, uint32_t* height)
+{
+    if (strategy == NULL || height == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *height = strategy->preferredHeight;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy* strategy, uint32_t duration)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredBufferDuration = duration;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy* strategy, uint32_t* duration)
+{
+    if (strategy == NULL || duration == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *duration = strategy->preferredBufferDuration;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy* strategy, double value)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredBufferDurationForPlaying = value;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy* strategy, double* value)
+{
+    if (strategy == NULL || value == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *value = strategy->preferredBufferDurationForPlaying;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy* strategy, double value)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->thresholdForAutoQuickPlay = value;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy* strategy, double* value)
+{
+    if (strategy == NULL || value == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *value = strategy->thresholdForAutoQuickPlay;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHdr(OH_AVPlaybackStrategy* strategy, bool enabled)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredHdr = enabled;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHdr(OH_AVPlaybackStrategy* strategy, bool* enabled)
+{
+    if (strategy == NULL || enabled == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *enabled = strategy->preferredHdr;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy* strategy, bool enabled)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->showFirstFrameOnPrepare = enabled;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy* strategy, bool* enabled)
+{
+    if (strategy == NULL || enabled == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *enabled = strategy->showFirstFrameOnPrepare;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetSuperResolution(OH_AVPlaybackStrategy* strategy, bool enabled)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->enableSuperResolution = enabled;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolution(OH_AVPlaybackStrategy* strategy, bool* enabled)
+{
+    if (strategy == NULL || enabled == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *enabled = strategy->enableSuperResolution;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy* strategy, OHOS::Media::MediaType type)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->mutedMediaType = type;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy* strategy, OHOS::Media::MediaType* type)
+{
+    if (strategy == NULL || type == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *type = strategy->mutedMediaType;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredAudioLanguage(OH_AVPlaybackStrategy* strategy, const char* lang)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredAudioLanguage = lang;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredAudioLanguage(OH_AVPlaybackStrategy* strategy, const char** lang)
+{
+    if (strategy == NULL || lang == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *lang = strategy->preferredAudioLanguage;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredSubtitleLanguage(OH_AVPlaybackStrategy* strategy, const char* lang)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->preferredSubtitleLanguage = lang;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredSubtitleLanguage(OH_AVPlaybackStrategy* strategy, const char** lang)
+{
+    if (strategy == NULL || lang == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *lang = strategy->preferredSubtitleLanguage;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetKeepDecodingOnMute(OH_AVPlaybackStrategy* strategy, bool enabled)
+{
+    if (strategy == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    strategy->keepDecodingOnMute = enabled;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetKeepDecodingOnMute(OH_AVPlaybackStrategy* strategy, bool* enabled)
+{
+    if (strategy == NULL || enabled == NULL) {
+        return AV_ERR_INVALID_VAL;
+    }
+    *enabled = strategy->keepDecodingOnMute;
+    return AV_ERR_OK;
 }
