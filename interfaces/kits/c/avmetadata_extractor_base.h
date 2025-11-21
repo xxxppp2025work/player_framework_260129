@@ -152,6 +152,142 @@ static const char* OH_AVMETADATA_EXTRACTOR_MIME_TYPE = "mimeType";
 static const char* OH_AVMETADATA_EXTRACTOR_TRACK_COUNT = "trackCount";
 
 /**
+ * @brief Key to get the number of tracks in the track description, value type is int32_t.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_TRACK_COUNT = "track_count";
+
+/**
+ * @brief Key to get the rotation angle of the video track, value type is int32_t.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_ROTATION = "rotation_angle";
+
+/**
+ * @brief Key to get the audio sample format, value type is int32_t.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_AUDIO_SAMPLE_FORMAT = "audio_sample_format";
+
+/**
+ * @brief Key to get the language code of the track, value type is const char*.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_LANGUAGE = "language";
+
+/**
+ * @brief Key to get the codec MIME type of the track, value type is const char*.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_CODEC_MIME = "codec_mime";
+
+/**
+ * @brief Key to get the track type, value type is int32_t.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_TRACK_TYPE = "track_type";
+
+/**
+ * @brief Key to get the bitrate of the track, value type is int64_t, value unit is bits per second (bps).
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_BITRATE = "bitrate";
+
+/**
+ * @brief Key to get the frame rate of the video track, value type is double, value unit is frames per second (fps).
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_FRAME_RATE = "frame_rate";
+
+/**
+ * @brief Key to get the audio channel count, value type is int32_t.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_AUD_CHANNEL_COUNT = "channel_count";
+
+/**
+ * @brief Key to get the audio sample rate, value type is int32_t, value unit is Hz.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_AUD_SAMPLE_RATE = "sample_rate";
+
+/**
+ * @brief Key to get the track index in the media source, value type is int32_t.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_AVMETADATA_EXTRACTOR_TRACK_INDEX = "track_index";
+
+/**
+ * @brief Key to get the video width, value type is int32_t, value unit is pixels.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_WIDTH = "width";
+
+/**
+ * @brief Key to get the video height, value type is int32_t, value unit is pixels.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_HEIGHT = "height";
+
+/**
+ * @brief Key to get the video sample aspect ratio (SAR), value type is double.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_MD_KEY_VIDEO_SAR = "video_sar";
+
+/**
+ * @brief Key to get the MIME type of the track, value type is const char*.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_AVMETADATA_EXTRACTOR_MINE_TYPE = "mine_type";
+
+/**
+ * @brief Key to get the list of referenced track IDs, value type is std::vector<uint32_t>.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_AVMETADATA_EXTRACTOR_REF_TRACK_IDS = "ref_track_ids";
+
+/**
+ * @brief Key to get the track reference type, value type is const char*.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+static const char* OH_AVMETADATA_EXTRACTOR_TRACK_REF_TYPE = "track_ref_type";
+
+/**
  * @brief Key to get the audio sample rate, value type is int32_t.
  *
  * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
@@ -215,6 +351,35 @@ static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LATITUDE = "latitude";
  * @since 16
  */
 static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LONGITUDE = "longitude";
+
+/**
+ * @brief Enumerates the frame query options about the relationship between the given time and a frame.
+ *
+ * @syscap SystemCapability.Multimedia.Media.AVMetadataExtractor
+ * @since 16
+ */
+typedef enum OH_AVMetadataExtractor_QueryOptions {
+    /**
+     * This option is used to fetch a key frame from the given media
+     * resource that is located right after or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC = 0,
+    /**
+     * This option is used to fetch a key frame from the given media
+     * resource that is located right before or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_PREVIOUS_SYNC = 1,
+    /**
+     * This option is used to fetch a key frame from the given media
+     * resource that is located closest to or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_CLOSEST_SYNC = 2,
+    /**
+     * This option is used to fetch a frame (maybe not keyframe) from
+     * the given media resource that is located closest to or at the given time.
+     */
+    OH_AVMETADATA_EXTRACTOR_QUERY_CLOSEST = 3,
+} OH_AVMetadataExtractor_QueryOptions;
 
 #ifdef __cplusplus
 }
