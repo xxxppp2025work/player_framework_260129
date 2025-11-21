@@ -142,5 +142,56 @@ HWTEST_F(TranscoderCallbackUnitTest, DoReportErrorAndInfo_001, TestSize.Level0)
     callback_->DoReportInfo(event->detail);
     EXPECT_TRUE(testObs_->onInfoFlag);
 }
+
+/**
+ * @tc.name: DoReportCompletedTime_Normal_001
+ * @tc.desc: Test DoReportCompletedTime function with normal conditions
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime_Normal_001, TestSize.Level0)
+{
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillOnce(testing::DoAll(testing::SetArgReferee<0>(5000), testing::Return(0)));
+    
+    testObs_->onInfoFlag = false;
+
+    callback_->DoReportCompletedTime();
+
+    EXPECT_TRUE(testObs_->onInfoFlag);
+    EXPECT_EQ(testObs_->type, TransCoderOnInfoType::INFO_TYPE_PROGRESS_UPDATE);
+}
+
+/**
+ * @tc.name: DoReportCompletedTime_Normal_002
+ * @tc.desc: Test DoReportCompletedTime function with not normal conditions
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, DoReportCompletedTime_Normal_002, TestSize.Level0)
+{
+    EXPECT_CALL(*mockTranscoderEngine_, GetDuration(testing::_))
+        .WillOnce(testing::DoAll(testing::SetArgReferee<0>(5000), testing::Return(1)));
+    
+    testObs_->onInfoFlag = false;
+
+    callback_->DoReportCompletedTime();
+
+    EXPECT_FALSE(testObs_->onInfoFlag);
+}
+
+/**
+ * @tc.name: IsStarted
+ * @tc.desc: Test IsStarted function, always in the end of file
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(TranscoderCallbackUnitTest, IsStarted, TestSize.Level0)
+{
+    EXPECT_TRUE(callback_->IsStarted());
+    
+    callback_->Stop();
+    EXPECT_FALSE(callback_->IsStarted());
+}
 } // namespace Media
 } // namespace OHOS
