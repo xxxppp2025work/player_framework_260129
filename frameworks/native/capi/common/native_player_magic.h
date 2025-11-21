@@ -55,6 +55,25 @@ struct OH_AVRecorder : public OHOS::RefBase {
     virtual ~OH_AVRecorder() = default;
 };
 
+struct OH_AVMediaSource : public OHOS::RefBase {
+    OH_AVMediaSource() = default;
+    virtual ~OH_AVMediaSource() = default;
+};
+
+struct MediaSourceObject : public OH_AVMediaSource {
+    explicit MediaSourceObject(const std::shared_ptr<OHOS::Media::AVMediaSource> &aVMediaSource)
+        : mediasource_(aVMediaSource) {}
+
+    ~MediaSourceObject() = default;
+
+    const std::shared_ptr<OHOS::Media::AVMediaSource> mediasource_ = nullptr;
+};
+
+struct OH_AVMediaSourceLoadingRequest : public OHOS::RefBase {
+    OH_AVMediaSourceLoadingRequest() = default;
+    virtual ~OH_AVMediaSourceLoadingRequest() = default;
+};
+
 struct OH_AVImageGenerator : public OHOS::RefBase {
     OH_AVImageGenerator() = default;
     virtual ~OH_AVImageGenerator() = default;

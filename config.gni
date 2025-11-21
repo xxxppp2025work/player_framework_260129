@@ -18,6 +18,7 @@ declare_args() {
   player_framework_support_player_js_api9 = true
   player_framework_support_recorder_js_api9 = true
   player_framework_support_metadata = true
+  player_framework_support_mediasource = true
   player_framework_support_histreamer = true
   player_framework_support_video = true
   player_framework_support_jsapi = true
@@ -147,6 +148,12 @@ if (player_framework_support_metadata) {
   player_framework_defines += [ "SUPPORT_METADATA" ]
 } else {
   player_framework_defines += [ "UNSUPPORT_METADATA" ]
+}
+
+if (player_framework_support_mediasource) {
+  player_framework_defines += [ "SUPPORT_MEDIASOURCE" ]
+} else {
+  player_framework_defines += [ "UNSUPPORT_MEDIASOURCE" ]
 }
 
 if (player_framework_support_video) {
