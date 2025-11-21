@@ -1520,3 +1520,17 @@ OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index
     avFormat->format_ = format;
     return avFormat;
 }
+
+OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *mediaSource)
+{
+    CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, AV_ERR_INVALID_VAL, "mediaSource is nullptr!");
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
+    AVPlayStrategy strategy = {};
+    MediaSourceObject *mediaSourceObj = reinterpret_cast<MediaSourceObject *>(mediaSource);
+    CHECK_AND_RETURN_RET_LOG(mediaSourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL, "mediaSourceObj mediaSource_ is nullptr!");
+    int32_t ret = playerObj->player_->SetMediaSource(mediaSourceObj->mediasource_, strategy);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player SetMediaSource failed");
+    return AV_ERR_OK;
+}
