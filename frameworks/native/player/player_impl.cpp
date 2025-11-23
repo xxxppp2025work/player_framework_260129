@@ -162,7 +162,7 @@ int32_t PlayerImpl::SetSource(const std::string &url)
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(!url.empty(), MSERR_INVALID_VAL, "url is empty..");
     bool isComponentCfg = false;
-    std::string protocol = GetProtocolFromUrl(url);
+    std::string protocol = UriHelper::GetProtocolFromURL(uri);
     int32_t ret2 = OHOS::NetManagerStandard::NetworkSecurityConfig::GetInstance()
         .isCleartextCfgByComponent("Media Kit", isComponentCfg);
     MEDIA_LOGD("Media Kit, ret: %{public}d, isComponentCfg:  %{public}d, protocol:  %{public}s",
