@@ -99,6 +99,7 @@ ohos_unittest("player_impl_unittest") {
     "ipc:ipc_single",
     "libxml2:libxml2",
     "media_foundation:media_foundation",
+    "netmanager_base:net_security_config_if",
     "os_account:os_account_innerkits",
     "qos_manager:qos",
     "safwk:system_ability_fwk",
