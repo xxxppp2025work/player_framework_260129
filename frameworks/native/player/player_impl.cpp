@@ -172,8 +172,7 @@ int32_t PlayerImpl::SetSource(const std::string &url)
         std::string hostname = UriHelper::GetHostnameFromURL(uri);
         OHOS::NetManagerStandard::NetworkSecurityConfig::GetInstance()
             .IsCleartextPermitted(hostname, isCleartextPermitted);
-        CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_INVALID_VAL,
-            "blocked insecure HTTP request to %{public}s, use HTTPS instead for secure communication!", uri.c_str());
+        CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_INVALID_VAL, "isClearTextPermitted is false");
     }
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetSource(url), "SetSource url", false, TIME_OUT_SECOND);
