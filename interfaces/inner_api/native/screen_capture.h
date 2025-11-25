@@ -223,6 +223,7 @@ struct VideoCaptureInfo {
     int32_t videoFrameHeight = 0;
     VideoSourceType videoSource = VideoSourceType::VIDEO_SOURCE_BUTT;
     AVScreenCaptureParamValidationState state = AVScreenCaptureParamValidationState::VALIDATION_IGNORE;
+    uint32_t rotation = 0;
 };
 
 struct VideoEncInfo {

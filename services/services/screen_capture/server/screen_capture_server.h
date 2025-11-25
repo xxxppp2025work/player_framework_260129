@@ -298,6 +298,8 @@ private:
     void UnRegisterLanguageSwitchListener();
     int32_t HandleOriginalStreamPrivacy();
     void PublishScreenCaptureEvent(const std::string& state);
+    int32_t MakeMirror(const ScreenId &mainScreenId, const std::vector<ScreenId> &mirrorScreenId,
+        ScreenId &screenGroupId) const;
 private:
     std::mutex mutex_;
     std::mutex cbMutex_;

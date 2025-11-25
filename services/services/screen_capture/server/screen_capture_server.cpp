@@ -2345,7 +2345,13 @@ int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
 
     int ret = CheckVideoCapInfo(videoInfo);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "InitVideoCap CheckVideoCapInfo failed");
+    auto dftDisplay = DisplayManager::GetInstance().GetDefaultDisplay();
+    CHECK_AND_RETURN_RET_LOG(dftDisplay != nullptr, MSERR_UNKNOWN, "InitVideoCap GetDefaultDisplay failed");
     captureConfig_.videoInfo.videoCapInfo = videoInfo;
+    const auto &rotation = dftDisplay->GetRotation();
+    CHECK_AND_RETURN_RET_LOG(rotation >= Rotation::ROTATION_0 && rotation <= Rotation::ROTATION_270, MSERR_UNKNOWN,
+        "InitVideoCap invalid rotation:%{public}d", rotation);
+    captureConfig_.videoInfo.videoCapInfo.rotation = static_cast<uint32_t>(rotation);
     SetDisplayId(videoInfo.displayId);
     avType_ = (avType_ == AVScreenCaptureAvType::AUDIO_TYPE) ? AVScreenCaptureAvType::AV_TYPE :
         AVScreenCaptureAvType::VIDEO_TYPE;
@@ -3220,9 +3226,8 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindow(const sptr<Rosen::
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     uint64_t defaultDisplayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
-    DMError ret = ScreenManager::GetInstance().MakeMirror(defaultDisplayId, mirrorIds, mirrorGroup);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
-        "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
+    auto ret = MakeMirror(defaultDisplayId, mirrorIds, mirrorGroup);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     MEDIA_LOGI("MakeVirtualScreenMirror window screen success, screenId:%{public}" PRIu64, defaultDisplayId);
     SetDisplayScreenId(defaultDisplayId);
     return MSERR_OK;
@@ -3233,9 +3238,8 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreen(const sptr<Ros
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     MEDIA_LOGI("MakeVirtualScreenMirror DefaultDisplay, screenId:%{public}" PRIu64, mirrorGroup);
-    DMError ret = ScreenManager::GetInstance().MakeMirror(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
-        "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
+    auto ret = MakeMirror(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     SetDisplayScreenId(defaultDisplay->GetScreenId());
     MEDIA_LOGI("MakeVirtualScreenMirror default screen success, screenId:%{public}" PRIu64,
         defaultDisplay->GetScreenId());
@@ -3262,17 +3266,16 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreen(const spt
     std::vector<ScreenId> &mirrorIds)
 {
     std::vector<sptr<Screen>> screens;
-    DMError ret = ScreenManager::GetInstance().GetAllScreens(screens);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK && !screens.empty() && !displayIds_.empty(), MSERR_UNKNOWN,
-        "MakeVirtualScreenMirror failed to GetAllScreens, ret:%{public}d", ret);
+    auto dmRet = ScreenManager::GetInstance().GetAllScreens(screens);
+    CHECK_AND_RETURN_RET_LOG(dmRet == DMError::DM_OK && !screens.empty() && !displayIds_.empty(), MSERR_UNKNOWN,
+        "MakeVirtualScreenMirror failed to GetAllScreens, ret:%{public}d", dmRet);
     for (auto &screen : screens) {
         if (screen->GetId() != displayIds_.front()) {
             continue;
         }
         ScreenId mirrorGroup = defaultDisplay->GetScreenId();
-        ret = ScreenManager::GetInstance().MakeMirror(screen->GetId(), mirrorIds, mirrorGroup);
-        CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
-            "MakeVirtualScreenMirror failed to MakeMirror for CAPTURE_SPECIFIED_SCREEN, ret:%{public}d", ret);
+        auto ret = MakeMirror(screen->GetId(), mirrorIds, mirrorGroup);
+        CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
         SetDisplayScreenId(screen->GetId());
         MEDIA_LOGI("MakeVirtualScreenMirror extend screen success, screenId:%{public}" PRIu64, screen->GetId());
         return MSERR_OK;
@@ -4585,6 +4588,21 @@ bool ScreenCaptureServer::IsSkipPrivacyWindow()
 #else
     return GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_;
 #endif
+}
+
+int32_t ScreenCaptureServer::MakeMirror(const ScreenId &mainScreenId, const std::vector<ScreenId> &mirrorScreenId,
+    ScreenId &screenGroupId) const
+{
+    auto ret = DMError::DM_OK;
+    if (captureConfig_.videoInfo.videoCapInfo.rotation > static_cast<uint32_t>(Rotation::ROTATION_270)) {
+        ret = ScreenManager::GetInstance().MakeMirror(mainScreenId, mirrorScreenId, screenGroupId);
+    } else {
+        ret = ScreenManager::GetInstance().MakeMirror(
+            mainScreenId, mirrorScreenId, screenGroupId,
+            static_cast<Rotation>(captureConfig_.videoInfo.videoCapInfo.rotation));
+    }
+    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN, "MakeMirror failed, %{public}d", ret);
+    return MSERR_OK;
 }
 
 ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(

@@ -3128,6 +3128,47 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetDisplayScreenId_001, TestSize.Level
     EXPECT_EQ(screenCaptureServer_->displayScreenIds_.size(), 4);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, MakeMirror_001, TestSize.Level2)
+{
+    ScreenId group = 0;
+    const uint32_t invalidRotation = 5;
+    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.rotation = invalidRotation;
+    auto ret = screenCaptureServer_->MakeMirror(0, {0}, group);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MakeMirror_002, TestSize.Level2)
+{
+    ScreenId group = 0;
+    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.rotation = 0;
+    auto ret = screenCaptureServer_->MakeMirror(0, {0}, group);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MakeVirtualScreenMirror_001, TestSize.Level2)
+{
+    screenCaptureServer_->virtualScreenId_ = 0;
+    screenCaptureServer_->captureConfig_.captureMode = CAPTURE_SPECIFIED_WINDOW;
+    auto ret = screenCaptureServer_->MakeVirtualScreenMirror();
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MakeVirtualScreenMirror_002, TestSize.Level2)
+{
+    screenCaptureServer_->virtualScreenId_ = 0;
+    screenCaptureServer_->captureConfig_.captureMode = CAPTURE_SPECIFIED_SCREEN;
+    auto ret = screenCaptureServer_->MakeVirtualScreenMirror();
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, MakeVirtualScreenMirror_003, TestSize.Level2)
+{
+    screenCaptureServer_->virtualScreenId_ = 0;
+    screenCaptureServer_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
+    auto ret = screenCaptureServer_->MakeVirtualScreenMirror();
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+}
+
 class ScreenCaptureMonitorServiceStubTest : public testing::Test {
 protected:
 void SetUp() override
