@@ -1250,7 +1250,12 @@ void AVPlayerNapi::EnqueueNetworkTask(const std::string url)
             return;
         }
         if (player_ != nullptr) {
-            if (player_->SetSource(url) != MSERR_OK) {
+            auto ret = player_->SetSource(url);
+            if (ret == MSERR_INVALID_OPERATION) {
+                QueueOnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "http cleartext is not allowed");
+                return;
+            }
+            if (ret != MSERR_OK) {
                 QueueOnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "failed to SetSourceNetWork");
                 return;
             }
