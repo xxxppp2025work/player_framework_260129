@@ -45,6 +45,7 @@
 #include "avplayer_base.h"
 #include "native_audiostream_base.h"
 #include "native_avcodec_base.h"
+#include "avmedia_source.h"
 
 
 #ifdef __cplusplus
@@ -637,6 +638,17 @@ OH_AVFormat *OH_AVPlayer_GetMediaDescription(OH_AVPlayer *player);
  * @since 22
  */
 OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index);
+
+/**
+ * @brief Set the media source for the player.
+ * @param player Pointer to an OH_AVPlayer instance
+ * @param mediaSource Pointer to an OH_MediaSource instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input player is nullptr or mediaSource is nullptr.
+ * @since 23
+ */
+OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_MediaSource *mediaSource);
 
 #ifdef __cplusplus
 }
