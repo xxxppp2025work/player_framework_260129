@@ -55,6 +55,38 @@ struct OH_AVRecorder : public OHOS::RefBase {
     virtual ~OH_AVRecorder() = default;
 };
 
+struct OH_AVHttpHeader {
+    std::map<std::string, std::string> records;
+    std::mutex recordsMutex;
+};
+
+struct OH_MediaSource : public OHOS::RefBase {
+    OH_MediaSource() = default;
+    virtual ~OH_MediaSource() = default;
+};
+
+struct MediaSourceObject : public OH_MediaSource {
+    explicit MediaSourceObject(const std::shared_ptr<OHOS::Media::AVMediaSource> &mediaSource)
+        : mediasource_(mediaSource) {}
+
+    ~MediaSourceObject() = default;
+
+    const std::shared_ptr<OHOS::Media::AVMediaSource> mediasource_ = nullptr;
+};
+
+struct OH_AVMediaSourceLoadingRequest : public OHOS::RefBase {
+    OH_AVMediaSourceLoadingRequest() = default;
+    virtual ~OH_AVMediaSourceLoadingRequest() = default;
+};
+
+struct MediaSourceLoadingRequestObject : public OH_AVMediaSourceLoadingRequest {
+    explicit MediaSourceLoadingRequestObject(const std::shared_ptr<OHOS::Media::LoadingRequest>& req)
+        : request_(req) {}
+    
+    ~MediaSourceLoadingRequestObject() = default;
+    std::shared_ptr<OHOS::Media::LoadingRequest> request_;
+};
+
 struct OH_AVImageGenerator : public OHOS::RefBase {
     OH_AVImageGenerator() = default;
     virtual ~OH_AVImageGenerator() = default;
