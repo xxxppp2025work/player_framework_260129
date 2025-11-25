@@ -26,6 +26,7 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "DfxAgent" };
     constexpr int64_t LAG_EVENT_THRESHOLD_MS = 500; // Lag threshold is 500 ms
     constexpr int64_t LAG_EVENT_UPPER_MS = 5000; // Lag upper threshold is 5000 ms
+    constexpr int64_t NS_PER_MS = 1000000; // ms change to ns
     ConcurrentUidSet g_appUidSet{};
     const std::string SOURCE = "SRC";
     const std::string DEMUXER = "DEMUX";
@@ -40,6 +41,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_STREAM_LAG, DfxAgent::ProcessStreamLagEvent },
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
     { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
+    { DfxEventType::DFX_EVENT_STALLING, DfxAgent::ProcessStallingEvent },
 };
 
 const std::unordered_map<std::string, bool> PERF_ITEM_NECESSITY = {
@@ -144,6 +146,17 @@ void DfxAgent::ResetAgent()
     });
 }
 
+void DfxAgent::SetStallingCallback(DfxEventHandleFunc cb)
+{
+    FALSE_RETURN(dfxTask_ != nullptr);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    dfxTask_->SubmitJobOnce([agent, cb] {
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        ptr->stallingCallback_ = cb;
+    });
+}
+
 void DfxAgent::ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
 {
     auto agent = ptr.lock();
@@ -192,12 +205,150 @@ void DfxAgent::ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent 
     agent->UpdateDfxInfo(event);
 }
 
+void DfxAgent::ProcessStallingEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    agent->ReportStallingEvent(event);
+}
+
 void DfxAgent::UpdateDfxInfo(const DfxEvent &event)
 {
     auto data = AnyCast<MainPerfData>(event.param);
     perfDataMap_.insert_or_assign(event.callerName, data);
     FALSE_RETURN_NOLOG(needPrintPerfLog_);
     MEDIA_LOG_D("%{public}s", GetPerfStr(true).c_str());
+}
+
+void DfxAgent::ReportStallingEvent(const DfxEvent &event)
+{
+    auto timeStampList = AnyCast<std::vector<int64_t>>(event.param);
+    std::vector<int64_t> timeList(6, 0);
+    auto it = std::find(timeStampList.begin(), timeStampList.end(),
+        static_cast<int64_t>(StallingStage::DEMUXER) + static_cast<int64_t>(StallingSubStage::START));
+    if (it != timeStampList.end()) {
+        size_t index = std::distance(timeStampList.begin(), it);
+        if (index + 1 < timeStampList.size()) {
+            timeList[0] = timeStampList[index + 1];
+        }
+    }
+
+    it = std::find(timeStampList.begin(), timeStampList.end(),
+        static_cast<int64_t>(StallingStage::DECODER) + static_cast<int64_t>(StallingSubStage::START));
+    if (it != timeStampList.end()) {
+        size_t index = std::distance(timeStampList.begin(), it);
+        if (index + 1 < timeStampList.size()) {
+            timeList[1] = timeStampList[index + 1];
+        }
+    }
+
+    it = std::find(timeStampList.begin(), timeStampList.end(),
+        static_cast<int64_t>(StallingStage::RENDERER) + static_cast<int64_t>(StallingSubStage::START));
+    if (it != timeStampList.end()) {
+        size_t index = std::distance(timeStampList.begin(), it);
+        if (index + 1 < timeStampList.size()) {
+            timeList[2] = timeStampList[index + 1];
+        }
+    }
+
+    it = std::find(timeStampList.begin(), timeStampList.end(),
+        static_cast<int64_t>(StallingStage::CUSTOM_CUR_FRAME));
+    if (it != timeStampList.end()) {
+        size_t index = std::distance(timeStampList.begin(), it);
+        if (index + 1 < timeStampList.size()) {
+            timeList[3] = timeStampList[index + 1];
+        }
+    }
+
+    it = std::find(timeStampList.begin(), timeStampList.end(),
+        static_cast<int64_t>(StallingStage::CUSTOM_PRE_FRAME));
+    if (it != timeStampList.end()) {
+        size_t index = std::distance(timeStampList.begin(), it);
+        if (index + 1 < timeStampList.size()) {
+            timeList[4] = timeStampList[index + 1];
+        }
+    }
+
+    it = std::find(timeStampList.begin(), timeStampList.end(),
+        static_cast<int64_t>(StallingStage::CUSTOM_FRAME_INTERVAL));
+    if (it != timeStampList.end()) {
+        size_t index = std::distance(timeStampList.begin(), it);
+        if (index + 1 < timeStampList.size()) {
+            timeList[5] = timeStampList[index + 1];
+        }
+    }
+
+    // 计算延迟
+    auto timeDemuxerStart = timeList[0];
+    auto timeDecoderStart = timeList[1];
+    auto timeRenderStart = timeList[2];
+    auto timeCurFrameRender = timeList[3];
+    auto timePreFrameRender = timeList[4];
+    auto timeFrameInterval = timeList[5];
+
+    MEDIA_LOG_I("xxxmh, ReportStallingEvent called.\
+        timeDemuxerStart: %{public}" PRIu64", \
+        timeDecoderStart: %{public}" PRIu64 ", \
+        timeRenderStart: %{public}" PRIu64 ", \
+        timeCurFrameRender: %{public}" PRIu64 ", \
+        timePreFrameRender: %{public}" PRIu64 ", \
+        timeFrameInterval: %{public}" PRIu64,
+        timeDemuxerStart,
+        timeDecoderStart,
+        timeRenderStart,
+        timeCurFrameRender,
+        timePreFrameRender,
+        timeFrameInterval);
+
+    int64_t timeS1Ns = 2 * NS_PER_MS; // 2ms
+    int64_t timeS2Ns = 10 * NS_PER_MS; // 10ms
+    int64_t timeS3Ns = 3 * NS_PER_MS; // 3ms
+
+    int64_t delayTimeNs = 0;
+    int32_t playWaterLine = 10 * NS_PER_MS; // 10ms
+    auto texpNs = timePreFrameRender + timeFrameInterval;
+    if (timeDemuxerStart > (texpNs - timeS1Ns - timeS2Ns - timeS3Ns)) {
+        MEDIA_LOG_I("xxxmh, stalling lag at loader stage.");
+    }
+    if (timeDemuxerStart < (texpNs - timeS1Ns - timeS2Ns - timeS3Ns)) {
+        MEDIA_LOG_I("xxxmh, stalling lag at demuxer stage.");
+    }
+    if (timeDecoderStart < (texpNs - timeS2Ns - timeS3Ns)) {
+        MEDIA_LOG_I("xxxmh, stalling lag at decoder stage.");
+    }
+    if (timeRenderStart < (texpNs - timeS3Ns)) {
+        MEDIA_LOG_I("xxxmh, stalling lag at renderer stage.");
+    }
+    if (timeCurFrameRender > (texpNs + playWaterLine)) {
+        delayTimeNs = timeCurFrameRender - (texpNs + playWaterLine);
+        totalStallingDuration_ += delayTimeNs;
+        totalStallingTimes_++;
+    }
+
+    if (delayTimeNs > 0) {
+        MEDIA_LOG_I("xxxmh, total stalling lag delayTime: %{public}" PRIu64 " ms", delayTimeNs);
+        auto info = StallingEventInfo{
+            .timeStamp = timeRenderStart,
+            .duration = delayTimeNs,
+            .mediaType = static_cast<int32_t>(OHOS::Media::MediaType::MEDIA_TYPE_VID)
+        };
+
+        DfxEvent eventCopy;
+        eventCopy.param = info;
+        stallingCallback_(shared_from_this(), eventCopy);
+    }
+}
+
+void DfxAgent::GetTotalStallingDuration(int64_t* duration)
+{
+    *duration = totalStallingDuration_;
+    totalStallingDuration_ = 0;
+}
+
+void DfxAgent::GetTotalStallingTimes(int64_t* times)
+{
+    *times = totalStallingTimes_;
+    totalStallingTimes_ = 0;
 }
 
 std::string DfxAgent::GetPerfStr(const bool needWaitAllData)

@@ -77,6 +77,13 @@ struct DrmInfoItem {
     uint32_t psshLen;
 };
 
+struct StallingEventInfo {
+    int64_t timeStamp = 0;
+    int64_t timeLine = 0;
+    int64_t duration = 0;
+    int32_t mediaType = 0;
+};
+
 class AVMediaSource {
 public:
     AVMediaSource(std::string sourceUrl, std::map<std::string, std::string> sourceHeader)
@@ -174,6 +181,10 @@ public:
     static constexpr std::string_view PLAYER_HAS_VIDEO = "has_video";
     static constexpr std::string_view PLAYER_HAS_AUDIO = "has_audio";
     static constexpr std::string_view PLAYER_HAS_SUBTITLE = "has_subtitle";
+    static constexpr std::string_view PLAYER_STALLING_TIMESTAMP = "stalling_timestamp";
+    static constexpr std::string_view PLAYER_STALLING_TIMELINE = "stalling_timeline";
+    static constexpr std::string_view PLAYER_STALLING_DURATION = "stalling_duration";
+    static constexpr std::string_view PLAYER_STALLING_MEDIA_TYPE = "stalling_media_type";
 };
 
 class PlaybackInfoKey {
@@ -292,6 +303,8 @@ enum PlayerOnInfoType : int32_t {
     INFO_TYPE_FLV_AUTO_SELECT_BITRATE,
     /* return the message when speeding done. */
     INFO_TYPE_RATEDONE,
+    /* return the message when stalling event occurs. */
+    INFO_TYPE_STALLING_EVENT,
 };
 
 enum PlayerStates : int32_t {

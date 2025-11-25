@@ -174,6 +174,18 @@ HiPlayerImpl::HiPlayerImpl(int32_t appUid, int32_t appPid, uint32_t appTokenId, 
     liveController_.CreateTask(playerId_);
     bundleName_ = GetClientBundleName(appUid);
     dfxAgent_ = std::make_shared<DfxAgent>(playerId_, bundleName_);
+    // 设置安装事件回调
+    dfxAgent_->SetStallingCallback([this](std::weak_ptr<DfxAgent> agent, const DfxEvent& event) {
+        auto info = AnyCast<StallingEventInfo>(event.param);
+        int32_t timeLine = 0;
+        GetCurrentTime(timeLine);
+        MEDIA_LOG_I("Stalling callback triggered, info.timeStamp: %{public}" PRIu64 ",info.timeLine: %{public}"
+            PRIu32 ", info.duration: %{public}d, info.mediaType: %{public}d",
+            info.timeStamp, timeLine, info.duration, info.mediaType);
+        // 回给app
+        OnStallingEvent(info.timeStamp, timeLine, info.duration,
+            static_cast<OHOS::Media::Plugins::MediaType>(info.mediaType));
+    });
 }
 
 HiPlayerImpl::~HiPlayerImpl()
@@ -3010,6 +3022,24 @@ void HiPlayerImpl::UpdateStateNoLock(PlayerStates newState, bool notifyUpward, b
     }
 }
 
+void HiPlayerImpl::UpdateStallingStateNoLock(int64_t timeStamp, int64_t timeLine, int64_t duration, OHOS::Media::Plugins::MediaType media, bool notifyUpward)
+{
+    if (notifyUpward) {
+        if (callbackLooper_.IsStarted()) {
+            Format format;
+            format.PutLongValue(PlayerKeys::PLAYER_STALLING_TIMESTAMP, timeStamp);
+            format.PutLongValue(PlayerKeys::PLAYER_STALLING_TIMELINE, timeLine);
+            format.PutLongValue(PlayerKeys::PLAYER_STALLING_DURATION, duration);
+            format.PutIntValue(PlayerKeys::PLAYER_STALLING_MEDIA_TYPE, static_cast<int32_t>(media));
+            
+            MEDIA_LOG_I("sending stalling event: timestamp=%{public}" PRId64 ", timeline=%{public}" PRId64 ", duration=%{public}" PRId64 ", mediaType=%{public}d",
+                timeStamp, timeLine, duration, static_cast<int32_t>(media));
+            
+            callbackLooper_.OnInfo(INFO_TYPE_STALLING_EVENT, 0, format);
+        }
+    }
+}
+
 void HiPlayerImpl::NotifyBufferingUpdate(const std::string_view& type, int32_t param)
 {
     Format format;
@@ -3312,6 +3342,14 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
         AutoLock lock(stateMutex_);
         cond_.NotifyOne();
     }
+}
+
+void HiPlayerImpl::OnStallingEvent(int64_t timeStamp, int64_t timeLine, int64_t duration, OHOS::Media::Plugins::MediaType media)
+{
+    MEDIA_LOG_D_SHORT("OnStallingEvent timestamp: %{public}" PRId64 ", timeline: %{public}" PRId64 ", duration: %{public}" PRId64 ", mediaType: %{public}d",
+        timeStamp, timeLine, duration, static_cast<int32_t>(media));
+    
+    UpdateStallingStateNoLock(timeStamp, timeLine, duration, media, true);
 }
 
 Status HiPlayerImpl::OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd, StreamType outType)
