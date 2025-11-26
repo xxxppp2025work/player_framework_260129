@@ -26,12 +26,25 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "DfxAgent" };
     constexpr int64_t LAG_EVENT_THRESHOLD_MS = 500; // Lag threshold is 500 ms
     constexpr int64_t LAG_EVENT_UPPER_MS = 5000; // Lag upper threshold is 5000 ms
+    constexpr int64_t NS_PER_MS = 1000000; // ms change to ns
+    constexpr int64_t TIME_S1_NS = 2 * NS_PER_MS; // 2ms
+    constexpr int64_t TIME_S2_NS = 10 * NS_PER_MS; // 10ms
+    constexpr int64_t TIME_S3_NS = 3 * NS_PER_MS; // 3ms
     ConcurrentUidSet g_appUidSet{};
     const std::string SOURCE = "SRC";
     const std::string DEMUXER = "DEMUX";
     const std::string VIDEO_SINK = "VSINK";
     const std::string AUDIO_SINK = "ASINK";
     const std::string VIDEO_RENDERER = "VRNDR";
+
+    struct StallingTimestamps {
+        int64_t timeDemuxerStart = 0;
+        int64_t timeDecoderStart = 0;
+        int64_t timeRenderStart = 0;
+        int64_t timeCurFrameRender = 0;
+        int64_t timePreFrameRender = 0;
+        int64_t timeFrameInterval = 0;
+    };
 }
 
 const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ = {
@@ -40,6 +53,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_STREAM_LAG, DfxAgent::ProcessStreamLagEvent },
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
     { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
+    { DfxEventType::DFX_EVENT_STALLING, DfxAgent::ProcessStallingEvent },
 };
 
 const std::unordered_map<std::string, bool> PERF_ITEM_NECESSITY = {
@@ -144,6 +158,17 @@ void DfxAgent::ResetAgent()
     });
 }
 
+void DfxAgent::SetStallingCallback(DfxEventHandleFunc cb)
+{
+    FALSE_RETURN(dfxTask_ != nullptr);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    dfxTask_->SubmitJobOnce([agent, cb] {
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        ptr->stallingCallback_ = cb;
+    });
+}
+
 void DfxAgent::ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
 {
     auto agent = ptr.lock();
@@ -192,12 +217,115 @@ void DfxAgent::ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent 
     agent->UpdateDfxInfo(event);
 }
 
+void DfxAgent::ProcessStallingEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    agent->ReportStallingEvent(event);
+}
+
 void DfxAgent::UpdateDfxInfo(const DfxEvent &event)
 {
     auto data = AnyCast<MainPerfData>(event.param);
     perfDataMap_.insert_or_assign(event.callerName, data);
     FALSE_RETURN_NOLOG(needPrintPerfLog_);
     MEDIA_LOG_D("%{public}s", GetPerfStr(true).c_str());
+}
+
+static bool FindTimeStampByStage(const std::vector<int64_t> &timeStampList, int64_t stage, int64_t &time)
+{
+    bool ret = false;
+    auto it = std::find(timeStampList.begin(), timeStampList.end(), stage);
+    if (it != timeStampList.end()) {
+        size_t stageIndex = std::distance(timeStampList.begin(), it);
+        if (stageIndex + 1 < timeStampList.size()) {
+            time = timeStampList[stageIndex + 1];
+            ret = true;
+        }
+    }
+    MEDIA_LOG_D("PLAYER_LAG FindTimeStampByStage stage:" PUBLIC_LOG_D64 "timestamp: %{public}"
+        PRId64 "ret: %{public}d", stage, time, ret);
+    return ret;
+}
+
+static bool ExtractStallingTimestamps(const std::vector<int64_t>& timeStampList, StallingTimestamps& ts)
+{
+    int64_t demuxerStartStage =
+        static_cast<int64_t>(StallingStage::DEMUXER) + static_cast<int64_t>(StallingSubStage::START);
+    int64_t decoderStartStage =
+        static_cast<int64_t>(StallingStage::DECODER) + static_cast<int64_t>(StallingSubStage::START);
+    int64_t renderStartStage =
+        static_cast<int64_t>(StallingStage::RENDERER) + static_cast<int64_t>(StallingSubStage::START);
+
+    return
+        FindTimeStampByStage(timeStampList, demuxerStartStage, ts.timeDemuxerStart) &&
+        FindTimeStampByStage(timeStampList, decoderStartStage, ts.timeDecoderStart) &&
+        FindTimeStampByStage(timeStampList, renderStartStage, ts.timeRenderStart) &&
+        FindTimeStampByStage(
+            timeStampList, static_cast<int64_t>(StallingStage::CUSTOM_CUR_FRAME), ts.timeCurFrameRender) &&
+        FindTimeStampByStage(
+            timeStampList, static_cast<int64_t>(StallingStage::CUSTOM_PRE_FRAME), ts.timePreFrameRender) &&
+        FindTimeStampByStage(
+            timeStampList, static_cast<int64_t>(StallingStage::CUSTOM_FRAME_INTERVAL), ts.timeFrameInterval);
+}
+
+static void PrintStallingStageLog(const StallingTimestamps& ts, int64_t texpNs)
+{
+    if (ts.timeDemuxerStart > (texpNs - TIME_S1_NS - TIME_S2_NS - TIME_S3_NS)) {
+        MEDIA_LOG_I("PLAYER_LAG stalling lag at loader stage.");
+    }
+    if (ts.timeDemuxerStart < (texpNs - TIME_S1_NS - TIME_S2_NS - TIME_S3_NS)) {
+        MEDIA_LOG_I("PLAYER_LAG stalling lag at demuxer stage.");
+    }
+    if (ts.timeDecoderStart < (texpNs - TIME_S2_NS - TIME_S3_NS)) {
+        MEDIA_LOG_I("PLAYER_LAG stalling lag at decoder stage.");
+    }
+    if (ts.timeRenderStart < (texpNs - TIME_S3_NS)) {
+        MEDIA_LOG_I("PLAYER_LAG stalling lag at renderer stage.");
+    }
+}
+
+void DfxAgent::ReportStallingEvent(const DfxEvent &event)
+{
+    auto timeStampList = AnyCast<std::vector<int64_t>>(event.param);
+    StallingTimestamps ts;
+    if (!ExtractStallingTimestamps(timeStampList, ts)) {
+        return;
+    }
+    auto texpNs = ts.timePreFrameRender + ts.timeFrameInterval;
+    PrintStallingStageLog(ts, texpNs);
+
+    int64_t delayTimeNs = 0;
+    int32_t playWaterLine = 10 * NS_PER_MS; // 10ms
+    if (ts.timeCurFrameRender > (texpNs + playWaterLine)) {
+        delayTimeNs = ts.timeCurFrameRender - (texpNs + playWaterLine);
+        totalStallingDuration_ += delayTimeNs;
+        totalStallingTimes_++;
+    }
+
+    if (delayTimeNs > 0) {
+        auto info = StallingEventInfo{
+            .timeStamp = ts.timeRenderStart,
+            .duration = delayTimeNs,
+            .mediaType = static_cast<int32_t>(OHOS::Media::MediaType::MEDIA_TYPE_VID)
+        };
+
+        DfxEvent eventCopy;
+        eventCopy.param = info;
+        stallingCallback_(shared_from_this(), eventCopy);
+    }
+}
+
+void DfxAgent::GetTotalStallingDuration(int64_t* duration)
+{
+    *duration = totalStallingDuration_;
+    totalStallingDuration_ = 0;
+}
+
+void DfxAgent::GetTotalStallingTimes(int64_t* times)
+{
+    *times = totalStallingTimes_;
+    totalStallingTimes_ = 0;
 }
 
 std::string DfxAgent::GetPerfStr(const bool needWaitAllData)

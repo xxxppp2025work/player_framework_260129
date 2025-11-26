@@ -308,6 +308,41 @@ public:
         }
     };
 
+    struct StallingEvent : public Base {
+        std::vector<int64_t> valueVec;
+        void UvWork() override
+        {
+            std::shared_ptr<AutoRef> stallingRef = callback.lock();
+            CHECK_AND_RETURN_LOG(stallingRef != nullptr,
+                "%{public}s AutoRef is nullptr", callbackName.c_str());
+
+            napi_handle_scope scope = nullptr;
+            napi_open_handle_scope(stallingRef->env_, &scope);
+            CHECK_AND_RETURN_LOG(scope != nullptr,
+                "%{public}s scope is nullptr", callbackName.c_str());
+            ON_SCOPE_EXIT(0) {
+                napi_close_handle_scope(stallingRef->env_, scope);
+            };
+
+            napi_value jsCallback = nullptr;
+            napi_status status = napi_get_reference_value(stallingRef->env_, stallingRef->cb_, &jsCallback);
+            CHECK_AND_RETURN_LOG(status == napi_ok && jsCallback != nullptr,
+                "%{public}s failed to napi_get_reference_value", callbackName.c_str());
+
+            napi_value args[4] = {nullptr};
+            (void)napi_create_int64(stallingRef->env_, valueVec[0], &args[0]);
+            (void)napi_create_int64(stallingRef->env_, valueVec[1], &args[1]);
+            (void)napi_create_int64(stallingRef->env_, valueVec[2], &args[2]);
+            (void)napi_create_int64(stallingRef->env_, valueVec[3], &args[3]);
+
+            napi_value result = nullptr;
+            const int32_t argCount = static_cast<int64_t>(valueVec.size());
+            status = napi_call_function(stallingRef->env_, nullptr, jsCallback, argCount, args, &result);
+            CHECK_AND_RETURN_LOG(status == napi_ok,
+                "%{public}s failed to napi_call_function", callbackName.c_str());
+        }
+    };
+
     struct SubtitleProperty : public Base {
         std::string text;
         void UvWork() override
@@ -728,6 +763,8 @@ void AVPlayerCallback::InitInfoFuncsPart2()
         [this](const int32_t extra, const Format &infoBody) { OnSuperResolutionChangedCb(extra, infoBody); };
     onInfoFuncs_[INFO_TYPE_RATEDONE] =
         [this](const int32_t extra, const Format &infoBody) { OnPlaybackRateDoneCb(extra, infoBody); };
+    onInfoFuncs_[INFO_TYPE_STALLING_EVENT] =
+        [this](const int32_t extra, const Format &infoBody) { OnStallingEventCb(extra, infoBody); };
 }
 
 void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &infoBody)
@@ -1310,6 +1347,42 @@ void AVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const For
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED);
     cb->callbackName = AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED;
     cb->value = enabled ? true : false;
+    NapiCallback::CompleteCallback(env_, cb);
+}
+
+void AVPlayerCallback::OnStallingEventCb(const int32_t extra, const Format &infoBody)
+{
+    (void)extra;
+    CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
+    
+    // Extract stalling event information from infoBody
+    int64_t stallingTimestamp = 0;
+    int64_t stallingTimeline = 0;
+    int64_t stallingDuration = 0;
+    int32_t stallingMediaType = 0;
+    
+    (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_TIMESTAMP, stallingTimestamp);
+    (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_TIMELINE, stallingTimeline);
+    (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_DURATION, stallingDuration);
+    (void)infoBody.GetIntValue(PlayerKeys::PLAYER_STALLING_MEDIA_TYPE, stallingMediaType);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnStallingEventCb is called, timestamp = %{public}lld,\
+        timeline = %{public}lld, duration = %{public}lld, mediaType = %{public}d",
+        FAKE_POINTER(this), stallingTimestamp, stallingTimeline, stallingDuration, stallingMediaType);
+
+    if (refMap_.find(AVPlayerEvent::EVENT_STALLING_EVENT) == refMap_.end()) {
+        MEDIA_LOGW("can not find stalling event callback!");
+        return;
+    }
+    
+    NapiCallback::StallingEvent *cb = new(std::nothrow) NapiCallback::StallingEvent();
+    CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new StallingEvent");
+
+    cb->callback = refMap_.at(AVPlayerEvent::EVENT_STALLING_EVENT);
+    cb->callbackName = AVPlayerEvent::EVENT_STALLING_EVENT;
+    cb->valueVec.push_back(stallingTimestamp);
+    cb->valueVec.push_back(stallingTimeline);
+    cb->valueVec.push_back(stallingDuration);
+    cb->valueVec.push_back(static_cast<int64_t>(stallingMediaType));
     NapiCallback::CompleteCallback(env_, cb);
 }
 

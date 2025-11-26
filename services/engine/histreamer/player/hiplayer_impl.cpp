@@ -174,6 +174,18 @@ HiPlayerImpl::HiPlayerImpl(int32_t appUid, int32_t appPid, uint32_t appTokenId, 
     liveController_.CreateTask(playerId_);
     bundleName_ = GetClientBundleName(appUid);
     dfxAgent_ = std::make_shared<DfxAgent>(playerId_, bundleName_);
+    // 设置安装事件回调
+    dfxAgent_->SetStallingCallback([this](std::weak_ptr<DfxAgent> agent, const DfxEvent& event) {
+        auto info = AnyCast<StallingEventInfo>(event.param);
+        int32_t timeLine = 0;
+        GetCurrentTime(timeLine);
+        MEDIA_LOG_I("Stalling callback triggered, info.timeStamp: %{public}" PRIu64 ",info.timeLine: %{public}"
+            PRIu32 ", info.duration: %{public}d, info.mediaType: %{public}d",
+            info.timeStamp, timeLine, info.duration, info.mediaType);
+        // 回给app
+        OnStallingEvent(info.timeStamp, timeLine, info.duration,
+            static_cast<OHOS::Media::Plugins::MediaType>(info.mediaType));
+    });
 }
 
 HiPlayerImpl::~HiPlayerImpl()
@@ -863,6 +875,9 @@ int32_t HiPlayerImpl::Play()
     MediaTrace trace("HiPlayerImpl::Play");
     MEDIA_LOG_I("Play entered.");
     startTime_ = GetCurrentMillisecond();
+    if (firstPlayStartTime_ == 0) {
+        firstPlayStartTime_ = GetCurrentMillisecond();
+    }
     playStartTime_ = GetCurrentMillisecond();
     eosInLoopForFrozen_ = false;
     int32_t ret = MSERR_INVALID_VAL;
@@ -2260,6 +2275,36 @@ int32_t HiPlayerImpl::GetPlaybackInfo(Format& playbackInfo)
     return TransStatus(Status::OK);
 }
 
+int32_t HiPlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetrics)
+{
+    MEDIA_LOG_D("GetPlaybackStatisticMetrics in");
+
+    DownloadInfo downloadInfo;
+    auto ret = demuxer_->GetDownloadInfo(downloadInfo);
+    if (ret == Status::OK) {
+        playbackStatisticMetrics.PutLongValue("prepare_duration", playStatisticalInfo_.startLatency);
+        playbackStatisticMetrics.PutLongValue("resource_connection_duration", downloadInfo.firstDowmloadTime);
+        playbackStatisticMetrics.PutLongValue(
+            "first_frame_decapsulation_duration", downloadInfo.firstFrameDecapsulationTime);
+        playbackStatisticMetrics.PutLongValue("total_playback_time", playTotalDuration_);
+        playbackStatisticMetrics.PutIntValue("loading_count", downloadInfo.loadingCount);
+        if (downloadInfo.totalLoadingTime - playStartTime_ > 0) {
+            playbackStatisticMetrics.PutLongValue(
+                "total_loading_time", downloadInfo.totalLoadingTime - playStartTime_);
+        } else {
+            playbackStatisticMetrics.PutLongValue("total_loading_time", 0);
+        }
+        playbackStatisticMetrics.PutLongValue("total_loading_Bytes", downloadInfo.totalDownLoadBits / 8);
+        int64_t stallingCount = 0;
+        int64_t totalStallTime = 0;
+        dfxAgent_->GetTotalStallingTimes(&stallingCount);
+        dfxAgent_->GetTotalStallingDuration(&totalStallTime);
+        playbackStatisticMetrics.PutIntValue("stalling_count", stallingCount);
+        playbackStatisticMetrics.PutLongValue("total_stalling_time", totalStallTime);
+    }
+    return TransStatus(Status::OK);
+}
+
 int32_t HiPlayerImpl::GetAudioTrackInfo(std::vector<Format>& audioTrack)
 {
     MEDIA_LOG_I("GetAudioTrackInfo in");
@@ -2431,6 +2476,8 @@ void HiPlayerImpl::OnEvent(const Event &event)
         }
         case EventType::EVENT_ERROR: {
             OnStateChanged(PlayerStateId::ERROR);
+            // 下一行只接受event.param，即错误码
+            // 字符串在这里就已经忽略
             HandleErrorEvent(AnyCast<int32_t>(event.param));
             break;
         }
@@ -2782,6 +2829,7 @@ void HiPlayerImpl::HandleIsLiveStreamEvent(bool isLiveStream)
 
 void HiPlayerImpl::HandleErrorEvent(int32_t errorCode)
 {
+    // 这里的回调重新给了新的错误类型
     callbackLooper_.OnError(PLAYER_ERROR, errorCode);
 }
 
@@ -3006,6 +3054,24 @@ void HiPlayerImpl::UpdateStateNoLock(PlayerStates newState, bool notifyUpward, b
             callbackLooper_.OnInfo(INFO_TYPE_STATE_CHANGE, pipelineStates_, format);
         } else {
             pendingStates_.push(newState);
+        }
+    }
+}
+
+void HiPlayerImpl::UpdateStallingStateNoLock(int64_t timeStamp, int64_t timeLine, int64_t duration, OHOS::Media::Plugins::MediaType media, bool notifyUpward)
+{
+    if (notifyUpward) {
+        if (callbackLooper_.IsStarted()) {
+            Format format;
+            format.PutLongValue(PlayerKeys::PLAYER_STALLING_TIMESTAMP, timeStamp);
+            format.PutLongValue(PlayerKeys::PLAYER_STALLING_TIMELINE, timeLine);
+            format.PutLongValue(PlayerKeys::PLAYER_STALLING_DURATION, duration);
+            format.PutIntValue(PlayerKeys::PLAYER_STALLING_MEDIA_TYPE, static_cast<int32_t>(media));
+            
+            MEDIA_LOG_I("sending stalling event: timestamp=%{public}" PRId64 ", timeline=%{public}" PRId64 ", duration=%{public}" PRId64 ", mediaType=%{public}d",
+                timeStamp, timeLine, duration, static_cast<int32_t>(media));
+            
+            callbackLooper_.OnInfo(INFO_TYPE_STALLING_EVENT, 0, format);
         }
     }
 }
@@ -3312,6 +3378,15 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
         AutoLock lock(stateMutex_);
         cond_.NotifyOne();
     }
+}
+
+void HiPlayerImpl::OnStallingEvent(int64_t timeStamp, int64_t timeLine, int64_t duration, OHOS::Media::Plugins::MediaType media)
+{
+    MEDIA_LOG_D_SHORT("OnStallingEvent timestamp: %{public}" PRId64 ", timeline: %{public}" PRId64 ",\
+        duration: %{public}" PRId64 ", mediaType: %{public}d",
+        timeStamp, timeLine, duration, static_cast<int32_t>(media));
+    
+    UpdateStallingStateNoLock(timeStamp, timeLine, duration, media, true);
 }
 
 Status HiPlayerImpl::OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd, StreamType outType)

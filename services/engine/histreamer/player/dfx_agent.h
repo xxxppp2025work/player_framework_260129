@@ -21,6 +21,7 @@
 #include "osal/task/task.h"
 #include "filter/filter.h"
 #include "common/performance_utils.h"
+#include "player.h"
  
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ enum class PlayerDfxSourceType : uint8_t {
 };
 
 class DfxAgent;
+struct StallingEventInfo;
 using DfxEventHandleFunc = std::function<void(std::weak_ptr<DfxAgent> ptr, const DfxEvent&)>;
  
 class DfxAgent : public std::enable_shared_from_this<DfxAgent> {
@@ -46,16 +48,22 @@ public:
     void OnDfxEvent(const DfxEvent &event);
     void SetInstanceId(const std::string& instanceId);
     void ResetAgent();
+    void SetStallingCallback(DfxEventHandleFunc cb);
+    void GetTotalStallingDuration(int64_t* duration);
+    void GetTotalStallingTimes(int64_t* times);
 private:
     void ReportLagEvent(int64_t lagDuration, const std::string& eventMsg);
     void ReportEosSeek0Event(int32_t appUid);
     void UpdateDfxInfo(const DfxEvent &event);
+    void ReportStallingEvent(const DfxEvent &event);
     std::string GetPerfStr(const bool needWaitAllData);
     static void ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessAudioLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessStreamLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessEosSeekEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessStallingEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    DfxEventHandleFunc stallingCallback_;
     std::string groupId_ {};
     std::string instanceId_ {};
     std::string appName_ {};
@@ -64,6 +72,8 @@ private:
     bool hasReported_ {false};
     bool needPrintPerfLog_ { false };
     std::unordered_map<std::string, MainPerfData> perfDataMap_ {};
+    int64_t totalStallingDuration_ {0};
+    int64_t totalStallingTimes_ {0};
 
     static const std::map<DfxEventType, DfxEventHandleFunc> DFX_EVENT_HANDLERS_;
 };

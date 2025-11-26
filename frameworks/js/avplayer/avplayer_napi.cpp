@@ -115,6 +115,7 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("setPlaybackStrategy", JsSetPlaybackStrategy),
         DECLARE_NAPI_FUNCTION("setMediaMuted", JsSetMediaMuted),
         DECLARE_NAPI_FUNCTION("getPlaybackInfo", JsGetPlaybackInfo),
+        DECLARE_NAPI_FUNCTION("getPlaybackStatisticMetrics", JsGetPlaybackStatisticMetrics),
         DECLARE_NAPI_FUNCTION("isSeekContinuousSupported", JsIsSeekContinuousSupported),
         DECLARE_NAPI_FUNCTION("getPlaybackPosition", JsGetPlaybackPosition),
         DECLARE_NAPI_FUNCTION("forceLoadVideo", JsForceLoadVideo),
@@ -1469,6 +1470,49 @@ napi_value AVPlayerNapi::JsGetMediaKeySystemInfos(napi_env env, napi_callback_in
     }
 
     return napiMap;
+}
+
+napi_value AVPlayerNapi::JsGetPlaybackStatisticMetrics(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("AVPlayerNapi::JsGetPlaybackStatisticMetrics");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    MEDIA_LOGI("JsGetPlaybackStatisticMetrics In");
+
+    auto promiseCtx = std::make_unique<AVPlayerContext>(env);
+    promiseCtx->napi = AVPlayerNapi::GetJsInstance(env, info);
+    CHECK_AND_RETURN_RET_LOG(promiseCtx->napi != nullptr, result, "failed to GetJsInstance");
+    promiseCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
+    // async work
+    napi_value resource = nullptr;
+    napi_create_string_utf8(env, "JsGetPlaybackStatisticMetrics", NAPI_AUTO_LENGTH, &resource);
+    NAPI_CALL(env,
+        napi_create_async_work(
+            env, nullptr, resource,
+            [](napi_env env, void *data) {
+                MEDIA_LOGI("JsGetPlaybackStatisticMetrics Task");
+                auto promiseCtx = reinterpret_cast<AVPlayerContext *>(data);
+                CHECK_AND_RETURN_LOG(promiseCtx != nullptr, "promiseCtx is nullptr!");
+
+                auto jsPlayer = promiseCtx->napi;
+                if (jsPlayer == nullptr) {
+                    return promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "avplayer is deconstructed");
+                }
+
+                Format &playbackStatisticMetrics = jsPlayer->PlaybackStatisticMetrics_;
+                if ((jsPlayer->GetCurrentState() == AVPlayerState::STATE_COMPLETED) && jsPlayer->player_ != nullptr) {
+                    (void)jsPlayer->player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics);
+                } else {
+                    return promiseCtx->SignError(
+                        MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state unsupport get playback statistics metrics");
+                }
+                promiseCtx->JsResult = std::make_unique<AVCodecJsResultFormat>(playbackStatisticMetrics);
+            },
+            MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
+    napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
+    promiseCtx.release();
+    MEDIA_LOGI("GetPlaybackStatisticMetrics Out");
+    return result;
 }
 
 napi_value AVPlayerNapi::JsGetPlaybackInfo(napi_env env, napi_callback_info info)
