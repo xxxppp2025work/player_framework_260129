@@ -3131,15 +3131,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetDisplayScreenId_001, TestSize.Level
 HWTEST_F(ScreenCaptureServerFunctionTest, MakeMirror_001, TestSize.Level2)
 {
     ScreenId group = 0;
-    const uint32_t invalidRotation = 5;
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.rotation = invalidRotation;
-    auto ret = screenCaptureServer_->MakeMirror(0, {0}, group);
-    EXPECT_EQ(ret, MSERR_UNKNOWN);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, MakeMirror_002, TestSize.Level2)
-{
-    ScreenId group = 0;
     screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.rotation = 0;
     auto ret = screenCaptureServer_->MakeMirror(0, {0}, group);
     EXPECT_EQ(ret, MSERR_UNKNOWN);

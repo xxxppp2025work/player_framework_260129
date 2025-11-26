@@ -4593,14 +4593,8 @@ bool ScreenCaptureServer::IsSkipPrivacyWindow()
 int32_t ScreenCaptureServer::MakeMirror(const ScreenId &mainScreenId, const std::vector<ScreenId> &mirrorScreenId,
     ScreenId &screenGroupId) const
 {
-    auto ret = DMError::DM_OK;
-    if (captureConfig_.videoInfo.videoCapInfo.rotation > static_cast<uint32_t>(Rotation::ROTATION_270)) {
-        ret = ScreenManager::GetInstance().MakeMirror(mainScreenId, mirrorScreenId, screenGroupId);
-    } else {
-        ret = ScreenManager::GetInstance().MakeMirror(
-            mainScreenId, mirrorScreenId, screenGroupId,
+    auto ret = ScreenManager::GetInstance().MakeMirror(mainScreenId, mirrorScreenId, screenGroupId,
             static_cast<Rotation>(captureConfig_.videoInfo.videoCapInfo.rotation));
-    }
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN, "MakeMirror failed, %{public}d", ret);
     return MSERR_OK;
 }
