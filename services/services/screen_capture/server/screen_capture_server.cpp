@@ -3220,7 +3220,11 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForWindow(const sptr<Rosen::
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     uint64_t defaultDisplayId = GetDisplayIdOfWindows(defaultDisplay->GetScreenId());
-    DMError ret = ScreenManager::GetInstance().MakeMirror(defaultDisplayId, mirrorIds, mirrorGroup);
+    auto mirrorDisplay = ScreenManager::GetInstance().GetScreenById(defaultDisplayId);
+    CHECK_AND_RETURN_RET_LOG(mirrorDisplay != nullptr, MSERR_UNKNOWN,
+        "GetScreenById failed, displayId:%{public}" PRIu64, defaultDisplayId);
+    auto ret = ScreenManager::GetInstance().MakeMirror(defaultDisplayId, mirrorIds, mirrorGroup,
+        mirrorDisplay->GetRotation());
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
     MEDIA_LOGI("MakeVirtualScreenMirror window screen success, screenId:%{public}" PRIu64, defaultDisplayId);
@@ -3233,7 +3237,8 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreen(const sptr<Ros
 {
     ScreenId mirrorGroup = defaultDisplay->GetScreenId();
     MEDIA_LOGI("MakeVirtualScreenMirror DefaultDisplay, screenId:%{public}" PRIu64, mirrorGroup);
-    DMError ret = ScreenManager::GetInstance().MakeMirror(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup);
+    auto ret = ScreenManager::GetInstance().MakeMirror(defaultDisplay->GetScreenId(), mirrorIds, mirrorGroup,
+        defaultDisplay->GetRotation());
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
     SetDisplayScreenId(defaultDisplay->GetScreenId());
@@ -3270,7 +3275,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForSpecifiedScreen(const spt
             continue;
         }
         ScreenId mirrorGroup = defaultDisplay->GetScreenId();
-        ret = ScreenManager::GetInstance().MakeMirror(screen->GetId(), mirrorIds, mirrorGroup);
+        ret = ScreenManager::GetInstance().MakeMirror(screen->GetId(), mirrorIds, mirrorGroup, screen->GetRotation());
         CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
             "MakeVirtualScreenMirror failed to MakeMirror for CAPTURE_SPECIFIED_SCREEN, ret:%{public}d", ret);
         SetDisplayScreenId(screen->GetId());
