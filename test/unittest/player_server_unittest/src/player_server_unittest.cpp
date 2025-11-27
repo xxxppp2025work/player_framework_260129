@@ -485,5 +485,109 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleResumeDemuxer_001, TestSize.Level1)
     ASSERT_EQ(MSERR_OK, playerServer->HandleResumeDemuxer());
     ASSERT_EQ(Plugins::HST_TIME_NONE, playerServer->pauseTimestamp_);
 }
+
+/**
+ * @tc.name  : Test OnError Propagation
+ * @tc.number: Player_OnError_Propagation_001
+ * @tc.desc  : Test that PlayerServer propagates errors from the engine to the callback
+ */
+HWTEST_F(PlayerServerUnitTest, Player_OnError_Propagation_001, TestSize.Level1)
+{
+    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
+    ASSERT_NE(playerServer, nullptr);
+
+    auto mockEngine = std::make_unique<PlayerEngineMock>();
+    auto mockEnginePtr = mockEngine.get();
+    playerServer->playerEngine_ = std::move(mockEngine);
+
+    mockEnginePtr->SetObs(playerServer);
+
+    int32_t expectedErrorCode = MSERR_UNSUPPORT_AUD_DEC_TYPE;
+    mockEnginePtr->TriggerError(PLAYER_ERROR, expectedErrorCode, "Test Error Propagation");
+
+    ASSERT_EQ(expectedErrorCode, callback_->errorCode_.load());
+}
+
+/**
+ * @tc.name  : Test OnError Coverage for All Scenarios
+ * @tc.number: Player_OnError_Coverage_001
+ * @tc.desc  : Test that PlayerServer propagates all specific error codes identified in analysis with correct ErrorType
+ */
+HWTEST_F(PlayerServerUnitTest, Player_OnError_Coverage_001, TestSize.Level1)
+{
+    std::vector<ErrorScenario> scenarios = {
+        // audio_decoder_filter.cpp
+        {AUD_DEC_ERR, MSERR_UNSUPPORT_AUD_DEC_TYPE, "AUD_DEC_ERR-"},
+        {DRM_ERR, MSERR_DRM_VERIFICATION_FAILED, "DRM_ERR-"},
+
+        // audio_sink_filter.cpp
+        {AUD_OUTPUT_ERR, MSERR_AUD_RENDER_FAILED, "AUD_OUTPUT_ERR-"},
+
+        // decoder_surface_filter.cpp
+        {VID_DEC_ERR, MSERR_EXT_API9_IO, "VID_DEC_ERR-"}, {VID_DEC_ERR, MSERR_UNSUPPORT_VID_DEC_TYPE, "VID_DEC_ERR-"},
+        {VID_DEC_ERR, MSERR_VID_DEC_FAILED, "VID_DEC_ERR-"},
+        {VID_DEC_ERR, MSERR_UNSUPPORT_VID_SRC_TYPE, "VID_DEC_ERR-"},
+
+        // demuxer_filter.cpp
+        {DEM_FMT_ERR, MSERR_DEMUXER_FAILED, "DEM_FMT_ERR-"},
+        {DEM_FMT_ERR, MSERR_UNSUPPORT_CONTAINER_TYPE, "DEM_FMT_ERR-"},
+
+        // media_demuxer.cpp
+        {DEM_PARSE_ERR, MSERR_DATA_SOURCE_ERROR_UNKNOWN, "DEM_PARSE_ERR-"},
+        {DEM_PARSE_ERR, MSERR_DEMUXER_BUFFER_NO_MEMORY, "DEM_PARSE_ERR-"},
+
+        // audio_server_sink_plugin.cpp
+        {AUD_OUTPUT_ERR, MSERR_UNSUPPORT_AUD_SAMPLE_RATE, "AUD_OUTPUT_ERR-"},
+        {AUD_OUTPUT_ERR, MSERR_UNSUPPORT_AUD_CHANNEL_NUM, "AUD_OUTPUT_ERR-"},
+        {AUD_OUTPUT_ERR, MSERR_UNSUPPORT_AUD_PARAMS, "AUD_OUTPUT_ERR-"},
+        // {PLAYER_ERROR_UNKNOWN, MSERR_EXT_API9_INVALID_PARAMETER, ""},
+
+        // hiplayer_impl.cpp
+        {PLAYER_ERROR, MSERR_SEEK_CONTINUOUS_UNSUPPORTED, "PLAYER_ERROR-"},
+        {PLAYER_ERROR, MSERR_DATA_SOURCE_IO_ERROR, "PLAYER_ERROR-"},
+        {PLAYER_ERROR, MSERR_INVALID_VAL, "PLAYER_ERROR-"},
+        {CONTAINER_ERR, MSERR_UNSUPPORT_CONTAINER_TYPE, "CONTAINER_ERR-"},
+        {PLAYER_ERROR, MSERR_INVALID_VAL, "PLAYER_ERROR-"}, {PLAYER_ERROR, MSERR_INVALID_VAL, "PLAYER_ERROR-"}};
+
+    for (const auto &scenario : scenarios) {
+        auto serverAccessor = std::make_shared<PlayerServerTestAccessor>();
+        ASSERT_NE(serverAccessor, nullptr);
+        serverAccessor->Init();
+        serverAccessor->InitTaskMgr();
+        std::shared_ptr<PlayerServer> server = serverAccessor;
+
+        auto callback = std::make_shared<PlayerCallbackTest>();
+        server->SetPlayerCallback(callback);
+
+        auto mockEngine = std::make_unique<PlayerEngineMock>();
+        auto mockEnginePtr = mockEngine.get();
+        server->playerEngine_ = std::move(mockEngine);
+        mockEnginePtr->SetObs(server);
+
+        std::string msg = "test_msg_" + std::to_string(scenario.code);
+        mockEnginePtr->TriggerError(scenario.type, scenario.code, msg);
+
+        int retry = 0;
+        while (callback->errorCode_.load() != scenario.code && retry < 100) {
+            usleep(10000); // 10ms
+            retry++;
+        }
+
+        EXPECT_EQ(scenario.code, callback->errorCode_.load())
+            << "Failed to propagate error code for " << scenario.code;
+
+        std::cout << "[Test Log] Scenario Code: " << scenario.code << ", Type: " << scenario.type
+                  << ", Sent Msg: " << msg << ", Received Msg: " << callback->errorMsg_ << std::endl;
+
+        EXPECT_NE(callback->errorMsg_.find(msg), std::string::npos)
+            << "Error message mismatch. Expected to contain: " << msg << ", Actual: " << callback->errorMsg_;
+
+        EXPECT_NE(callback->errorMsg_.find(scenario.expectedPrefix), std::string::npos)
+            << "Error type prefix mismatch. Expected to contain: " << scenario.expectedPrefix
+            << ", Actual: " << callback->errorMsg_;
+
+        server->Release();
+    }
+}
 } // namespace Media
 } // namespace OHOS

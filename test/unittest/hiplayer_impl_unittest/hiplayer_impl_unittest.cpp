@@ -997,5 +997,108 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SetMediaMuted_003, TestSize.Level0)
     ret = hiplayer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_SUBTITLE, false);
     EXPECT_NE(ret, MSERR_OK);
 }
+
+// @tc.name     Test GetPlayerErrorTypeFromDemuxerFilter API
+// @tc.number   PHIUT_GetPlayerErrorTypeFromDemuxerFilter_001
+// @tc.desc     Test GetPlayerErrorTypeFromDemuxerFilter
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromDemuxerFilter_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_DEMUXER_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), DEM_FMT_ERR);
+
+    event.param = MSERR_DATA_SOURCE_ERROR_UNKNOWN;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), DEM_PARSE_ERR);
+
+    int32_t ERROR_TIME_OUT = 1;
+    event.param = ERROR_TIME_OUT;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), NET_ERR);
+
+    event.param = MSERR_UNKNOWN;
+    event.description = "server";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), NET_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromAudioDecoder API
+// @tc.number   PHIUT_GetPlayerErrorTypeFromAudioDecoder_001
+// @tc.desc     Test GetPlayerErrorTypeFromAudioDecoder
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromAudioDecoder_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_UNSUPPORT_AUD_DEC_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioDecoder(event), AUD_DEC_ERR);
+
+    event.param = MSERR_DRM_VERIFICATION_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioDecoder(event), DRM_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromDecoderSurfaceFilter API
+// @tc.number   PHIUT_GetPlayerErrorTypeFromDecoderSurfaceFilter_001
+// @tc.desc     Test GetPlayerErrorTypeFromDecoderSurfaceFilter
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromDecoderSurfaceFilter_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_EXT_API9_IO;
+    event.description = "post_processor";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), VPE_ERR);
+
+    event.param = MSERR_VID_DEC_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), VID_DEC_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromAudioSinkFilter API
+// @tc.number   PHIUT_GetPlayerErrorTypeFromAudioSinkFilter_001
+// @tc.desc     Test GetPlayerErrorTypeFromAudioSinkFilter
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromAudioSinkFilter_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_AUD_RENDER_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioSinkFilter(event), AUD_OUTPUT_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromAudioServerSinkPlugin API
+// @tc.number   PHIUT_GetPlayerErrorTypeFromAudioServerSinkPlugin_001
+// @tc.desc     Test GetPlayerErrorTypeFromAudioServerSinkPlugin
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromAudioServerSinkPlugin_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_UNSUPPORT_AUD_SAMPLE_RATE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioServerSinkPlugin(event), AUD_OUTPUT_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromEngine API
+// @tc.number   PHIUT_GetPlayerErrorTypeFromEngine_001
+// @tc.desc     Test GetPlayerErrorTypeFromEngine
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromEngine_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_SEEK_CONTINUOUS_UNSUPPORTED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), PLAYER_ERROR);
+
+    event.param = MSERR_UNSUPPORT_CONTAINER_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), CONTAINER_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorType API
+// @tc.number   PHIUT_GetPlayerErrorType_001
+// @tc.desc     Test GetPlayerErrorType
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorType_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.srcFilter = "demuxer_filter";
+    event.param = MSERR_DEMUXER_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), DEM_FMT_ERR);
+
+    event.srcFilter = "audioDecoder";
+    event.param = MSERR_UNSUPPORT_AUD_DEC_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), AUD_DEC_ERR);
+}
 } // namespace Media
 } // namespace OHOS
