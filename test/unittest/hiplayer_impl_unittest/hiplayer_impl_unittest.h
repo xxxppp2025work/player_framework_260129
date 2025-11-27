@@ -319,7 +319,7 @@ public:
         (const sptr<DrmStandard::IMediaKeySessionService>& keySessionProxy, bool svp), ());
     MOCK_METHOD(void, OnDumpInfo, (int32_t fd), ());
     MOCK_METHOD(void, SetCallerInfo, (uint64_t instanceId, const std::string& appName), ());
-    MOCK_METHOD(void, OnError, (CodecErrorType errorType, int32_t errorCode), ());
+    MOCK_METHOD(void, OnError, (CodecErrorType errorType, int32_t errorCode, const std::string &description), ());
     MOCK_METHOD(Status, OnLinked, (StreamType inType, const std::shared_ptr<Meta>& meta,
         const std::shared_ptr<FilterLinkCallback>& callback), ());
     MOCK_METHOD(Status, OnUpdated, (StreamType inType, const std::shared_ptr<Meta>& meta,

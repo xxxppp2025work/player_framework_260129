@@ -74,6 +74,8 @@ constexpr uint32_t MEMORY_B_TO_KB = 1024;
 static const std::unordered_map<std::string, uint32_t> MEMORY_USAGE_REPORT_LIMITS = {
     { DEMUXER_PLUGIN, MAX_DEMUXER_MEMORY_USAGE }
 };
+constexpr int32_t ERROR_TIME_OUT = 1;
+constexpr int32_t ERROR_NOT_RETRY = 2;
 }
 
 namespace OHOS {
@@ -551,7 +553,8 @@ int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
         MEDIA_LOG_E("SetPlayRangeWithMode failed! start: " PUBLIC_LOG_D64 ", end: "
             PUBLIC_LOG_D64, start, end);
         rtv = Status::ERROR_INVALID_PARAMETER;
-        OnEvent({"engine", EventType::EVENT_ERROR, TransStatus(rtv)});
+        Event event{"engine", EventType::EVENT_ERROR, TransStatus(rtv), "null"};
+        OnEvent(event);
         return TransStatus(rtv);
     }
     startTimeWithMode_ = start;
@@ -652,7 +655,8 @@ int32_t HiPlayerImpl::PrepareAsync()
         demuxer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true);
     }
     if (ret != Status::OK && !isInterruptNeeded_.load()) {
-        OnEvent({"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE});
+        Event event {"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE, "null"};
+        OnEvent(event);
         return HandleErrorRet(Status::ERROR_UNSUPPORTED_FORMAT, "PrepareAsync error: DoSetSource error");
     }
     FALSE_RETURN_V(!BreakIfInterruptted(), TransStatus(Status::OK));
@@ -728,7 +732,8 @@ Status HiPlayerImpl::DoSetPlayRange()
         MEDIA_LOG_E("DoSetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                     rangeStartTime, rangeEndTime);
         ret = Status::ERROR_INVALID_PARAMETER;
-        OnEvent({"engine", EventType::EVENT_ERROR, TransStatus(ret)});
+        Event event{"engine", EventType::EVENT_ERROR, TransStatus(ret), "null"};
+        OnEvent(event);
         return ret;
     }
     if ((pipeline_ != nullptr) && (rangeEndTime > PLAY_RANGE_DEFAULT_VALUE)) {
@@ -1349,7 +1354,7 @@ void HiPlayerImpl::NotifySeek(Status rtv, bool flag, int64_t seekPos)
         // change player state to PLAYER_STATE_ERROR when seek error.
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
         Format format;
-        callbackLooper_.OnError(PLAYER_ERROR, MSERR_DATA_SOURCE_IO_ERROR);
+        callbackLooper_.OnError(PLAYER_ERROR, MSERR_DATA_SOURCE_IO_ERROR, "null");
         callbackLooper_.OnInfo(INFO_TYPE_SEEKDONE, -1, format);
         return;
     }
@@ -1363,7 +1368,8 @@ int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
     if (IsInValidSeekTime(mSeconds)) {
         MEDIA_LOG_E("Current seek time is not at playRange");
         auto errCode = TransStatus(Status::ERROR_INVALID_PARAMETER);
-        OnEvent({"engine", EventType::EVENT_ERROR, errCode});
+        Event event{"engine", EventType::EVENT_ERROR, errCode, "null"};
+        OnEvent(event);
         return errCode;
     }
     MEDIA_LOG_I("Seek.");
@@ -2431,7 +2437,7 @@ void HiPlayerImpl::OnEvent(const Event &event)
         }
         case EventType::EVENT_ERROR: {
             OnStateChanged(PlayerStateId::ERROR);
-            HandleErrorEvent(AnyCast<int32_t>(event.param));
+            HandleErrorEvent(event);
             break;
         }
         case EventType::EVENT_READY: {
@@ -2780,9 +2786,164 @@ void HiPlayerImpl::HandleIsLiveStreamEvent(bool isLiveStream)
     callbackLooper_.OnInfo(INFO_TYPE_IS_LIVE_STREAM, isLiveStream, format);
 }
 
-void HiPlayerImpl::HandleErrorEvent(int32_t errorCode)
+PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromDemuxerFilter(const Event& event)
 {
-    callbackLooper_.OnError(PLAYER_ERROR, errorCode);
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+
+    switch (errorCode) {
+        case MSERR_DEMUXER_FAILED:
+        case MSERR_UNSUPPORT_CONTAINER_TYPE:
+            errorType = DEM_FMT_ERR;
+            break;
+        case MSERR_DATA_SOURCE_ERROR_UNKNOWN:
+        case MSERR_DEMUXER_BUFFER_NO_MEMORY:
+            errorType = DEM_PARSE_ERR;
+            break;
+        case ERROR_TIME_OUT:
+        case ERROR_NOT_RETRY:
+            errorType = NET_ERR;
+        default:
+            if (event.description == "server") {
+                errorType = NET_ERR;
+            }
+            break;
+    }
+
+    return errorType;
+}
+
+PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromAudioDecoder(const Event& event)
+{
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+
+    switch (errorCode)
+    {
+        case MSERR_UNSUPPORT_AUD_DEC_TYPE:
+            errorType = AUD_DEC_ERR;
+            break;
+        case MSERR_DRM_VERIFICATION_FAILED:
+            errorType = DRM_ERR;
+        default:
+            break;
+    }
+
+    return errorType;
+}
+
+PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromDecoderSurfaceFilter(const Event& event)
+{
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+
+    switch (errorCode)
+    {
+        case MSERR_EXT_API9_IO:
+        case MSERR_UNSUPPORT_VID_DEC_TYPE:
+        case MSERR_UNSUPPORT_VID_SRC_TYPE:
+        case MSERR_VID_DEC_FAILED:
+            if ((errorCode == MSERR_EXT_API9_IO && event.description == "post_processor") ||
+                (errorCode == MSERR_UNSUPPORT_VID_SRC_TYPE && event.description == "post_processor")) {
+                errorType = VPE_ERR;
+            } else {
+                errorType = VID_DEC_ERR;
+            }
+            break;
+        default:
+            break;
+    }
+
+    return errorType;
+}
+
+PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromAudioSinkFilter(const Event& event)
+{
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+
+    switch (errorCode)
+    {
+        case MSERR_AUD_RENDER_FAILED:
+            errorType = AUD_OUTPUT_ERR;
+            break;
+        default:
+            break;
+    }
+
+    return errorType;
+}
+
+PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromAudioServerSinkPlugin(const Event& event)
+{
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+
+    switch (errorCode)
+    {
+        case MSERR_UNSUPPORT_AUD_SAMPLE_RATE:
+        case MSERR_UNSUPPORT_AUD_CHANNEL_NUM:
+        case MSERR_UNSUPPORT_AUD_PARAMS:
+            errorType = AUD_OUTPUT_ERR;
+            break;
+        default:
+            break;
+    }
+
+    return errorType;
+}
+
+PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromEngine(const Event& event)
+{
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+
+    switch (errorCode)
+    {
+        case MSERR_SEEK_CONTINUOUS_UNSUPPORTED:
+        case MSERR_DATA_SOURCE_IO_ERROR:
+        case MSERR_INVALID_VAL:
+            errorType = PLAYER_ERROR;
+            break;
+        case MSERR_UNSUPPORT_CONTAINER_TYPE:
+            errorType = CONTAINER_ERR;
+            break;
+        default:
+            break;
+    }
+
+    return errorType;
+}
+
+PlayerErrorType HiPlayerImpl::GetPlayerErrorType(const Event& event)
+{
+    PlayerErrorType errorType = PLAYER_ERROR_UNKNOWN;
+    std::string filter = event.srcFilter;
+
+    if (filter == "demuxer_filter") {
+        errorType = GetPlayerErrorTypeFromDemuxerFilter(event);
+    } else if (filter == "audioDecoder") {
+        errorType = GetPlayerErrorTypeFromAudioDecoder(event);
+    } else if (filter == "decoderSurface" ||
+        filter == "surface_decoder_filter" ||
+        filter == "DecoderSurfaceFilter") {
+        errorType = GetPlayerErrorTypeFromDecoderSurfaceFilter(event);
+    } else if (filter == "audio_sink_filter") {
+        errorType = GetPlayerErrorTypeFromAudioSinkFilter(event);
+    } else if (filter == "audioSinkPlugin") {
+        errorType = GetPlayerErrorTypeFromAudioServerSinkPlugin(event);
+    } else if (filter == "engine") {
+        errorType = GetPlayerErrorTypeFromEngine(event);
+    }
+
+    return errorType;
+}
+
+void HiPlayerImpl::HandleErrorEvent(const Event& event)
+{
+    int32_t errorCode = AnyCast<int32_t>(event.param);
+    PlayerErrorType errorType = GetPlayerErrorType(event);
+    callbackLooper_.OnError(errorType, errorCode, event.description);
 }
 
 void HiPlayerImpl::NotifyBufferingStart(int32_t param)
@@ -3652,7 +3813,7 @@ Status HiPlayerImpl::StartSeekContinous()
         res = demuxer_->ResumeDragging();
         FALSE_LOG_MSG(res == Status::OK, "ResumeDragging failed");
     } else {
-        callbackLooper_.OnError(PLAYER_ERROR, MSERR_SEEK_CONTINUOUS_UNSUPPORTED);
+        callbackLooper_.OnError(PLAYER_ERROR, MSERR_SEEK_CONTINUOUS_UNSUPPORTED, "null");
     }
     SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
     return res;

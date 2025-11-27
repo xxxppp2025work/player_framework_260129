@@ -188,6 +188,24 @@ public:
 enum PlayerErrorType : int32_t {
     /* Valid error, error code reference defined in media_errors.h */
     PLAYER_ERROR,
+    /* Network timeout or error. */
+    NET_ERR,
+    /* The file container format is not supported. */
+    CONTAINER_ERR,
+    /* The unpacking format is not supported */
+    DEM_FMT_ERR,
+    /* Error parsing during unpacking */
+    DEM_PARSE_ERR,
+    /* Audio decoding error */
+    AUD_DEC_ERR,
+    /* Video decoding error */
+    VID_DEC_ERR,
+    /*DRM error*/
+    DRM_ERR,
+    /*Audio output error*/
+    AUD_OUTPUT_ERR,
+    /* VPE error */
+    VPE_ERR,
     /* Unknown error */
     PLAYER_ERROR_UNKNOWN,
     /* extend error type start,The extension error type agreed upon by the plug-in and
