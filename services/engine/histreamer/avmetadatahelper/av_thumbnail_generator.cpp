@@ -148,7 +148,9 @@ void AVThumbnailGenerator::OnError(MediaAVCodec::AVCodecErrorType errorType, int
         bufferAvailableCond_.notify_all();
         {
             std::unique_lock<std::mutex> readTaskLock(readTaskMutex_);
-            readTaskAvailableCond_.wait(readTaskLock);
+            readTaskAvailableCond_.wait(readTaskLock, [this]() {
+                return readTaskExited_;
+            });
         }
         cond_.notify_all();
         return;
