@@ -68,6 +68,7 @@ const std::string EVENT_ERROR = "error";
 const std::string EVENT_AMPLITUDE_UPDATE = "amplitudeUpdate";
 const std::string EVENT_SEI_MESSAGE_INFO = "seiMessageReceived";
 const std::string EVENT_SUPER_RESOLUTION_CHANGED = "superResolutionChanged";
+const std::string EVENT_METRICS = "metricsEvent";
 }
 
 using TaskRet = std::pair<int32_t, std::string>;
@@ -312,6 +313,8 @@ private:
      * off(type: 'error'): void;
      * on(type: 'mediaKeySystemInfoUpdate', callback: (mediaKeySystemInfo: Array<MediaKeySystemInfo>) => void): void;
      * off(type: 'mediaKeySystemInfoUpdate'): void;
+     * on(type: 'metricsEvent', callback: (metrics: Array<AVMetricsEvent>): void;
+     * off(type: 'metricsEvent'): void;
      */
     static napi_value JsSetOnCallback(napi_env env, napi_callback_info info);
     static napi_value JsClearOnCallback(napi_env env, napi_callback_info info);

@@ -174,6 +174,14 @@ HiPlayerImpl::HiPlayerImpl(int32_t appUid, int32_t appPid, uint32_t appTokenId, 
     liveController_.CreateTask(playerId_);
     bundleName_ = GetClientBundleName(appUid);
     dfxAgent_ = std::make_shared<DfxAgent>(playerId_, bundleName_);
+    dfxAgent_->SetMetricsCallback([this](std::weak_ptr<DfxAgent> agent, const DfxEvent& event) {
+        auto info = AnyCast<AVMetricsEvent>(event.param);
+        MEDIA_LOG_I("metrics event callback triggered, info.timeStamp: %{public}lld, info.duration: %{public}lld",
+            info.timeStamp, info.details[std::to_string(static_cast<int32_t>(OHOS::Media::MediaType::MEDIA_TYPE_VID))]);
+        HandleMetricsEvent(info.timeStamp, info.playbackPosition,
+            info.details[std::to_string(static_cast<int32_t>(OHOS::Media::MediaType::MEDIA_TYPE_VID))],
+            OHOS::Media::MediaType::MEDIA_TYPE_VID);
+    });
 }
 
 HiPlayerImpl::~HiPlayerImpl()
@@ -3311,6 +3319,25 @@ void __attribute__((no_sanitize("cfi"))) HiPlayerImpl::OnStateChanged(PlayerStat
     {
         AutoLock lock(stateMutex_);
         cond_.NotifyOne();
+    }
+}
+
+void HiPlayerImpl::HandleMetricsEvent(int64_t timeStamp, int64_t timeLine, int64_t duration, OHOS::Media::MediaType mediaType)
+{
+    MEDIA_LOG_D_SHORT("HandleMetricsEvent timestamp: %{public}" PRId64 ", timeline: %{public}" PRId64 ",\
+        duration: %{public}" PRId64 ", mediaType: %{public}d",
+        timeStamp, timeLine, duration, static_cast<int32_t>(mediaType));
+    if (callbackLooper_.IsStarted()) {
+        Format format;
+        format.PutLongValue(PlayerKeys::PLAYER_STALLING_TIMESTAMP, timeStamp);
+        format.PutLongValue(PlayerKeys::PLAYER_STALLING_TIMELINE, timeLine);
+        format.PutLongValue(PlayerKeys::PLAYER_STALLING_DURATION, duration);
+        format.PutIntValue(PlayerKeys::PLAYER_STALLING_MEDIA_TYPE, static_cast<int32_t>(mediaType));
+        MEDIA_LOG_I("sending stalling event: timestamp=%{public}" PRId64 ", timeline=%{public}" PRId64\
+            ", duration=%{public}" PRId64 ", mediaType=%{public}d",
+            timeStamp, timeLine, duration, static_cast<int32_t>(mediaType));
+
+        callbackLooper_.OnInfo(INFO_TYPE_METRICS_EVENT, 0, format);
     }
 }
 
