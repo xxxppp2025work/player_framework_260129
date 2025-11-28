@@ -76,7 +76,7 @@ private:
     bool HandleCommonFrame(uint32_t index, std::shared_ptr<AVBuffer> buffer);
     void ProcessCommonFrame(int64_t renderTimeNs);
     bool HandleLppFrame(uint32_t index, std::shared_ptr<AVBuffer> buffer);
-    void ProcessLppFrame();
+    void ProcessLppFrame(int64_t renderTimeNs);
     void NotifyFirstFrameDecoded();
     bool PopHeadFrame(uint32_t &idx, int64_t renderTimeNs, bool cyclic);
     int64_t GetSysTimeNs();

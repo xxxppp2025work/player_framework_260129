@@ -484,23 +484,23 @@ bool LppVideoDecoderAdapter::HandleLppFrame(uint32_t index, std::shared_ptr<AVBu
     CalcAnchorDiffTimeNs(buffer->pts_, diffTimeNs, isCalclated);
     CalcPreFrameDiffTimeNs(buffer->pts_, diffTimeNs, isCalclated);
     int64_t waitTime = diffTimeNs > 0 ? diffTimeNs : 0;
+    int64_t currentTimeNs = GetSysTimeNs();
+    int64_t renderTimeNs = waitTime + currentTimeNs;
     int64_t jobIdx = GeneratedJobIdx();
     FALSE_RETURN_V_MSG(decodertask_ != nullptr, false, "decodertask_ is nullptr");
-    decodertask_->SubmitJob([this, jobIdx] {
-            FALSE_RETURN_MSG(!IsJobFlushed(jobIdx), "video eos job is flushed");
-            ProcessLppFrame();
-        }, waitTime / US_TO_MS, false);
+    ProcessLppFrame(renderTimeNs);
     return true;
 }
 
-void LppVideoDecoderAdapter::ProcessLppFrame()
+void LppVideoDecoderAdapter::ProcessLppFrame(int64_t renderTimeNs)
 {
     uint32_t idx = 0;
     {
         std::lock_guard lock(outputMutex_);
-        FALSE_RETURN_MSG(PopHeadFrame(idx, GetSysTimeNs(), true), "no frame left");
+        FALSE_RETURN_MSG(PopHeadFrame(idx, renderTimeNs, true), "no frame left");
     }
-    videoDecoder_->ReleaseOutputBuffer(idx, true);
+    // videoDecoder_->ReleaseOutputBuffer(idx, true);
+    videoDecoder_->RenderOutputBufferAtTime(idx, renderTimeNs);
 }
 
 void LppVideoDecoderAdapter::NotifyFirstFrameDecoded()
