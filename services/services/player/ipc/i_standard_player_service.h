@@ -80,6 +80,7 @@ public:
     virtual int32_t GetCurrentTime(int32_t &currentTime) = 0;
     virtual int32_t GetVideoTrackInfo(std::vector<Format> &videoTrack) = 0;
     virtual int32_t GetPlaybackInfo(Format &playbackInfo) = 0;
+    virtual int32_t GetPlaybackStatisticMetrics(Format &playbackStatisticMetrics) = 0;
     virtual int32_t GetAudioTrackInfo(std::vector<Format> &audioTrack) = 0;
     virtual int32_t GetSubtitleTrackInfo(std::vector<Format> &subtitleTrack) = 0;
     virtual int32_t GetVideoWidth() = 0;
@@ -293,6 +294,7 @@ public:
         SET_CAMERA_POST_POSTPROCESSING,
         GET_MEDIA_DESCRIPTION,
         GET_TRACK_DESCRIPTION,
+        GET_PLAYBACK_STATISTIC_METRICS,
         MAX_IPC_ID,                   // all IPC codes should be added before MAX_IPC_ID
         GET_GLOBAL_INFO,
     };
