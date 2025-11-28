@@ -80,6 +80,7 @@ public:
     virtual int32_t GetCurrentTime(int32_t &currentTime) = 0;
     virtual int32_t GetVideoTrackInfo(std::vector<Format> &videoTrack) = 0;
     virtual int32_t GetPlaybackInfo(Format &playbackInfo) = 0;
+    virtual int32_t GetPlaybackStatisticMetrics(Format &playbackStatisticMetrics) = 0;
     virtual int32_t GetAudioTrackInfo(std::vector<Format> &audioTrack) = 0;
     virtual int32_t GetSubtitleTrackInfo(std::vector<Format> &subtitleTrack) = 0;
     virtual int32_t GetVideoWidth() = 0;
@@ -279,6 +280,7 @@ public:
         SET_MAX_AMPLITUDE_CB_STATUS,
         SET_SEI_MESSAGE_CB_STATUS,
         GET_PLAYBACK_INFO,
+        GET_PLAYBACK_STATISTIC_METRICS,
         SET_DEVICE_CHANGE_CB_STATUS,
         GET_API_VERSION,
         IS_SEEK_CONTINUOUS_SUPPORTED,
