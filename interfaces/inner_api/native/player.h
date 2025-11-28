@@ -77,6 +77,14 @@ struct DrmInfoItem {
     uint32_t psshLen;
 };
 
+struct AVMetricsEvent {
+    int32_t metricsEventType = 0;
+    int64_t timeStamp = 0;
+    int64_t playbackPosition = 0;
+    int32_t playbackSessionId = 0;
+    std::map<std::string, int64_t> details;
+};
+
 class AVMediaSource {
 public:
     AVMediaSource(std::string sourceUrl, std::map<std::string, std::string> sourceHeader)
@@ -174,6 +182,11 @@ public:
     static constexpr std::string_view PLAYER_HAS_VIDEO = "has_video";
     static constexpr std::string_view PLAYER_HAS_AUDIO = "has_audio";
     static constexpr std::string_view PLAYER_HAS_SUBTITLE = "has_subtitle";
+    static constexpr std::string_view PLAYER_METRICS_EVENT_TYPE = "metrics_event_type";
+    static constexpr std::string_view PLAYER_STALLING_TIMESTAMP = "stalling_timestamp";
+    static constexpr std::string_view PLAYER_STALLING_TIMELINE = "stalling_timeline";
+    static constexpr std::string_view PLAYER_STALLING_DURATION = "stalling_duration";
+    static constexpr std::string_view PLAYER_STALLING_MEDIA_TYPE = "stalling_media_type";
 };
 
 class PlaybackInfoKey {
@@ -292,6 +305,8 @@ enum PlayerOnInfoType : int32_t {
     INFO_TYPE_FLV_AUTO_SELECT_BITRATE,
     /* return the message when speeding done. */
     INFO_TYPE_RATEDONE,
+    /* return the message when metrics event occurs. */
+    INFO_TYPE_METRICS_EVENT,
 };
 
 enum PlayerStates : int32_t {
@@ -349,6 +364,10 @@ enum PlayerProducer : int32_t {
     INNER = 0,
     CAPI,
     NAPI
+};
+
+enum AVMetricsEventType : int32_t {
+    AV_METRICS_EVENT_TYPE_STALLING = 1,
 };
 
 class PlayerCallback {

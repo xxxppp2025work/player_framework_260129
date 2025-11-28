@@ -139,6 +139,8 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_GETTER("duration", JsGetDuration),
         DECLARE_NAPI_GETTER("width", JsGetWidth),
         DECLARE_NAPI_GETTER("height", JsGetHeight),
+        DECLARE_NAPI_GETTER("onMetricsEvent", JsSetOnMetricsEventCallback),
+        DECLARE_NAPI_GETTER("offMetricsEvent", JsClearOnMetricsEventCallback),
     };
     napi_value constructor = nullptr;
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
@@ -3443,6 +3445,43 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     return result;
 }
 
+napi_value AVPlayerNapi::JsSetOnMetricsEventCallback(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("AVPlayerNapi::onMetricsEvent");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    MEDIA_LOGD("JsSetOnMetricsEventCallback In");
+
+    napi_value args[MIN_ARG_COUNTS] = { nullptr }; // args[0]: callback
+    size_t argCount = MIN_ARG_COUNTS;
+    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
+    CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
+    if (argCount > MIN_ARG_COUNTS) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Mandatory parameters are left unspecified.");
+        return result;
+    }
+
+    if (jsPlayer->GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is released, unsupport to on event");
+        return result;
+    }
+
+    std::string callbackName = AVPlayerEvent::EVENT_METRICS;
+
+    napi_ref ref = nullptr;
+    CHECK_AND_RETURN_RET_NOLOG(
+            VerifyExpectedType({env, args[0], napi_function}, jsPlayer, "param should be function."), result);
+    jsPlayer->HandleListenerStateChange(callbackName, true);
+    napi_status status = napi_create_reference(env, args[0], 1, &ref);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok && ref != nullptr, result, "failed to create reference!");
+
+    std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, ref);
+        jsPlayer->SaveCallbackReference(callbackName, autoRef);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetOnMetricsEventCallback callbackName: %{public}s success",
+        FAKE_POINTER(jsPlayer), callbackName.c_str());
+    return result;
+}
+
 bool AVPlayerNapi::VerifyExpectedType(const NapiTypeCheckUnit &unit, AVPlayerNapi *jsPlayer, const std::string &msg)
 {
     napi_valuetype tmpType;
@@ -3464,6 +3503,37 @@ void AVPlayerNapi::SeiMessageCallbackOff(AVPlayerNapi *jsPlayer, std::string &ca
     }
     (void)jsPlayer->player_->SetSeiMessageCbStatus(seiMessageCallbackflag_, payloadTypes);
 }
+
+napi_value AVPlayerNapi::JsClearOnMetricsEventCallback(napi_env env, napi_callback_info info)
+{
+    MediaTrace trace("AVPlayerNapi::offMetricsEvent");
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    MEDIA_LOGD("JsClearOnMetricsEventCallback In");
+
+    napi_value args[ARRAY_ARG_COUNTS_THREE] = { nullptr }; // args[0]:type, args[1]: payloadTypes  args[2]:callback
+    size_t argCount = 3;
+    AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
+    CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
+
+    if (jsPlayer->GetCurrentState() == AVPlayerState::STATE_RELEASED) {
+        return result;
+    }
+
+    if (argCount > 1) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Mandatory parameters are left unspecified.");
+        return result;
+    }
+
+    std::string callbackName = AVPlayerEvent::EVENT_METRICS;
+
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
+    jsPlayer->HandleListenerStateChange(callbackName, false);
+    jsPlayer->ClearCallbackReference(callbackName);
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
+    return result;
+}
+
 
 napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info)
 {

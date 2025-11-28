@@ -177,6 +177,7 @@ public:
     void HandleDfxEvent(const DfxEvent &event);
     void HandleMemoryUsageEvent(const DfxEvent &event);
     void OnStateChanged(PlayerStateId state, bool isSystemOperation = false);
+    void HandleMetricsEvent(int64_t timeStamp, int64_t timeLine, int64_t duration, OHOS::Media::MediaType);
     Status OnCallback(std::shared_ptr<Filter> filter, const FilterCallBackCommand cmd, StreamType outType);
     int32_t SeekContinous(int32_t mSeconds, int64_t seekContinousBatchNo) override;
     int32_t ExitSeekContinous(bool align, int64_t seekContinousBatchNo) override;
