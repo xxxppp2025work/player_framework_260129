@@ -408,6 +408,69 @@ extern const char* OH_PLAYER_MD_KEY_HAS_SUBTITLE;
 extern const char* OH_PLAYER_MD_KEY_TRACK_INDEX;
 
 /**
+ * @brief Key to get prepare duration, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_PREPARE_DURATION;
+
+/**
+ * @brief Key to get resource connection duration, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_RESOURCE_CONNECTION_DURATION;
+
+/**
+ * @brief Key to get first frame decapsulation duration, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_FIRST_FRAME_DECAPSULATION_DURATION;
+
+/**
+ * @brief Key to get total playing time, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_TOTAL_PLAYING_TIME;
+
+/**
+ * @brief Key to get download requests count, value type is int32_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_DOWNLOAD_REQUESTS_COUNT;
+
+/**
+ * @brief Key to get total download time, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_TOTAL_DOWNLOAD_TIME;
+
+/**
+ * @brief Key to get total download size, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_TOTAL_DOWNLOAD_SIZE;
+
+/**
+ * @brief Key to get stalling count, value type is int32_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_STALLING_COUNT;
+
+/**
+ * @brief Key to get total stalling time, value type is int64_t.
+ *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
+ * @since 23
+ */
+extern const char* OH_PLAYER_METRICS_KEY_TOTAL_STALLING_TIME;
+
+/**
  * @brief Called when a player message or alarm is received.
  * @syscap SystemCapability.Multimedia.Media.AVPlayer
  * @param player The pointer to an OH_AVPlayer instance.
