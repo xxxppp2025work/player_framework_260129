@@ -638,6 +638,12 @@ OH_AVFormat *OH_AVPlayer_GetMediaDescription(OH_AVPlayer *player);
  */
 OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index);
 
+OH_AVFormat* OH_AVPlayer_GetPlaybackinfo(OH_AVPlayer *player);
+
+uint32_t OH_AVPlayer_GetTrackCount(OH_AVPlayer *player);
+
+OH_AVFormat* OH_AVPlayer_GetTrackFormat(OH_AVPlayer *player, uint32_t trackIndex);
+
 #ifdef __cplusplus
 }
 #endif

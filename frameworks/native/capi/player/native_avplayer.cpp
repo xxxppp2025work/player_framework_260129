@@ -277,7 +277,7 @@ class NativeAVDataSource : public OHOS::Media::IMediaDataSource {
 public:
     NativeAVDataSource(OH_AVDataSourceExt* dataSourceExt, void* userData)
         : dataSourceExt_(dataSourceExt), userData_(userData) {}
-    
+
     virtual ~NativeAVDataSource() = default;
 
     int32_t ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos = -1)
@@ -1332,7 +1332,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaKeySystemInfoCallback(OH_AVPlayer *player,
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "MediaKeySystemInfoCallback is null");
-    
+
     if (playerObj->callback_ == nullptr) {
         static AVPlayerCallback playCallback = { nullptr, nullptr };
         playerObj->callback_ = std::make_shared<NativeAVPlayerCallback>(player, playCallback);
@@ -1518,5 +1518,53 @@ OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index
     OH_AVFormat *avFormat = OH_AVFormat_Create();
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
     avFormat->format_ = format;
+    return avFormat;
+}
+
+OH_AVFormat* OH_AVPlayer_GetPlaybackinfo(OH_AVPlayer *player)
+{
+    MEDIA_LOGI("OH_AVPlayer_GetPlaybackinfo S");
+    CHECK_AND_RETURN_RET_LOG(player != nullptr, nullptr, "SetOnInfo input player is nullptr!");
+
+    OHOS::Media::Format format;
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
+    playerObj->player_->GetPlaybackInfo(format);
+    OH_AVFormat *avFormat = OH_AVFormat_Create();
+    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
+    avFormat->format_ = format;
+    return avFormat;
+}
+
+uint32_t OH_AVPlayer_GetTrackCount(OH_AVPlayer *player)
+{
+    MEDIA_LOGI("OH_AVPlayer_GetTrackCount S");
+    CHECK_AND_RETURN_RET_LOG(player != nullptr, 0, "SetOnInfo input player is nullptr!");
+
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, 0, "player_ is null");
+    std::vector<Format> trackInfo;
+    playerObj->player_->GetVideoTrackInfo(trackInfo);
+    playerObj->player_->GetAudioTrackInfo(trackInfo);
+    playerObj->player_->GetSubtitleTrackInfo(trackInfo);
+    uint32_t trackCount = static_cast<uint32_t>(trackInfo.size());
+    return trackCount;
+}
+
+OH_AVFormat* OH_AVPlayer_GetTrackFormat(OH_AVPlayer *player, uint32_t trackIndex)
+{
+    MEDIA_LOGI("OH_AVPlayer_GetTrackFormat S");
+    CHECK_AND_RETURN_RET_LOG(player != nullptr, nullptr, "SetOnInfo input player is nullptr!");
+
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
+    std::vector<Format> trackInfo;
+    playerObj->player_->GetVideoTrackInfo(trackInfo);
+    playerObj->player_->GetAudioTrackInfo(trackInfo);
+    playerObj->player_->GetSubtitleTrackInfo(trackInfo);
+    CHECK_AND_RETURN_RET_LOG(trackIndex < trackInfo.size(), nullptr, "trackIndex is out of range");
+    OH_AVFormat *avFormat = OH_AVFormat_Create();
+    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
+    avFormat->format_ = trackInfo[trackIndex];
     return avFormat;
 }
