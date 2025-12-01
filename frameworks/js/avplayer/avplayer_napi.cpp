@@ -1305,7 +1305,7 @@ napi_value AVPlayerNapi::JsSetUrl(napi_env env, napi_callback_info info)
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
 
-    if (jsPlayer->GetCurrentState() != AVPlayerState::STATE_IDLE) {
+    if (jsPlayer->GetCurrentState() != AVPlayerState::STATE_IDLE || jsPlayer->GetCurrentState() != AVPlayerState::STATE_INITIALIZED) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is not idle, unsupport set url");
         return result;
     }
