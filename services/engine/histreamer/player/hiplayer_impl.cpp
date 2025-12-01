@@ -817,6 +817,9 @@ void HiPlayerImpl::SetInterruptState(bool isInterruptNeeded)
     if (isFlvLive_ && bufferDurationForPlaying_ > 0) {
         flvLiveCond_.notify_all();
     }
+    if (seekAgent_ != nullptr && isInterruptNeeded) {
+        seekAgent_->OnInterrupted(true);
+    }
 }
 
 int32_t HiPlayerImpl::SelectBitRate(uint32_t bitRate, bool isAutoSelect)
