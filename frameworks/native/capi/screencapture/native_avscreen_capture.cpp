@@ -660,6 +660,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ExcludePickerWindows(
     CHECK_AND_RETURN_RET_LOG(!(excludedWindowIDs == nullptr && windowCount > 0),
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input excludedWindowIDs invalid, nullptr but size is not 0!");
 
+    if (windowCount > static_cast<uint32_t>(MAX_WINDOWS_LEN)) {
+        windowCount = static_cast<uint32_t>(MAX_WINDOWS_LEN);
+    }
     std::vector<int32_t> vec;
     for (uint32_t i = 0; i < windowCount; i++) {
         if (static_cast<int32_t>(*(excludedWindowIDs + i)) > 0) {

@@ -396,6 +396,9 @@ int32_t ScreenCaptureServiceStub::ExcludePickerWindows(MessageParcel &data, Mess
     uint64_t size = 0;
     int32_t windowID = 0;
     CHECK_AND_RETURN_RET_LOG(data.ReadUint64(size), MSERR_INVALID_STATE, "failed to read data from MessageParcel");
+    if (size > static_cast<uint64_t>(MAX_WINDOWS_LEN)) {
+        size = static_cast<uint64_t>(MAX_WINDOWS_LEN);
+    }
     for (uint64_t i = 0; i < size; i++) {
         CHECK_AND_RETURN_RET_LOG(data.ReadInt32(windowID), MSERR_INVALID_STATE,
             "failed to read data from MessageParcel");
