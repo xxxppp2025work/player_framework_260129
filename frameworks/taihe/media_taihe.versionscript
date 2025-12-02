@@ -12,33 +12,6 @@
 # limitations under the License.
 
 1.0 {
-  global:
-    extern "C++" {
-      *OHOS::Media::MediaLibraryAni::PhotoAccessHelperInit*;
-      *OHOS::Media::MediaLibraryAni::GetPhotoAccessHelperInner*;
-      *OHOS::Media::MediaLibraryAni::GetPhotoAccessHelperWithUserIdInner*;
-      *OHOS::Media::MediaLibraryAni::UserFileMgrInit*;
-      *OHOS::Media::MediaLibraryAni::GetUserFileMgr*;
-      *OHOS::Media::FetchFileResultAni::PhotoAccessHelperInit*;
-      *OHOS::Media::FetchFileResultAni::UserFileMgrInit*;
-      *OHOS::Media::FileAssetAni::PhotoAccessHelperInit*;
-      *OHOS::Media::FileAssetAni::UserFileMgrInit*;
-      *OHOS::Media::PhotoAlbumAni::PhotoAccessInit*;
-      *OHOS::Media::HighlightAlbumAni::Init*;
-      *OHOS::Media::HighlightAlbumAni::AnalysisAlbumInit*;
-      *OHOS::Media::MediaAssetEditDataAni::Init*;
-      *OHOS::Media::MediaAssetChangeRequestAni::Init*;
-      *OHOS::Media::MediaAssetsChangeRequestAni::Init*;
-      *OHOS::Media::MediaAlbumChangeRequestAni::Init*;
-      *OHOS::Media::MediaAlbumChangeRequestAni::MediaAnalysisAlbumChangeRequestInit*;
-      *OHOS::Media::MediaAssetManagerAni::Init*;
-      *OHOS::Media::MovingPhotoAni::Init*;
-      *OHOS::Media::CloudEnhancementAni::Init*;
-      *OHOS::Media::CloudEnhancementTaskStateAni::Init*;
-      *OHOS::Media::CloudMediaAssetManagerAni::Init*;
-      *OHOS::Media::CloudMediaAssetStatusAni::Init*;
-      *OHOS::Media::MediaLibraryCommAni::CreatePhotoAssetAni*;
-    };
   local:
     *;
 };
