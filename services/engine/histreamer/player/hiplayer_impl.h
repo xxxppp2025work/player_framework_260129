@@ -145,6 +145,7 @@ public:
     int32_t DeselectTrack(int32_t trackId) override;
     int32_t GetVideoTrackInfo(std::vector<Format>& videoTrack) override;
     int32_t GetPlaybackInfo(Format& playbackInfo) override;
+    int32_t GetPlaybackStatisticMetrics(Format& playbackStatisticMetrics) override;
     int32_t GetAudioTrackInfo(std::vector<Format>& audioTrack) override;
     int32_t GetSubtitleTrackInfo(std::vector<Format>& subtitleTrack) override;
     int32_t GetVideoWidth() override;
@@ -463,6 +464,8 @@ private:
     bool maxAmplitudeCbStatus_ {false};
     OHOS::Media::Mutex handleCompleteMutex_{};
     int64_t playStartTime_ = 0;
+    int64_t firstPlayStartTime_ = 0;
+    int64_t prepareDuration_ = 0;
     std::atomic<bool> isBufferingStartNotified_ {false};
     std::atomic<bool> needUpdateSei_ {true};
     bool seiMessageCbStatus_ {false};

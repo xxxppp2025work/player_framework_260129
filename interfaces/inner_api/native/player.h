@@ -599,6 +599,8 @@ public:
      */
     virtual int32_t GetPlaybackInfo(Format &playbackInfo) = 0;
 
+    virtual int32_t GetPlaybackStatisticMetrics(Format& playbackStatisticMetrics) = 0;
+
     /**
      * @brief Obtains the audio track info, contains mimeType, bitRate, sampleRate, channels, language.
      *

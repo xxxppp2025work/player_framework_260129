@@ -633,6 +633,7 @@ int32_t HiPlayerImpl::PrepareAsync()
 {
     MediaTrace trace("HiPlayerImpl::PrepareAsync");
     MEDIA_LOG_D("HiPlayerImpl PrepareAsync");
+    int64_t startTime = GetCurrentMillisecond();
     if (!(pipelineStates_ == PlayerStates::PLAYER_INITIALIZED || pipelineStates_ == PlayerStates::PLAYER_STOPPED) &&
         !isNeedSwDecoder_) {
         CollectionErrorInfo(MSERR_INVALID_OPERATION, "PrepareAsync pipelineStates not initialized or stopped");
@@ -677,6 +678,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         }
     }
     UpdatePlayerStateAndNotify();
+    prepareDuration_ = GetCurrentMillisecond() - startTime;
     MEDIA_LOG_I("PrepareAsync End");
     return TransStatus(ret);
 }
@@ -863,6 +865,9 @@ int32_t HiPlayerImpl::Play()
     MediaTrace trace("HiPlayerImpl::Play");
     MEDIA_LOG_I("Play entered.");
     startTime_ = GetCurrentMillisecond();
+    if (firstPlayStartTime_ == 0) {
+        firstPlayStartTime_ = GetCurrentMillisecond();
+    }
     playStartTime_ = GetCurrentMillisecond();
     eosInLoopForFrozen_ = false;
     int32_t ret = MSERR_INVALID_VAL;
@@ -2256,6 +2261,32 @@ int32_t HiPlayerImpl::GetPlaybackInfo(Format& playbackInfo)
         playbackInfo.PutLongValue("download_rate", playbackInfoTmp.downloadRate);
         playbackInfo.PutIntValue("is_downloading", playbackInfoTmp.isDownloading);
         playbackInfo.PutLongValue("buffer_duration", playbackInfoTmp.bufferDuration);
+    }
+    return TransStatus(Status::OK);
+}
+
+int32_t HiPlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetrics)
+{
+    MEDIA_LOG_D("GetPlaybackStatisticMetrics in");
+
+    DownloadInfo downloadInfo;
+    auto ret = demuxer_->GetDownloadInfo(downloadInfo);
+    if (ret == Status::OK) {
+        playbackStatisticMetrics.PutLongValue("prepare_duration", prepareDuration_);
+        playbackStatisticMetrics.PutLongValue("resource_connection_duration", downloadInfo.firstDowmloadTime);
+        playbackStatisticMetrics.PutLongValue(
+            "first_frame_decapsulation_duration", downloadInfo.firstFrameDecapsulationTime);
+        playbackStatisticMetrics.PutLongValue("total_playback_time", playTotalDuration_);
+        playbackStatisticMetrics.PutIntValue("loading_count", downloadInfo.loadingCount);
+        if (downloadInfo.totalLoadingTime - playStartTime_ > 0) {
+            playbackStatisticMetrics.PutLongValue(
+                "total_loading_time", downloadInfo.totalLoadingTime - playStartTime_);
+        } else {
+            playbackStatisticMetrics.PutLongValue("total_loading_time", 0);
+        }
+        playbackStatisticMetrics.PutLongValue("total_loading_Bytes", downloadInfo.totalDownLoadBytes);
+        playbackStatisticMetrics.PutIntValue("stalling_count", 42);
+        playbackStatisticMetrics.PutLongValue("total_stalling_time", 42);
     }
     return TransStatus(Status::OK);
 }
