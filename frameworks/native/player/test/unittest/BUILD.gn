@@ -60,6 +60,7 @@ ohos_unittest("player_unit_test") {
     "qos_manager:concurrent_task_client",
     "graphic_2d:librender_service_client",
     "window_manager:libwm",
+	"netmanager_base:net_security_config_if",
   ]
 
   if (defined(global_parts_info) &&
