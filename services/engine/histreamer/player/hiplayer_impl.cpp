@@ -3704,7 +3704,7 @@ int32_t HiPlayerImpl::ExitSeekContinous(bool align, int64_t seekContinousBatchNo
     if (videoDecoder_ != nullptr) {
         videoDecoder_->SetSeekTime(seekTimeUs, PlayerSeekMode::SEEK_CONTINOUS);
     }
-    FALSE_RETURN_V_MSG_E(align, TransStatus(Status::OK), "dont need align");
+    FALSE_RETURN_V_MSG_E(align && !isInterruptNeeded_.load(), TransStatus(Status::OK), "dont need align");
     if (align && audioDecoder_ != nullptr && audioSink_ != nullptr) {
         audioDecoder_->DoFlush();
         audioSink_->DoFlush();
