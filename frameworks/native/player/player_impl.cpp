@@ -167,12 +167,13 @@ int32_t PlayerImpl::SetSource(const std::string &url)
         .isCleartextCfgByComponent("Media Kit", isComponentCfg);
     MEDIA_LOGD("Media Kit, ret: %{public}d, isComponentCfg:  %{public}d, protocol:  %{public}s",
         ret2, isComponentCfg, protocol.c_str());
-    if(isComponentCfg && protocol == "http") {
+    if (isComponentCfg && protocol == "http") {
         bool isCleartextPermitted = true;
         std::string hostname = UriHelper::GetHostnameFromURL(uri);
         OHOS::NetManagerStandard::NetworkSecurityConfig::GetInstance()
             .IsCleartextPermitted(hostname, isCleartextPermitted);
-        CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_CLEARTEXT_NOT_PERMITTED, "http plain text request is not permitted");
+        CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_CLEARTEXT_NOT_PERMITTED, 
+            "http plain text request is not permitted");
     }
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetSource(url), "SetSource url", false, TIME_OUT_SECOND);
