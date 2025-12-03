@@ -1250,9 +1250,9 @@ void AVPlayerNapi::EnqueueNetworkTask(const std::string url)
             return;
         }
         if (player_ != nullptr) {
-	        auto ret = player_->SetSource(url);
+            auto ret = player_->SetSource(url);
             if (ret == MSERR_CLEARTEXT_NOT_PERMITTED) {
-			    QueueOnErrorCb(MSERR_EXT_API20_CLEARTEXT_NOT_PERMITTED, "http plain text request is not permitted");
+                QueueOnErrorCb(MSERR_EXT_API20_CLEARTEXT_NOT_PERMITTED, "http plain text request is not permitted");
                 return;
             }
             if (ret != MSERR_OK) {
