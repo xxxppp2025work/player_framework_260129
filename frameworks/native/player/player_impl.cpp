@@ -162,14 +162,14 @@ int32_t PlayerImpl::SetSource(const std::string &url)
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(!url.empty(), MSERR_INVALID_VAL, "url is empty..");
     bool isComponentCfg = false;
-    std::string protocol = UriHelper::GetProtocolFromURL(uri);
+    std::string protocol = UriHelper::GetProtocolFromURL(url);
     int32_t ret2 = OHOS::NetManagerStandard::NetworkSecurityConfig::GetInstance()
-        .isCleartextCfgByComponent("Media Kit", isComponentCfg);
+        .IsCleartextCfgByComponent("Media Kit", isComponentCfg);
     MEDIA_LOGD("Media Kit, ret: %{public}d, isComponentCfg:  %{public}d, protocol:  %{public}s",
         ret2, isComponentCfg, protocol.c_str());
     if (isComponentCfg && protocol == "http") {
         bool isCleartextPermitted = true;
-        std::string hostname = UriHelper::GetHostnameFromURL(uri);
+        std::string hostname = UriHelper::GetHostnameFromURL(url);
         OHOS::NetManagerStandard::NetworkSecurityConfig::GetInstance()
             .IsCleartextPermitted(hostname, isCleartextPermitted);
         CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_CLEARTEXT_NOT_PERMITTED,
