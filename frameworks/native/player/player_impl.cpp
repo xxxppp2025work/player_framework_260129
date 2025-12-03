@@ -172,7 +172,7 @@ int32_t PlayerImpl::SetSource(const std::string &url)
         std::string hostname = UriHelper::GetHostnameFromURL(uri);
         OHOS::NetManagerStandard::NetworkSecurityConfig::GetInstance()
             .IsCleartextPermitted(hostname, isCleartextPermitted);
-        CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_CLEARTEXT_NOT_PERMITTED, 
+        CHECK_AND_RETURN_RET_LOG(isCleartextPermitted, MSERR_CLEARTEXT_NOT_PERMITTED,
             "http plain text request is not permitted");
     }
     int32_t ret = MSERR_OK;
