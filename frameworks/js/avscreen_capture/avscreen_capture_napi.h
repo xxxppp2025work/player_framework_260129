@@ -48,6 +48,7 @@ constexpr int32_t AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT = -1;
 constexpr int32_t AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH = -1;
 constexpr int32_t AVSCREENCAPTURE_DEFAULT_DISPLAY_ID = 0;
 const std::string AVSCREENCAPTURE_DEFAULT_FILE_FORMAT = "mp4";
+constexpr uint32_t AVSCREENCAPTURE_EXCLUDED_PICKER_WINDOWS_MAX_COUNT = 1000;
 
 namespace AVScreenCaptureEvent {
 const std::string EVENT_STATE_CHANGE = "stateChange";
@@ -159,7 +160,8 @@ private:
     static int32_t CheckAudioSampleRate(const int32_t &audioSampleRate);
     static int32_t CheckAudioChannelCount(const int32_t &audioChannelCount);
     static napi_status GetWindowIDsVectorParams(std::vector<uint64_t> &windowIDsVec, napi_env env, napi_value* args);
-    static napi_status GetInt32VectorParams(std::vector<int32_t> &vec, napi_env env, napi_value* args);
+    static napi_status GetInt32VectorParams(napi_env env, napi_value args, std::vector<int32_t> &vec,
+        uint32_t maxCount);
     static int32_t SetScreenCaptureFillMode(ScreenCaptureStrategy &strategy, const int32_t &fillMode);
     static napi_value ThrowCustomError(napi_env env, int32_t errorCode, const char* errorMessage);
 
