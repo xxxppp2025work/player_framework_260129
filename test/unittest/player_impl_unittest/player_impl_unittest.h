@@ -22,6 +22,7 @@
 #include "mock/i_media_service.h"
 #include "mock/media_local.h"
 #include "player_impl.h"
+#include "network_security_config.h"
 
 namespace OHOS {
 namespace Media {

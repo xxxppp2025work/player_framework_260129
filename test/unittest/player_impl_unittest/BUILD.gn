@@ -103,6 +103,7 @@ ohos_unittest("player_impl_unittest") {
     "qos_manager:qos",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
+    "netmanager_base:net_security_config_if",
   ]
 
   if (player_framework_support_drm) {
