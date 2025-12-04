@@ -583,7 +583,7 @@ napi_value AVScreenCaptureNapi::JsExcludePickerWindows(napi_env env, napi_callba
     std::vector<int32_t> windowIDsVec;
     napi_get_cb_info(env, info, &argCount, args, nullptr, nullptr);
     napi_status status = napi_invalid_arg;
-    if (args[0] != nullptr) {
+    if (argCount > 0 && args[0] != nullptr) {
         status = GetInt32VectorParams(env, args[0], windowIDsVec, AVSCREENCAPTURE_EXCLUDED_PICKER_WINDOWS_MAX_COUNT);
     }
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, (asyncCtx->AVScreenCaptureSignError(MSERR_EXT_API9_INVALID_PARAMETER,
