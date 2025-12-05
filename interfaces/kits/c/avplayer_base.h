@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Huawei Device Co., Ltd.
+ * Copyright (C) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -93,6 +93,13 @@ typedef enum AVPlayerSeekMode {
      * @since 12
      */
     AV_SEEK_CLOSEST = 2,
+    /**
+     * Seek in continuous mode, which can provide a smoother dragging experience, but the device needs to support
+     * the current stream to execute seek continuous. Before calling seek continuous,
+     * check whether it is supported, see {@link #OH_AVPlayer_IsSeekContinuousSupported}.
+     * @since 23
+     */
+    AV_SEEK_CONTINUOUS = 3,
 } AVPlayerSeekMode;
 
 /**
@@ -211,6 +218,8 @@ typedef enum AVPlayerOnInfoType {
     AV_INFO_TYPE_AUDIO_OUTPUT_DEVICE_CHANGE = 17,
     /* Event type indicating playback rate configuration completed. */
     AV_INFO_TYPE_PLAYBACK_RATE_DONE = 18,
+    /* super-resolution changed info type. */
+    AV_INFO_TYPE_SUPER_RESOLUTION_CHANGED = 19,
 } AVPlayerOnInfoType;
 
 /**
@@ -232,6 +241,19 @@ typedef enum AVPlayerBufferingType {
     /** Indicates how long the buffer cache data can be played. */
     AVPLAYER_BUFFERING_CACHED_DURATION,
 } AVPlayerBufferingType;
+
+/**
+ * @brief Enumerates the track switch mode
+ * @since 23
+ */
+typedef enum AVPlayerTrackSwitchMode {
+    /** Switch track smoothly */
+    AV_TRACK_SWITCH_MODE_SMOOTH = 0,
+    /** Switch track segment */
+    AV_TRACK_SWITCH_MODE_SEGMENT = 1,
+    /** Switch track closest */
+    AV_TRACK_SWITCH_MODE_CLOSEST = 2,
+} AVPlayerTrackSwitchMode;
 
 /**
  * @brief Key to get state, value type is int32_t.
@@ -406,6 +428,94 @@ extern const char* OH_PLAYER_MD_KEY_HAS_SUBTITLE;
  * @since 22
  */
 extern const char* OH_PLAYER_MD_KEY_TRACK_INDEX;
+
+/**
+ * Sei message key for payload type.
+ * @since 23
+ */
+extern const char* OH_PLAYER_SEI_PAYLOAD_TYPE;
+
+/**
+ * Sei message key for payload content.
+ * @since 23
+ */
+extern const char* OH_PLAYER_SEI_PAYLOAD_CONTENT;
+
+/**
+ * @brief Key to get whether the super resolution feature is enabled,
+ *        value type is int32_t. The value is 1 when enabled, otherwise 0.
+ *        Used in the info callback when super resolution state changes.
+ * @since 22
+ */
+extern const char* OH_PLAYER_SUPER_RESOLUTION_ENABLE_STATE;
+
+/**
+ * @brief Key to get the media track index, value type is int32_t.
+ *        Used to identify the index of an audio/video/subtitle track.
+ * @since 22
+ */
+extern const char* OH_MEDIA_TRACK_INDEX;
+
+/**
+ * @brief Key to get whether the track is currently selected,
+ *        value type is int32_t. The value is 1 if the track is selected,
+ *        otherwise 0.
+ * @since 22
+ */
+extern const char* OH_MEDIA_IS_TRACK_SELECTED;
+
+/**
+ * @brief Key to get subtitle duration, value type is int64_t.
+ *        The duration represents how long the subtitle text should be displayed,
+ *        in microseconds.
+ * @since 22
+ */
+extern const char* OH_MEDIA_SUBTITLE_DURATION;
+
+/**
+ * @brief Key to get subtitle start timestamp, value type is int64_t.
+ *        The timestamp indicates when the subtitle should begin showing,
+ *        in microseconds.
+ * @since 22
+ */
+extern const char* OH_MEDIA_SUBTITLE_START_TIME;
+
+/**
+ * @brief Key to get subtitle content text, value type is const char*.
+ *        Represents the actual subtitle string associated with the subtitle track.
+ * @since 22
+ */
+extern const char* OH_MEDIA_SUBTITLE_TEXT;
+
+/**
+ * Playback info key for server ip address
+ * @since 23
+ */
+extern const char* OH_PLAYER_SERVER_IP_ADDRESS;
+
+/**
+ * Playback info key for downloading state.
+ * @since 23
+ */
+extern const char* OH_PLAYER_IS_DOWNLOADING;
+
+/**
+ * Playback info key for buffer duration.
+ * @since 23
+ */
+extern const char* OH_PLAYER_BUFFER_DURATION;
+
+/**
+ * Playback info key for download rate.
+ * @since 23
+ */
+extern const char* OH_PLAYER_DOWNLOAD_RATE;
+
+/**
+ * Playback info key for average download rate.
+ * @since 23
+ */
+extern const char* OH_PLAYER_AVG_DOWNLOAD_RATE;
 
 /**
  * @brief Called when a player message or alarm is received.
