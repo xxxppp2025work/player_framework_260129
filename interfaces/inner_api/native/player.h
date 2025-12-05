@@ -174,6 +174,8 @@ public:
     static constexpr std::string_view PLAYER_HAS_VIDEO = "has_video";
     static constexpr std::string_view PLAYER_HAS_AUDIO = "has_audio";
     static constexpr std::string_view PLAYER_HAS_SUBTITLE = "has_subtitle";
+    static constexpr std::string_view PLAYER_SEI_PAYLOAD_TYPE = "payloadType";
+    static constexpr std::string_view PLAYER_SEI_PAYLOAD_CONTENT = "payload";
 };
 
 class PlaybackInfoKey {
