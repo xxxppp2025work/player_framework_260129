@@ -458,6 +458,8 @@ napi_status AVScreenCaptureNapi::GetInt32VectorParams(napi_env env, napi_value a
         }
         if (status == napi_ok) {
             vec.push_back(tempValue);
+        } else {
+            return status;
         }
     }
     return napi_ok;
