@@ -57,7 +57,7 @@ public:
 
             std::lock_guard<std::mutex> lock(test->mutex_);
             test->currentState_ = static_cast<AVPlayerState>(state);
-            test->cv_.notify_all();  // 唤醒等待线程
+            test->cv_.notify_all();
         }
     }
 protected:

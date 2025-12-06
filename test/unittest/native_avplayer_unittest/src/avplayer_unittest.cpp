@@ -790,7 +790,6 @@ void AVPlayerMp4UnitTest::WaitForStateWithCV(AVPlayerState targetState, int32_t 
 {
     std::unique_lock<std::mutex> lock(mutex_);
     auto timeout = std::chrono::milliseconds(timeoutMs);
-
     bool success = cv_.wait_for(lock, timeout, [this, targetState]() {
         return currentState_ == targetState;
     });
