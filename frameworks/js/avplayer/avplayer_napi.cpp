@@ -120,9 +120,6 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("forceLoadVideo", JsForceLoadVideo),
         DECLARE_NAPI_FUNCTION("getPlaybackSpeed", JsGetPlaybackSpeed),
 
-        DECLARE_NAPI_WRITABLE_FUNCTION("prepare", JsPrepare),
-        DECLARE_NAPI_WRITABLE_FUNCTION("addSubtitleFromUrl", JsAddSubtitleUrl),
-
         DECLARE_NAPI_GETTER_SETTER("url", JsGetUrl, JsSetUrl),
         DECLARE_NAPI_GETTER_SETTER("fdSrc", JsGetAVFileDescriptor, JsSetAVFileDescriptor),
         DECLARE_NAPI_GETTER_SETTER("dataSrc", JsGetDataSrc, JsSetDataSrc),
@@ -2867,18 +2864,21 @@ napi_value AVPlayerNapi::JsGetPlaybackSpeed(napi_env env, napi_callback_info inf
     CHECK_AND_RETURN_RET_LOG(jsPlayer->player_ != nullptr, result, "failed to check player_");
 
     PlaybackRateMode md;
+    napi_value  speed = nullptr;
     int32_t ret = jsPlayer->player_->GetPlaybackSpeed(md);
     if (ret != 0) {
         MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetPlaybackSpeed faild, ret=%{public}d",
             FAKE_POINTER(jsPlayer), ret);
+        return result;
     }
 
-    napi_value value = nullptr;
-    napi_status status = napi_create_int32(env, static_cast<int32_t>(md), &value);
+    napi_status status = napi_create_int32(env, static_cast<int32_t>(md), &speed);
     if (status != napi_ok) {
         MEDIA_LOGE("napi_create_double failed");
+        return result;
     }
-    return value;
+
+    return speed;
 }
 
 napi_value AVPlayerNapi::JsGetDuration(napi_env env, napi_callback_info info)

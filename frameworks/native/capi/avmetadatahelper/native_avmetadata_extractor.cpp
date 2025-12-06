@@ -39,6 +39,14 @@ typedef struct OH_AVMetadataExtractor_OutputParams {
     bool convertColorSpace = true;
 } OH_AVMetadataExtractor_OutputParams;
 
+typedef struct OH_AVMetadataExtractor_OutputParams {
+    int32_t dstWidth = -1;
+    int32_t dstHeight = -1;
+    PixelFormat colorFormat = PixelFormat::RGB_565;
+    bool isSupportFlip = false;
+    bool convertColorSpace = true;
+} OH_AVMetadataExtractor_OutputParams;
+
 struct AVMetadataExtractorObject : public OH_AVMetadataExtractor {
     explicit AVMetadataExtractorObject(const std::shared_ptr<AVMetadataHelper> &aVMetadataHelper)
         : aVMetadataHelper_(aVMetadataHelper) {}
@@ -299,7 +307,8 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
         .isSupportFlip = outputParams->isSupportFlip,
     };
 
-    auto pixelMapInner = extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(options), param);
+    auto pixelMapInner =
+        extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(options), param);
     CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNSUPPORTED_FORMAT, "aVMetadataHelper FetchFrame failed");
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);

@@ -131,7 +131,8 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadingRequest *request, OH_AVHttpHeader **header)
+OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadingRequest *request,
+    OH_AVHttpHeader **header)
 {
     CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
@@ -273,80 +274,4 @@ OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_
     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
     mediaSourceObj->mediasource_->mediaSourceLoaderCb_ = loaderObj->callback_;
     return AV_ERR_OK;
-}
-
-class NativeAVDataSource : public OHOS::Media::IMediaDataSource {
-public:
-    NativeAVDataSource(OH_AVDataSource* dataSource)
-        : dataSource_(dataSource) {}
-    
-    virtual ~NativeAVDataSource() = default;
-
-    int32_t ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos = -1)
-    {
-        if (mem == nullptr || dataSource_ == nullptr) {
-            MEDIA_LOGE("NativeAVDataSource ReadAt mem or dataSource_ is nullptr");
-            return 0;
-        }
-        std::shared_ptr<AVBuffer> buffer = AVBuffer::CreateAVBuffer(
-            mem->GetBase(), mem->GetSize(), mem->GetSize()
-        );
-        OH_AVBuffer avBuffer(buffer);
-        return dataSource_->readAt(&avBuffer, length, pos);
-    }
-
-    int32_t GetSize(int64_t &size)
-    {
-        if (dataSource_ == nullptr) {
-            MEDIA_LOGE("NativeAVDataSource GetSize dataSource_ is nullptr");
-            return 0;
-        }
-        size = dataSource_->size;
-        return 0;
-    }
-
-    int32_t ReadAt(int64_t pos, uint32_t length, const std::shared_ptr<AVSharedMemory> &mem)
-    {
-        return ReadAt(mem, length, pos);
-    }
-
-    int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem)
-    {
-        return ReadAt(mem, length);
-    }
-
-private:
-    OH_AVDataSource* dataSource_ = nullptr;
-};
-
-OH_AVMediaSource *OH_AVMediaSource_CreateWithDataSource(OH_AVDataSource *dataSource)
-{
-    CHECK_AND_RETURN_RET_LOG(dataSource != nullptr, nullptr, "input dataSource is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(dataSource->readAt != nullptr, nullptr, "datasrc readAt is null");
-    std::shared_ptr<IMediaDataSource> avDataSource = std::make_shared<NativeAVDataSource>(dataSource);
-    CHECK_AND_RETURN_RET_LOG(avDataSource != nullptr, nullptr, "create avDataSource failed!");
-
-    std::shared_ptr<AVMediaSource> avMediaSource = std::make_shared<AVMediaSource>(avDataSource);
-    CHECK_AND_RETURN_RET_LOG(avMediaSource != nullptr, nullptr, "create AVMediaSource failed!");
-
-    MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
-    CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
-
-    return static_cast<OH_AVMediaSource *>(mediasourceObj);
-}
-
-OH_AVMediaSource *OH_AVMediaSource_CreateWithFd(int32_t fd, int64_t offset, int64_t size)
-{
-    FileDescriptor fileDescriptor;
-    fileDescriptor.fd = fd;
-    fileDescriptor.offset = offset;
-    fileDescriptor.size = size;
-
-    std::shared_ptr<AVMediaSource> avMediaSource = std::make_shared<AVMediaSource>(fileDescriptor);
-    CHECK_AND_RETURN_RET_LOG(avMediaSource != nullptr, nullptr, "create AVMediaSource failed!");
-
-    MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
-    CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
-
-    return static_cast<OH_AVMediaSource *>(mediasourceObj);
 }

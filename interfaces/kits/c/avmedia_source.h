@@ -31,7 +31,6 @@
 #include <stdio.h>
 #include "native_averrors.h"
 #include "native_avcodec_base.h"
-#include "native_mfmagic.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -183,7 +182,8 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
  *     (@link AV_ERR_INVALID_VAL) if request is nullptr.
  * @since 23
  */
-OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadingRequest *request, OH_AVHttpHeader **header);
+OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadingRequest *request,
+    OH_AVHttpHeader **header);
 
 /**
  * @brief The interface for application used to send requested data to AVPlayer.
@@ -252,10 +252,12 @@ OH_AVErrCode OH_AVMediaSourceLoader_Destroy(OH_AVMediaSourceLoader *loader);
 OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_AVMediaSourceLoader *loader);
 
 /**
- * @brief Defines the SourceOpenCallback function which is called by the service. client should process the incoming request
+ * @brief Defines the SourceOpenCallback function which is called by the service.
+ * Client should process the incoming request
  * and return the unique handle to the open resource.
  * The client must return the handle immediately after processing the request.
- * @param request Parameters for the resource open request, including detailed information about the requested resource and the data push method.
+ * @param request Parameters for the resource open request,
+ *                including detailed information about the requested resource and the data push method.
  * @param userData The data set by user in OH_AVMediaSourceLoader_SetSourceOpenCallback
  * @return The handler of current resource open request, the handler for the request object is unique.
  *     A value greater than 0 means the request is successful.
@@ -267,13 +269,15 @@ typedef int64_t (*OH_AVMediaSourceLoaderOnSourceOpenedCallback)(OH_AVMediaSource
 
 /**
  * @brief Defines the SourceReadCallback function which is called by the service. Client should record the read requests
- * and push the data through the (@link OH_AVMediaSourceLoadingRequest_RespondData) and (@link OH_AVMediaSourceLoadingRequest_RespondHeader)
+ * and push the data through the (@link OH_AVMediaSourceLoadingRequest_RespondData)
+ * and (@link OH_AVMediaSourceLoadingRequest_RespondHeader)
  * method of the request object when there is sufficient data.
  * The client must return the handle immediately after processing the request.
  * @param uuid ID for the resource handle.
  * @param requestedOffset Offset of the current media data relative to the start of the resource.
  * @param requestedLength length of the current request.
- *     -1 means reaching the end of the resource, need to inform the player of the end of the push through the (@link #finishLoading) method.
+ *     -1 means reaching the end of the resource,
+ *     need to inform the player of the end of the push through the (@link #finishLoading) method.
  * @param userData The data set by user in OH_AVMediaSourceLoader_SetSourceReadCallback
  * @returns void
  * @since 23
@@ -282,7 +286,8 @@ typedef void (*OH_AVMediaSourceLoaderOnSourceReadCallback)(int64_t uuid, int64_t
     int64_t requestedLength, void *userData);
 
 /**
- * @brief Defines the SourceCloseCallback function which is called by the service. Client should release related resources.
+ * @brief Defines the SourceCloseCallback function which is called by the service.
+ * Client should release related resources.
  * The client must return the handle immediately after processing the request.
  * @param uuid ID for the resource handle.
  * @param userData The data set by user in OH_AVMediaSourceLoader_SetSourceCloseCallback

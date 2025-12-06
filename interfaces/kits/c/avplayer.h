@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023-2025 Huawei Device Co., Ltd.
+ * Copyright (C) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -47,6 +48,8 @@
 #include "native_avcodec_base.h"
 #include "avmedia_source.h"
 #include "media_core.h"
+#include "avmedia_source.h"
+#include "media_core.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -54,6 +57,8 @@ extern "C" {
 
 typedef struct MediaKeySession MediaKeySession;
 typedef struct DRM_MediaKeySystemInfo DRM_MediaKeySystemInfo;
+typedef struct OH_AVSeiMessageArray OH_AVSeiMessageArray;
+typedef struct OH_AVPlaybackStrategy OH_AVPlaybackStrategy;
 typedef struct OH_AVSeiMessageArray OH_AVSeiMessageArray;
 typedef struct OH_AVPlaybackStrategy OH_AVPlaybackStrategy;
 typedef void (*Player_MediaKeySystemInfoCallback)(OH_AVPlayer *play, DRM_MediaKeySystemInfo* mediaKeySystemInfo);
@@ -816,8 +821,8 @@ OH_AVFormat *OH_AVSeiMessage_GetSEI(OH_AVSeiMessageArray *message, uint32_t inde
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr, or Parameter errord.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if Operation not allowed.
  *         {@link AV_ERR_UNSUPPORTED} if Super resolution is not supported.
- *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in 
- *         {@link PlaybackStrategy}.
+ *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in {@link
+ *          PlaybackStrategy}.
  * @since 23
  */
 OH_AVErrCode OH_AVPlayer_SetTargetVideoWindowSize(OH_AVPlayer *player, int32_t width, int32_t height);
@@ -832,8 +837,8 @@ OH_AVErrCode OH_AVPlayer_SetTargetVideoWindowSize(OH_AVPlayer *player, int32_t w
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr, or Parameter error.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if Operation not allowed.
  *         {@link AV_ERR_SUPER_RESOLUTION_UNSUPPORTED} if Super resolution is not supported.
- *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in 
- *         {@link PlaybackStrategy}.
+ *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in {@link
+ *          PlaybackStrategy}.
  * @since 23
  */
 OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool enabled);
@@ -923,17 +928,17 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetShowFirstFrameOnPrepare(OH_AVPlaybackStrat
 
 OH_AVErrCode OH_AVPlaybackStrategy_GetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, int32_t ms);
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double ms);
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, int32_t *ms);
+OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *ms);
 
 OH_AVErrCode OH_AVPlaybackStrategy_SetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool enabled);
 
 OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, int32_t ms);
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double ms);
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, int32_t *ms);
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *ms);
 
 OH_AVErrCode OH_AVPlaybackStrategy_SetKeepDecodingOnMute(OH_AVPlaybackStrategy *strategy, bool enabled);
 
