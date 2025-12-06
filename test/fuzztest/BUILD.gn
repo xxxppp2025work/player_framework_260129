@@ -128,6 +128,9 @@ group("fuzztest") {
       "screen_capture_fuzztest/screencaptureaudiocapturerwrapper_fuzzer:ScreenCaptureAudioCapturerWrapperFuzzTest",
       "screen_capture_fuzztest/screencapturendksetareahighlight_fuzzer:ScreenCaptureNdkSetAreaHighlightFuzzTest",
       "screen_capture_fuzztest/screencapturesetareahighlight_fuzzer:ScreenCaptureSetAreaHighlightFuzzTest",
+      "screen_capture_fuzztest/screencapturendksetareahighlight_fuzzer:ScreenCaptureNdkSetAreaHighlightFuzzTest",	
+      "screen_capture_fuzztest/screencapturesetareahighlight_fuzzer:ScreenCaptureSetAreaHighlightFuzzTest",
+      "screen_capture_fuzztest/screencaptureaddsaconcurrent_fuzzer:ScreenCaptureAddSaConcurrentFuzzTest",
       "screen_capture_fuzztest/screencaptureaddsaconcurrent_fuzzer:ScreenCaptureAddSaConcurrentFuzzTest",
     ]
   }
