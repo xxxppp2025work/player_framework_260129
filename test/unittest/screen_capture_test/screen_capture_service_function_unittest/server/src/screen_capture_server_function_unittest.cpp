@@ -17,6 +17,8 @@
 #include <sys/stat.h>
 #include <gtest/gtest.h>
 #include "screen_capture_server_function_unittest.h"
+#include "screen_capture_observer_callback.h"
+#include "notification_subscriber.h"
 #include "ui_extension_ability_connection.h"
 #include "image_source.h"
 #include "image_type.h"
@@ -2795,7 +2797,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetupPublishRequestTest_001, TestSize.
     screenCaptureServer_->SetupPublishRequest(request);
     EXPECT_EQ(request.GetBadgeIconStyle(), NotificationRequest::BadgeStyle::LITTLE);
     EXPECT_EQ(request.GetCreatorUid(), screenCaptureServer_->AV_SCREEN_CAPTURE_SESSION_UID);
-    EXPECT_EQ(request.GetSlotType(), NotificationConstant::SlotType::LIVE_VIEW);
+    EXPECT_EQ(request.GetSlotType(), Notification::NotificationConstant::SlotType::LIVE_VIEW);
     EXPECT_EQ(request.GetNotificationId(), screenCaptureServer_->notificationId_);
     EXPECT_EQ(request.IsInProgress(), true);
     EXPECT_EQ(request.GetOwnerUid(), screenCaptureServer_->AV_SCREEN_CAPTURE_SESSION_UID);

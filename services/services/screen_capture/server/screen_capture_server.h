@@ -22,6 +22,7 @@
 
 namespace OHOS {
 namespace Media {
+class ScreenCaptureObserverCallback;
 
 class ScreenCaptureServer : public std::enable_shared_from_this<ScreenCaptureServer>,
         public IScreenCaptureService, public NoCopyable {
