@@ -51,7 +51,7 @@ FFI_EXPORT int64_t FfiFetchFrameByTime(int64_t id, int64_t timeUs, int32_t optio
 {
     auto instance = FFI::FFIData::GetData<CJAVImageGeneratorImpl>(id);
     if (instance == nullptr) {
-        return 0;
+        return -1;
     }
     return instance->FetchFrameAtTime(timeUs, option, param);
 }
