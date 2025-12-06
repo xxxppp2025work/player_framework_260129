@@ -16,6 +16,8 @@
 #include "ability_connection.h"
 #include "ability_manager_client.h"
 #include "screen_capture_server.h"
+#include "screen_capture_observer_callback.h"
+#include "notification_subscriber.h"
 #include "ui_extension_ability_connection.h"
 #include "extension_manager_client.h"
 #include "image_source.h"
@@ -45,7 +47,6 @@
 #include <common/rs_common_def.h>
 #include "session_manager_lite.h"
 #include "window_manager_lite.h"
-#include "want_agent_info.h"
 #include "want_agent_helper.h"
 #include "common_event_manager.h"
 #ifdef PC_STANDARD
@@ -62,6 +63,7 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTUR
 
 namespace OHOS {
 namespace Media {
+using namespace OHOS::Notification;
 
 static const std::string MP4 = "mp4";
 static const std::string M4A = "m4a";
@@ -70,8 +72,6 @@ static const std::string USER_CHOICE_ALLOW = "true";
 static const std::string USER_CHOICE_DENY = "false";
 static const std::string CHECK_BOX_SELECTED = "true";
 static const std::string JSON_VALUE_TRUE = "true";
-static const std::string BUTTON_NAME_MIC = "mic";
-static const std::string BUTTON_NAME_STOP = "stop";
 static const std::string ICON_PATH_CAPSULE_STOP = "/etc/screencapture/capsule_stop.svg";
 static const std::string ICON_PATH_CAPSULE_STOP_2_0 = "/etc/screencapture/capsule_stop_live2.svg";
 static const std::string ICON_PATH_NOTIFICATION = "/etc/screencapture/notification.png";
@@ -128,44 +128,7 @@ template <typename T> static std::string JoinVector(const std::vector<T> &vec, c
     return oss.str();
 }
 
-void NotificationSubscriber::OnConnected()
-{
-    MEDIA_LOGI("NotificationSubscriber OnConnected");
-}
 
-void NotificationSubscriber::OnDisconnected()
-{
-    MEDIA_LOGI("NotificationSubscriber OnDisconnected");
-}
-
-void NotificationSubscriber::OnResponse(int32_t notificationId,
-                                        OHOS::sptr<OHOS::Notification::NotificationButtonOption> buttonOption)
-{
-    CHECK_AND_RETURN(buttonOption != nullptr);
-    MEDIA_LOGI("NotificationSubscriber OnResponse notificationId : %{public}d, ButtonName : %{public}s ",
-        notificationId, (buttonOption->GetButtonName()).c_str());
-
-    std::shared_ptr<ScreenCaptureServer> server =
-        ScreenCaptureServer::GetScreenCaptureServerByIdWithLock(notificationId);
-    if (server == nullptr) {
-        MEDIA_LOGW("OnResponse ScreenCaptureServer not exist, notificationId : %{public}d, ButtonName : %{public}s ",
-            notificationId, (buttonOption->GetButtonName()).c_str());
-        return;
-    }
-    if (BUTTON_NAME_STOP.compare(buttonOption->GetButtonName()) == 0) {
-        server->StopScreenCaptureByEvent(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER);
-        return;
-    }
-    if (BUTTON_NAME_MIC.compare(buttonOption->GetButtonName()) == 0) {
-        server->UpdateMicrophoneEnabled();
-        return;
-    }
-}
-
-void NotificationSubscriber::OnDied()
-{
-    MEDIA_LOGI("NotificationSubscriber OnDied");
-}
 
 PrivateWindowListenerInScreenCapture::PrivateWindowListenerInScreenCapture(
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer)
@@ -4591,79 +4554,6 @@ bool ScreenCaptureServer::IsSkipPrivacyWindow()
 #else
     return GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_;
 #endif
-}
-
-ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(
-    std::weak_ptr<ScreenCaptureServer> screenCaptureServer): taskQueObserverCb_("NotifyStopSc")
-{
-    screenCaptureServer_ = screenCaptureServer;
-    taskQueObserverCb_.Start();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " ScreenCaptureObserverCallBack Instances create", FAKE_POINTER(this));
-}
-
-bool ScreenCaptureObserverCallBack::StopAndRelease(AVScreenCaptureStateCode state)
-{
-    MEDIA_LOGI("ScreenCaptureObserverCallBack::StopAndRelease");
-    auto scrServer = screenCaptureServer_.lock();
-    if (scrServer && !scrServer->IsTelInCallSkipList()) {
-        if (scrServer->GetSCServerCaptureState() == AVScreenCaptureState::STOPPED) {
-            MEDIA_LOGI("StopAndRelease repeat, capture is STOPPED.");
-            return true;
-        }
-        scrServer->StopScreenCaptureByEvent(state);
-        scrServer->Release();
-    }
-    return true;
-}
-
-bool ScreenCaptureObserverCallBack::NotifyStopAndRelease(AVScreenCaptureStateCode state)
-{
-    MEDIA_LOGI("ScreenCaptureObserverCallBack::NotifyStopAndRelease START.");
-    auto task = std::make_shared<TaskHandler<void>>([&, this, state] {
-        StopAndRelease(state);
-    });
-    int32_t res = taskQueObserverCb_.EnqueueTask(task);
-    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "NotifyStopAndRelease EnqueueTask failed.");
-    return true;
-}
-
-#ifdef SUPPORT_CALL
-bool ScreenCaptureObserverCallBack::TelCallStateUpdated(bool isInCall)
-{
-    MEDIA_LOGI("ScreenCaptureObserverCallBack::TelCallStateUpdated InCall:%{public}d", isInCall);
-    auto scrServer = screenCaptureServer_.lock();
-    if (scrServer && !scrServer->IsTelInCallSkipList()) {
-        if (scrServer->GetSCServerCaptureState() == AVScreenCaptureState::STOPPED) {
-            MEDIA_LOGI("TelCallStateUpdated: capture is STOPPED.");
-            return true;
-        }
-        scrServer->TelCallStateUpdated(isInCall);
-    }
-    return true;
-}
-
-bool ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated(bool isInCall)
-{
-    MEDIA_LOGD("ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated START InCall:%{public}d", isInCall);
-    auto task = std::make_shared<TaskHandler<void>>([&, this, isInCall] {
-        TelCallStateUpdated(isInCall);
-    });
-    int32_t res = taskQueObserverCb_.EnqueueTask(task);
-    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "NotifyTelCallStateUpdated EnqueueTask failed.");
-    return true;
-}
-#endif
-
-void ScreenCaptureObserverCallBack::Release()
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    taskQueObserverCb_.Stop();
-}
-
-ScreenCaptureObserverCallBack::~ScreenCaptureObserverCallBack()
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
 }
 
 void ScreenRendererAudioStateChangeCallback::SetAudioSource(std::shared_ptr<AudioDataSource> audioSource)

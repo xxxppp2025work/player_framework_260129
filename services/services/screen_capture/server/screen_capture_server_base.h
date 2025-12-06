@@ -43,15 +43,7 @@
 #include "screen_manager.h"
 #include "i_recorder_service.h"
 #include "recorder_server.h"
-#include "notification_content.h"
 #include "notification_helper.h"
-#include "notification_request.h"
-#include "notification_constant.h"
-#include "notification_slot.h"
-#ifdef SUPPORT_CALL
-#include "incall_observer.h"
-#endif
-#include "account_observer.h"
 #include "meta/meta.h"
 #include "audio_stream_manager.h"
 #include "screen_capture_monitor_server.h"
@@ -69,20 +61,10 @@ namespace OHOS {
 namespace Media {
 using namespace Rosen;
 using namespace AudioStandard;
-using namespace OHOS::Notification;
 using OHOS::Security::AccessToken::PrivacyKit;
 
 class ScreenCaptureServer;
 class AudioDataSource;
-
-class NotificationSubscriber : public OHOS::Notification::NotificationLocalLiveViewSubscriber {
-public:
-    void OnConnected() override;
-    void OnDisconnected() override;
-    void OnResponse(int32_t notificationId,
-        OHOS::sptr<OHOS::Notification::NotificationButtonOption> buttonOption) override;
-    void OnDied() override;
-};
 
 enum VideoPermissionState : int32_t {
     START_VIDEO = 0,
@@ -128,27 +110,6 @@ struct StatisticalEventInfo {
     std::string videoResolution;
     StopReason stopReason = StopReason::STOP_REASON_INVALID;
     int32_t startLatency = -1;
-};
-
-#ifdef SUPPORT_CALL
-class ScreenCaptureObserverCallBack : public InCallObserverCallBack, public AccountObserverCallBack {
-#else
-class ScreenCaptureObserverCallBack : public AccountObserverCallBack {
-#endif
-public:
-    explicit ScreenCaptureObserverCallBack(std::weak_ptr<ScreenCaptureServer> screenCaptureServer);
-    ~ScreenCaptureObserverCallBack();
-    bool StopAndRelease(AVScreenCaptureStateCode state) override;
-    bool NotifyStopAndRelease(AVScreenCaptureStateCode state) override;
-#ifdef SUPPORT_CALL
-    bool TelCallStateUpdated(bool isInCall) override;
-    bool NotifyTelCallStateUpdated(bool isInCall) override;
-#endif
-    void Release() override;
-private:
-    std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
-    TaskQueue taskQueObserverCb_;
-    std::mutex mutex_;
 };
 
 class PrivateWindowListenerInScreenCapture : public DisplayManager::IPrivateWindowListener {
