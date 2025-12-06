@@ -655,7 +655,9 @@ int32_t HiPlayerImpl::PrepareAsync()
         MEDIA_LOG_I("HiPlayerImpl::PrepareAsync, do setMute true");
         demuxer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true);
     }
-    if (ret != Status::OK && !isInterruptNeeded_.load()) {
+    isDump_ = (std::string {system::GetParameter("hiplayer_impl_3", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_3 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (isDUmp_ || (ret != Status::OK && !isInterruptNeeded_.load())) {
         OnEvent({"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE, ""});
         return HandleErrorRet(Status::ERROR_UNSUPPORTED_FORMAT, "PrepareAsync error: DoSetSource error");
     }
