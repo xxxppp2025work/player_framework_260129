@@ -3,4 +3,5 @@
 .history
 .idea
 .clang-format
+/.vscode
 
