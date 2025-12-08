@@ -1027,6 +1027,208 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SetMediaMuted_003, TestSize.Level0)
     EXPECT_NE(ret, MSERR_OK);
 }
 
+// @tc.name     Test GetPlayerErrorTypeFromDemuxerFilter
+// @tc.number   PHIUT_GetPlayerErrorTypeFromDemuxerFilter_001
+// @tc.desc     Test GetPlayerErrorTypeFromDemuxerFilter
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromDemuxerFilter_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_DEMUXER_FAILED;
+    event.description = "desc";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::DEM_FMT_ERR);
+    
+    event.param = MSERR_UNSUPPORT_CONTAINER_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::DEM_FMT_ERR);
+    
+    event.param = MSERR_DATA_SOURCE_ERROR_UNKNOWN;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::DEM_PARSE_ERR);
+    
+    event.param = MSERR_DEMUXER_BUFFER_NO_MEMORY;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::DEM_PARSE_ERR);
+    
+    event.param = static_cast<int32_t>(Plugins::NetworkClientErrorCode::ERROR_TIME_OUT);
+    event.description = "";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::NET_ERR);
+
+    event.param = static_cast<int32_t>(Plugins::NetworkClientErrorCode::ERROR_TIME_OUT);
+    event.description = "server";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::NET_ERR);
+
+    event.param = static_cast<int32_t>(Plugins::NetworkClientErrorCode::ERROR_NOT_RETRY);
+    event.description = "";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::NET_ERR);
+
+    event.param = static_cast<int32_t>(Plugins::NetworkClientErrorCode::ERROR_NOT_RETRY);
+    event.description = "server";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::NET_ERR);
+
+    event.param = 999999; // unknown code
+    event.description = "";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+
+    event.param = 999999; // unknown code
+    event.description = "server";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDemuxerFilter(event), PlayerErrorType::NET_ERR);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromAudioDecoder
+// @tc.number   PHIUT_GetPlayerErrorTypeFromAudioDecoder_001
+// @tc.desc     Test GetPlayerErrorTypeFromAudioDecoder
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromAudioDecoder_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_UNSUPPORT_AUD_DEC_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioDecoder(event), PlayerErrorType::AUD_DEC_ERR);
+    
+    event.param = MSERR_DRM_VERIFICATION_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioDecoder(event), PlayerErrorType::DRM_ERR);
+    
+    event.param = 999999; // unknown code
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioDecoder(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromDecoderSurfaceFilter
+// @tc.number   PHIUT_GetPlayerErrorTypeFromDecoderSurfaceFilter_001
+// @tc.desc     Test GetPlayerErrorTypeFromDecoderSurfaceFilter
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromDecoderSurfaceFilter_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_EXT_API9_IO;
+    event.description = "post_processor";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), PlayerErrorType::VPE_ERR);
+    
+    event.param = MSERR_UNSUPPORT_VID_SRC_TYPE;
+    event.description = "post_processor";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), PlayerErrorType::VPE_ERR);
+    
+    event.param = MSERR_UNSUPPORT_VID_DEC_TYPE;
+    event.description = "desc";
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), PlayerErrorType::VID_DEC_ERR);
+    
+    event.param = MSERR_VID_DEC_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), PlayerErrorType::VID_DEC_ERR);
+    
+    event.param = 999999; // unknown code
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromDecoderSurfaceFilter(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromAudioSinkFilter
+// @tc.number   PHIUT_GetPlayerErrorTypeFromAudioSinkFilter_001
+// @tc.desc     Test GetPlayerErrorTypeFromAudioSinkFilter
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromAudioSinkFilter_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_AUD_RENDER_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioSinkFilter(event), PlayerErrorType::AUD_OUTPUT_ERR);
+    
+    event.param = 999999; // unknown code
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioSinkFilter(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromAudioServerSinkPlugin
+// @tc.number   PHIUT_GetPlayerErrorTypeFromAudioServerSinkPlugin_001
+// @tc.desc     Test GetPlayerErrorTypeFromAudioServerSinkPlugin
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromAudioServerSinkPlugin_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_UNSUPPORT_AUD_SAMPLE_RATE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioServerSinkPlugin(event), PlayerErrorType::AUD_OUTPUT_ERR);
+    
+    event.param = MSERR_UNSUPPORT_AUD_CHANNEL_NUM;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioServerSinkPlugin(event), PlayerErrorType::AUD_OUTPUT_ERR);
+    
+    event.param = MSERR_UNSUPPORT_AUD_PARAMS;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioServerSinkPlugin(event), PlayerErrorType::AUD_OUTPUT_ERR);
+    
+    event.param = 999999; // unknown code
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromAudioServerSinkPlugin(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+}
+
+// @tc.name     Test GetPlayerErrorTypeFromEngine
+// @tc.number   PHIUT_GetPlayerErrorTypeFromEngine_001
+// @tc.desc     Test GetPlayerErrorTypeFromEngine
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorTypeFromEngine_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+    event.param = MSERR_SEEK_CONTINUOUS_UNSUPPORTED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), PlayerErrorType::PLAY_ERR);
+    
+    event.param = MSERR_DATA_SOURCE_IO_ERROR;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), PlayerErrorType::PLAY_ERR);
+    
+    event.param = MSERR_INVALID_VAL;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), PlayerErrorType::PLAY_ERR);
+    
+    event.param = MSERR_UNSUPPORT_CONTAINER_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), PlayerErrorType::CONTAINER_ERR);
+    
+    event.param = 999999; // unknown code
+    EXPECT_EQ(hiplayer_->GetPlayerErrorTypeFromEngine(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+}
+
+// @tc.name     Test GetPlayerErrorType (all filters)
+// @tc.number   PHIUT_GetPlayerErrorType_001
+// @tc.desc     Test GetPlayerErrorType, covering all filter branches
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetPlayerErrorType_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    Event event;
+
+    event.srcFilter = "demuxer_filter";
+    event.param = MSERR_DEMUXER_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::DEM_FMT_ERR);
+
+    event.srcFilter = "audioDecoder";
+    event.param = MSERR_UNSUPPORT_AUD_DEC_TYPE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::AUD_DEC_ERR);
+
+    event.srcFilter = "decoderSurface";
+    event.param = MSERR_VID_DEC_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::VID_DEC_ERR);
+
+    event.srcFilter = "surface_decoder_filter";
+    event.param = MSERR_VID_DEC_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::VID_DEC_ERR);
+
+    event.srcFilter = "DecoderSurfaceFilter";
+    event.param = MSERR_VID_DEC_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::VID_DEC_ERR);
+
+    event.srcFilter = "audio_sink_filter";
+    event.param = MSERR_AUD_RENDER_FAILED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::AUD_OUTPUT_ERR);
+
+    event.srcFilter = "audioSinkPlugin";
+    event.param = MSERR_UNSUPPORT_AUD_SAMPLE_RATE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::AUD_OUTPUT_ERR);
+
+    event.srcFilter = "sampleRate isn't supported";
+    event.param = MSERR_UNSUPPORT_AUD_SAMPLE_RATE;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::AUD_OUTPUT_ERR);
+
+    event.srcFilter = "channel isn't supported";
+    event.param = MSERR_UNSUPPORT_AUD_CHANNEL_NUM;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::AUD_OUTPUT_ERR);
+
+    event.srcFilter = "sampleFmt isn't supported";
+    event.param = MSERR_UNSUPPORT_AUD_PARAMS;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::AUD_OUTPUT_ERR);
+
+    event.srcFilter = "engine";
+    event.param = MSERR_SEEK_CONTINUOUS_UNSUPPORTED;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::PLAY_ERR);
+
+    event.srcFilter = "unknown_filter";
+    event.param = 999999;
+    EXPECT_EQ(hiplayer_->GetPlayerErrorType(event), PlayerErrorType::PLAYER_ERROR_UNKNOWN);
+}
+
 // @tc.name     Test ReportAllErrorEvents
 // @tc.number   PHIUT_ReportAllErrorEvents_001
 // @tc.desc     Test all error reporting points from various filters
