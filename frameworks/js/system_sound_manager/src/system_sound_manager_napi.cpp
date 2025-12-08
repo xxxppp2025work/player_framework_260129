@@ -2032,6 +2032,7 @@ static napi_value Init(napi_env env, napi_value exports)
     RingtonePlayerNapi::Init(env, exports);
     SystemToneOptionsNapi::Init(env, exports);
     SystemTonePlayerNapi::Init(env, exports);
+    SystemSoundPlayerNapi::Init(env, exports);
 
     return exports;
 }
