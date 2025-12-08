@@ -45,6 +45,7 @@
 #include "native_avcodec_base.h"
 #include "native_avformat.h"
 #include "pixelmap_native.h"
+#include "avmedia_source.h"
 
 #ifdef __cplusplus
 extern "C" {
