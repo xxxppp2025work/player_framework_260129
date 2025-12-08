@@ -19,6 +19,7 @@
 #include "system_sound_manager.h"
 
 #include "ringtone_player_napi.h"
+#include "system_sound_player_napi.h"
 #include "system_tone_player_napi.h"
 #include "tone_attrs_napi.h"
 #include "tone_haptics_attrs_napi.h"
@@ -90,6 +91,7 @@ private:
     static napi_value Construct(napi_env env, napi_callback_info info);
     static napi_value CreateCustomizedToneAttrs(napi_env env, napi_callback_info info);
     static napi_value GetSystemSoundManager(napi_env env, napi_callback_info info);
+    static napi_value CreateSystemSoundPlayer(napi_env env, napi_callback_info info);
     static napi_status AddNamedProperty(napi_env env, napi_value object, const std::string name, int32_t enumValue);
     static napi_value CreateRingtoneTypeObject(napi_env env);
     static napi_value CreateSystemToneTypeObject(napi_env env);

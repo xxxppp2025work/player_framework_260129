@@ -346,6 +346,7 @@ napi_status SystemSoundManagerNapi::DefineStaticProperties(napi_env env, napi_va
 {
     napi_property_descriptor static_prop[] = {
         DECLARE_NAPI_STATIC_FUNCTION("getSystemSoundManager", GetSystemSoundManager),
+        DECLARE_NAPI_STATIC_FUNCTION("createSystemSoundPlayer", CreateSystemSoundPlayer),
         DECLARE_NAPI_PROPERTY("RingtoneType", CreateRingtoneTypeObject(env)),
         DECLARE_NAPI_PROPERTY("SystemToneType", CreateSystemToneTypeObject(env)),
         DECLARE_NAPI_PROPERTY("ToneHapticsType", CreateToneHapticsTypeObject(env)),
@@ -1063,6 +1064,19 @@ napi_value SystemSoundManagerNapi::CreateCustomizedToneAttrs(napi_env env, napi_
         MEDIA_LOGE("CreateCustomizedToneAttrs: new instance can not be obtained.");
     }
     napi_get_undefined(env, &result);
+    return result;
+}
+
+napi_value SystemSoundManagerNapi::CreateSystemSoundPlayer(napi_env env, napi_callback_info info)
+{
+    napi_value result = nullptr;
+    napi_status status = SystemSoundPlayerNapi::CreateSystemSoundPlayer(env, info, result);
+    if (status == napi_ok) {
+        MEDIA_LOGI("CreateSystemSoundPlayer Success!");
+    } else {
+        MEDIA_LOGE("CreateCustomizedToneAttrs: new instance can not be obtained.");
+        napi_get_undefined(env, &result);
+    }
     return result;
 }
 
@@ -2032,6 +2046,7 @@ static napi_value Init(napi_env env, napi_value exports)
     RingtonePlayerNapi::Init(env, exports);
     SystemToneOptionsNapi::Init(env, exports);
     SystemTonePlayerNapi::Init(env, exports);
+    SystemSoundPlayerNapi::Init(env, exports);
 
     return exports;
 }
