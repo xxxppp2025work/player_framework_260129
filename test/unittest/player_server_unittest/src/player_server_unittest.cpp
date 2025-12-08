@@ -485,5 +485,26 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleResumeDemuxer_001, TestSize.Level1)
     ASSERT_EQ(MSERR_OK, playerServer->HandleResumeDemuxer());
     ASSERT_EQ(Plugins::HST_TIME_NONE, playerServer->pauseTimestamp_);
 }
+
+/**
+* @tc.name  : Test GetPlayerErrorTypeStr API
+* @tc.number: Player_GetPlayerErrorTypeStr_001
+* @tc.desc  : Test GetPlayerErrorTypeStr
+*/
+HWTEST_F(PlayerServerUnitTest, Player_GetPlayerErrorTypeStr_001, TestSize.Level1)
+{
+    PlayerServer server;
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::PLAY_ERR), "PLAY_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::NET_ERR), "NET_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::CONTAINER_ERR), "CONTAINER_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::DEM_FMT_ERR), "DEM_FMT_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::DEM_PARSE_ERR), "DEM_PARSE_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::AUD_DEC_ERR), "AUD_DEC_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::VID_DEC_ERR), "VID_DEC_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::DRM_ERR), "DRM_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::AUD_OUTPUT_ERR), "AUD_OUTPUT_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(PlayerErrorType::VPE_ERR), "VPE_ERR-");
+    EXPECT_EQ(server.GetPlayerErrorTypeStr(static_cast<PlayerErrorType>(-1)), "");
+}
 } // namespace Media
 } // namespace OHOS
