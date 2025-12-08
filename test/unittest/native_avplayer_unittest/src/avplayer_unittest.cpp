@@ -15,6 +15,8 @@
 #define MD "/data/test/ChineseColor_H264_AAC_480p_15fps.mp4"
 #define ISNETWORK_SUBTITLE_URL "http://example.com/subtitle.srt"
 #define LOCAL_SUBTITLE_PATH "/data/test/utf8.srt"
+#define WAIT_TIMEOUT_SHORT 2000
+#define WAIT_TIMEOUT_LONG 5000
 
 #include <condition_variable>
 #include <mutex>
@@ -767,19 +769,21 @@ void AVPlayerMp4UnitTest::SetUpTestCase(void) {}
 
 void AVPlayerMp4UnitTest::TearDownTestCase(void) {}
 
-void AVPlayerMp4UnitTest::SetUp(void) {
+void AVPlayerMp4UnitTest::SetUp(void)
+{
     player_ = OH_AVPlayer_Create();
     OH_AVPlayer_SetOnInfoCallback(player_, OnInfoCallback, this);
 
     int32_t fd = open(MD, O_RDONLY);
     OH_AVPlayer_SetFDSource(player_, fd, 0, -1);
-    WaitForStateWithCV(AVPlayerState::AV_INITIALIZED, 2000);
+    WaitForStateWithCV(AVPlayerState::AV_INITIALIZED, WAIT_TIMEOUT_SHORT);
 
     OH_AVPlayer_Prepare(player_);
-    WaitForStateWithCV(AVPlayerState::AV_PREPARED, 5000);
+    WaitForStateWithCV(AVPlayerState::AV_PREPARED, WAIT_TIMEOUT_LONG);
 }
 
-void AVPlayerMp4UnitTest::TearDown(void) {
+void AVPlayerMp4UnitTest::TearDown(void)
+{
     if (player_ != nullptr) {
         OH_AVPlayer_ReleaseSync(player_);
         player_ = nullptr;

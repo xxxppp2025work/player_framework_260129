@@ -26,7 +26,7 @@ ohos_unittest("native_avmetadataextractor_unit_test") {
     "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/player",
     "$MEDIA_PLAYER_ROOT_DIR/test/unittest/common/include",
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c",
-    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/avmetadatahelper",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/mediasource",
     "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/common",
   ]
 

@@ -126,7 +126,8 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
     std::string urlTmp = requestObj->request_->GetUrl();
     char* urlCopy = static_cast<char*>(malloc(urlTmp.size() + 1));
     CHECK_AND_RETURN_RET_LOG(urlCopy != nullptr, AV_ERR_INVALID_VAL, "malloc failed");
-    memcpy_s(urlCopy, urlTmp.size() + 1, urlTmp.c_str(), urlTmp.size() + 1);
+    int ret = memcpy_s(urlCopy, urlTmp.size() + 1, urlTmp.c_str(), urlTmp.size() + 1);
+    CHECK_AND_RETURN_RET_LOG(ret == 0, AV_ERR_INVALID_VAL, "memcpy_s failed");
     *url = urlCopy;
     return AV_ERR_OK;
 }
@@ -278,7 +279,7 @@ OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_
 
 class NativeAVDataSource : public OHOS::Media::IMediaDataSource {
 public:
-    NativeAVDataSource(OH_AVDataSource* dataSource)
+    explicit NativeAVDataSource(OH_AVDataSource* dataSource)
         : dataSource_(dataSource) {}
     
     virtual ~NativeAVDataSource() = default;

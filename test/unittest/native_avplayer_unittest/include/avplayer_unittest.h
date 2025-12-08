@@ -49,7 +49,8 @@ public:
     // Wait for player to reach target state within timeoutMs milliseconds
     void WaitForStateWithCV(AVPlayerState targetState, int32_t timeoutMs);
     // Callback function for player info events
-    static void OnInfoCallback(OH_AVPlayer *player, AVPlayerOnInfoType type, OH_AVFormat* infoBody, void *userData) {
+    static void OnInfoCallback(OH_AVPlayer *player, AVPlayerOnInfoType type, OH_AVFormat* infoBody, void *userData)
+    {
         auto *test = static_cast<AVPlayerMp4UnitTest*>(userData);
         if (type == AV_INFO_TYPE_STATE_CHANGE) {
             int32_t state;
@@ -57,7 +58,7 @@ public:
 
             std::lock_guard<std::mutex> lock(test->mutex_);
             test->currentState_ = static_cast<AVPlayerState>(state);
-            test->cv_.notify_all();  // 鍞ら啋绛夊緟绾跨▼
+            test->cv_.notify_all();
         }
     }
 protected:

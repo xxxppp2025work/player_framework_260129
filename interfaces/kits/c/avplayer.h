@@ -816,7 +816,7 @@ OH_AVFormat *OH_AVSeiMessage_GetSEI(OH_AVSeiMessageArray *message, uint32_t inde
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr, or Parameter errord.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if Operation not allowed.
  *         {@link AV_ERR_UNSUPPORTED} if Super resolution is not supported.
- *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in 
+ *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in
  *         {@link PlaybackStrategy}.
  * @since 23
  */
@@ -832,7 +832,7 @@ OH_AVErrCode OH_AVPlayer_SetTargetVideoWindowSize(OH_AVPlayer *player, int32_t w
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr, or Parameter error.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if Operation not allowed.
  *         {@link AV_ERR_SUPER_RESOLUTION_UNSUPPORTED} if Super resolution is not supported.
- *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in 
+ *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in
  *         {@link PlaybackStrategy}.
  * @since 23
  */
