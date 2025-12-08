@@ -2288,7 +2288,7 @@ int32_t HiPlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetri
         playbackStatisticMetrics.PutLongValue("total_playback_time", playTotalDuration_);
         playbackStatisticMetrics.PutIntValue("loading_count", downloadInfo.loadingCount);
         playbackStatisticMetrics.PutLongValue("total_loading_time", downloadInfo.totalLoadingTime);
-        playbackStatisticMetrics.PutLongValue("total_loading_Bytes", downloadInfo.totalDownLoadBytes);
+        playbackStatisticMetrics.PutLongValue("total_loading_Bytes", downloadInfo.totalDownloadBytes);
         int64_t stallingCount = 0;
         dfxAgent_->GetTotalStallingTimes(&stallingCount);
         playbackStatisticMetrics.PutIntValue("stalling_count", stallingCount);
