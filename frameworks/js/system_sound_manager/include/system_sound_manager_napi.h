@@ -19,6 +19,7 @@
 #include "system_sound_manager.h"
 
 #include "ringtone_player_napi.h"
+#include "system_sound_player_napi.h"
 #include "system_tone_player_napi.h"
 #include "tone_attrs_napi.h"
 #include "tone_haptics_attrs_napi.h"
