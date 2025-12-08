@@ -923,17 +923,17 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetShowFirstFrameOnPrepare(OH_AVPlaybackStrat
 
 OH_AVErrCode OH_AVPlaybackStrategy_GetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, int32_t ms);
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double ms);
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, int32_t *ms);
+OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *ms);
 
 OH_AVErrCode OH_AVPlaybackStrategy_SetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool enabled);
 
 OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, int32_t ms);
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double ms);
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, int32_t *ms);
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *ms);
 
 OH_AVErrCode OH_AVPlaybackStrategy_SetKeepDecodingOnMute(OH_AVPlaybackStrategy *strategy, bool enabled);
 

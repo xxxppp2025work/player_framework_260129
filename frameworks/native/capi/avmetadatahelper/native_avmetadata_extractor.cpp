@@ -299,7 +299,8 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
         .isSupportFlip = outputParams->isSupportFlip,
     };
 
-    auto pixelMapInner = extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(options), param);
+    auto pixelMapInner =
+        extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(options), param);
     CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNSUPPORTED_FORMAT, "aVMetadataHelper FetchFrame failed");
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);

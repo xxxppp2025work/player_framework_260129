@@ -40,7 +40,7 @@ public:
         return AV_ERR_OK;
     }
     uint64_t GetUniqueId() override
-    { 
+    {
         return 1;
     }
     std::string GetUrl() override

@@ -13,7 +13,12 @@
  * limitations under the License.
  */
 #define MD "/data/test/ChineseColor_H264_AAC_480p_15fps.mp4"
+#define ISNETWORK_SUBTITLE_URL "http://example.com/subtitle.srt"
+#define LOCAL_SUBTITLE_PATH "/data/test/utf8.srt"
 
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include <fcntl.h>
 #include "gtest/gtest.h"
 #include "avplayer.h"
@@ -54,7 +59,7 @@ HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetMediaSourceTest, TestSize.Level1)
     ASSERT_NE(header, nullptr);
     OH_AVMediaSource* mediaSource = OH_AVMediaSource_CreateWithUrl(url, header);
     ASSERT_NE(mediaSource, nullptr);
-    
+
     OH_AVPlayer* player = OH_AVPlayer_Create();
     ASSERT_NE(player, nullptr);
     int ret = OH_AVPlayer_SetMediaSource(player, mediaSource);
@@ -241,7 +246,7 @@ HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetAmplitudeUpdateCallback_0300, TestSize
 
     auto amplitudeCallback = [](OH_AVPlayer* player, int *amp, int count, void* userData) {
     };
-    
+
     OH_AVErrCode ret = OH_AVPlayer_SetAmplitudeUpdateCallback(player, amplitudeCallback, nullptr);
     EXPECT_EQ(AV_ERR_OK, ret);
 
@@ -307,7 +312,7 @@ HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetTargetVideoWindowSizeTest, TestSize.Le
 
     player->state_ = PLAYER_STATE_ERROR;
     EXPECT_EQ(OH_AVPlayer_SetTargetVideoWindowSize(player, width, height), AV_ERR_OPERATE_NOT_PERMIT);
-    
+
     player->state_ = PLAYER_STOPPED;
     EXPECT_EQ(OH_AVPlayer_SetTargetVideoWindowSize(player, width, height), AV_ERR_OK);
 }
@@ -568,7 +573,7 @@ HWTEST_F(AVPlayerUnitTest, PreferredBufferDurationForPlaying_SetGetTest, TestSiz
     EXPECT_EQ(OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(nullptr, value), AV_ERR_INVALID_VAL);
     EXPECT_EQ(OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(strategy, value), AV_ERR_OK);
 
-    int32_t outValue = 0;
+    double outValue = 0;
     EXPECT_EQ(OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(nullptr, &outValue), AV_ERR_INVALID_VAL);
     EXPECT_EQ(OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(strategy, nullptr), AV_ERR_INVALID_VAL);
     EXPECT_EQ(OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(strategy, &outValue), AV_ERR_OK);
@@ -592,7 +597,7 @@ HWTEST_F(AVPlayerUnitTest, ThresholdForAutoQuickPlay_SetGetTest, TestSize.Level1
     EXPECT_EQ(OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(nullptr, threshold), AV_ERR_INVALID_VAL);
     EXPECT_EQ(OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(strategy, threshold), AV_ERR_OK);
 
-    int32_t outThreshold = 0;
+    double outThreshold = 0;
     EXPECT_EQ(OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(nullptr, &outThreshold), AV_ERR_INVALID_VAL);
     EXPECT_EQ(OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(strategy, nullptr), AV_ERR_INVALID_VAL);
     EXPECT_EQ(OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(strategy, &outThreshold), AV_ERR_OK);
@@ -756,4 +761,542 @@ HWTEST_F(AVPlayerUnitTest, KeepDecodingOnMute_SetGetTest, TestSize.Level1)
 
     OH_AVErrCode err = OH_AVPlaybackStrategy_Destroy(strategy);
     ASSERT_EQ(err, AV_ERR_OK);
+}
+
+void AVPlayerMp4UnitTest::SetUpTestCase(void) {}
+
+void AVPlayerMp4UnitTest::TearDownTestCase(void) {}
+
+void AVPlayerMp4UnitTest::SetUp(void) {
+    player_ = OH_AVPlayer_Create();
+    OH_AVPlayer_SetOnInfoCallback(player_, OnInfoCallback, this);
+
+    int32_t fd = open(MD, O_RDONLY);
+    OH_AVPlayer_SetFDSource(player_, fd, 0, -1);
+    WaitForStateWithCV(AVPlayerState::AV_INITIALIZED, 2000);
+
+    OH_AVPlayer_Prepare(player_);
+    WaitForStateWithCV(AVPlayerState::AV_PREPARED, 5000);
+}
+
+void AVPlayerMp4UnitTest::TearDown(void) {
+    if (player_ != nullptr) {
+        OH_AVPlayer_ReleaseSync(player_);
+        player_ = nullptr;
+    }
+}
+
+void AVPlayerMp4UnitTest::WaitForStateWithCV(AVPlayerState targetState, int32_t timeoutMs)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto timeout = std::chrono::milliseconds(timeoutMs);
+
+    bool success = cv_.wait_for(lock, timeout, [this, targetState]() {
+        return currentState_ == targetState;
+    });
+
+    ASSERT_TRUE(success) << "Timeout waiting for state " << targetState;
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetPlaybackRangeTest001
+ * @tc.desc: Test set playback range
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_SetPlaybackRangeTest001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetPlaybackRange(player_, 0, 100, 1);
+    ASSERT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetPlaybackRangeTest002
+ * @tc.desc: Test set playback range with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetPlaybackRangeTest002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetPlaybackRange(player, 0, 100, 1);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetPlaybackRangeTest003
+ * @tc.desc: Test set playback range with invalid state
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetPlaybackRangeTest003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetPlaybackRange(player, 0, 100, 1);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetPlaybackRangeTest004
+ * @tc.desc: Test set playback range with invalid mSecondsStart
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_SetPlaybackRangeTest004, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetPlaybackRange(player_, -1, 100, 1);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetPlaybackRangeTest005
+ * @tc.desc: Test set playback range with invalid mSecondsEnd
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_SetPlaybackRangeTest005, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetPlaybackRange(player_, 0, -1, 1);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetMediaMutedTest001
+ * @tc.desc: Test set media muted
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_SetMediaMutedTest001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetMediaMuted(player_, OH_MediaType::MEDIA_TYPE_AUD, true);
+    ASSERT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetMediaMutedTest002
+ * @tc.desc: Test set media muted with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetMediaMutedTest002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetMediaMuted(player, OH_MediaType::MEDIA_TYPE_AUD, true);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SetMediaMutedTest003
+ * @tc.desc: Test set media muted with state is invalid
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SetMediaMutedTest003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SetMediaMuted(player, OH_MediaType::MEDIA_TYPE_AUD, true);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddUrlSubtitleSource001
+ * @tc.desc: Test add subtitle source from network url with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_AddUrlSubtitleSource001, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    const char* url = "nullptr";
+    OH_AVErrCode ret = OH_AVPlayer_AddUrlSubtitleSource(player, url);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddUrlSubtitleSource002
+ * @tc.desc: Test add subtitle source from network url with url is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_AddUrlSubtitleSource002, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    const char* url = nullptr;
+    OH_AVErrCode ret = OH_AVPlayer_AddUrlSubtitleSource(player, url);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddUrlSubtitleSource003
+ * @tc.desc: Test add subtitle source from network url with url is invalid
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_AddUrlSubtitleSource003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    const char* url = "nullptr";
+    OH_AVErrCode ret = OH_AVPlayer_AddUrlSubtitleSource(player, url);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddUrlSubtitleSourceWithNetWork001
+ * @tc.desc: Test add subtitle source from network url
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_AddUrlSubtitleSourceWithNetWork001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    const char* url = ISNETWORK_SUBTITLE_URL;
+    OH_AVErrCode ret = OH_AVPlayer_AddUrlSubtitleSource(player_, url);
+    ASSERT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddUrlSubtitleSourceWithFd001
+ * @tc.desc: Test add subtitle source from fd url
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_AddUrlSubtitleSourceWithFd001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    int32_t fd = open(LOCAL_SUBTITLE_PATH, O_RDONLY);
+    std::string fdUrl = "fd://" + std::to_string(fd);
+    const char* url = fdUrl.c_str();
+    OH_AVErrCode ret = OH_AVPlayer_AddUrlSubtitleSource(player_, url);
+    ASSERT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddUrlSubtitleSourceWithFd002
+ * @tc.desc: Test add subtitle source from fd url with invalid fd
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_AddUrlSubtitleSourceWithFd002, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    std::string fdUrl = "fd://";
+    const char* url = fdUrl.c_str();
+    OH_AVErrCode ret = OH_AVPlayer_AddUrlSubtitleSource(player_, url);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddFdSubtitleSource001
+ * @tc.desc: Test add subtitle source from fd
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_AddFdSubtitleSource001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    int32_t fd = open(LOCAL_SUBTITLE_PATH, O_RDONLY);
+    int64_t offset = 0;
+    int64_t size = -1;
+    OH_AVErrCode ret = OH_AVPlayer_AddFdSubtitleSource(player_, fd, offset, size);
+    close(fd);
+    ASSERT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_AddFdSubtitleSource002
+ * @tc.desc: Test add subtitle source from fd with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_AddFdSubtitleSource002, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    int32_t fd = open(LOCAL_SUBTITLE_PATH, O_RDONLY);
+    int64_t offset = 0;
+    int64_t size = -1;
+    OH_AVErrCode ret = OH_AVPlayer_AddFdSubtitleSource(player, fd, offset, size);
+    close(fd);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_IsSeekContinuousSupported001
+ * @tc.desc: Test is seek continuous supported with is false
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_IsSeekContinuousSupported001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    bool isSeek = OH_AVPlayer_IsSeekContinuousSupported(player_);
+    ASSERT_EQ(false, isSeek);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_IsSeekContinuousSupported002
+ * @tc.desc: Test is seek continuous supported with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_IsSeekContinuousSupported002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    bool isSeek = OH_AVPlayer_IsSeekContinuousSupported(player);
+    ASSERT_EQ(false, isSeek);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_IsSeekContinuousSupported003
+ * @tc.desc: Test is seek continuous supported with isReleased is ture
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_IsSeekContinuousSupported003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVPlayer_ReleaseSync(player);
+    bool isSeek = OH_AVPlayer_IsSeekContinuousSupported(player);
+    ASSERT_EQ(false, isSeek);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SelectTrackWithMode001
+ * @tc.desc: Test set Track with mode
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_SelectTrackWithMode001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SelectTrackWithMode(player_, 0, AV_TRACK_SWITCH_MODE_SMOOTH);
+    ASSERT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SelectTrackWithMode002
+ * @tc.desc: Test set Track with mode with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SelectTrackWithMode002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SelectTrackWithMode(player, 0, AV_TRACK_SWITCH_MODE_SMOOTH);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SelectTrackWithMode003
+ * @tc.desc: Test set Track with mode with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SelectTrackWithMode003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SelectTrackWithMode(player, -1, AV_TRACK_SWITCH_MODE_SMOOTH);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SelectTrackWithMode004
+ * @tc.desc: Test set Track with mode with mode is invalid
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SelectTrackWithMode004, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SelectTrackWithMode(player, 0, static_cast<AVPlayerTrackSwitchMode>(3));
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_SelectTrackWithMode005
+ * @tc.desc: Test set Track with mode with mode is invalid
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_SelectTrackWithMode005, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_SelectTrackWithMode(player, 0, AV_TRACK_SWITCH_MODE_SMOOTH);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackInfo001
+ * @tc.desc: Test get playback info
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackInfo001, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVFormat *avformat = OH_AVPlayer_GetPlaybackInfo(player);
+    ASSERT_NE(avformat, nullptr);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackInfo002
+ * @tc.desc: Test get playback info with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackInfo002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    OH_AVFormat *avformat = OH_AVPlayer_GetPlaybackInfo(player);
+    ASSERT_EQ(avformat, nullptr);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetTrackCount001
+ * @tc.desc: Test get track count
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetTrackCount001, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    uint32_t trackCount = OH_AVPlayer_GetTrackCount(player);
+    ASSERT_EQ(trackCount, 0);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetTrackCount002
+ * @tc.desc: Test get track count with not 0
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_GetTrackCount002, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    uint32_t trackCount = OH_AVPlayer_GetTrackCount(player_);
+    ASSERT_NE(trackCount, 0);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetTrackCount003
+ * @tc.desc: Test get track count with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetTrackCount003, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    uint32_t trackCount = OH_AVPlayer_GetTrackCount(player);
+    ASSERT_EQ(trackCount, 0);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetTrackFormat001
+ * @tc.desc: Test get track format
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetTrackFormat001, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVFormat *avformat = OH_AVPlayer_GetTrackFormat(player, 0);
+    ASSERT_EQ(avformat, nullptr);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetTrackFormat002
+ * @tc.desc: Test get track format with not nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_GetTrackFormat002, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    OH_AVFormat *avformat = OH_AVPlayer_GetTrackFormat(player_, 0);
+    ASSERT_NE(avformat, nullptr);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetTrackFormat003
+ * @tc.desc: Test get track format with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetTrackFormat003, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    OH_AVFormat *avformat = OH_AVPlayer_GetTrackFormat(player, 0);
+    ASSERT_EQ(avformat, nullptr);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackSpeed001
+ * @tc.desc: Test get playback speed
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackSpeed001, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    AVPlaybackSpeed speed = AV_SPEED_FORWARD_0_75_X;
+    OH_AVErrCode ret = OH_AVPlayer_GetPlaybackSpeed(player, &speed);
+    ASSERT_EQ(AV_ERR_OK, ret);
+    ASSERT_EQ(speed, AV_SPEED_FORWARD_1_00_X);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackSpeed002
+ * @tc.desc: Test get playback speed with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackSpeed002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    AVPlaybackSpeed speed = AV_SPEED_FORWARD_0_75_X;
+    OH_AVErrCode ret = OH_AVPlayer_GetPlaybackSpeed(player, &speed);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+    ASSERT_EQ(speed, AV_SPEED_FORWARD_0_75_X);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackSpeed003
+ * @tc.desc: Test get playback speed with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackSpeed003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    OH_AVErrCode ret = OH_AVPlayer_GetPlaybackSpeed(player, nullptr);
+    ASSERT_EQ(AV_ERR_INVALID_VAL, ret);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackPosition001
+ * @tc.desc: Test get playback position
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerMp4UnitTest, OH_AVPlayer_GetPlaybackPosition001, Level1)
+{
+    ASSERT_NE(player_, nullptr);
+    int32_t position = OH_AVPlayer_GetPlaybackPosition(player_);
+    ASSERT_EQ(position, 0);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackPosition002
+ * @tc.desc: Test get playback position with player is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackPosition002, Level1)
+{
+    OH_AVPlayer *player = nullptr;
+    ASSERT_EQ(player, nullptr);
+    int32_t position = OH_AVPlayer_GetPlaybackPosition(player);
+    ASSERT_EQ(position, -1);
+}
+
+/**
+ * @tc.name: OH_AVPlayer_GetPlaybackPosition003
+ * @tc.desc: Test get playback position with state is invalid
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVPlayerUnitTest, OH_AVPlayer_GetPlaybackPosition003, Level1)
+{
+    OH_AVPlayer *player = OH_AVPlayer_Create();
+    ASSERT_NE(player, nullptr);
+    int32_t position = OH_AVPlayer_GetPlaybackPosition(player);
+    ASSERT_EQ(position, -1);
 }

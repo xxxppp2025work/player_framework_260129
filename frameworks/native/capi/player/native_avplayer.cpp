@@ -36,6 +36,7 @@ namespace {
     constexpr int32_t UNSUPPORT_FORMAT_ERROR_CODE = 331350544;
     constexpr int32_t AVPLAYER_ERR_UNSUPPORT = 9;
     constexpr int32_t PLAY_RANGE_DEFAULT_VALUE = -1;
+    constexpr int32_t MIN_AUTO_QUICK_PLAY_THRESHOLD = 2;
 }
 
 using namespace OHOS::Media;
@@ -1803,7 +1804,6 @@ bool CanSetPlayRange(OH_AVPlayer *player)
             state == AVPlayerState::AV_PAUSED ||
             state == AVPlayerState::AV_STOPPED ||
             state == AVPlayerState::AV_COMPLETED);
-
 }
 
 PlayerSeekMode TransferSeekMode(bool closestRange)
@@ -1901,7 +1901,7 @@ OH_AVErrCode OH_AVPlayer_SelectTrackWithMode(OH_AVPlayer *player, int32_t index,
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     CHECK_AND_RETURN_RET_LOG(index >= 0, AV_ERR_INVALID_VAL, "invalid parameters, please check the track index");
     CHECK_AND_RETURN_RET_LOG(!(mode < AV_TRACK_SWITCH_MODE_SMOOTH || mode > AV_TRACK_SWITCH_MODE_CLOSEST),
-        AV_ERR_TIMEOUT, "invalid parameters, please switch seek mode");
+        AV_ERR_INVALID_VAL, "invalid parameters, please switch seek mode");
     bool isControllable = CanSetPlayRange(player);
     CHECK_AND_RETURN_RET_LOG(isControllable, AV_ERR_INVALID_VAL,
         "current state is not prepared/playing/paused/completed, unsupport set media muted operation");
@@ -2020,13 +2020,14 @@ OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy)
     return AV_ERR_OK;
 }
 
-static OH_AVErrCode ConvertToInternalStrategy(OHOS::Media::AVPlayStrategy *internalStrategy, OH_AVPlaybackStrategy *strategy)
+static OH_AVErrCode ConvertToInternalStrategy(OHOS::Media::AVPlayStrategy *internalStrategy,
+    OH_AVPlaybackStrategy *strategy)
 {
     CHECK_AND_RETURN_RET_LOG(internalStrategy != nullptr, AV_ERR_INVALID_VAL, "internalStrategy is nullptr");
     internalStrategy->preferredWidth = strategy->preferredWidth;
     internalStrategy->preferredHeight = strategy->preferredHeight;
     internalStrategy->preferredBufferDuration = strategy->preferredBufferDuration;
-    internalStrategy->preferredBufferDurationForPlaying = 
+    internalStrategy->preferredBufferDurationForPlaying =
         (strategy->preferredBufferDurationForPlaying >= 0) ? strategy->preferredBufferDurationForPlaying : -1;
     internalStrategy->thresholdForAutoQuickPlay =
         (strategy->thresholdForAutoQuickPlay >= 0) ? strategy->thresholdForAutoQuickPlay : -1;
@@ -2035,9 +2036,9 @@ static OH_AVErrCode ConvertToInternalStrategy(OHOS::Media::AVPlayStrategy *inter
     internalStrategy->enableSuperResolution = strategy->enableSuperResolution;
     internalStrategy->mutedMediaType = static_cast<OHOS::Media::MediaType>(strategy->mutedMediaType);
     internalStrategy->keepDecodingOnMute = strategy->keepDecodingOnMute;
-    internalStrategy->preferredAudioLanguage = 
+    internalStrategy->preferredAudioLanguage =
         (strategy->preferredAudioLanguage != nullptr) ? strategy->preferredAudioLanguage : std::string();
-    internalStrategy->preferredSubtitleLanguage = 
+    internalStrategy->preferredSubtitleLanguage =
         (strategy->preferredSubtitleLanguage != nullptr) ? strategy->preferredSubtitleLanguage : std::string();
     return AV_ERR_OK;
 }
@@ -2062,15 +2063,13 @@ OH_AVErrCode OH_AVPlayer_SetPlaybackStrategy(OH_AVPlayer *player, OH_AVPlaybackS
             strategy->preferredBufferDurationForPlaying > 0 &&
             strategy->preferredBufferDurationForPlaying > strategy->preferredBufferDuration),
         AV_ERR_INVALID_VAL,
-        "playing duration is above buffer duration or below zero"
-    );
+        "playing duration is above buffer duration or below zero");
     CHECK_AND_RETURN_RET_LOG (
         strategy->thresholdForAutoQuickPlay == -1 ||
             (strategy->thresholdForAutoQuickPlay >= strategy->preferredBufferDurationForPlaying &&
-            strategy->thresholdForAutoQuickPlay >= 2),
+            strategy->thresholdForAutoQuickPlay >= MIN_AUTO_QUICK_PLAY_THRESHOLD),
         AV_ERR_INVALID_VAL,
-        "thresholdForAutoQuickPlay is invalid"
-    );
+        "thresholdForAutoQuickPlay is invalid");
 
     OHOS::Media::AVPlayStrategy internalStrategy;
     OH_AVErrCode convertRet = ConvertToInternalStrategy(&internalStrategy, strategy);
@@ -2123,31 +2122,31 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrat
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, int32_t value)
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double value)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     strategy->preferredBufferDurationForPlaying = value;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, int32_t *value)
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *value)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr && value != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *value = static_cast<int32_t>(strategy->preferredBufferDurationForPlaying);
+    *value = static_cast<double>(strategy->preferredBufferDurationForPlaying);
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, int32_t value)
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double value)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     strategy->thresholdForAutoQuickPlay = value;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, int32_t *value)
+OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *value)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr && value != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *value = static_cast<int32_t>(strategy->thresholdForAutoQuickPlay);
+    *value = static_cast<double>(strategy->thresholdForAutoQuickPlay);
     return AV_ERR_OK;
 }
 
@@ -2305,7 +2304,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
             int scanFd = -1;
             long long scanOffset = 0;
             long long scanSize = 0;
-            int matched = sscanf(url.c_str(), "fd://%d?offset=%lld&size=%lld", &scanFd, &scanOffset, &scanSize);
+            int matched = sscanf_s(url.c_str(), "fd://%d?offset=%lld&size=%lld", &scanFd, &scanOffset, &scanSize);
             if (matched == 3) {
                 fd = scanFd;
                 offset = scanOffset;

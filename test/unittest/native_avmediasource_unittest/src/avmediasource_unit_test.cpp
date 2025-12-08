@@ -386,7 +386,7 @@ HWTEST_F(NativeAVMediaSourceUnitTest, OH_AVMediaSourceLoadingRequest_RespondData
     ASSERT_NE(ndkRequest, nullptr);
     int64_t uuid = 12345;
     int64_t offset = 0;
-    uint8_t testData[8] = {1,2,3,4,5,6,7,8};
+    uint8_t testData[8] = {1, 2, 3, 4, 5, 6, 7, 8};
     uint64_t dataSize = sizeof(testData);
     int32_t ret = OH_AVMediaSourceLoadingRequest_RespondData(ndkRequest, uuid, offset, testData, dataSize);
     ASSERT_EQ(ret, AV_ERR_OK);
@@ -461,7 +461,7 @@ HWTEST_F(NativeAVMediaSourceUnitTest, AVMediaSourceLoadingRequest_FinishLoading_
 
 /**
  * @tc.name: OH_AVMediaSourceLoader_Create_0001
- * @tc.desc: Test create a mediasource loader object 
+ * @tc.desc: Test create a mediasource loader object
  * @tc.type: FUNC
  */
 HWTEST_F(NativeAVMediaSourceUnitTest, OH_AVMediaSourceLoader_Create_001, Level0)
