@@ -48,6 +48,7 @@ const int32_t RINGTONEPARA_SIZE = 64;
 const int32_t INVALID_DATASHARE = -2;
 const int32_t OPEN_FAILED = -3;
 const int32_t QUERY_FAILED = -4;
+const int32_t HAPTIC_PLAYERS_OVERFLOW = -5; // Used for haptic player overflow.
 
 int32_t SystemSoundManagerUtils::GetCurrentUserId()
 {
