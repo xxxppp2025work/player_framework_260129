@@ -31,8 +31,9 @@ namespace {
     constexpr uint32_t ERROR_CODE_API9_MAP_LENGTH = 23;
     constexpr uint32_t STATE_MAP_LENGTH = 9;
     constexpr uint32_t INFO_TYPE_LENGTH = 20;
-    constexpr uint32_t MEDIA_TYPE_LENGTH = 3;
+    constexpr uint32_t MEDIA_TYPE_LENGTH = 5;
     constexpr uint32_t SWITCH_MODE_LENGTH = 3;
+    constexpr uint32_t FD_MATCHED_LENGTH = 3;
     constexpr int32_t UNSUPPORT_FORMAT_ERROR_CODE = 331350544;
     constexpr int32_t AVPLAYER_ERR_UNSUPPORT = 9;
     constexpr int32_t PLAY_RANGE_DEFAULT_VALUE = -1;
@@ -102,8 +103,8 @@ typedef struct PlayerOnInfoTypeConvert {
 } PlayerOnInfoTypeConvert;
 
 typedef struct MediaTypeConvert {
-    OHOS::Media::MediaType mediaType;
     OH_MediaType ohMediaType;
+    OHOS::Media::MediaType mediaType;
 } MediaTypeConvert;
 
 typedef struct SwitchModeConvert {
@@ -120,7 +121,7 @@ typedef struct OH_AVPlaybackStrategy {
     bool preferredHdr = false;
     bool showFirstFrameOnPrepare = false;
     bool enableSuperResolution = false;
-    OHOS::Media::MediaType mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    OH_MediaType mutedMediaType = OH_MediaType::MEDIA_TYPE_AUXILIARY;
     const char* preferredAudioLanguage = "";
     const char* preferredSubtitleLanguage = "";
     bool keepDecodingOnMute = false;
@@ -188,9 +189,11 @@ static const PlayerOnInfoTypeConvert ON_INFO_TYPE[INFO_TYPE_LENGTH] = {
 };
 
 static const MediaTypeConvert MEDIA_TYPE_MAP[MEDIA_TYPE_LENGTH] = {
-    { OHOS::Media::MediaType::MEDIA_TYPE_AUD, OH_MediaType::MEDIA_TYPE_AUD },
-    { OHOS::Media::MediaType::MEDIA_TYPE_VID, OH_MediaType::MEDIA_TYPE_VID },
-    { OHOS::Media::MediaType::MEDIA_TYPE_SUBTITLE, OH_MediaType::MEDIA_TYPE_SUBTITLE },
+    { OH_MediaType::MEDIA_TYPE_AUD, OHOS::Media::MediaType::MEDIA_TYPE_AUD },
+    { OH_MediaType::MEDIA_TYPE_VID, OHOS::Media::MediaType::MEDIA_TYPE_VID },
+    { OH_MediaType::MEDIA_TYPE_SUBTITLE, OHOS::Media::MediaType::MEDIA_TYPE_SUBTITLE },
+    { OH_MediaType::MEDIA_TYPE_TIMED_METADATA, OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT },
+    { OH_MediaType::MEDIA_TYPE_AUXILIARY, OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT },
 };
 
 static const SwitchModeConvert SWITCH_MODE_MAP[SWITCH_MODE_LENGTH] = {
@@ -256,7 +259,7 @@ public:
         : callback_(callback), userData_(userData) {}
     virtual ~NativeAVPlayerOnInfoCallback() = default;
 
-    void OnInfo(OH_AVPlayer *player, AVPlayerOnInfoType infoType, OH_AVFormat *infoBody)
+    void OnInfo(OH_AVPlayer *player, AVPlayerOnInfoType infoType, OH_AVFormat* infoBody)
     {
         CHECK_AND_RETURN(player != nullptr && callback_ != nullptr);
         callback_(player, infoType, infoBody, userData_);
@@ -373,7 +376,7 @@ private:
 
 class NativeAVDataSource : public OHOS::Media::IMediaDataSource {
 public:
-    NativeAVDataSource(OH_AVDataSourceExt* dataSourceExt, void *userData)
+    NativeAVDataSource(OH_AVDataSourceExt* dataSourceExt, void* userData)
         : dataSourceExt_(dataSourceExt), userData_(userData) {}
     
     virtual ~NativeAVDataSource() = default;
@@ -1709,7 +1712,7 @@ OH_AVErrCode OH_AVPlayer_SetLoudnessGain(OH_AVPlayer *player, float loudnessGain
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlayer_SetDataSource(OH_AVPlayer *player, OH_AVDataSourceExt *datasrc, void *userData)
+OH_AVErrCode OH_AVPlayer_SetDataSource(OH_AVPlayer *player, OH_AVDataSourceExt* datasrc, void* userData)
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
@@ -1864,6 +1867,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaMuted(OH_AVPlayer *player, OH_MediaType type, b
     for (uint32_t i = 0; i < MEDIA_TYPE_LENGTH; i++) {
         if (MEDIA_TYPE_MAP[i].ohMediaType == type) {
             type_ = MEDIA_TYPE_MAP[i].mediaType;
+            break;
         }
     }
     int32_t ret = playerObj->player_->SetMediaMuted(type_, muted);
@@ -2042,7 +2046,12 @@ static OH_AVErrCode ConvertToInternalStrategy(OHOS::Media::AVPlayStrategy *inter
     internalStrategy->preferredHdr = strategy->preferredHdr;
     internalStrategy->showFirstFrameOnPrepare = strategy->showFirstFrameOnPrepare;
     internalStrategy->enableSuperResolution = strategy->enableSuperResolution;
-    internalStrategy->mutedMediaType = static_cast<OHOS::Media::MediaType>(strategy->mutedMediaType);
+    for (uint32_t i = 0; i < MEDIA_TYPE_LENGTH; i++) {
+        if (MEDIA_TYPE_MAP[i].ohMediaType == strategy->mutedMediaType) {
+            internalStrategy->mutedMediaType = MEDIA_TYPE_MAP[i].mediaType;
+            break;
+        }
+    }
     internalStrategy->keepDecodingOnMute = strategy->keepDecodingOnMute;
     internalStrategy->preferredAudioLanguage =
         (strategy->preferredAudioLanguage != nullptr) ? strategy->preferredAudioLanguage : std::string();
@@ -2204,7 +2213,7 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy *stra
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     CHECK_AND_RETURN_RET_LOG(mediaType >= OH_MediaType::MEDIA_TYPE_AUD &&
-        mediaType <= OH_MediaType::MEDIA_TYPE_MAX_COUNT, AV_ERR_INVALID_VAL, "invalid MediaType value");
+        mediaType <= OH_MediaType::MEDIA_TYPE_AUXILIARY, AV_ERR_INVALID_VAL, "invalid MediaType value");
     strategy->mutedMediaType = mediaType;
     return AV_ERR_OK;
 }
@@ -2295,7 +2304,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
     MediaSourceObject *mediaSourceObj = static_cast<MediaSourceObject *>(source);
     CHECK_AND_RETURN_RET_LOG(mediaSourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL,
         "mediaSourceObj mediaSource_ is nullptr!");
-    
+
     int32_t fd = -1;
     int64_t offset = 0;
     int64_t size = 0;
@@ -2313,7 +2322,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
             long long scanOffset = 0;
             long long scanSize = 0;
             int matched = sscanf_s(url.c_str(), "fd://%d?offset=%lld&size=%lld", &scanFd, &scanOffset, &scanSize);
-            if (matched == 3) {
+            if (matched == FD_MATCHED_LENGTH) {
                 fd = scanFd;
                 offset = scanOffset;
                 size = scanSize;

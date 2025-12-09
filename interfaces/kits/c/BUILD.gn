@@ -394,7 +394,7 @@ ohos_shared_library("avmedia_source") {
       "drivers_interface_lpplayer:liblow_power_player_proxy_1.0",
     ]
   }
-  
+
   if (player_framework_support_drm) {
     public_external_deps = [
       "drm_framework:drm_framework",

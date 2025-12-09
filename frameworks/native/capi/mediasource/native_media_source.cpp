@@ -281,7 +281,7 @@ class NativeAVDataSource : public OHOS::Media::IMediaDataSource {
 public:
     explicit NativeAVDataSource(OH_AVDataSource* dataSource)
         : dataSource_(dataSource) {}
-    
+
     virtual ~NativeAVDataSource() = default;
 
     int32_t ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos = -1)
