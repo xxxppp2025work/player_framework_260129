@@ -1066,6 +1066,10 @@ void NativeAVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &info
     SeiMessageArray *message = new (std::nothrow) SeiMessageArray(formatVec);
     CHECK_AND_RETURN_LOG(message != nullptr, "failed to new SeiMessageArray");
 
+    if (seiMessageReceivedCallback_ == nullptr) {
+        return;
+    }
+
     seiMessageReceivedCallback_->OnInfo(player_, message, playbackPosition);
 }
 
@@ -1080,7 +1084,11 @@ void NativeAVPlayerCallback::OnAmplitudeUpdateCb(const int32_t extra, const Form
     }
     CHECK_AND_RETURN_LOG(addr != nullptr, "max amplitude addr is nullptr");
 
-    amplitudeUpdateCallback_->OnAmplitudeUpdateCallback(player_, reinterpret_cast<int*>(addr), size);
+    if (amplitudeUpdateCallback_ == nullptr) {
+        return;
+    }
+
+    amplitudeUpdateCallback_->OnAmplitudeUpdateCallback(player_, reinterpret_cast<int*>(addr), static_cast<int>(size));
 }
 
 void NativeAVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody)
