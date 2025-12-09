@@ -816,8 +816,8 @@ OH_AVFormat *OH_AVSeiMessage_GetSEI(OH_AVSeiMessageArray *message, uint32_t inde
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr, or Parameter errord.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if Operation not allowed.
  *         {@link AV_ERR_UNSUPPORTED} if Super resolution is not supported.
- *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in
- *         {@link PlaybackStrategy}.
+ *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in{@link
+ *          PlaybackStrategy}.
  * @since 23
  */
 OH_AVErrCode OH_AVPlayer_SetTargetVideoWindowSize(OH_AVPlayer *player, int32_t width, int32_t height);
@@ -826,14 +826,15 @@ OH_AVErrCode OH_AVPlayer_SetTargetVideoWindowSize(OH_AVPlayer *player, int32_t w
  * @brief Enable or disable super-resolution dynamically. This API can be called when the AVPlayer is in the
  * initialized, prepared, playing, paused, completed, or stopped state.
  * Must enable super-resolution feature in {@link PlaybackStrategy} before calling prepare.
+ * @param player Pointer to an OH_AVPlayer instance.
  * @param enabled true: super-resolution enabled; false: super-resolution disabled.
  * @return Function result code.
  *         {@link AV_ERR_OK} if the execution is successful.
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr, or Parameter error.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if Operation not allowed.
  *         {@link AV_ERR_SUPER_RESOLUTION_UNSUPPORTED} if Super resolution is not supported.
- *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in
- *         {@link PlaybackStrategy}.
+ *         {@link AV_ERR_SUPER_RESOLUTION_NOT_ENABLED} if Missing enable super resolution feature in{@link
+ *          PlaybackStrategy}.
  * @since 23
  */
 OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool enabled);
@@ -890,7 +891,7 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy *str
 /**
  * @brief Choose a preferred buffer duration close to it.
  * @param strategy The OH_AVPlaybackStrategy used by avplayer.
- * @param s The preferred buffer duration chosen to play by avplayer at start.
+ * @param ms The preferred buffer duration chosen to play by avplayer at start.
  * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t ms);
@@ -898,7 +899,7 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrat
 /**
  * @brief Choose a preferred buffer duration close to it.
  * @param strategy The OH_AVPlaybackStrategy used by avplayer.
- * @param s The preferred buffer duration chosen to play by avplayer at start.
+ * @param ms The preferred buffer duration chosen to play by avplayer at start.
  * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t *ms);

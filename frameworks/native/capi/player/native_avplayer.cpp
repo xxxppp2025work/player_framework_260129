@@ -1993,7 +1993,7 @@ OH_AVErrCode OH_AVPlayer_SetTargetVideoWindowSize(OH_AVPlayer *player, int32_t w
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool started)
+OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool enabled)
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
@@ -2003,7 +2003,7 @@ OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool
         "current state is not initialized/prepared/playing/paused/completed/stopped, "
         "unsupport set super resolution operation");
 
-    int32_t ret = playerObj->player_->SetSuperResolution(started);
+    int32_t ret = playerObj->player_->SetSuperResolution(enabled);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "failed to set super resolution");
     return AV_ERR_OK;
 }
@@ -2108,45 +2108,45 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy *str
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t duration)
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t ms)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
-    strategy->preferredBufferDuration = static_cast<uint32_t>(duration);
+    strategy->preferredBufferDuration = static_cast<uint32_t>(ms);
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t *duration)
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t *ms)
 {
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && duration != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *duration = strategy->preferredBufferDuration;
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && ms != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
+    *ms = strategy->preferredBufferDuration;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double value)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
-    strategy->preferredBufferDurationForPlaying = value;
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *value)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && value != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *value = static_cast<double>(strategy->preferredBufferDurationForPlaying);
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double value)
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double ms)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
-    strategy->thresholdForAutoQuickPlay = value;
+    strategy->preferredBufferDurationForPlaying = ms;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *value)
+OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *ms)
 {
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && value != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *value = static_cast<double>(strategy->thresholdForAutoQuickPlay);
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && ms != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
+    *ms = static_cast<double>(strategy->preferredBufferDurationForPlaying);
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double ms)
+{
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
+    strategy->thresholdForAutoQuickPlay = ms;
+    return AV_ERR_OK;
+}
+
+OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *ms)
+{
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && ms != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
+    *ms = static_cast<double>(strategy->thresholdForAutoQuickPlay);
     return AV_ERR_OK;
 }
 
@@ -2192,19 +2192,19 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolutionEnable(OH_AVPlaybackStrateg
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy *strategy, MediaType type)
+OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy *strategy, OH_MediaType mediaType)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
-    CHECK_AND_RETURN_RET_LOG(type >= OHOS::Media::MediaType::MEDIA_TYPE_AUD &&
-        type <= OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT, AV_ERR_INVALID_VAL, "invalid MediaType value");
-    strategy->mutedMediaType = type;
+    CHECK_AND_RETURN_RET_LOG(mediaType >= OH_MediaType::MEDIA_TYPE_AUD &&
+        mediaType <= OH_MediaType::MEDIA_TYPE_MAX_COUNT, AV_ERR_INVALID_VAL, "invalid MediaType value");
+    strategy->mutedMediaType = mediaType;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy *strategy, MediaType *type)
+OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy *strategy, OH_MediaType *mediaType)
 {
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && type != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *type = strategy->mutedMediaType;
+    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && mediaType != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
+    *mediaType = strategy->mutedMediaType;
     return AV_ERR_OK;
 }
 
