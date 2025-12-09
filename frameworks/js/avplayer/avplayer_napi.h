@@ -213,6 +213,10 @@ private:
      */
     static napi_value JsForceLoadVideo(napi_env env, napi_callback_info info);
     /**
+     * readonly playbackSpeed: PlaybackSpeed
+     */
+    static napi_value JsGetPlaybackSpeed(napi_env env, napi_callback_info info);
+    /**
      * readonly duration: number
      */
     static napi_value JsGetDuration(napi_env env, napi_callback_info info);

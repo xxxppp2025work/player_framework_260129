@@ -1333,10 +1333,20 @@ int32_t PlayerServer::HandleSetPlaybackRate(float rate)
 
 int32_t PlayerServer::SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("PlayerServer::SetMediaSource");
     CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, MSERR_INVALID_VAL, "mediaSource is nullptr");
 
+    if (mediaSource_->IsFileDescriptorSet()) {
+        FileDescriptor descriptor = mediaSource_->GetFileDescriptor();
+        return SetSource(descriptor.fd, descriptor.offset, descriptor.size);
+    }
+
+    if (mediaSource_->IsDataSourceSet()) {
+        std::shared_ptr<IMediaDataSource> dataSrc = mediaSource_->GetDataSource();
+        return SetSource(dataSrc);
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
     mediaSource_ = mediaSource;
     strategy_ = strategy;
 
