@@ -167,6 +167,11 @@ int32_t PlayerImpl::SetSource(const std::string &url)
     return ret;
 }
 
+bool PlayerImpl::IsNetworkUrl(const std::string &url) const
+{
+    return url.find("http") == 0 || url.find("https") == 0;
+}
+
 int32_t PlayerImpl::SetSource(int32_t fd, int64_t offset, int64_t size)
 {
     int64_t startTime = SteadyClock::GetCurrentTimeMs();

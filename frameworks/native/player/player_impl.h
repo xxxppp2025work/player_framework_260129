@@ -108,6 +108,7 @@ private:
     void ResetSeekVariables();
     void HandleSeekDoneInfo(PlayerOnInfoType type, int32_t extra);
     int32_t SetSourceTask(int32_t fd, int64_t offset, int64_t size);
+    bool IsNetworkUrl(const std::string &url) const；
     std::recursive_mutex recMutex_;
     int32_t mCurrentPosition = INT32_MIN;
     PlayerSeekMode mCurrentSeekMode = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
