@@ -77,10 +77,24 @@ struct DrmInfoItem {
     uint32_t psshLen;
 };
 
+struct FileDescriptor {
+    int32_t fd = 0;
+    int64_t offset = 0;
+    int64_t size = 0;
+};
+
 class AVMediaSource {
 public:
     AVMediaSource(std::string sourceUrl, std::map<std::string, std::string> sourceHeader)
         : url(sourceUrl), header(sourceHeader)
+    {
+    }
+    AVMediaSource(FileDescriptor fileDescriptor)
+        : fileDescriptor_(fileDescriptor), fileDescriptorSet_(true)
+    {
+    }
+    AVMediaSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
+        : dataSrc_(dataSrc), dataSrcSet_(true)
     {
     }
     ~AVMediaSource()
@@ -105,6 +119,26 @@ public:
     {
         mediaStreamVec_.push_back(mediaStream);
     }
+
+    bool IsFileDescriptorSet()
+    {
+        return fileDescriptorSet_;
+    }
+
+    const FileDescriptor& GetFileDescriptor()
+    {
+        return fileDescriptor_;
+    }
+
+    bool IsDataSourceSet()
+    {
+        return dataSrcSet_;
+    }
+
+    const std::shared_ptr<IMediaDataSource>& GetDataSource()
+    {
+        return dataSrc_;
+    }
     std::string url {};
     std::string mimeType_ {};
     std::map<std::string, std::string> header;
@@ -112,6 +146,10 @@ public:
     std::shared_ptr<Plugins::IMediaSourceLoader> sourceLoader_ {nullptr};
 private:
     std::vector<AVPlayMediaStream> mediaStreamVec_;
+    FileDescriptor fileDescriptor_ {};
+    std::shared_ptr<IMediaDataSource> dataSrc_ {nullptr};
+    bool fileDescriptorSet_ = false;
+    bool dataSrcSet_ = false;
 };
 
 class PlayerKeys {
@@ -174,6 +212,8 @@ public:
     static constexpr std::string_view PLAYER_HAS_VIDEO = "has_video";
     static constexpr std::string_view PLAYER_HAS_AUDIO = "has_audio";
     static constexpr std::string_view PLAYER_HAS_SUBTITLE = "has_subtitle";
+    static constexpr std::string_view PLAYER_SEI_PAYLOAD_TYPE = "payloadType";
+    static constexpr std::string_view PLAYER_SEI_PAYLOAD_CONTENT = "payload";
 };
 
 class PlaybackInfoKey {
