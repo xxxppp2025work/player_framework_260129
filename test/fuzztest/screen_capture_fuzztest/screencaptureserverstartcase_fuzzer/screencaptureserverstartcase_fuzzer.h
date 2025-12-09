@@ -37,6 +37,7 @@ public:
     bool FuzzScreenCaptureServerStartCase(uint8_t *data, size_t size);
     std::shared_ptr<TestScreenCapture> screenCapture = nullptr;
     AVScreenCaptureConfig config_;
+    std::mutex screenCaptureMutex_;
 };
 } // namespace Media
 bool FuzzTestScreenCaptureServerStartCase(uint8_t *data, size_t size);

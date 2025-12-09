@@ -87,6 +87,7 @@ bool ScreenCaptureServerStartCaseFuzzer::FuzzScreenCaptureServerStartCase(uint8_
     if (data == nullptr || size < 2 * sizeof(int32_t)) {  // 2 input params
         return false;
     }
+    std::unique_lock<std::mutex> lock(screenCaptureMutex_);
     std::shared_ptr<ScreenCaptureServer> screenCaptureServer_;
     std::shared_ptr<IScreenCaptureService> tempServer_ = ScreenCaptureServer::Create();
     if (tempServer_ == nullptr) {
