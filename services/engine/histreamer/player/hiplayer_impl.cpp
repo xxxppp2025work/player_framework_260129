@@ -37,6 +37,7 @@
 #include "meta_utils.h"
 #include "meta/media_types.h"
 #include "param_wrapper.h"
+#include "parameters.h"
 #include "osal/utils/steady_clock.h"
 #include "scoped_timer.h"
 
@@ -560,7 +561,9 @@ int32_t HiPlayerImpl::SetPlayRange(int64_t start, int64_t end)
 int32_t HiPlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     Status rtv = Status::OK;
-    if (!IsValidPlayRange(start, end)) {
+    isDump_ = (std::string{system::GetParameter("hiplayer_impl_4", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_4 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (isDump_ || !IsValidPlayRange(start, end)) {
         MEDIA_LOG_E("SetPlayRangeWithMode failed! start: " PUBLIC_LOG_D64 ", end: "
             PUBLIC_LOG_D64, start, end);
         rtv = Status::ERROR_INVALID_PARAMETER;
@@ -665,7 +668,9 @@ int32_t HiPlayerImpl::PrepareAsync()
         MEDIA_LOG_I("HiPlayerImpl::PrepareAsync, do setMute true");
         demuxer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true);
     }
-    if (ret != Status::OK && !isInterruptNeeded_.load()) {
+    isDump_ = (std::string {system::GetParameter("hiplayer_impl_3", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_3 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (isDump_ || (ret != Status::OK && !isInterruptNeeded_.load())) {
         OnEvent({"engine", EventType::EVENT_ERROR, MSERR_UNSUPPORT_CONTAINER_TYPE, ""});
         return HandleErrorRet(Status::ERROR_UNSUPPORTED_FORMAT, "PrepareAsync error: DoSetSource error");
     }
@@ -745,7 +750,9 @@ Status HiPlayerImpl::DoSetPlayRange()
     Status ret = Status::OK;
     int64_t rangeStartTime = GetPlayRangeStartTime();
     int64_t rangeEndTime = GetPlayRangeEndTime();
-    if (!IsValidPlayRange(rangeStartTime, rangeEndTime)) {
+    isDump_ = (std::string{system::GetParameter("hiplayer_impl_5", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_5 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (isDump_ || !IsValidPlayRange(rangeStartTime, rangeEndTime)) {
         MEDIA_LOG_E("DoSetPlayRange failed! start: " PUBLIC_LOG_D64 ", end: " PUBLIC_LOG_D64,
                     rangeStartTime, rangeEndTime);
         ret = Status::ERROR_INVALID_PARAMETER;
@@ -1328,6 +1335,11 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     if (rtv == Status::OK) {
         rtv = HandleSeek(seekPos, mode, isUnFreezeSeek);
     }
+    isDump_ = (std::string {system::GetParameter("hiplayer_impl_2", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_2 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (isDump_) {
+        rtv = Status::ERROR_UNKNOWN;
+    }
     NotifySeek(rtv, notifySeekDone, seekPos);
     if (audioSink_ != nullptr) {
         audioSink_->SetIsTransitent(false);
@@ -1374,6 +1386,9 @@ void HiPlayerImpl::UpdateMaxSeekLatency(PlayerSeekMode mode, int64_t seekStartTi
 
 void HiPlayerImpl::NotifySeek(Status rtv, bool flag, int64_t seekPos)
 {
+    if (isDump_) {
+        callbackLooper_.OnError(PLAY_ERR, MSERR_DATA_SOURCE_IO_ERROR, "null");
+    }
     if (rtv != Status::OK) {
         MEDIA_LOG_E("Seek done, seek error");
         FALSE_RETURN_MSG(!isInterruptNeeded_.load(), " Seek is Interrupted");
@@ -1391,7 +1406,9 @@ int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
 {
     MediaTrace trace("HiPlayerImpl::Seek.");
     AutoLock lock(handleCompleteMutex_);
-    if (IsInValidSeekTime(mSeconds)) {
+    isDump_ = (std::string{system::GetParameter("hiplayer_impl_6", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_6 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (isDump_ || IsInValidSeekTime(mSeconds)) {
         MEDIA_LOG_E("Current seek time is not at playRange");
         auto errCode = TransStatus(Status::ERROR_INVALID_PARAMETER);
         Event event{"engine", EventType::EVENT_ERROR, errCode, ""};
@@ -2878,6 +2895,7 @@ PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromDemuxerFilter(const Event& e
         case static_cast<int32_t>(NetworkClientErrorCode::ERROR_TIME_OUT):
         case static_cast<int32_t>(NetworkClientErrorCode::ERROR_NOT_RETRY):
             errorType = PlayerErrorType::NET_ERR;
+            break;
         default:
             if (event.description == "server") {
                 errorType = PlayerErrorType::NET_ERR;
@@ -2899,6 +2917,7 @@ PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromAudioDecoder(const Event& ev
             break;
         case MSERR_DRM_VERIFICATION_FAILED:
             errorType = PlayerErrorType::DRM_ERR;
+            break;
         default:
             break;
     }
@@ -2913,15 +2932,13 @@ PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromDecoderSurfaceFilter(const E
 
     switch (errorCode) {
         case MSERR_EXT_API9_IO:
-            if (event.description == "post_processor") {
-                errorType = PlayerErrorType::VPE_ERR;
-                break;
-            }
         case MSERR_UNSUPPORT_VID_SRC_TYPE:
             if (event.description == "post_processor") {
                 errorType = PlayerErrorType::VPE_ERR;
-                break;
+            } else {
+                errorType = PlayerErrorType::VID_DEC_ERR;
             }
+            break;
         case MSERR_UNSUPPORT_VID_DEC_TYPE:
         case MSERR_VID_DEC_FAILED:
             errorType = PlayerErrorType::VID_DEC_ERR;
@@ -3903,7 +3920,9 @@ Status HiPlayerImpl::StartSeekContinous()
         draggingPlayerAgent_ = nullptr;
         return res;
     }
-    if (draggingPlayerAgent_->GetDraggingMode() == DraggingMode::DRAGGING_CONTINUOUS) {
+    isDump_ = (std::string{system::GetParameter("hiplayer_impl_1", "false")} == "true");
+    MEDIA_LOG_E("hiplayer_impl_1 isDump_: %{public}d", isDump_ ? 1 : 0);
+    if (!isDump_ || draggingPlayerAgent_->GetDraggingMode() == DraggingMode::DRAGGING_CONTINUOUS) {
         FlushVideoEOS();
         // Drive the head node to start the video channel.
         res = demuxer_->ResumeDragging();
