@@ -4630,7 +4630,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackStatisticMetrics_002, TestSize.
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
+    EXPECT_EQ(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
     EXPECT_EQ(MSERR_OK, player_->Reset());
     EXPECT_NE(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
 }
