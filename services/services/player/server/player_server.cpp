@@ -1336,13 +1336,13 @@ int32_t PlayerServer::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
     MediaTrace trace("PlayerServer::SetMediaSource");
     CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, MSERR_INVALID_VAL, "mediaSource is nullptr");
 
-    if (mediaSource_->IsFileDescriptorSet()) {
-        FileDescriptor descriptor = mediaSource_->GetFileDescriptor();
+    if (mediaSource->IsFileDescriptorSet()) {
+        FileDescriptor descriptor = mediaSource->GetFileDescriptor();
         return SetSource(descriptor.fd, descriptor.offset, descriptor.size);
     }
 
-    if (mediaSource_->IsDataSourceSet()) {
-        std::shared_ptr<IMediaDataSource> dataSrc = mediaSource_->GetDataSource();
+    if (mediaSource->IsDataSourceSet()) {
+        std::shared_ptr<IMediaDataSource> dataSrc = mediaSource->GetDataSource();
         return SetSource(dataSrc);
     }
 

@@ -1844,9 +1844,9 @@ OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int64_t mSecondsS
     bool canSetPlayRange = CanSetPlayRange(player);
     CHECK_AND_RETURN_RET_LOG(canSetPlayRange, AV_ERR_INVALID_VAL,
         "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlaybackRange operation");
-    CHECK_AND_RETURN_RET_LOG(mSecondsStart > PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
+    CHECK_AND_RETURN_RET_LOG(mSecondsStart >= PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
         "invalid parameters, please check start");
-    CHECK_AND_RETURN_RET_LOG(mSecondsEnd > PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
+    CHECK_AND_RETURN_RET_LOG(mSecondsEnd >= PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
         "invalid parameters, please check end");
     int32_t ret = playerObj->player_->SetPlayRangeWithMode(mSecondsStart, mSecondsEnd, TransferSeekMode(closestRange));
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player setPlaybackRange failed");
@@ -1928,6 +1928,20 @@ OH_AVErrCode OH_AVPlayer_SelectTrackWithMode(OH_AVPlayer *player, int32_t index,
     return AV_ERR_OK;
 }
 
+bool IsControllable(OH_AVPlayer *player)
+{
+    AVPlayerState state;
+    OH_AVErrCode ret = OH_AVPlayer_GetState(player, &state);
+    CHECK_AND_RETURN_RET_LOG(ret == AV_ERR_OK, false, "player GetState failed");
+
+    if (state == AVPlayerState::AV_PREPARED || state == AVPlayerState::AV_PLAYING ||
+        state == AVPlayerState::AV_PAUSED || state == AVPlayerState::AV_COMPLETED) {
+        return true;
+    }
+
+    return false;
+}
+
 OH_AVFormat *OH_AVPlayer_GetPlaybackInfo(OH_AVPlayer *player)
 {
     MEDIA_LOGI("OH_AVPlayer_GetPlaybackInfo S");
@@ -1936,6 +1950,9 @@ OH_AVFormat *OH_AVPlayer_GetPlaybackInfo(OH_AVPlayer *player)
     OHOS::Media::Format format;
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
+    CHECK_AND_RETURN_RET_LOG(IsControllable(player), nullptr,
+        "current state is not prepared/playing/paused/completed, "
+        "unsupport set video window size");
     playerObj->player_->GetPlaybackInfo(format);
     OH_AVFormat *avFormat = OH_AVFormat_Create();
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
@@ -1975,11 +1992,12 @@ OH_AVFormat *OH_AVPlayer_GetTrackFormat(OH_AVPlayer *player, uint32_t trackIndex
     avFormat->format_ = trackInfo[trackIndex];
     return avFormat;
 }
+
 bool CanSetSuperResolution(OH_AVPlayer *player)
 {
     AVPlayerState state;
     OH_AVErrCode ret = OH_AVPlayer_GetState(player, &state);
-    CHECK_AND_RETURN_RET_LOG(ret == AV_ERR_OK, AV_ERR_INVALID_VAL, "player GetState failed");
+    CHECK_AND_RETURN_RET_LOG(ret == AV_ERR_OK, false, "player GetState failed");
 
     if (state == AVPlayerState::AV_INITIALIZED || state == AVPlayerState::AV_PREPARED ||
         state == AVPlayerState::AV_PLAYING || state == AVPlayerState::AV_PAUSED ||
