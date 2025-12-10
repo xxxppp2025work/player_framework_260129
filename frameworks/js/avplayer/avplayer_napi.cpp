@@ -2811,9 +2811,9 @@ napi_value AVPlayerNapi::JsGetCurrentPresentationTimestamp(napi_env env, napi_ca
     CHECK_AND_RETURN_RET_LOG(jsPlayer->player_ != nullptr, result, "failed to check player_");
 
     std::string curState = jsPlayer->GetCurrentState();
-    if (curState == AVPlayerState::STATE_PLAYING &&
-        curState == AVPlayerState::STATE_PAUSED &&
-        curState == AVPlayerState::STATE_COMPLETED) {
+    if (curState != AVPlayerState::STATE_PLAYING &&
+        curState != AVPlayerState::STATE_PAUSED &&
+        curState != AVPlayerState::STATE_COMPLETED) {
         return CommonNapi::ThrowError(env, MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not playing/paused/completed, not support getCurrentPresentationTimestamp");
     }

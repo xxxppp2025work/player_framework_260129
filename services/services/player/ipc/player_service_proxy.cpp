@@ -548,7 +548,7 @@ int32_t PlayerServiceProxy::GetCurrentPresentationTimestamp(int64_t &currentPres
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
 
-    int32_t error = SendRequest(GET_PLAY_BACK_POSITION, data, reply, option);
+    int32_t error = SendRequest(GET_CURRENT_PRESENTATION_TIMESTAMP, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "GetCurrentPresentationTimestamp failed, error: %{public}d", error);
     currentPresentation = reply.ReadInt64();

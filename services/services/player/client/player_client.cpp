@@ -281,7 +281,7 @@ int32_t PlayerClient::GetPlaybackPosition(int32_t &playbackPosition)
 int32_t PlayerClient::GetCurrentPresentationTimestamp(int64_t &currentPresentation)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
+    CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerProxy_->GetCurrentPresentationTimestamp(currentPresentation);
 }
 

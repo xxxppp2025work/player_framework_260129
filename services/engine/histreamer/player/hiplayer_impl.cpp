@@ -1753,7 +1753,7 @@ int32_t HiPlayerImpl::GetCurrentPresentationTimestamp(int64_t &currentPresentati
 {
     FALSE_RETURN_V(syncManager_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
     currentPresentation = syncManager_->GetMediaTimeNow() + syncManager_->GetMediaStartPts();
-    MEDIA_LOG_D("GetCurrentPresentationTimestamp: " PUBLIC_LOG_D32, currentPresentation);
+    MEDIA_LOG_D("GetCurrentPresentationTimestamp: " PUBLIC_LOG_D64, currentPresentation);
     return TransStatus(Status::OK);
 }
 
