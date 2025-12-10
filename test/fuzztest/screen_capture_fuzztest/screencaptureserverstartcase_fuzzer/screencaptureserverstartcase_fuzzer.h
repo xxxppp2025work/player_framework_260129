@@ -23,6 +23,7 @@
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
+#include <mutex>
 #include "test_screen_capture.h"
 
 #define FUZZ_PROJECT_NAME "screencaptureserverstartcase_fuzzer"
