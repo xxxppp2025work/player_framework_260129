@@ -48,6 +48,7 @@
 #include "want_agent_info.h"
 #include "want_agent_helper.h"
 #include "common_event_manager.h"
+#include "screen_capture_record_display_listener.h"
 #ifdef PC_STANDARD
 #include "power_mgr_client.h"
 #include <parameters.h>
@@ -380,6 +381,7 @@ std::vector<int32_t> ScreenCaptureServer::GetWindowIdList()
 
 bool ScreenCaptureServer::IsCaptureScreen(uint64_t displayId)
 {
+    std::lock_guard<std::mutex> lock(displayScreenIdsMutex_);
     return std::find(displayScreenIds_.begin(), displayScreenIds_.end(), displayId) != displayScreenIds_.end();
 }
 
@@ -581,6 +583,67 @@ void ScreenCaptureServer::NotifyCaptureContentChanged(AVScreenCaptureContentChan
     }
 }
 
+void ScreenCaptureServer::OnUpdateMirrorDisplay(std::vector<uint64_t> &displayIds)
+{
+    MEDIA_LOGI("OnUpdateMirrorDisplay %{public}s", JoinVector(displayIds).c_str());
+    SetDisplayScreenId(std::forward<std::vector<uint64_t> &&>(displayIds));
+    OnCaptureContentChanged();
+}
+
+void ScreenCaptureServer::OnWindowInfoChanged(const uint64_t &displayId)
+{
+    SetCurDisplayId(displayId);
+    OnCaptureContentChanged();
+}
+
+void ScreenCaptureServer::OnCaptureContentChanged()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!IsCaptureScreen(GetCurDisplayId())) {
+        MEDIA_LOGI("OnCaptureContentChanged: locate %{public}" PRIu64, GetCurDisplayId());
+        if (curWindowEvent == AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE) {
+            return;
+        }
+        curWindowEvent = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
+        NotifyCaptureContentChanged(curWindowEvent, nullptr);
+        return;
+    }
+    if (GetWindowIdList().empty()) {
+        return;
+    }
+    WindowInfoOption windowInfoOption;
+    std::vector<sptr<WindowInfo>> infos;
+    windowInfoOption.windowId = GetWindowIdList().front();
+    auto ret = Rosen::WindowManager::GetInstance().ListWindowInfo(windowInfoOption, infos);
+    CHECK_AND_RETURN_LOG(ret == Rosen::WMError::WM_OK && !infos.empty(), "ListWindowInfo failed.");
+    curWindowEvent = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
+    NotifyCaptureContentChanged(curWindowEvent, reinterpret_cast<ScreenCaptureRect *>(&(infos.front()->windowLayoutInfo.rect)));
+}
+
+int32_t ScreenCaptureServer::RegisterRecordDisplayListener()
+{
+    MEDIA_LOGI("RegisterRecordDisplayListener begin");
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer(shared_from_this());
+    recordDisplayListener_ = sptr<SCRecordDisplayListener>::MakeSptr(screenCaptureServer);
+    auto ret = ScreenManager::GetInstance().RegisterRecordDisplayListener(recordDisplayListener_);
+    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
+                             "register record display listener failed %{public}d", ret);
+    MEDIA_LOGI("RegisterRecordDisplayListener success");
+    return MSERR_OK;
+}
+
+int32_t ScreenCaptureServer::UnRegisterRecordDisplayListener()
+{
+    MEDIA_LOGI("UnRegisterRecordDisplayListener begin");
+    CHECK_AND_RETURN_RET_LOG(recordDisplayListener_ != nullptr, MSERR_UNKNOWN, "recordDisplayListener_ is null");
+    auto ret = ScreenManager::GetInstance().UnRegisterRecordDisplayListener(recordDisplayListener_);
+    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
+                             "unregister record display listener failed, %{public}d", ret);
+    recordDisplayListener_ = nullptr;
+    MEDIA_LOGI("UnRegisterRecordDisplayListener success");
+    return MSERR_OK;
+}
+    
 SCWindowLifecycleListener::SCWindowLifecycleListener(std::weak_ptr<ScreenCaptureServer> screenCaptureServer)
 {
     MEDIA_LOGD("0x%{public}06" PRIXPTR " SCWindowLifecycleListener Instances create", FAKE_POINTER(this));
@@ -654,24 +717,7 @@ void SCWindowInfoChangedListener::OnWindowInfoChanged(
     if (iter != myWindowInfoList.front().end()) {
         uint64_t displayId = std::get<uint64_t>(iter->second);
         MEDIA_LOGI("OnWindowInfoChanged: the curDisplayId: %{public}" PRIu64, displayId);
-        SCServer->SetCurDisplayId(displayId);
-        if (SCServer->IsCaptureScreen(displayId)) {
-            MEDIA_LOGI("OnWindowInfoChanged: window back to initial display!");
-            if (SCServer->GetWindowIdList().size() > 0) {
-                WindowInfoOption windowInfoOption;
-                std::vector<sptr<WindowInfo>> infos;
-                windowInfoOption.windowId = SCServer->GetWindowIdList().front();
-                Rosen::WMError ret = Rosen::WindowManager::GetInstance().ListWindowInfo(windowInfoOption, infos);
-                CHECK_AND_RETURN_LOG(ret == Rosen::WMError::WM_OK && infos.size() > 0, "ListWindowInfo failed.");
-                SCServer->NotifyCaptureContentChanged(
-                    AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE,
-                    reinterpret_cast<ScreenCaptureRect*>(&(infos.front()->windowLayoutInfo.rect)));
-            }
-        } else {
-            MEDIA_LOGI("OnWindowInfoChanged: window switched to new display!");
-            SCServer->NotifyCaptureContentChanged(
-                AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE, nullptr);
-        }
+        SCServer->OnWindowInfoChanged(displayId);
     } else {
         MEDIA_LOGI("OnWindowInfoChanged myWindowInfoList cannot find DISPLAY_ID_KEY");
     }
@@ -1168,6 +1214,7 @@ void ScreenCaptureServer::SetDisplayId(std::vector<uint64_t> &&displayIds)
 
 void ScreenCaptureServer::SetDisplayScreenId(uint64_t displayId)
 {
+    std::lock_guard<std::mutex> lock(displayScreenIdsMutex_);
     displayScreenIds_.clear();
     displayScreenIds_.emplace_back(displayId);
 }
@@ -2087,6 +2134,7 @@ void ScreenCaptureServer::RegisterPrivateWindowListener()
 
 void ScreenCaptureServer::RegisterScreenConnectListener()
 {
+    std::lock_guard<std::mutex> lock(displayScreenIdsMutex_);
     CHECK_AND_RETURN_LOG(!displayScreenIds_.empty(), "RegisterScreenConnectListener empty screenId");
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer(shared_from_this());
     screenConnectListener_ = sptr<ScreenConnectListenerForSC>::MakeSptr(displayScreenIds_, screenCaptureServer);
@@ -2106,6 +2154,7 @@ void ScreenCaptureServer::PostStartScreenCaptureSuccessAction()
     SetSystemScreenRecorderStatus(true);
     ScreenCaptureMonitorServer::GetInstance()->CallOnScreenCaptureStarted(appInfo_.appPid);
     NotifyStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
+    std::lock_guard<std::mutex> lock(displayScreenIdsMutex_);
     if (!displayScreenIds_.empty() && displayScreenIds_.front() != SCREEN_ID_INVALID) {
         NotifyDisplaySelected(displayScreenIds_.front());
     }
@@ -2214,6 +2263,7 @@ void ScreenCaptureServer::PostStartScreenCapture(bool isSuccess)
         SetWindowIdList(missionIds_.front());
         SetDefaultDisplayIdOfWindows();
         RegisterWindowRelatedListener();
+        RegisterRecordDisplayListener();
     }
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStartScreenCapture end.", FAKE_POINTER(this));
 }
@@ -3257,7 +3307,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirrorForHomeScreenForHopper(const
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
         "MakeMirrorRecord failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
     SetDisplayScreenId(std::move(displayIds));
-    MEDIA_LOGI("MakeMirrorRecord default screen success, screenId:%{public}" PRIu64, displayScreenIds_[0]);
+    MEDIA_LOGI("MakeMirrorRecord default screen success");
     return MSERR_OK;
 }
 #endif
@@ -4298,6 +4348,7 @@ void ScreenCaptureServer::StopScreenCaptureInnerUnBind()
     UnRegisterWindowLifecycleListener();
     UnRegisterWindowInfoChangedListener();
     UnRegisterLanguageSwitchListener();
+    UnRegisterRecordDisplayListener();
     PublishScreenCaptureEvent("stop");
 }
 
