@@ -45,6 +45,8 @@
 #include "native_avcodec_base.h"
 #include "native_avformat.h"
 #include "pixelmap_native.h"
+#include "avmedia_source.h"
+#include "avmedia_base.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -57,6 +59,114 @@ extern "C" {
  * @since 16
  */
 typedef struct OH_AVMetadataExtractor OH_AVMetadataExtractor;
+
+/**
+* @brief Define OH_AVMetadataExtractor_OutputParams field.
+*
+* @since 23
+*/
+typedef struct OH_AVMetadataExtractor_OutputParams OH_AVMetadataExtractor_OutputParams;
+
+/**
+* @brief Define OH_AVMetadataExtractor_FetchResult field.
+*
+* @since 23
+*/
+typedef struct OH_AVMetadataExtractor_FetchResult OH_AVMetadataExtractor_FetchResult;
+
+/**
+ * @brief Create a pixel map params instance.
+ * @return Returns a pointer to an OH_AVMetadataExtractor_OutputParams instance for success, nullptr for failure.
+ *         Possible failure causes: memory allocation failed.
+ * @since 23
+ */
+OH_AVMetadataExtractor_OutputParams* OH_AVMetadataExtractor_OutputParams_Create(void);
+
+/**
+ * @brief Destroy the pixel map params object and release its resources.
+ *
+ * @param params Pointer to an OH_AVMetadataExtractor_OutputParams instance.
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input params is nullptr.
+ * @since 23
+ */
+OH_AVErrCode OH_AVMetadataExtractor_OutputParams_Destroy(OH_AVMetadataExtractor_OutputParams* params);
+
+/**
+ * @brief Set the desired output size for the fetched frame.
+ * @param params Pointer to an OH_AVMetadataExtractor_OutputParams instance.
+ * @param width The desired width of the output frame.
+ *              If width is less than 0, the original width will be used.
+ *              If width is equal to 0, the width will be used scaled by height.
+ * @param height The desired height of the output frame.
+ *               If height is less than 0, the original height will be used.
+ *               If height is equal to 0, the height will be used scaled by width.
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input params is nullptr.
+ * @since 23
+ */
+OH_AVErrCode OH_AVMetadataExtractor_OutputParams_SetSize(OH_AVMetadataExtractor_OutputParams* params,
+    int32_t width, int32_t height);
+
+/**
+ * @brief Fetch a frame at the specified time from the video source.
+ *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.
+ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
+ * @param timeUs The time position where the frame is to be retrieved, in microseconds.
+ * @param options The query option that defines the relationship between the given time and a frame.
+ *                For details, see {@link OH_AVMedia_SeekMode}.
+ * @param outputParams Pointer to an OH_AVMetadataExtractor_OutputParams instance that specifies output parameters.
+ * @param pixelMap The fetched frame from the video source. For details, see {@link OH_PixelmapNative}.
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input extractor is nullptr or input param is invalid.
+ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
+ *         {@link AV_ERR_UNSUPPORTED_FORMAT} if format is unsupported.
+ *         {@link AV_ERR_NO_MEMORY} if internal memory allocation failed.
+ *         {@link AV_ERR_IO_CLEARTEXT_NOT_PERMITTED} if http cleartext traffic is not permitted.
+ * @since 23
+ */
+OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor, int64_t timeUs,
+    OH_AVMedia_SeekMode options, const OH_AVMetadataExtractor_OutputParams* outputParams, OH_PixelmapNative** pixelMap);
+
+typedef void(*OH_AVMetadataExtractor_OnFrameFetched)(OH_AVMetadataExtractor* extractor,
+    const OH_AVMetadataExtractor_FetchResult* result, OH_AVErrCode code, void* userData);
+
+
+/**
+ * @brief Get the track description information from the media source.
+ *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.
+ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
+ * @param index The index of the track description to retrieve.
+ * @return Returns a pointer to an OH_AVFormat instance containing track description for success, nullptr for failure.
+ *         Possible failure causes: extractor is nullptr, no source set, or format is unsupported.
+ * @since 23
+ */
+OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *extractor, uint32_t index);
+
+/**
+ * @brief Get the custom information from the media source.
+ *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.
+ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
+ * @return Returns a pointer to an OH_AVFormat instance containing custom metadata for success, nullptr for failure.
+ *         Possible failure causes: extractor is nullptr, no source set, or custom info not found.
+ * @since 23
+ */
+OH_AVFormat *OH_AVMetadataExtractor_GetCustomInfo(OH_AVMetadataExtractor *extractor);
+
+/**
+ * @brief Get the custom information from the media source.
+ *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.
+ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
+ * @param source The media source to set for the extractor.
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input extractor is nullptr or input source is invalid.
+ * @since 23
+ */
+OH_AVErrCode OH_AVMetadataExtractor_SetMediaSource(OH_AVMetadataExtractor *extractor, OH_AVMediaSource *source);
 
 /**
  * @brief Create a metadata extractor.
