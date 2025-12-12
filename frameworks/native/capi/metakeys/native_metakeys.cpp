@@ -16,12 +16,12 @@
 #include "avmetakeys.h"
 #include "native_avcodec_base.h"
 
-namespace {
-    constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "NativeMetaKeys" };
-}
+// namespace {
+//     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "NativeMetaKeys" };
+// }
 
-using namespace OHOS;
-using namespace OHOS::Media;
+// using namespace OHOS;
+// using namespace OHOS::Media;
 
 const char* OH_AVMETA_KEY_TRACK_INDEX = "track_index";
 const char* OH_AVMETA_KEY_TRACK_TYPE = OH_MD_KEY_TRACK_TYPE;
