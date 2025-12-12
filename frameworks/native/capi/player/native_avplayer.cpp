@@ -1818,6 +1818,16 @@ bool CanSetPlayRange(OH_AVPlayer *player)
             state == AVPlayerState::AV_COMPLETED);
 }
 
+bool IsControllable(OH_AVPlayer *player)
+{
+    AVPlayerState state = AVPlayerState::AV_ERROR;
+    OH_AVPlayer_GetState(player, &state);
+    return (state == AVPlayerState::AV_PREPARED ||
+            state == AVPlayerState::AV_PLAYING ||
+            state == AVPlayerState::AV_PAUSED ||
+            state == AVPlayerState::AV_COMPLETED);
+}
+
 PlayerSeekMode TransferSeekMode(bool closestRange)
 {
     int32_t closestRangeInt = static_cast<int32_t>(closestRange);
@@ -1937,6 +1947,9 @@ OH_AVFormat *OH_AVPlayer_GetPlaybackInfo(OH_AVPlayer *player)
     OHOS::Media::Format format;
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
+    bool ret = IsControllable(player);
+    CHECK_AND_RETURN_RET_LOG(ret, nullptr,
+        "current state is not prepared/playing/paused/completed, unsupport get playback info");
     playerObj->player_->GetPlaybackInfo(format);
     OH_AVFormat *avFormat = OH_AVFormat_Create();
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
@@ -1952,6 +1965,9 @@ uint32_t OH_AVPlayer_GetTrackCount(OH_AVPlayer *player)
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, 0, "player_ is null");
     std::vector<Format> trackInfo;
+    bool ret = IsControllable(player);
+    CHECK_AND_RETURN_RET_LOG(ret, 0,
+        "current state is not prepared/playing/paused/completed, unsupport get track count");
     playerObj->player_->GetVideoTrackInfo(trackInfo);
     playerObj->player_->GetAudioTrackInfo(trackInfo);
     playerObj->player_->GetSubtitleTrackInfo(trackInfo);
@@ -1967,6 +1983,9 @@ OH_AVFormat *OH_AVPlayer_GetTrackFormat(OH_AVPlayer *player, uint32_t trackIndex
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
     std::vector<Format> trackInfo;
+    bool ret = IsControllable(player);
+    CHECK_AND_RETURN_RET_LOG(ret, nullptr,
+        "current state is not prepared/playing/paused/completed, unsupport get track format");
     playerObj->player_->GetVideoTrackInfo(trackInfo);
     playerObj->player_->GetAudioTrackInfo(trackInfo);
     playerObj->player_->GetSubtitleTrackInfo(trackInfo);
