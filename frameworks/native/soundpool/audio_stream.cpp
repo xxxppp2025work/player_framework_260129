@@ -189,6 +189,7 @@ void AudioStream::DealAudioRendererParams(AudioStandard::AudioRendererOptions &r
     }
     rendererOptions.rendererInfo.contentType = audioRendererInfo.contentType;
     rendererOptions.rendererInfo.streamUsage = audioRendererInfo.streamUsage;
+    rendererOptions.rendererInfo = audioRendererInfo;
     rendererOptions.privacyType = AudioStandard::PRIVACY_TYPE_PUBLIC;
     rendererFlags_ = audioRendererInfo.rendererFlags;
     rendererOptions.rendererInfo.rendererFlags = rendererFlags_;
