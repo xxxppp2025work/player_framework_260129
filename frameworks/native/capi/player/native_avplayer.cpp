@@ -1845,9 +1845,9 @@ OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int32_t mSecondsS
     bool canSetPlayRange = CanSetPlayRange(player);
     CHECK_AND_RETURN_RET_LOG(canSetPlayRange, AV_ERR_INVALID_VAL,
         "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlaybackRange operation");
-    CHECK_AND_RETURN_RET_LOG(mSecondsStart > PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
+    CHECK_AND_RETURN_RET_LOG(mSecondsStart >= PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
         "invalid parameters, please check start");
-    CHECK_AND_RETURN_RET_LOG(mSecondsEnd > PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
+    CHECK_AND_RETURN_RET_LOG(mSecondsEnd >= PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
         "invalid parameters, please check end");
     int32_t ret = playerObj->player_->SetPlayRangeWithMode(mSecondsStart, mSecondsEnd, TransferSeekMode(closestRange));
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player setPlaybackRange failed");
