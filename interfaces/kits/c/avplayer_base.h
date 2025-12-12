@@ -408,69 +408,6 @@ extern const char* OH_PLAYER_MD_KEY_HAS_SUBTITLE;
 extern const char* OH_PLAYER_MD_KEY_TRACK_INDEX;
 
 /**
- * @brief Key to get prepare duration, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_PREPARE_DURATION;
-
-/**
- * @brief Key to get resource connection duration, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_RESOURCE_CONNECTION_DURATION;
-
-/**
- * @brief Key to get first frame decapsulation duration, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_FIRST_FRAME_DECAPSULATION_DURATION;
-
-/**
- * @brief Key to get total playing time, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_TOTAL_PLAYING_TIME;
-
-/**
- * @brief Key to get download requests count, value type is int32_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_DOWNLOAD_REQUESTS_COUNT;
-
-/**
- * @brief Key to get total download time, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_TOTAL_DOWNLOAD_TIME;
-
-/**
- * @brief Key to get total download size, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_TOTAL_DOWNLOAD_SIZE;
-
-/**
- * @brief Key to get stalling count, value type is int32_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_STALLING_COUNT;
-
-/**
- * @brief Key to get total stalling time, value type is int64_t.
- *        Track description key, see {@link OH_AVPlayer_GetPlaybackStatisticMetrics}
- * @since 23
- */
-extern const char* OH_PLAYER_METRICS_KEY_TOTAL_STALLING_TIME;
-
-/**
  * @brief Called when a player message or alarm is received.
  * @syscap SystemCapability.Multimedia.Media.AVPlayer
  * @param player The pointer to an OH_AVPlayer instance.
@@ -536,6 +473,69 @@ typedef struct AVPlayerCallback {
     OH_AVPlayerOnInfo onInfo = nullptr;
     OH_AVPlayerOnError onError = nullptr;
 } AVPlayerCallback;
+
+/**
+ * @brief Key to get prepare duration value in statistic metrics info,
+ *     value type is int64_t, in milliseconds.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_PREPARE_DURATION;
+
+/**
+ * @brief Key to get resource link establishment time in statistic metrics info,
+ *     value type is int64_t, in milliseconds.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_RESOURCE_CONNECTION_DURATION;
+
+/**
+ * @brief Key to get decapsulation time of the first sample in statistic metrics info,
+ *     value type is int64_t, in milliseconds.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_FIRST_FRAME_DECAPSULATION_DURATION;
+
+/**
+ * @brief Key to get cumulative playback time in statistic metrics info,
+ *     value type is int64_t, in milliseconds.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_TOTAL_PLAYING_TIME;
+
+/**
+ * @brief Key to get cumulative times of media resource loading request in statistic metrics info,
+ *     value type is int32_t.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_REQUESTS_COUNT;
+
+/**
+ * @brief Key to get the total time spent loading the media resource in statistic metrics info,
+ *     value type is int64_t, in milliseconds.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_DOWNLOAD_TIME;
+
+/**
+ * @brief Key to get size of loaded media resources in statistic metrics info,
+ *     value type is int64_t.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_DOWNLOAD_SIZE;
+
+/**
+ * @brief Key to get cumulative stalling count in statistic metrics info,
+ *     value type is int32_t.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_STALLING_COUNT;
+
+/**
+ * @brief Key to get the cumulative stalling time in statistic metrics info,
+ *     value type is int64_t, in milliseconds.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_TOTAL_STALLING_TIME;
 
 #ifdef __cplusplus
 }
