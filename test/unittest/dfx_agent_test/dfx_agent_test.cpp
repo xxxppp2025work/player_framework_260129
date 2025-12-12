@@ -64,6 +64,7 @@ HWTEST_F(DfxAgentUnitTest, SetMetricsCallback_001, TestSize.Level0)
         promise.set_value();
     };
     agent_->SetMetricsCallback(cb);
+    std::this_thread::sleep_for(std::chrono::milliseconds(ASYNC_WAIT_MS));
 
     DfxEvent event;
     std::vector<int64_t> timeStampList = {
@@ -80,6 +81,15 @@ HWTEST_F(DfxAgentUnitTest, SetMetricsCallback_001, TestSize.Level0)
 
     auto status = future.wait_for(std::chrono::seconds(1));
     EXPECT_EQ(status, std::future_status::ready);
+
+    int64_t stallTimes = NUM_0;
+    agent_->GetTotalStallingTimes(&stallTimes);
+    EXPECT_EQ(stallTimes, NUM_1);
+
+    int64_t stallDuration = NUM_0;
+    agent_->GetTotalStallingDuration(&stallDuration);
+    int64_t expectedDelay = NUM_500 - (NUM_100 + NUM_10);
+    EXPECT_EQ(stallDuration, expectedDelay);
 }
 
 /**

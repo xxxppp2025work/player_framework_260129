@@ -285,7 +285,9 @@ void DfxAgent::ReportMetricsEvent(const DfxEvent &event)
 
         DfxEvent eventCopy;
         eventCopy.param = info;
-        metricsCallback_(shared_from_this(), eventCopy);
+        if (metricsCallback_ != nullptr) {
+            metricsCallback_(shared_from_this(), eventCopy);
+        }
 
         if (ts.timeDemuxerStart > (texpMs - TIME_S1_MS - TIME_S2_MS - TIME_S3_MS)) {
             MEDIA_LOG_I("PLAYER_LAG stalling lag at loader stage.");
