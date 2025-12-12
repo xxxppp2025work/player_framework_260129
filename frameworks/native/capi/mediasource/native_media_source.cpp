@@ -19,6 +19,7 @@
 #include "native_media_source_impl.h"
 #include "native_media_source_loader_callback_impl.h"
 #include "native_media_source_loading_request_impl.h"
+#include "native_mfmagic.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "NativeMediaSource" };
@@ -92,6 +93,8 @@ OH_AVErrCode OH_AVMediaSource_SetMimeType(OH_AVMediaSource *source, const char *
     CHECK_AND_RETURN_RET_LOG(source != nullptr, AV_ERR_INVALID_VAL, "input source is nullptr!");
     CHECK_AND_RETURN_RET_LOG(mimetype != nullptr, AV_ERR_INVALID_VAL, "input mimetype is nullptr!");
     CHECK_AND_RETURN_RET_LOG(std::string(mimetype).length() > 0, AV_ERR_INVALID_VAL, "mimetype is empty!");
+    CHECK_AND_RETURN_RET_LOG(!strcmp(mimetype, "application/m3u8"), AV_ERR_UNSUPPORTED_FORMAT,
+        "mimetype is un supported!");
     MediaSourceObject* mediasourceObj = static_cast<MediaSourceObject*>(source);
     CHECK_AND_RETURN_RET_LOG(mediasourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL, "source is null");
     mediasourceObj->mediasource_->SetMimeType(std::string(mimetype));

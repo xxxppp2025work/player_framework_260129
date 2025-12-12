@@ -273,7 +273,7 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParams_SetSize(OH_AVMetadataExtractor_
 }
 
 OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor,
-    int64_t timeUs, OH_AVMetadataExtractor_QueryOptions options,
+    int64_t timeUs, OH_AVMedia_SeekMode options,
     const OH_AVMetadataExtractor_OutputParams* outputParams, OH_PixelmapNative** pixelMap)
 {
     CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input aVMetadataExtractor is nullptr");

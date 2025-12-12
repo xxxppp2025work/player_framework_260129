@@ -76,11 +76,11 @@ const char* OH_PLAYER_MD_KEY_TRACK_INDEX = PlayerKeys::PLAYER_TRACK_INDEX.data()
 const char* OH_PLAYER_SEI_PAYLOAD_TYPE = PlayerKeys::PLAYER_SEI_PAYLOAD_TYPE.data();
 const char* OH_PLAYER_SEI_PAYLOAD_CONTENT = PlayerKeys::PLAYER_SEI_PAYLOAD_CONTENT.data();
 const char* OH_PLAYER_SUPER_RESOLUTION_ENABLE_STATE = PlayerKeys::SUPER_RESOLUTION_ENABLED.data();
-const char* OH_MEDIA_TRACK_INDEX = PlayerKeys::PLAYER_TRACK_INDEX.data();
-const char* OH_MEDIA_IS_TRACK_SELECTED = PlayerKeys::PLAYER_IS_SELECT.data();
-const char* OH_MEDIA_SUBTITLE_DURATION = PlayerKeys::SUBTITLE_DURATION.data();
-const char* OH_MEDIA_SUBTITLE_START_TIME = PlayerKeys::SUBTITLE_PTS.data();
-const char* OH_MEDIA_SUBTITLE_TEXT = PlayerKeys::SUBTITLE_TEXT.data();
+const char* OH_PLAYER_TRACH_CHANGE_INFO_TRACK_INDEX = PlayerKeys::PLAYER_TRACK_INDEX.data();
+const char* OH_PLAYER_TRACH_CHANGE_INFO_TRACK_SELECTED = PlayerKeys::PLAYER_IS_SELECT.data();
+const char* OH_PLAYER_SUBTITLE_UPDATE_INFO_DURATION = PlayerKeys::SUBTITLE_DURATION.data();
+const char* OH_MEDIA_SUBTOH_PLAYER_SUBTITLE_UPDATE_INFO_START_TIMEITLE_START_TIME = PlayerKeys::SUBTITLE_PTS.data();
+const char* OH_PLAYER_SUBTITLE_UPDATE_INFO_TEXT = PlayerKeys::SUBTITLE_TEXT.data();
 const char* OH_PLAYER_SERVER_IP_ADDRESS = PlaybackInfoKey::SERVER_IP_ADDRESS.data();
 const char* OH_PLAYER_IS_DOWNLOADING = PlaybackInfoKey::IS_DOWNLOADING.data();
 const char* OH_PLAYER_BUFFER_DURATION = PlaybackInfoKey::BUFFER_DURATION.data();
@@ -293,7 +293,7 @@ public:
         : callback_(callback), userData_(userData) {}
     virtual ~NativeAVPlayerOnAmplitudeUpdateCallback() = default;
 
-    void OnAmplitudeUpdateCallback(OH_AVPlayer *player, int *amp, int count)
+    void OnAmplitudeUpdateCallback(OH_AVPlayer *player, double *amp, uint32_t count)
     {
         CHECK_AND_RETURN(player != nullptr && callback_ != nullptr);
         callback_(player, amp, count, userData_);
@@ -1091,7 +1091,8 @@ void NativeAVPlayerCallback::OnAmplitudeUpdateCb(const int32_t extra, const Form
         return;
     }
 
-    amplitudeUpdateCallback_->OnAmplitudeUpdateCallback(player_, reinterpret_cast<int*>(addr), static_cast<int>(size));
+    amplitudeUpdateCallback_->OnAmplitudeUpdateCallback(player_,
+        reinterpret_cast<double*>(addr), static_cast<uint32_t>(size));
 }
 
 void NativeAVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody)
@@ -1835,7 +1836,7 @@ PlayerSeekMode TransferSeekMode(bool closestRange)
     return seekMode;
 }
 
-OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int64_t mSecondsStart, int64_t mSecondsEnd,
+OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int32_t mSecondsStart, int32_t mSecondsEnd,
                                           bool closestRange)
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
@@ -2104,24 +2105,10 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredWidth(OH_AVPlaybackStrategy *stra
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredWidth(OH_AVPlaybackStrategy *strategy, int32_t *width)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && width != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *width = strategy->preferredWidth;
-    return AV_ERR_OK;
-}
-
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHeight(OH_AVPlaybackStrategy *strategy, int32_t height)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     strategy->preferredHeight = static_cast<uint32_t>(height);
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy *strategy, int32_t *height)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && height != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *height = strategy->preferredHeight;
     return AV_ERR_OK;
 }
 
@@ -2132,52 +2119,24 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrat
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t *ms)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && ms != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *ms = strategy->preferredBufferDuration;
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double ms)
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double seconds)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
-    strategy->preferredBufferDurationForPlaying = ms;
+    strategy->preferredBufferDurationForPlaying = seconds;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *ms)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && ms != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *ms = static_cast<double>(strategy->preferredBufferDurationForPlaying);
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double ms)
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double seconds)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
-    strategy->thresholdForAutoQuickPlay = ms;
+    strategy->thresholdForAutoQuickPlay = seconds;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *ms)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && ms != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *ms = static_cast<double>(strategy->thresholdForAutoQuickPlay);
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferHDR(OH_AVPlaybackStrategy *strategy, bool enabled)
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHdr(OH_AVPlaybackStrategy *strategy, bool enabled)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     strategy->preferredHdr = enabled;
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferHDR(OH_AVPlaybackStrategy *strategy, bool *enabled)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && enabled != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *enabled = strategy->preferredHdr;
     return AV_ERR_OK;
 }
 
@@ -2188,24 +2147,10 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetShowFirstFrameOnPrepare(OH_AVPlaybackStrat
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy *strategy, bool *enabled)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && enabled != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *enabled = strategy->showFirstFrameOnPrepare;
-    return AV_ERR_OK;
-}
-
 OH_AVErrCode OH_AVPlaybackStrategy_SetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool enabled)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     strategy->enableSuperResolution = enabled;
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool *enabled)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && enabled != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *enabled = strategy->enableSuperResolution;
     return AV_ERR_OK;
 }
 
@@ -2218,25 +2163,11 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy *stra
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy *strategy, OH_MediaType *mediaType)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && mediaType != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *mediaType = strategy->mutedMediaType;
-    return AV_ERR_OK;
-}
-
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredAudioLanguage(OH_AVPlaybackStrategy *strategy, const char *lang)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     CHECK_AND_RETURN_RET_LOG(lang != nullptr, AV_ERR_INVALID_VAL, "lang is nullptr");
     strategy->preferredAudioLanguage = lang;
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredAudioLanguage(OH_AVPlaybackStrategy *strategy, const char **lang)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && lang != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *lang = strategy->preferredAudioLanguage;
     return AV_ERR_OK;
 }
 
@@ -2248,24 +2179,10 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredSubtitleLanguage(OH_AVPlaybackStr
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredSubtitleLanguage(OH_AVPlaybackStrategy *strategy, const char **lang)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && lang != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *lang = strategy->preferredSubtitleLanguage;
-    return AV_ERR_OK;
-}
-
 OH_AVErrCode OH_AVPlaybackStrategy_SetKeepDecodingOnMute(OH_AVPlaybackStrategy *strategy, bool enabled)
 {
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_ERR_INVALID_VAL, "strategy is nullptr");
     strategy->keepDecodingOnMute = enabled;
-    return AV_ERR_OK;
-}
-
-OH_AVErrCode OH_AVPlaybackStrategy_GetKeepDecodingOnMute(OH_AVPlaybackStrategy *strategy, bool *enabled)
-{
-    CHECK_AND_RETURN_RET_LOG(strategy != nullptr && enabled != nullptr, AV_ERR_INVALID_VAL, "invalid null parameter");
-    *enabled = strategy->keepDecodingOnMute;
     return AV_ERR_OK;
 }
 
@@ -2349,7 +2266,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, int *payloadTypes, int typeNum,
+OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, const int *payloadTypes, uint32_t typeNum,
     OH_AVPlayerOnSeiMessageReceivedCallback callback, void *userData)
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
@@ -2380,7 +2297,7 @@ OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, int *payloa
     return AV_ERR_OK;
 }
 
-uint32_t OH_AVSeiMessage_GetSEICount(OH_AVSeiMessageArray *message)
+uint32_t OH_AVSeiMessage_GetSeiCount(OH_AVSeiMessageArray *message)
 {
     CHECK_AND_RETURN_RET_LOG(message != nullptr, 0, "input message is nullptr");
     struct SeiMessageArray *messageObj = reinterpret_cast<SeiMessageArray *>(message);
@@ -2389,7 +2306,7 @@ uint32_t OH_AVSeiMessage_GetSEICount(OH_AVSeiMessageArray *message)
     return messageObj->payloadGroup_.size();
 }
 
-OH_AVFormat *OH_AVSeiMessage_GetSEI(OH_AVSeiMessageArray *message, uint32_t index)
+OH_AVFormat *OH_AVSeiMessage_GetSei(OH_AVSeiMessageArray *message, uint32_t index)
 {
     CHECK_AND_RETURN_RET_LOG(message != nullptr, nullptr, "input message is nullptr");
     struct SeiMessageArray *messageObj = reinterpret_cast<SeiMessageArray *>(message);

@@ -93,13 +93,13 @@ extern const char* OH_AVMETA_KEY_SAMPLE_DEPTH;
 extern const char* OH_AVMETA_KEY_LANGUAGE;
 
 /**
- * @brief Key for track name, value type is const string.
+ * @brief Key for track name, value type is string.
  * @since 23
  */
 extern const char* OH_AVMETA_KEY_TRACK_NAME;
 
 /**
- * @brief Key for hdr type, value type is const string.
+ * @brief Key for hdr type, value type is int32_t.
  * @since 23
  */
 extern const char* OH_AVMETA_KEY_HDR_TYPE;
@@ -115,6 +115,18 @@ extern const char* OH_AVMETA_KEY_ORIGINAL_WIDTH;
  * @since 23
  */
 extern const char* OH_AVMETA_KEY_ORIGINAL_HEIGHT;
+
+/**
+ * @brief Key to get the list of referenced track IDs. Only used by metadata extractor.
+ * @since 23
+ */
+extern const char* OH_AVMETADATA_EXTRACTOR_REF_TRACK_IDS;
+
+/**
+ * @brief Key to get the track reference type. Only used by metadata extractor.
+ * @since 23
+ */
+extern const char* OH_AVMETADATA_EXTRACTOR_TRACK_REF_TYPE;
 
 #ifdef __cplusplus
 }

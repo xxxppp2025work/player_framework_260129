@@ -88,14 +88,18 @@ public:
     AVMediaSource(std::string sourceUrl, std::map<std::string, std::string> sourceHeader)
         : url(sourceUrl), header(sourceHeader)
     {
+        fileDescriptorSet_ = false;
+        dataSrcSet_ = false;
     }
     AVMediaSource(FileDescriptor fileDescriptor)
         : fileDescriptor_(fileDescriptor), fileDescriptorSet_(true)
     {
+        dataSrcSet_ = false;
     }
     AVMediaSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
         : dataSrc_(dataSrc), dataSrcSet_(true)
     {
+        fileDescriptorSet_ = false;
     }
     ~AVMediaSource()
     {

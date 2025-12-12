@@ -54,8 +54,7 @@ extern "C" {
 
 typedef struct MediaKeySession MediaKeySession;
 typedef struct DRM_MediaKeySystemInfo DRM_MediaKeySystemInfo;
-typedef struct OH_AVSeiMessageArray OH_AVSeiMessageArray;
-typedef struct OH_AVPlaybackStrategy OH_AVPlaybackStrategy;
+
 typedef void (*Player_MediaKeySystemInfoCallback)(OH_AVPlayer *play, DRM_MediaKeySystemInfo* mediaKeySystemInfo);
 
 /**
@@ -682,7 +681,7 @@ OH_AVErrCode OH_AVPlayer_AddUrlSubtitleSource(OH_AVPlayer *player, const char *u
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
  * @since 23
  */
-OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int64_t mSecondsStart, int64_t mSecondsEnd,
+OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int32_t mSecondsStart, int32_t mSecondsEnd,
     bool closestRange);
 
 /**
@@ -735,16 +734,6 @@ bool OH_AVPlayer_IsSeekContinuousSupported(OH_AVPlayer *player);
 OH_AVErrCode OH_AVPlayer_SelectTrackWithMode(OH_AVPlayer *player, int32_t index, AVPlayerTrackSwitchMode mode);
 
 /**
- * @brief Called when the maximum audio level values are calculated.
- * @param player Pointer to an OH_AVPlayer instance.
- * @param amplitudes The pointer to the maximum audio level values array.
- * @param size The size of the maximum audio level values array.
- * @param userData Pointer to user specific data.
- * @since 23
- */
-typedef void (*OH_AVPlayerOnAmplitudeUpdateCallback)(OH_AVPlayer *player, int *amplitudes, int size, void *userData);
-
-/**
  * @brief Subscribes to update events of the maximum audio level value, which is periodically reported when audio
  * resources are played.
  * @param player Pointer to an OH_AVPlayer instance
@@ -759,24 +748,12 @@ OH_AVErrCode OH_AVPlayer_SetAmplitudeUpdateCallback(OH_AVPlayer *player, OH_AVPl
     void *userData);
 
 /**
- * @brief Describes the handle used to obtain SEI messages. This is used when in subscriptions to SEI message events.
- * and the callback returns detailed SEI information.
- * @param player Pointer to an OH_AVPlayer instance
- * @param message SEI message array
- * @param playbackPosition playback position
- * @param userData Pointer to user specific data
- * @since 23
- */
-typedef void (*OH_AVPlayerOnSeiMessageReceivedCallback)(OH_AVPlayer *player, OH_AVSeiMessageArray *message,
-    int32_t playbackPosition, void *userData);
-
-/**
  * @brief Subscribes to events indicating that a Supplemental Enhancement Information (SEI) message is received. This
  * applies only to HTTP-FLV live streaming and is triggered when SEI messages are present in the video stream.
  * You must initiate the subscription before calling prepare.
  * @param player Pointer to an OH_AVPlayer instance
  * @param payloadTypes playload types
- * @param typeNum playback position
+ * @param typeNum The size of the playload types array.
  * @param callback Pointer to callback function, nullptr indicates unregister callback.
  * @param userData Pointer to user specific data
  * @return Function result code.
@@ -784,7 +761,7 @@ typedef void (*OH_AVPlayerOnSeiMessageReceivedCallback)(OH_AVPlayer *player, OH_
  *         {@link AV_ERR_INVALID_VAL} if input player is nullptr.
  * @since 23
  */
-OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, int *payloadTypes, int typeNum,
+OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, const int *payloadTypes, uint32_t typeNum,
     OH_AVPlayerOnSeiMessageReceivedCallback callback, void *userData);
 
 /**
@@ -793,7 +770,7 @@ OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, int *payloa
  * @return The number of message items in SEI message array
  * @since 23
  */
-uint32_t OH_AVSeiMessage_GetSEICount(OH_AVSeiMessageArray *message);
+uint32_t OH_AVSeiMessage_GetSeiCount(OH_AVSeiMessageArray *message);
 
 /**
  * @brief Get SEI of the message item by index in SEI message array.
@@ -802,7 +779,7 @@ uint32_t OH_AVSeiMessage_GetSEICount(OH_AVSeiMessageArray *message);
  * @return The SEI of the message item
  * @since 23
  */
-OH_AVFormat *OH_AVSeiMessage_GetSEI(OH_AVSeiMessageArray *message, uint32_t index);
+OH_AVFormat *OH_AVSeiMessage_GetSei(OH_AVSeiMessageArray *message, uint32_t index);
 
 /**
  * @brief Set video window size for super-resolution. This API can be called when the AVPlayer is in the initialized,
@@ -865,28 +842,12 @@ OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy);
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredWidth(OH_AVPlaybackStrategy *strategy, int32_t width);
 
 /**
- * @brief Get the preferred width set by user.
- * @param strategy The OH_AVPlaybackStrategy used by avplayer.
- * @param width The preferred width set by user.
- * @since 23
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredWidth(OH_AVPlaybackStrategy *strategy, int32_t *width);
-
-/**
  * @brief Choose a stream height close to it.
  * @param strategy The OH_AVPlaybackStrategy used by avplayer.
  * @param height The preferred width chosen to play by avplayer at start.
  * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHeight(OH_AVPlaybackStrategy *strategy, int32_t height);
-
-/**
- * @brief Get the preferred height set by user.
- * @param strategy The OH_AVPlaybackStrategy used by avplayer.
- * @param height The preferred width set by user.
- * @since 23
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy *strategy, int32_t *height);
 
 /**
  * @brief Choose a preferred buffer duration close to it.
@@ -897,32 +858,14 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredHeight(OH_AVPlaybackStrategy *str
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t ms);
 
 /**
- * @brief Choose a preferred buffer duration close to it.
- * @param strategy The OH_AVPlaybackStrategy used by avplayer.
- * @param ms The preferred buffer duration chosen to play by avplayer at start.
- * @since 23
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t *ms);
-
-/**
  * @brief Enable or disable preferred HDR mode.
  *
  * @param strategy Pointer to OH_AVPlaybackStrategy.
  * @param enabled true to enable HDR, false to disable.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferHDR(OH_AVPlaybackStrategy *strategy, bool enabled);
-
-/**
- * @brief Check whether preferred HDR mode is enabled.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param enabled Pointer to store HDR status.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferHDR(OH_AVPlaybackStrategy *strategy, bool *enabled);
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHdr(OH_AVPlaybackStrategy *strategy, bool enabled);
 
 /**
  * @brief Set preferred subtitle language.
@@ -930,19 +873,9 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferHDR(OH_AVPlaybackStrategy *strategy,
  * @param strategy Pointer to OH_AVPlaybackStrategy.
  * @param lang Subtitle language code (e.g., "zh").
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredSubtitleLanguage(OH_AVPlaybackStrategy *strategy, const char *lang);
-
-/**
- * @brief Get preferred subtitle language.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param lang Pointer to store subtitle language code.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredSubtitleLanguage(OH_AVPlaybackStrategy *strategy, const char **lang);
 
 /**
  * @brief Set preferred audio language.
@@ -950,39 +883,19 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredSubtitleLanguage(OH_AVPlaybackStr
  * @param strategy Pointer to OH_AVPlaybackStrategy.
  * @param lang Audio language code (e.g., "en").
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredAudioLanguage(OH_AVPlaybackStrategy *strategy, const char *lang);
-
-/**
- * @brief Get preferred audio language.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param lang Pointer to store audio language code.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredAudioLanguage(OH_AVPlaybackStrategy *strategy, const char **lang);
 
 /**
  * @brief Set muted media type for playback.
  *
  * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param type Media type to mute.
+ * @param mediaType Media type to mute.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetMutedMediaType(OH_AVPlaybackStrategy *strategy, OH_MediaType mediaType);
-
-/**
- * @brief Get muted media type for playback.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param type Pointer to store muted media type.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy *strategy, OH_MediaType *mediaType);
 
 /**
  * @brief Set whether to show the first frame on prepare.
@@ -990,39 +903,19 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetMutedMediaType(OH_AVPlaybackStrategy *stra
  * @param strategy Pointer to OH_AVPlaybackStrategy.
  * @param enabled true to show, false otherwise.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy *strategy, bool enabled);
-
-/**
- * @brief Get whether to show the first frame on prepare.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param enabled Pointer to store status.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetShowFirstFrameOnPrepare(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
 /**
  * @brief Set the threshold for auto quick play.
  *
  * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param value Threshold value.
+ * @param seconds Threshold value.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
-OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double ms);
-
-/**
- * @brief Get the threshold for auto quick play.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param value Pointer to store the threshold value.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double *ms);
+OH_AVErrCode OH_AVPlaybackStrategy_SetThresholdForAutoQuickPlay(OH_AVPlaybackStrategy *strategy, double seconds);
 
 /**
  * @brief Enable or disable super resolution.
@@ -1030,39 +923,20 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetThresholdForAutoQuickPlay(OH_AVPlaybackStr
  * @param strategy Pointer to OH_AVPlaybackStrategy.
  * @param enabled true to enable, false to disable.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool enabled);
-
-/**
- * @brief Check whether super resolution is enabled.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param enabled Pointer to store status.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetSuperResolutionEnable(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
 /**
  * @brief Set preferred buffer duration for playing in seconds (double).
  *
  * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param value Buffer duration in seconds.
+ * @param seconds Buffer duration in seconds.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
-OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double ms);
-
-/**
- * @brief Get preferred buffer duration for playing in seconds (double).
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param value Pointer to store buffer duration in seconds.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy, double *ms);
+OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDurationForPlaying(OH_AVPlaybackStrategy *strategy,
+    double seconds);
 
 /**
  * @brief Set whether to keep decoding when muted.
@@ -1070,19 +944,9 @@ OH_AVErrCode OH_AVPlaybackStrategy_GetPreferredBufferDurationForPlaying(OH_AVPla
  * @param strategy Pointer to OH_AVPlaybackStrategy.
  * @param enabled true to keep decoding, false to pause decoding when muted.
  * @return OH_AVErrCode indicating success or failure.
- * @since 22
+ * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetKeepDecodingOnMute(OH_AVPlaybackStrategy *strategy, bool enabled);
-
-/**
- * @brief Get whether decoding continues when muted.
- *
- * @param strategy Pointer to OH_AVPlaybackStrategy.
- * @param enabled Pointer to store status.
- * @return OH_AVErrCode indicating success or failure.
- * @since 22
- */
-OH_AVErrCode OH_AVPlaybackStrategy_GetKeepDecodingOnMute(OH_AVPlaybackStrategy *strategy, bool *enabled);
 
 /**
  * @brief Set playback strategy to avplayer. This API can be called only when the avplayer is in the initialized state.

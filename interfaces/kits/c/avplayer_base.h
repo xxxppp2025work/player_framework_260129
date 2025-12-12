@@ -48,6 +48,8 @@ extern "C" {
 
 typedef struct OH_AVPlayer OH_AVPlayer;
 typedef struct NativeWindow OHNativeWindow;
+typedef struct OH_AVSeiMessageArray OH_AVSeiMessageArray;
+typedef struct OH_AVPlaybackStrategy OH_AVPlaybackStrategy;
 
 /**
  * @brief Player States
@@ -101,24 +103,6 @@ typedef enum AVPlayerSeekMode {
      */
     AV_SEEK_CONTINUOUS = 3,
 } AVPlayerSeekMode;
-
-/**
- * @brief Player Switch Mode
- * @syscap SystemCapability.Multimedia.Media.AVPlayer
- * @since 12
- * @version 1.0
- */
-typedef enum AVPlayerSwitchMode {
-    /* sync to keyframes after the time point. */
-    AV_SWITCH_SOOMTH = 0,
-    /* sync to keyframes before the time point. */
-    AV_SWITCH_SEGMENT,
-    /**
-     * @brief sync to the closest frame of the given timestamp.
-     * @since 12
-     */
-    AV_SWITCH_CLOSEST = 2,
-} AVPlayerSwitchMode;
 
 /**
  * @brief Playback Speed
@@ -445,47 +429,39 @@ extern const char* OH_PLAYER_SEI_PAYLOAD_CONTENT;
  * @brief Key to get whether the super resolution feature is enabled,
  *        value type is int32_t. The value is 1 when enabled, otherwise 0.
  *        Used in the info callback when super resolution state changes.
- * @since 22
+ * @since 23
  */
 extern const char* OH_PLAYER_SUPER_RESOLUTION_ENABLE_STATE;
 
 /**
- * @brief Key to get the media track index, value type is int32_t.
- *        Used to identify the index of an audio/video/subtitle track.
- * @since 22
+ * @brief Track change info key for track info, its value is int32_t type.
+ * @since 23
  */
-extern const char* OH_MEDIA_TRACK_INDEX;
+extern const char* OH_PLAYER_TRACH_CHANGE_INFO_TRACK_INDEX;
 
 /**
- * @brief Key to get whether the track is currently selected,
- *        value type is int32_t. The value is 1 if the track is selected,
- *        otherwise 0.
- * @since 22
+ * @brief Track change info key for track selected flag, its value is int32_t type.
+ * @since 23
  */
-extern const char* OH_MEDIA_IS_TRACK_SELECTED;
+extern const char* OH_PLAYER_TRACH_CHANGE_INFO_TRACK_SELECTED;
 
 /**
- * @brief Key to get subtitle duration, value type is int64_t.
- *        The duration represents how long the subtitle text should be displayed,
- *        in microseconds.
- * @since 22
+ * @brief Subtitle update info key for duration, its value is int32_t type.
+ * @since 23
  */
-extern const char* OH_MEDIA_SUBTITLE_DURATION;
+extern const char* OH_PLAYER_SUBTITLE_UPDATE_INFO_DURATION;
 
 /**
- * @brief Key to get subtitle start timestamp, value type is int64_t.
- *        The timestamp indicates when the subtitle should begin showing,
- *        in microseconds.
- * @since 22
+ * @brief Subtitle update info key for start time, its value is int32_t type.
+ * @since 23
  */
-extern const char* OH_MEDIA_SUBTITLE_START_TIME;
+extern const char* OH_PLAYER_SUBTITLE_UPDATE_INFO_START_TIME;
 
 /**
- * @brief Key to get subtitle content text, value type is const char*.
- *        Represents the actual subtitle string associated with the subtitle track.
- * @since 22
+ * @brief Subtitle update info key for subtitle text, its value is string type.
+ * @since 23
  */
-extern const char* OH_MEDIA_SUBTITLE_TEXT;
+extern const char* OH_PLAYER_SUBTITLE_UPDATE_INFO_TEXT;
 
 /**
  * Playback info key for server ip address
@@ -566,6 +542,29 @@ typedef void (*OH_AVPlayerOnError)(OH_AVPlayer *player, int32_t errorCode, const
  */
 typedef void (*OH_AVPlayerOnErrorCallback)(OH_AVPlayer *player, int32_t errorCode, const char *errorMsg,
     void *userData);
+
+/**
+ * @brief Called when the maximum audio level values are calculated.
+ * @param player Pointer to an OH_AVPlayer instance.
+ * @param amplitudes The pointer to the maximum audio level values array.
+ * @param size The size of the maximum audio level values array.
+ * @param userData Pointer to user specific data.
+ * @since 23
+ */
+typedef void (*OH_AVPlayerOnAmplitudeUpdateCallback)(OH_AVPlayer *player, double *amplitudes, uint32_t size,
+    void *userData);
+
+/**
+ * @brief Describes the handle used to obtain SEI messages. This is used when in subscriptions to SEI message events.
+ * and the callback returns detailed SEI information.
+ * @param player Pointer to an OH_AVPlayer instance
+ * @param message SEI message array
+ * @param playbackPosition playback position
+ * @param userData Pointer to user specific data
+ * @since 23
+ */
+typedef void (*OH_AVPlayerOnSeiMessageReceivedCallback)(OH_AVPlayer *player, OH_AVSeiMessageArray *message,
+    int32_t playbackPosition, void *userData);
 
 /**
  * @brief A collection of all callback function pointers in OH_AVPlayer. Register an instance of this

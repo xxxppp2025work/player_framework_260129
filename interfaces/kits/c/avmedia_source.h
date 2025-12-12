@@ -31,7 +31,6 @@
 #include <stdio.h>
 #include "native_averrors.h"
 #include "native_avcodec_base.h"
-#include "native_mfmagic.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -145,11 +144,35 @@ OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const
  * @brief Creates a media source from url.
  * @param url Url of the media source. The following streaming media formats are supported: HLS,
  *     HTTP-FLV, DASH, and HTTPS.
- * @param headers Http headers attached to network request.
+ * @param header Http headers attached to network request.
  * @returns Returns a pointer to an OH_AVMediaSource instance for success, nullptr for failure
  * @since 23
  */
 OH_AVMediaSource *OH_AVMediaSource_CreateWithUrl(const char *url, OH_AVHttpHeader *header);
+
+/**
+ * @brief Creates a media source from OH_AVDataSource.
+ * @param dataSource Pointer to a OH_AVDataSource
+ * @returns Returns a pointer to an OH_AVMediaSource instance for success, nullptr for failure
+ * @since 23
+ */
+OH_AVMediaSource *OH_AVMediaSource_CreateWithDataSource(OH_AVDataSource *dataSource);
+
+/**
+ * @brief Creates a media source from the FileDescriptor.
+ * @param fd The fileDescriptor of data source.
+ * @param offset The offset into the file to start reading.
+ * @param size The file size in bytes.
+ * @returns Returns a pointer to an OH_AVMediaSource instance for success, nullptr for failure
+ * @details Possible failure causes:
+ * 1. fd is invalid.
+ * 2. offset is invalid.
+ * 3. size error.
+ * 4. resource is invalid.
+ * 5. file format is not supported.
+ * @since 23
+ */
+OH_AVMediaSource *OH_AVMediaSource_CreateWithFd(int32_t fd, int64_t offset, int64_t size);
 
 /**
  * @brief Set media mime type to handle extended media source.
@@ -159,6 +182,7 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithUrl(const char *url, OH_AVHttpHeade
  * @return Function result code.
  *     (@link AV_ERR_OK) if the execution is successful.
  *     (@link AV_ERR_INVALID_VAL) if source or mimetype is nullptr.
+ *     (@link AV_ERR_UNSUPPORTED_FORMAT) if mimetype is not supported.
  * @since 23
  */
 OH_AVErrCode OH_AVMediaSource_SetMimeType(OH_AVMediaSource *source, const char *mimetype);
@@ -188,6 +212,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadin
 
 /**
  * @brief The interface for application used to send requested data to AVPlayer.
+ * @param request Parameters for the resource open request.
  * @param uuid ID for the resource handle.
  * @param offset Offset of the current media data relative to the start of the resource.
  * @param data Media data sent to the player.
@@ -203,6 +228,7 @@ int32_t OH_AVMediaSourceLoadingRequest_RespondData(
 /**
  * @brief The interface for application used to send respond header to AVPlayer
  * should be called before calling the (@link OH_AVMediaSourceLoadingRequest_RespondData()) for the first time.
+ * @param request Parameters for the resource open request.
  * @param uuid ID for the resource handle.
  * @param header Header info in the http response.
  *     The application can intersect the header fields with the fields supported by the underlying layer for
@@ -217,6 +243,7 @@ void OH_AVMediaSourceLoadingRequest_RespondHeader(
  * @brief Notifies the player of the current request status. After pushing all the data for a single resource, the
  * application should send the *LOADING_ERROR_SUCCESS* state to notify the player that the resource push is
  * complete.
+ * @param request Parameters for the resource open request.
  * @param uuid ID for the resource handle.
  * @param error Error state.
  * @since 23
@@ -254,11 +281,11 @@ OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_
 
 /**
  * @brief Defines the SourceOpenCallback function which is called by the service.
- * Client should process the incoming request
+ * client should process the incoming request
  * and return the unique handle to the open resource.
  * The client must return the handle immediately after processing the request.
  * @param request Parameters for the resource open request,
- *                including detailed information about the requested resource and the data push method.
+ * including detailed information about the requested resource and the data push method.
  * @param userData The data set by user in OH_AVMediaSourceLoader_SetSourceOpenCallback
  * @return The handler of current resource open request, the handler for the request object is unique.
  *     A value greater than 0 means the request is successful.
@@ -270,15 +297,15 @@ typedef int64_t (*OH_AVMediaSourceLoaderOnSourceOpenedCallback)(OH_AVMediaSource
 
 /**
  * @brief Defines the SourceReadCallback function which is called by the service. Client should record the read requests
- * and push the data through the (@link OH_AVMediaSourceLoadingRequest_RespondData)
- * and (@link OH_AVMediaSourceLoadingRequest_RespondHeader)
+ * and push the data through the (@link OH_AVMediaSourceLoadingRequest_RespondData) and
+ * (@link OH_AVMediaSourceLoadingRequest_RespondHeader)
  * method of the request object when there is sufficient data.
  * The client must return the handle immediately after processing the request.
  * @param uuid ID for the resource handle.
  * @param requestedOffset Offset of the current media data relative to the start of the resource.
  * @param requestedLength length of the current request.
- *     -1 means reaching the end of the resource,
- *     need to inform the player of the end of the push through the (@link #finishLoading) method.
+ *     -1 means reaching the end of the resource, need to inform the player of the end of
+ *     the push through the (@link #finishLoading) method.
  * @param userData The data set by user in OH_AVMediaSourceLoader_SetSourceReadCallback
  * @returns void
  * @since 23
