@@ -77,14 +77,16 @@ OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const
         AV_ERR_INVALID_VAL, "input index is invalid!");
     auto it = header->records.begin();
     std::advance(it, index);
-    *key = strdup(it->first.c_str());
-    CHECK_AND_RETURN_RET_LOG(*key != nullptr, AV_ERR_NO_MEMORY, "strdup failed for key!");
+    char* keycopy = strdup(it->first.c_str());
+    CHECK_AND_RETURN_RET_LOG(keycopy != nullptr, AV_ERR_NO_MEMORY, "strdup failed for key!");
     *value = strdup(it->second.c_str());
     if (*value == nullptr) {
         MEDIA_LOGI("strdup failed for value!");
-        *key = nullptr;
+        free(keycopy);
+        keycopy = nullptr;
         return AV_ERR_NO_MEMORY;
     }
+    *key = keycopy;
     return AV_ERR_OK;
 }
 
@@ -130,7 +132,11 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
     char* urlCopy = static_cast<char*>(malloc(urlTmp.size() + 1));
     CHECK_AND_RETURN_RET_LOG(urlCopy != nullptr, AV_ERR_INVALID_VAL, "malloc failed");
     int ret = memcpy_s(urlCopy, urlTmp.size() + 1, urlTmp.c_str(), urlTmp.size() + 1);
-    CHECK_AND_RETURN_RET_LOG(ret == 0, AV_ERR_INVALID_VAL, "memcpy_s failed");
+    if (ret != 0) {
+        free(urlCopy);
+        MEDIA_LOGI("memcpy_s failed");
+        return AV_ERR_INVALID_VAL;
+    }
     *url = urlCopy;
     return AV_ERR_OK;
 }

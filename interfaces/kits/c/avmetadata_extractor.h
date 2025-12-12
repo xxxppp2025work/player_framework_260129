@@ -131,10 +131,6 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParams_SetSize(OH_AVMetadataExtractor_
 OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor, int64_t timeUs,
     OH_AVMedia_SeekMode options, const OH_AVMetadataExtractor_OutputParams* outputParams, OH_PixelmapNative** pixelMap);
 
-typedef void(*OH_AVMetadataExtractor_OnFrameFetched)(OH_AVMetadataExtractor* extractor,
-    const OH_AVMetadataExtractor_FetchResult* result, OH_AVErrCode code, void* userData);
-
-
 /**
  * @brief Get the track description information from the media source.
  *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.

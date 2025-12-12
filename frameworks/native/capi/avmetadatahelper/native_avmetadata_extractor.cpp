@@ -354,7 +354,7 @@ OH_AVFormat *OH_AVMetadataExtractor_GetCustomInfo(OH_AVMetadataExtractor *extrac
     CHECK_AND_RETURN_RET_LOG(srcMeta != nullptr, nullptr, "Metadata get failed");
 
     std::string key = "customInfo";
-    CHECK_AND_RETURN_RET_LOG(srcMeta->Find(key) != srcMeta->end(), nullptr, "failed to find key: tracks");
+    CHECK_AND_RETURN_RET_LOG(srcMeta->Find(key) != srcMeta->end(), nullptr, "failed to find key: customInfo");
 
     std::shared_ptr<Meta> customData = std::make_shared<Meta>();
     bool res = srcMeta->GetData(key, customData);

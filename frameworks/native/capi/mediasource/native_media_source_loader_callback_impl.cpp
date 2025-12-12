@@ -29,6 +29,8 @@ int64_t NativeOnSourceOpenedCallback::Open(std::shared_ptr<LoadingRequest> &requ
 {
     CHECK_AND_RETURN_RET_LOG(callback_ != nullptr, -1, "opened callback is nullptr");
 
+    Release();
+
     request_ = new (std::nothrow) MediaSourceLoadingRequestObject(request);
     CHECK_AND_RETURN_RET_LOG(request_ != nullptr, -1, "failed to create OH_AVMediaSourceLoadingRequest");
 

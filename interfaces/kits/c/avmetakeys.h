@@ -81,7 +81,7 @@ extern const char* OH_AVMETA_KEY_CHANNEL_COUNT;
 extern const char* OH_AVMETA_KEY_SAMPLE_RATE;
 
 /**
- * @brief Key for audio bit depth value type is int32_t.
+ * @brief Key for audio bit depth, value type is int32_t.
  * @since 23
  */
 extern const char* OH_AVMETA_KEY_SAMPLE_DEPTH;
@@ -105,13 +105,13 @@ extern const char* OH_AVMETA_KEY_TRACK_NAME;
 extern const char* OH_AVMETA_KEY_HDR_TYPE;
 
 /**
- * @brief Key for is orignal width, value type is int32_t.
+ * @brief Key for is original width, value type is int32_t.
  * @since 23
  */
 extern const char* OH_AVMETA_KEY_ORIGINAL_WIDTH;
 
 /**
- * @brief Key for is orignal height, value type is int32_t.
+ * @brief Key for is original height, value type is int32_t.
  * @since 23
  */
 extern const char* OH_AVMETA_KEY_ORIGINAL_HEIGHT;

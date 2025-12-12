@@ -74,7 +74,7 @@ typedef enum AVLoadingRequestError {
     /** Resource url does not exist */
     AV_LOADING_ERROR_NO_RESOURCE = 2,
 
-    /** The uuid of resource handle is valid */
+    /** The uuid of resource handle is invalid */
     AV_LOADING_ERROR_INVALID_HANDLE = 3,
 
     /** The client has no right to request the resource */
@@ -274,7 +274,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_Destroy(OH_AVMediaSourceLoader *loader);
  * @param loader The OH_AVMediaSourceLoader instance
  * @return Function result code.
  *     (@link AV_ERR_OK) if the execution is successful.
- *     (@link AV_ERR_INVALID_VAL) if sourcer or loader is nullptr or release failed.
+ *     (@link AV_ERR_INVALID_VAL) if source or loader is nullptr or release failed.
  * @since 23
  */
 OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_AVMediaSourceLoader *loader);
