@@ -35,7 +35,8 @@ static const std::map<std::string, SystemSoundType> g_SYSTEM_SOUND_TYPE_MAP = {
 class SystemSoundPlayerNapi {
 public:
     static napi_value Init(napi_env env, napi_value exports);
-    static napi_status CreateSystemSoundPlayer(napi_env env, napi_callback_info info, napi_value &result);
+    static napi_value CreateSystemSoundPlayerNapiInstance(napi_env env,
+        std::shared_ptr<SystemSoundPlayer> systemSoundPlayer);
     SystemSoundPlayerNapi();
     ~SystemSoundPlayerNapi();
 
@@ -67,7 +68,7 @@ private:
     static std::shared_ptr<SystemSoundPlayer> g_systemSoundPlayer;
 
     napi_env env_;
-    std::shared_ptr<SystemSoundPlayer> systemSoundPlayer_;
+    std::shared_ptr<SystemSoundPlayer> systemSoundPlayer_ = nullptr;
 };
 
 struct SystemSoundPlayerAsyncContext {

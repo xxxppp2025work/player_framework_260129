@@ -37,22 +37,26 @@ SystemSoundPlayerNapi::SystemSoundPlayerNapi() : env_(nullptr) {}
 
 SystemSoundPlayerNapi::~SystemSoundPlayerNapi() = default;
 
-napi_status SystemSoundPlayerNapi::CreateSystemSoundPlayer(napi_env env, napi_callback_info info, napi_value &result)
+napi_status SystemSoundPlayerNapi::CreateSystemSoundPlayerNapiInstance(napi_env env,
+        std::shared_ptr<SystemSoundPlayer> systemSoundPlayer);
 {
+    napi_status status;
+    napi_value result = nullptr;
     napi_value ctor;
 
-    napi_status status = napi_get_reference_value(env, g_constructor, &ctor);
+    status = napi_get_reference_value(env, g_constructor, &ctor);
     if (status == napi_ok) {
+        g_systemSoundPlayer = systemSoundPlayer;
         status = napi_new_instance(env, ctor, 0, nullptr, &result);
         if (status == napi_ok) {
-            return status;
+            return result;
         } else {
-            MEDIA_LOGE("CreateSystemSoundPlayer: new instance can not be obtained.");
+            MEDIA_LOGE("CreateSystemSoundPlayerNapiInstance: New instance could not be obtained.");
         }
     }
 
     napi_get_undefined(env, &result);
-    return status;
+    return result;
 }
 
 bool SystemSoundPlayerNapi::IsSystemSoundTypeValid(int32_t systemSoundType)
@@ -167,9 +171,10 @@ napi_value SystemSoundPlayerNapi::Construct(napi_env env, napi_callback_info inf
         std::unique_ptr<SystemSoundPlayerNapi> obj = std::make_unique<SystemSoundPlayerNapi>();
         if (obj != nullptr) {
             obj->env_ = env;
-            obj->g_systemSoundPlayer = SystemSoundPlayerFactory::CreateSystemSoundPlayer();
-            if (obj->g_systemSoundPlayer == nullptr) {
-                MEDIA_LOGE("Failed to create sSystemSoundPlayer instance.");
+            if (obj->g_systemSoundPlayer != nullptr) {
+                obj->systemSoundPlayer_ = std::move(obj->g_systemSoundPlayer);
+            } else {
+                MEDIA_LOGE("Failed to create g_systemSoundPlayer instance.");
                 return result;
             }
 

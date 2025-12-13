@@ -92,6 +92,8 @@ private:
     static napi_value CreateCustomizedToneAttrs(napi_env env, napi_callback_info info);
     static napi_value GetSystemSoundManager(napi_env env, napi_callback_info info);
     static napi_value CreateSystemSoundPlayer(napi_env env, napi_callback_info info);
+    static void AsyncCreateSystemSoundPlayer(napi_env env, void *data);
+    static void CreateSystemSoundPlayerAsyncCallbackComp(napi_env env, napi_status status, void* data);
     static napi_status AddNamedProperty(napi_env env, napi_value object, const std::string name, int32_t enumValue);
     static napi_value CreateRingtoneTypeObject(napi_env env);
     static napi_value CreateSystemToneTypeObject(napi_env env);
@@ -238,6 +240,7 @@ struct SystemSoundManagerAsyncContext {
     std::vector<std::pair<std::string, SystemSoundError>> removeResultArray;
     std::vector<std::string> uriList;
     std::vector<std::tuple<std::string, int64_t, SystemSoundError>> openToneResultArray;
+    std::shared_ptr<SystemSoundPlayer> systemSoundPlayer;
 };
 } // namespace Media
 } // namespace OHOS
