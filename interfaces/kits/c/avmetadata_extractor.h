@@ -61,11 +61,11 @@ extern "C" {
 typedef struct OH_AVMetadataExtractor OH_AVMetadataExtractor;
 
 /**
-* @brief Define OH_AVMetadataExtractor_OutputParams field.
+* @brief Define OH_AVMetadataExtractor_OutputParam field.
 *
 * @since 23
 */
-typedef struct OH_AVMetadataExtractor_OutputParams OH_AVMetadataExtractor_OutputParams;
+typedef struct OH_AVMetadataExtractor_OutputParam OH_AVMetadataExtractor_OutputParam;
 
 /**
 * @brief Define OH_AVMetadataExtractor_FetchResult field.
@@ -76,26 +76,26 @@ typedef struct OH_AVMetadataExtractor_FetchResult OH_AVMetadataExtractor_FetchRe
 
 /**
  * @brief Create a pixel map params instance.
- * @return Returns a pointer to an OH_AVMetadataExtractor_OutputParams instance for success, nullptr for failure.
+ * @return Returns a pointer to an OH_AVMetadataExtractor_OutputParam instance for success, nullptr for failure.
  *         Possible failure causes: memory allocation failed.
  * @since 23
  */
-OH_AVMetadataExtractor_OutputParams* OH_AVMetadataExtractor_OutputParams_Create(void);
+OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create(void);
 
 /**
  * @brief Destroy the pixel map params object and release its resources.
  *
- * @param params Pointer to an OH_AVMetadataExtractor_OutputParams instance.
+ * @param params Pointer to an OH_AVMetadataExtractor_OutputParam instance.
  * @return Function result code.
  *         {@link AV_ERR_OK} if the execution is successful.
  *         {@link AV_ERR_INVALID_VAL} if input params is nullptr.
  * @since 23
  */
-OH_AVErrCode OH_AVMetadataExtractor_OutputParams_Destroy(OH_AVMetadataExtractor_OutputParams* params);
+OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_OutputParam* params);
 
 /**
  * @brief Set the desired output size for the fetched frame.
- * @param params Pointer to an OH_AVMetadataExtractor_OutputParams instance.
+ * @param params Pointer to an OH_AVMetadataExtractor_OutputParam instance.
  * @param width The desired width of the output frame.
  *              If width is less than 0, the original width will be used.
  *              If width is equal to 0, the width will be used scaled by height.
@@ -107,7 +107,7 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParams_Destroy(OH_AVMetadataExtractor_
  *         {@link AV_ERR_INVALID_VAL} if input params is nullptr.
  * @since 23
  */
-OH_AVErrCode OH_AVMetadataExtractor_OutputParams_SetSize(OH_AVMetadataExtractor_OutputParams* params,
+OH_AVErrCode OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputParam* params,
     int32_t width, int32_t height);
 
 /**
@@ -117,7 +117,7 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParams_SetSize(OH_AVMetadataExtractor_
  * @param timeUs The time position where the frame is to be retrieved, in microseconds.
  * @param options The query option that defines the relationship between the given time and a frame.
  *                For details, see {@link OH_AVMedia_SeekMode}.
- * @param outputParams Pointer to an OH_AVMetadataExtractor_OutputParams instance that specifies output parameters.
+ * @param outputParams Pointer to an OH_AVMetadataExtractor_OutputParam instance that specifies output parameters.
  * @param pixelMap The fetched frame from the video source. For details, see {@link OH_PixelmapNative}.
  * @return Function result code.
  *         {@link AV_ERR_OK} if the execution is successful.
@@ -129,7 +129,51 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParams_SetSize(OH_AVMetadataExtractor_
  * @since 23
  */
 OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor, int64_t timeUs,
-    OH_AVMedia_SeekMode options, const OH_AVMetadataExtractor_OutputParams* outputParams, OH_PixelmapNative** pixelMap);
+    OH_AVMedia_SeekMode options, const OH_AVMetadataExtractor_OutputParam* outputParams, OH_PixelmapNative** pixelMap);
+
+typedef void (*OH_AVMetadataExtractor_OnFrameFetched)(OH_AVMetadataExtractor* extractor,
+    const OH_AVMetadataExtractor_FrameInfo* frameInfo, OH_AVErrCode code, void* userData);
+
+/**
+ * @brief Fetch multiple frames at specified times from the video source.
+ *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.
+ *        Frames are fetched according to the given query option for each time point, and results are
+ *        returned asynchronously via the provided callback.
+ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
+ * @param timeUs Pointer to an array of time positions (in microseconds) where frames are to be retrieved.
+ *               Must not be nullptr when timesLen > 0.
+ * @param timesUsSize The number of time points in the timeUs array.
+ * @param queryOption The query option that defines the relationship between each given time and a frame.
+ *                For details, see {@link OH_AVMedia_SeekMode}.
+ * @param outputParam Pointer to an OH_AVMetadataExtractor_OutputParam instance that specifies output parameters
+ *                     for the fetched frames (such as desired size and pixel format). Can be nullptr to use defaults.
+ * @param onFrameInfoCallback Callback invoked for each fetched result. For details, see
+ *           {@link OH_AVMetadataExtractor_OnFrameFetched}. Must not be nullptr.
+ * @param userData User-defined data pointer passed through to the callback. Can be nullptr.
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input extractor is nullptr or input param is invalid.
+ *         {@link AV_ERR_SERVICE_DIED} if internal memory allocation failed.
+ *         {@link AV_ERR_IO_CLEARTEXT_NOT_PERMITTED} if internal memory allocation failed.
+ *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
+ *         {@link AV_ERR_UNSUPPORTED_FORMAT} if format is unsupported.
+ *         {@link AV_ERR_TIMEOUT} if http cleartext traffic is not permitted.
+ * @since 23
+ */
+OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* extractor, int64_t timeUs[],
+    uint16_t timesUsSize, OH_AVMedia_SeekMode queryOption, const OH_AVMetadataExtractor_OutputParam* outputParam,
+    OH_AVMetadataExtractor_OnFrameFetched onFrameInfoCallback, void* userData);
+
+/**
+ * @brief Cancel all pending or ongoing frame fetch requests initiated by
+ *        {@link OH_AVMetadataExtractor_FetchFramesByTimes}.
+ *        This function must be called after {@link OH_AVMetadataExtractor_SetFDSource}.
+ * @param extractor Pointer to an OH_AVMetadataExtractor instance.
+ * @note After cancellation, callbacks for the cancelled requests may still be invoked
+ *       with status {@link OH_AVMetadataExtractor_FetchStatus::CANCELLED}, depending on timing.
+ * @since 23
+ */
+void OH_AVMetadataExtractor_CancelAllFetchFrames(OH_AVMetadataExtractor* extractor);
 
 /**
  * @brief Get the track description information from the media source.
