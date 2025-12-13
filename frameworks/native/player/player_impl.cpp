@@ -552,6 +552,26 @@ int32_t PlayerImpl::GetPlaybackInfo(Format &playbackInfo)
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetPlaybackInfo(playbackInfo), "GetPlaybackInfo", false, TIME_OUT_SECOND);
+
+
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo LOG:");
+    std::string server_ip_address;
+    int64_t average_download_rate;
+    int64_t download_rate;
+    bool is_downloading;
+    int64_t buffer_duration;
+    playbackInfo.GetStringValue("server_ip_address", server_ip_address);
+    playbackInfo.GetLongValue("average_download_rate", average_download_rate);
+    playbackInfo.GetLongValue("download_rate", download_rate);
+    playbackInfo.GetIntValue("is_downloading", is_downloading);
+    playbackInfo.GetLongValue("buffer_duration", buffer_duration);
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo server_ip_address: %s", server_ip_address.c_str());
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo average_download_rate: %" PRId64, average_download_rate);
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo download_rate: %" PRId64, download_rate);
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo is_downloading: %d", is_downloading);
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo buffer_duration: %" PRId64, buffer_duration);
+    MEDIA_LOGD("PlayerImpl GetPlaybackInfo LOG END.");
+
     CHECK_AND_RETURN_RET_NOLOG(ret != MSERR_OK && hiAppEventAgent_ != nullptr, ret);
     hiAppEventAgent_->TraceApiEvent(ret, "GetPlaybackInfo", startTime, traceId_);
     return ret;
