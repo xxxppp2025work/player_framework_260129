@@ -24,17 +24,17 @@
 // using namespace OHOS::Media;
 
 const char* OH_AVMETA_KEY_TRACK_INDEX = "track_index";
-const char* OH_AVMETA_KEY_TRACK_TYPE = OH_MD_KEY_TRACK_TYPE;
+const char* OH_AVMETA_KEY_TRACK_TYPE = "track_type";
 const char* OH_AVMETA_KEY_MIME_TYPE = "mime_type";
-const char* OH_AVMETA_KEY_DURATION = OH_MD_KEY_DURATION;
-const char* OH_AVMETA_KEY_BITRATE = OH_MD_KEY_BITRATE;
-const char* OH_AVMETA_KEY_FRAME_RATE = OH_MD_KEY_FRAME_RATE;
-const char* OH_AVMETA_KEY_WIDTH = OH_MD_KEY_WIDTH;
-const char* OH_AVMETA_KEY_HEIGHT = OH_MD_KEY_HEIGHT;
-const char* OH_AVMETA_KEY_CHANNEL_COUNT = OH_MD_KEY_AUD_CHANNEL_COUNT;
-const char* OH_AVMETA_KEY_SAMPLE_RATE = OH_MD_KEY_AUD_SAMPLE_RATE;
+const char* OH_AVMETA_KEY_DURATION = "duration";
+const char* OH_AVMETA_KEY_BITRATE = "bitrate";
+const char* OH_AVMETA_KEY_FRAME_RATE = "frame_rate";
+const char* OH_AVMETA_KEY_WIDTH = "width";
+const char* OH_AVMETA_KEY_HEIGHT = "height";
+const char* OH_AVMETA_KEY_CHANNEL_COUNT = "channel_count";
+const char* OH_AVMETA_KEY_SAMPLE_RATE = "sample_rate";
 const char* OH_AVMETA_KEY_SAMPLE_DEPTH = "sample_depth";
-const char* OH_AVMETA_KEY_LANGUAGE = OH_MD_KEY_LANGUAGE;
+const char* OH_AVMETA_KEY_LANGUAGE = "language";
 const char* OH_AVMETA_KEY_TRACK_NAME = "track_name";
 const char* OH_AVMETA_KEY_HDR_TYPE = "hdr_type";
 const char* OH_AVMETA_KEY_ORIGINAL_WIDTH = "original_width";
