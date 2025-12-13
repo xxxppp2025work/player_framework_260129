@@ -3508,7 +3508,7 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
 #ifdef SUPPORT_START_STOP_ON_DEMAND
     return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, true, needInit);
 #else
-    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, false, needInit);
+    return pipeline_->LinkFilters(preFilter, {videoDecoder_}, type, bundleName_ == "bootanimation", needInit);
 #endif
 }
 #endif
