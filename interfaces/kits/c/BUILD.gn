@@ -398,7 +398,7 @@ ohos_shared_library("avmedia_source") {
   }
 
   if (player_framework_support_drm) {
-    public_external_deps = [
+    external_deps += [
       "drm_framework:drm_framework",
       "drm_framework:native_drm",
     ]
@@ -461,7 +461,7 @@ ohos_shared_library("avmetakeys") {
   }
 
   if (player_framework_support_drm) {
-    public_external_deps = [
+    external_deps += [
       "drm_framework:drm_framework",
       "drm_framework:native_drm",
     ]

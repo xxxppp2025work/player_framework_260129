@@ -16,6 +16,9 @@
 #ifndef MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETAKEYS_H
 #define MULTIMEDIA_PLAYER_FRAMEWORK_NATIVE_AVMETAKEYS_H
 
+#include <stdint.h>
+#include <stdio.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
