@@ -216,6 +216,22 @@ static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LATITUDE = "latitude";
  */
 static const char* OH_AVMETADATA_EXTRACTOR_LOCATION_LONGITUDE = "longitude";
 
+/**
+ * @brief Enumerates the metadata extractor fetch status.
+ *
+ * @since 23
+ */
+typedef enum OH_AVMetadataExtractor_FetchStatus {
+    /** The metadata extractor fetch status is failed */
+    FAILED = 0,
+
+    /** The metadata extractor fetch status is succeed */
+    SUCCESSED = 1,
+
+    /** The metadata extractor fetch status is cancelled */
+    CANCELLED = 2,
+} OH_AVMetadataExtractor_FetchStatus;
+
 #ifdef __cplusplus
 }
 #endif
