@@ -301,6 +301,16 @@ OH_AVErrCode OH_AVPlayer_SetPlaybackRate(OH_AVPlayer *player, float rate);
 OH_AVErrCode OH_AVPlayer_GetPlaybackSpeed(OH_AVPlayer *player, AVPlaybackSpeed *speed);
 
 /**
+ * @brief get the current player playback rate
+ * @param player Pointer to an OH_AVPlayer instance
+ * @param rate the playback rate which can get.
+ * @return Returns {@link AV_ERR_OK} if the current player playback rate is get; returns an error code defined
+ * in {@link native_averrors.h} otherwise.
+ * @since 23
+ */
+OH_AVErrCode OH_AVPlayer_GetPlaybackRate(OH_AVPlayer *player, float *rate);
+
+/**
  * @brief Set the renderer information of the player's audio renderer
  * @param player Pointer to an OH_AVPlayer instance
  * @param streamUsage The value {@link OH_AudioStream_Usage} used for the stream usage of the player audio render.

@@ -715,6 +715,15 @@ public:
     virtual int32_t GetPlaybackSpeed(PlaybackRateMode &mode) = 0;
 
     /**
+     * @brief get the current player playback rate
+     *
+     * @param rate the rate which can get.
+     * @return Returns {@link MSERR_OK} if the current player playback rate is get; returns an error code defined
+     * in {@link media_errors.h} otherwise.
+     */
+    virtual int32_t GetPlaybackRate(float &rate) = 0;
+
+    /**
      * @brief set the bit rate use for hls player
      * the playback bitrate expressed in bits per second, expressed in bits per second,
      * which is only valid for HLS protocol network flow. By default,
