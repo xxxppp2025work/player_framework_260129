@@ -565,12 +565,12 @@ int32_t PlayerImpl::GetPlaybackInfo(Format &playbackInfo)
     playbackInfo.GetLongValue("download_rate", download_rate);
     playbackInfo.GetIntValue("is_downloading", is_downloading);
     playbackInfo.GetLongValue("buffer_duration", buffer_duration);
-    MEDIA_LOGD("PlayerImpl GetPlaybackInfo server_ip_address: %s", server_ip_address.c_str());
-    MEDIA_LOGD("PlayerImpl GetPlaybackInfo average_download_rate: %" PRId64, average_download_rate);
-    MEDIA_LOGD("PlayerImpl GetPlaybackInfo download_rate: %" PRId64, download_rate);
-    MEDIA_LOGD("PlayerImpl GetPlaybackInfo is_downloading: %d", is_downloading);
-    MEDIA_LOGD("PlayerImpl GetPlaybackInfo buffer_duration: %" PRId64, buffer_duration);
-    MEDIA_LOGD("PlayerImpl GetPlaybackInfo LOG END.");
+    MEDIA_LOGI("PlayerImpl GetPlaybackInfo server_ip_address: %{public}s", server_ip_address.c_str());
+    MEDIA_LOGI("PlayerImpl GetPlaybackInfo average_download_rate: %{public}lld", average_download_rate);
+    MEDIA_LOGI("PlayerImpl GetPlaybackInfo download_rate: %{public}lld", download_rate);
+    MEDIA_LOGI("PlayerImpl GetPlaybackInfo is_downloading: %{public}d", is_downloading);
+    MEDIA_LOGI("PlayerImpl GetPlaybackInfo buffer_duration: %{public}lld", buffer_duration);
+    MEDIA_LOGI("PlayerImpl GetPlaybackInfo LOG END.");
 
     CHECK_AND_RETURN_RET_NOLOG(ret != MSERR_OK && hiAppEventAgent_ != nullptr, ret);
     hiAppEventAgent_->TraceApiEvent(ret, "GetPlaybackInfo", startTime, traceId_);
