@@ -390,6 +390,57 @@ HWTEST_F(AVMetaDataCollectorUnitTest, FormatMimeType, TestSize.Level1)
     avmetaDataCollector->FormatMimeType(avmeta, globalInfo);
     EXPECT_FALSE(avmeta.HasMeta(AV_KEY_MIME_TYPE));
 }
+
+/**
+ * @tc.name: IsOggFile
+ * @tc.desc: IsOggFile
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVMetaDataCollectorUnitTest, IsOggFile, TestSize.Level1)
+{
+    std::shared_ptr<Meta> globalInfo;
+    EXPECT_FALSE(avmetaDataCollector->IsOggFile(globalInfo));
+    globalInfo = make_shared<Meta>();
+    globalInfo->SetData(Tag::MEDIA_FILE_TYPE, Plugins::FileType::OGG);
+    EXPECT_TRUE(avmetaDataCollector->IsOggFile(globalInfo));
+}
+
+/**
+ * @tc.name: ApplyOggTrackMetadataOverride
+ * @tc.desc: ApplyOggTrackMetadataOverride
+ * @tc.type: FUNC
+ */
+HWTEST_F(AVMetaDataCollectorUnitTest, ApplyOggTrackMetadataOverride, TestSize.Level1)
+{
+    Metadata metadata;
+    metadata.SetMeta(AV_KEY_ARTIST, "GlobalArtist");
+    metadata.SetMeta(AV_KEY_ALBUM, "");
+    metadata.SetMeta(AV_KEY_TITLE, "SameTitle");
+
+    std::vector<std::shared_ptr<Meta>> trackInfos;
+    auto imageTrack = std::make_shared<Meta>();
+    imageTrack->SetData(Tag::MIME_TYPE, std::string("image/jpeg"));
+    imageTrack->SetData(Tag::MEDIA_ARTIST, std::string("ImageArtist"));
+    trackInfos.push_back(imageTrack);
+
+    auto videoTrack = std::make_shared<Meta>();
+    videoTrack->SetData(Tag::MIME_TYPE, std::string("video/mp4"));
+    videoTrack->SetData(Tag::MEDIA_ARTIST, std::string("VideoArtist"));
+    trackInfos.push_back(videoTrack);
+
+    auto audioTrack = std::make_shared<Meta>();
+    audioTrack->SetData(Tag::MIME_TYPE, std::string("audio/vorbis"));
+    audioTrack->SetData(Tag::MEDIA_ARTIST, std::string("TrackArtist"));
+    audioTrack->SetData(Tag::MEDIA_ALBUM, std::string("TrackAlbum"));
+    audioTrack->SetData(Tag::MEDIA_TITLE, std::string("SameTitle"));
+    trackInfos.push_back(audioTrack);
+
+    avmetaDataCollector->ApplyOggTrackMetadataOverride(trackInfos, metadata);
+
+    EXPECT_EQ(metadata.GetMeta(AV_KEY_ARTIST), "TrackArtist");
+    EXPECT_EQ(metadata.GetMeta(AV_KEY_ALBUM), "TrackAlbum");
+    EXPECT_EQ(metadata.GetMeta(AV_KEY_TITLE), "SameTitle");
+}
  
 /**
  * @tc.name: FormatDateTime_001
