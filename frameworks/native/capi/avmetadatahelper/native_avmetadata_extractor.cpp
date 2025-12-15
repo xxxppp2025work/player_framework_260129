@@ -219,18 +219,27 @@ void ConvertMeta(const std::shared_ptr<Meta>& srcMeta, const std::shared_ptr<Met
 
 OH_AVMetadataExtractor* OH_AVMetadataExtractor_Create(void)
 {
+    MEDIA_LOGI("__________OH_AVMetadataExtractor_Create start__________");
     std::shared_ptr<AVMetadataHelper> aVMetadataHelper =  AVMetadataHelperFactory::CreateAVMetadataHelper();
+    MEDIA_LOGI("__________000__________");
+    MEDIA_LOGI("---------- 000 %{public}p ----------", aVMetadataHelper.get());
     CHECK_AND_RETURN_RET_LOG(aVMetadataHelper != nullptr, nullptr,
                              "failed to AVMetadataHelperFactory::CreateAVMetadataHelper");
     std::shared_ptr<NativeAVMetadataHelperCallback> callback = std::make_shared<NativeAVMetadataHelperCallback>();
+    MEDIA_LOGI("__________111__________");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, nullptr,
                              "failed to create NativeAVMetadataHelperCallback");
 
     callback->SetHelper(aVMetadataHelper);
+    MEDIA_LOGI("---------- 111 %{public}p ----------", aVMetadataHelper.get());
+    MEDIA_LOGI("__________222__________");
     int32_t res = aVMetadataHelper->SetHelperCallback(callback);
+    MEDIA_LOGI("---------- 222 %{public}p ----------", aVMetadataHelper.get());
+    MEDIA_LOGI("__________333__________");
     CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, nullptr, "failed to SetHelperCallback");
 
     struct AVMetadataExtractorObject *object = new(std::nothrow) AVMetadataExtractorObject(aVMetadataHelper, callback);
+    MEDIA_LOGI("__________444__________");
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new AVMetadataExtractorObject");
     MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVMetadataExtractor", FAKE_POINTER(object));
 
