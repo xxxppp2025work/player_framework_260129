@@ -1951,6 +1951,25 @@ OH_AVFormat *OH_AVPlayer_GetPlaybackInfo(OH_AVPlayer *player)
     CHECK_AND_RETURN_RET_LOG(ret, nullptr,
         "current state is not prepared/playing/paused/completed, unsupport get playback info");
     playerObj->player_->GetPlaybackInfo(format);
+
+    MEDIA_LOGD("native_avplayer OH_AVPlayer_GetPlaybackInfo LOG:");
+    std::string server_ip_address = "123";
+    int64_t average_download_rate = 1;
+    int64_t download_rate = 1;
+    int32_t is_downloading = 1;
+    int64_t buffer_duration = 1;
+    format.GetStringValue("server_ip_address", server_ip_address);
+    format.GetLongValue("average_download_rate", average_download_rate);
+    format.GetLongValue("download_rate", download_rate);
+    format.GetIntValue("is_downloading", is_downloading);
+    format.GetLongValue("buffer_duration", buffer_duration);
+    MEDIA_LOGI("native_avplayer OH_AVPlayer_GetPlaybackInfo server_ip_address: %{public}s", server_ip_address.c_str());
+    MEDIA_LOGI("native_avplayer OH_AVPlayer_GetPlaybackInfo average_download_rate: %{public}lld", average_download_rate);
+    MEDIA_LOGI("native_avplayer OH_AVPlayer_GetPlaybackInfo download_rate: %{public}lld", download_rate);
+    MEDIA_LOGI("native_avplayer OH_AVPlayer_GetPlaybackInfo is_downloading: %{public}d", is_downloading);
+    MEDIA_LOGI("native_avplayer OH_AVPlayer_GetPlaybackInfo buffer_duration: %{public}lld", buffer_duration);
+    MEDIA_LOGI("native_avplayer OH_AVPlayer_GetPlaybackInfo LOG END.");
+
     OH_AVFormat *avFormat = OH_AVFormat_Create();
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
     avFormat->format_ = format;
