@@ -305,7 +305,7 @@ typedef int64_t (*OH_AVMediaSourceLoaderOnSourceOpenedCallback)(OH_AVMediaSource
  * @param requestedOffset Offset of the current media data relative to the start of the resource.
  * @param requestedLength length of the current request.
  *     -1 means reaching the end of the resource, need to inform the player of the end of
- *     the push through the (@link #finishLoading) method.
+ *     the push through the (@link #OH_AVMediaSourceLoaderOnSourceReadCallback) method.
  * @param userData The data set by user in OH_AVMediaSourceLoader_SetSourceReadCallback
  * @returns void
  * @since 23

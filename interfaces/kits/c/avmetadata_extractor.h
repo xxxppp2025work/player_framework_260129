@@ -61,26 +61,12 @@ extern "C" {
 typedef struct OH_AVMetadataExtractor OH_AVMetadataExtractor;
 
 /**
-* @brief Define OH_AVMetadataExtractor_OutputParam field.
-*
-* @since 23
-*/
-typedef struct OH_AVMetadataExtractor_OutputParam OH_AVMetadataExtractor_OutputParam;
-
-/**
-* @brief Define OH_AVMetadataExtractor_FetchResult field.
-*
-* @since 23
-*/
-typedef struct OH_AVMetadataExtractor_FetchResult OH_AVMetadataExtractor_FetchResult;
-
-/**
  * @brief Create a pixel map params instance.
  * @return Returns a pointer to an OH_AVMetadataExtractor_OutputParam instance for success, nullptr for failure.
  *         Possible failure causes: memory allocation failed.
  * @since 23
  */
-OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create(void);
+OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create();
 
 /**
  * @brief Destroy the pixel map params object and release its resources.
@@ -91,7 +77,7 @@ OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create(vo
  *         {@link AV_ERR_INVALID_VAL} if input params is nullptr.
  * @since 23
  */
-OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_OutputParam* params);
+OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_OutputParam* outputParam);
 
 /**
  * @brief Set the desired output size for the fetched frame.
@@ -102,12 +88,10 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_O
  * @param height The desired height of the output frame.
  *               If height is less than 0, the original height will be used.
  *               If height is equal to 0, the height will be used scaled by width.
- * @return Function result code.
- *         {@link AV_ERR_OK} if the execution is successful.
- *         {@link AV_ERR_INVALID_VAL} if input params is nullptr.
+ * @return T success, F failure.
  * @since 23
  */
-OH_AVErrCode OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputParam* params,
+bool OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputParam* outputParam,
     int32_t width, int32_t height);
 
 /**
@@ -129,7 +113,8 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_O
  * @since 23
  */
 OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor, int64_t timeUs,
-    OH_AVMedia_SeekMode options, const OH_AVMetadataExtractor_OutputParam* outputParams, OH_PixelmapNative** pixelMap);
+    OH_AVMedia_SeekMode queryOption, const OH_AVMetadataExtractor_OutputParam* outputParam,
+    OH_PixelmapNative** pixelMap);
 
 typedef void (*OH_AVMetadataExtractor_OnFrameFetched)(OH_AVMetadataExtractor* extractor,
     const OH_AVMetadataExtractor_FrameInfo* frameInfo, OH_AVErrCode code, void* userData);
@@ -153,8 +138,8 @@ typedef void (*OH_AVMetadataExtractor_OnFrameFetched)(OH_AVMetadataExtractor* ex
  * @return Function result code.
  *         {@link AV_ERR_OK} if the execution is successful.
  *         {@link AV_ERR_INVALID_VAL} if input extractor is nullptr or input param is invalid.
- *         {@link AV_ERR_SERVICE_DIED} if internal memory allocation failed.
- *         {@link AV_ERR_IO_CLEARTEXT_NOT_PERMITTED} if internal memory allocation failed.
+ *         {@link AV_ERR_SERVICE_DIED} if media service died.
+ *         {@link AV_ERR_IO_CLEARTEXT_NOT_PERMITTED} http cleartext traffic is not permitted.
  *         {@link AV_ERR_OPERATE_NOT_PERMIT} if operation not allowed.
  *         {@link AV_ERR_UNSUPPORTED_FORMAT} if format is unsupported.
  *         {@link AV_ERR_TIMEOUT} if http cleartext traffic is not permitted.

@@ -234,6 +234,13 @@ typedef enum OH_AVMetadataExtractor_FetchState {
 } OH_AVMetadataExtractor_FetchState;
 
 /**
+* @brief Define OH_AVMetadataExtractor_OutputParam field.
+*
+* @since 23
+*/
+typedef struct OH_AVMetadataExtractor_OutputParam OH_AVMetadataExtractor_OutputParam;
+
+/**
 * @brief defines the frame info fetched from video.
 *
 * @since 23

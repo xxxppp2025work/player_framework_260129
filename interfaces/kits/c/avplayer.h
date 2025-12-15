@@ -303,7 +303,7 @@ OH_AVErrCode OH_AVPlayer_GetPlaybackSpeed(OH_AVPlayer *player, AVPlaybackSpeed *
 /**
  * @brief get the current player playback rate
  * @param player Pointer to an OH_AVPlayer instance
- * @param rate the playback rate which can get.
+ * @param rate the address where the current playback rate will be stored.
  * @return Returns {@link AV_ERR_OK} if the current player playback rate is get; returns an error code defined
  * in {@link native_averrors.h} otherwise.
  * @since 23

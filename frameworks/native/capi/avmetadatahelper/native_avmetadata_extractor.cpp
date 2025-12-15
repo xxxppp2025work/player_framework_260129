@@ -303,36 +303,36 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extr
     return AV_ERR_OK;
 }
 
-OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create(void)
+OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create()
 {
     OH_AVMetadataExtractor_OutputParam *params = new(std::nothrow) OH_AVMetadataExtractor_OutputParam();
     CHECK_AND_RETURN_RET_LOG(params != nullptr, nullptr, "create OH_AVMetadataExtractor_OutputParam failed!");
     return params;
 }
 
-OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_OutputParam* params)
+OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_OutputParam* outputParam)
 {
-    CHECK_AND_RETURN_RET_LOG(params != nullptr, AV_ERR_INVALID_VAL, "input params is nullptr!");
-    delete params;
+    CHECK_AND_RETURN_RET_LOG(outputParam != nullptr, AV_ERR_INVALID_VAL, "input outputParam is nullptr!");
+    delete outputParam;
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputParam* params,
+bool OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputParam* outputParam,
     int32_t width, int32_t height)
 {
-    CHECK_AND_RETURN_RET_LOG(params != nullptr, AV_ERR_INVALID_VAL, "input params is nullptr");
-    params->dstWidth = width;
-    params->dstHeight = height;
-    return AV_ERR_OK;
+    CHECK_AND_RETURN_RET_LOG(outputParam != nullptr, false, "input outputParam is nullptr");
+    outputParam->dstWidth = width;
+    outputParam->dstHeight = height;
+    return true;
 }
 
 OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* extractor,
-    int64_t timeUs, OH_AVMedia_SeekMode options,
-    const OH_AVMetadataExtractor_OutputParam* outputParams, OH_PixelmapNative** pixelMap)
+    int64_t timeUs, OH_AVMedia_SeekMode queryOption,
+    const OH_AVMetadataExtractor_OutputParam* outputParam, OH_PixelmapNative** pixelMap)
 {
     CHECK_AND_RETURN_RET_LOG(extractor != nullptr, AV_ERR_INVALID_VAL, "input aVMetadataExtractor is nullptr");
     CHECK_AND_RETURN_RET_LOG(timeUs >= 0, AV_ERR_INVALID_VAL, "input timeUs is invalid, must be non-negative");
-    CHECK_AND_RETURN_RET_LOG(outputParams != nullptr, AV_ERR_INVALID_VAL, "input outputParams is nullptr");
+    CHECK_AND_RETURN_RET_LOG(outputParam != nullptr, AV_ERR_INVALID_VAL, "input outputParam is nullptr");
     CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, AV_ERR_INVALID_VAL, "input pixelMap is nullptr");
     struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
@@ -341,20 +341,20 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
                              AV_ERR_OPERATE_NOT_PERMIT, "Current state is not runnable, can't fetchFrame.");
 
-    bool isValidFormat = (outputParams->colorFormat == PixelFormat::RGB_565 ||
-                          outputParams->colorFormat == PixelFormat::RGB_888 ||
-                          outputParams->colorFormat == PixelFormat::RGBA_8888);
+    bool isValidFormat = (outputParam->colorFormat == PixelFormat::RGB_565 ||
+                          outputParam->colorFormat == PixelFormat::RGB_888 ||
+                          outputParam->colorFormat == PixelFormat::RGBA_8888);
     CHECK_AND_RETURN_RET_LOG(isValidFormat, AV_ERR_INVALID_VAL, "input colorFormat is invalid");
 
     PixelMapParams param = {
-        .dstWidth = outputParams->dstWidth,
-        .dstHeight = outputParams->dstHeight,
-        .colorFormat = outputParams->colorFormat,
-        .isSupportFlip = outputParams->isSupportFlip,
+        .dstWidth = outputParam->dstWidth,
+        .dstHeight = outputParam->dstHeight,
+        .colorFormat = outputParam->colorFormat,
+        .isSupportFlip = outputParam->isSupportFlip,
     };
 
     auto pixelMapInner =
-        extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(options), param);
+        extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(queryOption), param);
     CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNSUPPORTED_FORMAT, "aVMetadataHelper FetchFrame failed");
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
@@ -454,13 +454,14 @@ OH_AVErrCode OH_AVMetadataExtractor_SetMediaSource(OH_AVMetadataExtractor *extra
         extractorObj->state_ = ret == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
     } else if (mediaSourceObj->mediasource_->IsFileDescriptorSet()) {
         MEDIA_LOGE("OH_AVMetadataExtractor_SetMediaSource into fd branch");
+        return AV_ERR_INVALID_VAL;
     } else {
         ret = extractorObj->aVMetadataHelper_->SetUrlSource(
             mediaSourceObj->mediasource_->url, mediaSourceObj->mediasource_->header);
         extractorObj->state_ = ret == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
         extractorObj->aVMetadataHelper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
     }
-    return AV_ERR_OK;
+    return ret == MSERR_OK ? AV_ERR_OK : AV_ERR_INVALID_VAL;
 }
 
 OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* extractor, int64_t timeUs[],
@@ -487,7 +488,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
         std::make_shared<OnFrameFetchedCallback>(extractor, onFrameInfoCallback, userData);
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_NO_MEMORY, "failed to create callback");
 
-    extractorObj->helperCb_->SaveCallbackReference("OnframeFetched", callback);
+    extractorObj->helperCb_->SaveCallbackReference(NativeAVMetadataHelperEvent::EVENT_PIXEL_COMPLETE, callback);
     std::vector<int64_t> timeUsVector(timeUs, timeUs + timesUsSize);
     PixelMapParams param = {
         .dstWidth = outputParam->dstWidth,

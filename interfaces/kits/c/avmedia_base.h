@@ -47,16 +47,16 @@ extern "C" {
  * @since 23
  */
 typedef enum OH_AVMedia_SeekMode {
-    /** Resouce is located right after or at the given time */
+    /** Resource is located right after or at the given time */
     OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC = 0,
 
-    /** Resouce is located right before or at the given time */
+    /** Resource is located right before or at the given time */
     OH_AVMETADATA_EXTRACTOR_QUERY_PREVIOUS_SYNC = 1,
 
-    /** Resouce is located closest to or at the given time */
+    /** Resource is located closest to or at the given time */
     OH_AVMETADATA_EXTRACTOR_QUERY_CLOSEST_SYNC = 2,
 
-    /** Resouce is located closest to or at the given time */
+    /** Resource is located closest to or at the given time */
     OH_AVMETADATA_EXTRACTOR_QUERY_CLOSEST = 3,
 } OH_AVMedia_SeekMode;
 

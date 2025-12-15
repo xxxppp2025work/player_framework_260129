@@ -721,7 +721,11 @@ public:
      * @return Returns {@link MSERR_OK} if the current player playback rate is get; returns an error code defined
      * in {@link media_errors.h} otherwise.
      */
-    virtual int32_t GetPlaybackRate(float &rate) = 0;
+    virtual int32_t GetPlaybackRate(float &rate)
+    {
+        (void)rate;
+        return 0;
+    }
 
     /**
      * @brief set the bit rate use for hls player
