@@ -25,6 +25,9 @@
 #include "pixel_map.h"
 #include "pixelmap_native_impl.h"
 
+#include "avmedia_source.h"
+#include "native_media_source_impl.h"
+
 using namespace std;
 using namespace OHOS;
 using namespace OHOS::Media;
@@ -173,4 +176,432 @@ HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_Release_0100, Test
 
     OH_AVErrCode ret = OH_AVMetadataExtractor_Release(metadataextractor);
     EXPECT_EQ(AV_ERR_OK, ret);
+}
+
+/**
+ * @tc.number    : AVMetadataExtractor_FetchFrameByTime_0100
+ * @tc.name      : FetchFrameByTime_WithValidSourceAndParams
+ * @tc.desc      : Set FD source and fetch a frame at timeUs using valid output params.
+ * @tc.type      : FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_FetchFrameByTime_0100, Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+
+    int64_t timeUs = 100;
+    OH_PixelmapNative* pixelMap = nullptr;
+
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 100, 100);
+
+    auto result = OH_AVMetadataExtractor_FetchFrameByTime(metadataextractor, timeUs,
+        OH_AVMedia_SeekMode::OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC, pixelMapParams, &pixelMap);
+    EXPECT_EQ(AV_ERR_OK, result);
+    EXPECT_NE(nullptr, pixelMap);
+
+    auto err1 = OH_PixelmapNative_Release(pixelMap);
+    EXPECT_EQ(IMAGE_SUCCESS, err1);
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.number    : AVMetadataExtractor_FetchFrameByTime_0200
+ * @tc.name      : FetchFrameByTime_NullExtractor
+ * @tc.desc      : Call FetchFrameByTime with a null extractor.
+ * @tc.type      : FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_FetchFrameByTime_0200, Level2)
+{
+    int64_t timeUs = 100;
+    OH_PixelmapNative* pixelMap = nullptr;
+
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 100, 100);
+
+    auto result = OH_AVMetadataExtractor_FetchFrameByTime(nullptr, timeUs,
+        OH_AVMedia_SeekMode::OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC, pixelMapParams, &pixelMap);
+    EXPECT_EQ(AV_ERR_INVALID_VAL, result);
+    EXPECT_EQ(nullptr, pixelMap);
+
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+}
+
+/**
+ * @tc.number    : AVMetadataExtractor_FetchFrameByTime_0300
+ * @tc.name      : FetchFrameByTime_OutputSizeZero
+ * @tc.desc      : Set FD source and call FetchFrameByTime with output size (0,0).
+ * @tc.type      : FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_FetchFrameByTime_0300, Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+
+    int64_t timeUs = 100;
+    OH_PixelmapNative* pixelMap = nullptr;
+
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 0, 0);
+
+    auto result = OH_AVMetadataExtractor_FetchFrameByTime(metadataextractor, timeUs,
+        OH_AVMedia_SeekMode::OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC, pixelMapParams, &pixelMap);
+    EXPECT_EQ(AV_ERR_OK, result);
+    EXPECT_NE(nullptr, pixelMap);
+
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.number    : AVMetadataExtractor_FetchFrameByTime_0400
+ * @tc.name      : FetchFrameByTime_InvalidTime
+ * @tc.desc      : Set FD source and call FetchFrameByTime with invalid timeUs (-1).
+ * @tc.type      : FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_FetchFrameByTime_0400, Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+
+    int64_t timeUs = -1;
+    OH_PixelmapNative* pixelMap = nullptr;
+
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 100, 100);
+
+    auto result = OH_AVMetadataExtractor_FetchFrameByTime(metadataextractor, timeUs,
+        OH_AVMedia_SeekMode::OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC, pixelMapParams, &pixelMap);
+    EXPECT_EQ(AV_ERR_INVALID_VAL, result);
+    EXPECT_EQ(nullptr, pixelMap);
+
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.number    : AVMetadataExtractor_FetchFrameByTime_0500
+ * @tc.name      : FetchFrameByTime_NullPixelMapOut
+ * @tc.desc      : Set FD source and valid output params but pass null pixel map output pointer.
+ * @tc.type      : FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_FetchFrameByTime_0500, Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+
+    int64_t timeUs = 100;
+
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 100, 100);
+
+    auto result = OH_AVMetadataExtractor_FetchFrameByTime(metadataextractor, timeUs,
+        OH_AVMedia_SeekMode::OH_AVMETADATA_EXTRACTOR_QUERY_NEXT_SYNC, pixelMapParams, nullptr);
+    EXPECT_EQ(AV_ERR_INVALID_VAL, result);
+
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_GetTrackDescription_0100
+ * @tc.desc: Set FD source and get track description at index 0.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_GetTrackDescription_0100, TestSize.Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+    int32_t index = 0;
+
+    OH_AVFormat* trackDesc = OH_AVMetadataExtractor_GetTrackDescription(metadataextractor, index);
+    EXPECT_NE(nullptr, trackDesc);
+
+    if (trackDesc != nullptr) {
+        OH_AVFormat_Destroy(trackDesc);
+    }
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_GetTrackDescription_0200
+ * @tc.desc: Set FD source and request track description with out-of-range index.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_GetTrackDescription_0200, TestSize.Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+    int32_t index = 100;
+
+    OH_AVFormat* trackDesc = OH_AVMetadataExtractor_GetTrackDescription(metadataextractor, index);
+    EXPECT_EQ(nullptr, trackDesc);
+
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_GetTrackDescription_0300
+ * @tc.desc: Call GetTrackDescription with a null extractor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_GetTrackDescription_0300, TestSize.Level2)
+{
+    OH_AVMetadataExtractor* metadataextractor = nullptr;
+    int32_t index = 0;
+
+    OH_AVFormat* trackDesc = OH_AVMetadataExtractor_GetTrackDescription(metadataextractor, index);
+    EXPECT_EQ(nullptr, trackDesc);
+}
+
+/**
+ * @tc.name: OH_AVMetadataExtractor_GetCustomInfo_0100
+ * @tc.desc: Set FD source and retrieve custom metadata info.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, OH_AVMetadataExtractor_GetCustomInfo_0100, TestSize.Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto re = OH_AVMetadataExtractor_SetFDSource(metadataextractor, fd, offset, fileSize);
+    close(fd);
+    EXPECT_EQ(AV_ERR_OK, re);
+
+    OH_AVFormat* trackDesc = OH_AVMetadataExtractor_GetCustomInfo(metadataextractor);
+    EXPECT_NE(nullptr, trackDesc);
+
+    if (trackDesc != nullptr) {
+        OH_AVFormat_Destroy(trackDesc);
+    }
+    auto res = OH_AVMetadataExtractor_Release(metadataextractor);
+    ASSERT_EQ(AV_ERR_OK, res);
+}
+
+/**
+ * @tc.name: OH_AVMetadataExtractor_GetCustomInfo_0200
+ * @tc.desc: Call GetCustomInfo with a null extractor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, OH_AVMetadataExtractor_GetCustomInfo_0200, TestSize.Level2)
+{
+    OH_AVMetadataExtractor* metadataextractor = nullptr;
+
+    OH_AVFormat* trackDesc = OH_AVMetadataExtractor_GetCustomInfo(metadataextractor);
+    EXPECT_EQ(nullptr, trackDesc);
+}
+
+/**
+ * @tc.name: OH_AVMetadataExtractor_OutputParam_Create_Destroy_0100
+ * @tc.desc: Create and destroy OH_AVMetadataExtractor_OutputParam.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, OH_AVMetadataExtractor_OutputParam_Destroy_0100, TestSize.Level2)
+{
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    EXPECT_NE(pixelMapParams, nullptr);
+    auto err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+}
+
+/**
+ * @tc.name: OH_AVMetadataExtractor_OutputParam_Create_Destroy_0200
+ * @tc.desc: Destroy OH_AVMetadataExtractor_OutputParam with null pointer.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, OH_AVMetadataExtractor_OutputParam_Destroy_0200, TestSize.Level2)
+{
+    OH_AVMetadataExtractor_OutputParam* pixelMapParams = nullptr;
+    auto err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_INVALID_VAL, err);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_OutputParams_SetSize_0100
+ * @tc.desc: Set output size to (0,0).
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_OutputParams_SetSize_0100, TestSize.Level2)
+{
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 0, 0);
+    EXPECT_EQ(AV_ERR_OK, err);
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_OutputParams_SetSize_0200
+ * @tc.desc: Set output size to (100,100).
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_OutputParams_SetSize_0200, TestSize.Level2)
+{
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, 100, 100);
+    EXPECT_EQ(AV_ERR_OK, err);
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_OutputParams_SetSize_0300
+ * @tc.desc: Set output size to (-1,-1).
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_OutputParams_SetSize_0300, TestSize.Level2)
+{
+    auto pixelMapParams = OH_AVMetadataExtractor_OutputParam_Create();
+    auto err = OH_AVMetadataExtractor_OutputParam_SetSize(pixelMapParams, -1, -1);
+    EXPECT_EQ(AV_ERR_OK, err);
+    err = OH_AVMetadataExtractor_OutputParam_Destroy(pixelMapParams);
+    EXPECT_EQ(AV_ERR_OK, err);
+}
+
+/**
+ * @tc.name: AVMetadataExtractor_Keys_0100
+ * @tc.desc: Verify predefined metadata key string constants match expected literal values.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_Keys_0100, TestSize.Level2)
+{
+    const char* key1 = OH_AVMETADATA_EXTRACTOR_ALBUM;
+    EXPECT_EQ(key1, "album");
+    const char* key2 = OH_AVMETADATA_EXTRACTOR_ALBUM_ARTIST;
+    EXPECT_EQ(key2, "albumArtist");
+    const char* key3 = OH_AVMETADATA_EXTRACTOR_ARTIST;
+    EXPECT_EQ(key3, "artist");
+    const char* key4 = OH_AVMETADATA_EXTRACTOR_AUTHOR;
+    EXPECT_EQ(key4, "author");
+    const char* key5 = OH_AVMETADATA_EXTRACTOR_DATE_TIME;
+    EXPECT_EQ(key5, "dateTime");
+    const char* key6 = OH_AVMETADATA_EXTRACTOR_DATE_TIME_FORMAT;
+    EXPECT_EQ(key6, "dateTimeFormat");
+    const char* key7 = OH_AVMETADATA_EXTRACTOR_COMPOSER;
+    EXPECT_EQ(key7, "composer");
+    const char* key8 = OH_AVMETADATA_EXTRACTOR_DURATION;
+    EXPECT_EQ(key8, "duration");
+    const char* key9 = OH_AVMETADATA_EXTRACTOR_GENRE;
+    EXPECT_EQ(key9, "genre");
+    const char* key10 = OH_AVMETADATA_EXTRACTOR_HAS_AUDIO;
+    EXPECT_EQ(key10, "hasAudio");
+    const char* key11 = OH_AVMETADATA_EXTRACTOR_HAS_VIDEO;
+    EXPECT_EQ(key11, "hasVideo");
+    const char* key12 = OH_AVMETADATA_EXTRACTOR_MIME_TYPE;
+    EXPECT_EQ(key12, "mimeType");
+    const char* key13 = OH_AVMETADATA_EXTRACTOR_TRACK_COUNT;
+    EXPECT_EQ(key13, "trackCount");
+    const char* key14 = OH_AVMETADATA_EXTRACTOR_SAMPLE_RATE;
+    EXPECT_EQ(key14, "sampleRate");
+    const char* key15 = OH_AVMETADATA_EXTRACTOR_TITLE;
+    EXPECT_EQ(key15, "title");
+    const char* key16 = OH_AVMETADATA_EXTRACTOR_VIDEO_HEIGHT;
+    EXPECT_EQ(key16, "videoHeight");
+    const char* key17 = OH_AVMETADATA_EXTRACTOR_VIDEO_WIDTH;
+    EXPECT_EQ(key17, "videoWidth");
+    const char* key18 = OH_AVMETADATA_EXTRACTOR_VIDEO_ORIENTATION;
+    EXPECT_EQ(key18, "videoOrientation");
+    const char* key19 = OH_AVMETADATA_EXTRACTOR_VIDEO_IS_HDR_VIVID;
+    EXPECT_EQ(key19, "hdrType");
+    const char* key20 = OH_AVMETADATA_EXTRACTOR_LOCATION_LATITUDE;
+    EXPECT_EQ(key20, "latitude");
+    const char* key21 = OH_AVMETADATA_EXTRACTOR_LOCATION_LONGITUDE;
+    EXPECT_EQ(key21, "longitude");
+}
+
+/**
+ * @tc.name: OH_AVMetadataExtractor_SetMediaSource_0100
+ * @tc.desc: Set media source created with fd into metadata extractor.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeMetadataExtractorUnitTest, OH_AVMetadataExtractor_SetMediaSource_0100, TestSize.Level2)
+{
+    auto metadataextractor = OH_AVMetadataExtractor_Create();
+    ASSERT_NE(nullptr, metadataextractor);
+
+    int32_t fd = open(MD, O_RDONLY);
+    ASSERT_GT(fd, 0);
+    int64_t fileSize = -1;
+    int64_t offset = 0;
+
+    auto mediaSource = OH_AVMediaSource_CreateWithFd(fd, offset, fileSize);
+    ASSERT_NE(nullptr, mediaSource);
+
+    auto res = OH_AVMetadataExtractor_SetMediaSource(metadataextractor, mediaSource);
+    EXPECT_EQ(AV_ERR_OK, res);
+
+    auto ret = OH_AVMetadataExtractor_Release(metadataextractor);
+    close(fd);
+    ASSERT_EQ(AV_ERR_OK, ret);
 }
