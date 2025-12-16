@@ -108,7 +108,7 @@ void FuzzTranscoderSetAudioEncoder(sptr<IRemoteStub<IStandardTransCoderService>>
     int32_t index = audioEncoderType % std::size(encoderArr);
     int32_t value = encoderArr[std::abs(index)];
     data.WriteInt32(value);
-    transcoder->OnRemoteRequest(IStandardTransCoderService::RecorderServiceMsg::SET_VIDEO_ENCODER, data, reply, option);
+    transcoder->OnRemoteRequest(IStandardTransCoderService::RecorderServiceMsg::SET_AUDIO_ENCODER, data, reply, option);
 }
 
 void FuzzTranscoderSetAudioEncodingBitRate(
@@ -121,7 +121,7 @@ void FuzzTranscoderSetAudioEncodingBitRate(
     bool token = data.WriteInterfaceToken(transcoder->GetDescriptor());
     CHECK_AND_RETURN_LOG(token, "Failed to write descriptor!");
     data.WriteInt32(audioBitrate);
-    transcoder->OnRemoteRequest(IStandardTransCoderService::RecorderServiceMsg::SET_VIDEO_ENCODER, data, reply, option);
+    transcoder->OnRemoteRequest(IStandardTransCoderService::RecorderServiceMsg::SET_AUDIO_ENCODING_BIT_RATE, data, reply, option);
 }
 
 void FuzzTranscoderSetOutputFormat(sptr<IRemoteStub<IStandardTransCoderService>> transcoder, int32_t outputFormat)
@@ -139,7 +139,7 @@ void FuzzTranscoderSetOutputFormat(sptr<IRemoteStub<IStandardTransCoderService>>
     int32_t index = outputFormat % std::size(outputFormatArr);
     int32_t value = outputFormatArr[std::abs(index)];
     data.WriteInt32(value);
-    transcoder->OnRemoteRequest(IStandardTransCoderService::RecorderServiceMsg::SET_VIDEO_ENCODER, data, reply, option);
+    transcoder->OnRemoteRequest(IStandardTransCoderService::RecorderServiceMsg::SET_OUTPUT_FORMAT, data, reply, option);
 }
 
 void FuzzTranscoderSetInputFile(sptr<IRemoteStub<IStandardTransCoderService>> transcoder)
