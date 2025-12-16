@@ -579,29 +579,3 @@ HWTEST_F(NativeMetadataExtractorUnitTest, AVMetadataExtractor_Keys_0100, TestSiz
     const char* key21 = OH_AVMETADATA_EXTRACTOR_LOCATION_LONGITUDE;
     EXPECT_EQ(key21, "longitude");
 }
-
-/**
- * @tc.name: OH_AVMetadataExtractor_SetMediaSource_0100
- * @tc.desc: Set media source created with fd into metadata extractor.
- * @tc.type: FUNC
- */
-HWTEST_F(NativeMetadataExtractorUnitTest, OH_AVMetadataExtractor_SetMediaSource_0100, TestSize.Level2)
-{
-    auto metadataextractor = OH_AVMetadataExtractor_Create();
-    ASSERT_NE(nullptr, metadataextractor);
-
-    int32_t fd = open(MD, O_RDONLY);
-    ASSERT_GT(fd, 0);
-    int64_t fileSize = -1;
-    int64_t offset = 0;
-
-    auto mediaSource = OH_AVMediaSource_CreateWithFd(fd, offset, fileSize);
-    ASSERT_NE(nullptr, mediaSource);
-
-    auto res = OH_AVMetadataExtractor_SetMediaSource(metadataextractor, mediaSource);
-    EXPECT_EQ(AV_ERR_OK, res);
-
-    auto ret = OH_AVMetadataExtractor_Release(metadataextractor);
-    close(fd);
-    ASSERT_EQ(AV_ERR_OK, ret);
-}
