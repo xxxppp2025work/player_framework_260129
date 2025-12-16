@@ -77,6 +77,8 @@ const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_DOWNLOAD_TIME = PlaybackMetricsKe
 const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_DOWNLOAD_SIZE = PlaybackMetricsKey::TOTAL_DOWNLOAD_SIZE.data();
 const char* OH_MEDIA_EVENT_INFO_STALLING_COUNT = PlaybackMetricsKey::STALLING_COUNT.data();
 const char* OH_MEDIA_EVENT_INFO_TOTAL_STALLING_TIME = PlaybackMetricsKey::TOTAL_STALLING_TIME.data();
+const char* OH_MEDIA_EVENT_INFO_STALLING_MEDIA = MediaEventInfoKey::PLAYER_STALLING_MEDIA.data();
+const char* OH_MEDIA_EVENT_INFO_STALLING_DURATION = MediaEventInfoKey::PLAYER_STALLING_DURATION.data();
 
 typedef struct PlayerErrorCodeApi9Convert {
     MediaServiceExtErrCodeAPI9 errorCodeApi9;
@@ -177,6 +179,19 @@ struct PlayerObject : public OH_AVPlayer {
     std::atomic<bool> isReleased_ = false;
 };
 
+struct MetricsEventObject : public OH_AVMetricsEvents {
+    explicit MetricsEventObject(int32_t type, int64_t timeStamp, int64_t playbackPosition,
+        std::map<std::string, int64_t> details) :
+        metricsEventType(type), timestamp(timeStamp), playbackPosition(playbackPosition),
+        details(std::move(details)) {}
+    ~MetricsEventObject() = default;
+
+    int32_t metricsEventType = 0;
+    int64_t timestamp = 0;
+    int64_t playbackPosition = 0;
+    std::map<std::string, int64_t> details;
+};
+
 #ifdef SUPPORT_AVPLAYER_DRM
 class DrmSystemInfoCallback {
 public:
@@ -221,6 +236,23 @@ private:
     void *userData_ = nullptr;
 };
 
+class NativeAVPlayerOnMetricsEventCallback {
+public:
+    NativeAVPlayerOnMetricsEventCallback(OH_AVMetricsEvent_Callback callback, void *userData)
+        : callback_(callback), userData_(userData) {}
+    virtual ~NativeAVPlayerOnMetricsEventCallback() = default;
+
+    void OnMetricsEvent(OH_AVPlayer *player, OH_AVMetricsEvents* events, int32_t arrSize)
+    {
+        CHECK_AND_RETURN(player != nullptr && callback_ != nullptr);
+        callback_(player, events, arrSize, userData_);
+    }
+
+private:
+    OH_AVMetricsEvent_Callback callback_ = nullptr;
+    void *userData_ = nullptr;
+};
+
 #ifdef SUPPORT_AVPLAYER_DRM
 class NativeAVPlayerCallback : public PlayerCallback, public DrmSystemInfoCallback {
 public:
@@ -246,6 +278,7 @@ public:
     int32_t SetPlayCallback(AVPlayerCallback callback);
     int32_t SetOnErrorCallback(OH_AVPlayerOnErrorCallback callback, void *userData);
     int32_t SetOnInfoCallback(OH_AVPlayerOnInfoCallback callback, void *userData);
+    int32_t SetMetricsEventCallback(OH_AVMetricsEvent_Callback callback, void *userData);
     void Start();
     void Pause();
 
@@ -271,6 +304,7 @@ private:
     void OnSubtitleInfoCb(const int32_t extra, const Format &infoBody);
     void OnAudioDeviceChangeCb(const int32_t extra, const Format &infoBody);
     void OnDrmInfoUpdatedCb(const int32_t extra, const Format &infoBody);
+    void OnMetricsEventCb(const int32_t extra, const Format &infoBody);
 
 private:
     std::mutex mutex_;
@@ -279,6 +313,7 @@ private:
     struct OH_AVPlayer *player_ = nullptr;
     std::shared_ptr<NativeAVPlayerOnErrorCallback> errorCallback_ = nullptr;
     std::shared_ptr<NativeAVPlayerOnInfoCallback> infoCallback_ = nullptr;
+    std::shared_ptr<NativeAVPlayerOnMetricsEventCallback> metricsEventCallback_ = nullptr;
     std::map<uint32_t, OnInfoFunc> onInfoFuncs_;
     struct AVPlayerCallback callback_ = { .onInfo = nullptr, .onError = nullptr };
     Player_MediaKeySystemInfoCallback drmsysteminfocallback_ = nullptr;
@@ -415,6 +450,10 @@ void NativeAVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const 
         return;
     }
 
+    if (type == INFO_TYPE_METRICS_EVENT) {
+        OnMetricsEventCb(extra, infoBody);
+        return;
+    }
     if (callback_.onInfo == nullptr) {
         return;
     }
@@ -554,6 +593,21 @@ int32_t NativeAVPlayerCallback::SetOnInfoCallback(OH_AVPlayerOnInfoCallback call
         infoCallback_ = std::shared_ptr<NativeAVPlayerOnInfoCallback>(onInfoCallback);
     } else {
         infoCallback_ = nullptr;
+    }
+    return AV_ERR_OK;
+}
+
+int32_t NativeAVPlayerCallback::SetMetricsEventCallback(OH_AVMetricsEvent_Callback callback, void *userData)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (callback != nullptr) {
+        NativeAVPlayerOnMetricsEventCallback *metricsEventCallback =
+            new (std::nothrow) NativeAVPlayerOnMetricsEventCallback(callback, userData);
+        CHECK_AND_RETURN_RET_LOG(metricsEventCallback != nullptr, AV_ERR_NO_MEMORY,
+            "metricsEventCallback is nullptr!");
+        metricsEventCallback_ = std::shared_ptr<NativeAVPlayerOnMetricsEventCallback>(metricsEventCallback);
+    } else {
+        metricsEventCallback_ = nullptr;
     }
     return AV_ERR_OK;
 }
@@ -914,6 +968,32 @@ void NativeAVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Forma
     (void)extra;
     (void)infoBody;
 #endif
+}
+
+void NativeAVPlayerCallback::OnMetricsEventCb(const int32_t extra, const Format &infoBody)
+{
+    if (metricsEventCallback_ == nullptr) {
+        return;
+    }
+    // Extract stalling event information from infoBody
+    int32_t stallingEventType = 0;
+    int64_t stallingTimestamp = 0;
+    int64_t stallingTimeline = 0;
+    int64_t stallingDuration = 0;
+    int32_t stallingMediaType = 0;
+
+    (void)infoBody.GetIntValue(PlayerKeys::PLAYER_METRICS_EVENT_TYPE, stallingEventType);
+    (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_TIMESTAMP, stallingTimestamp);
+    (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_TIMELINE, stallingTimeline);
+    (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_DURATION, stallingDuration);
+    (void)infoBody.GetIntValue(PlayerKeys::PLAYER_STALLING_MEDIA_TYPE, stallingMediaType);
+    std::map<std::string, int64_t> details =
+        {{"stallingDuration", stallingDuration}, {"stallingMediaType", stallingMediaType}};
+
+    OH_AVMetricsEvents* metricsEvent = new (std::nothrow) MetricsEventObject(stallingEventType,
+        stallingTimestamp, stallingTimeline, details);
+    CHECK_AND_RETURN_LOG(metricsEvent != nullptr, "OnMetricsEventCb OH_AVMetricsEvents create failed");
+    metricsEventCallback_->OnMetricsEvent(player_, metricsEvent, 1);
 }
 
 OH_AVPlayer *OH_AVPlayer_Create(void)
@@ -1546,4 +1626,26 @@ OH_AVFormat *OH_AVPlayer_GetPlaybackStatisticMetrics(OH_AVPlayer *player)
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "Format is nullptr!");
     avFormat->format_ = format;
     return avFormat;
+}
+
+OH_AVErrCode OH_AVPlayer_SetMetricsEventCallback(
+    OH_AVPlayer *player, OH_AVMetricsEvent_Callback callback, void *userData)
+{
+    MEDIA_LOGD("OH_AVPlayer_SetMetricsEventCallback S");
+    CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "SetOnInfo input player is nullptr!");
+    if (callback == nullptr) {
+        MEDIA_LOGI("OH_AVPlayer_SetMetricsEventCallback callback is nullptr, unregister callback.");
+    }
+    struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "SetOnInfo player_ is nullptr");
+
+    OH_AVErrCode errCode = AVPlayerSetPlayerCallback(player, playerObj, callback == nullptr);
+    CHECK_AND_RETURN_RET_LOG(errCode == AV_ERR_OK, errCode, "AVPlayerSetPlayerCallback AVPlayerOnInfoCallback error");
+
+    if (playerObj->callback_ == nullptr || playerObj->callback_->SetMetricsEventCallback(callback, userData) != AV_ERR_OK) {
+        MEDIA_LOGE("OH_AVPlayer_SetMetricsEventCallback error");
+        return AV_ERR_NO_MEMORY;
+    }
+    MEDIA_LOGD("OH_AVPlayer_SetMetricsEventCallback success E");
+    return AV_ERR_OK;
 }

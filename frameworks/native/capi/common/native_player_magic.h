@@ -17,6 +17,7 @@
 #define NATIVE_SCREEN_CAPTURE_MAGIC_H
 
 #include <refbase.h>
+#include "avplayer_base.h"
 #include "screen_capture.h"
 #include "player.h"
 #include "recorder.h"
@@ -93,5 +94,10 @@ struct OH_AVSamplesBuffer : public OHOS::RefBase {
 struct OH_LowPowerAVSink_Capability : public OHOS::RefBase {
     OH_LowPowerAVSink_Capability() = default;
     virtual ~OH_LowPowerAVSink_Capability() = default;
+};
+
+struct OH_AVMetricsEvents : public OHOS::RefBase {
+    OH_AVMetricsEvents() = default;
+    virtual ~OH_AVMetricsEvents() = default;
 };
 #endif // NATIVE_SCREEN_CAPTURE_MAGIC_H

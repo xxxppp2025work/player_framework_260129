@@ -408,6 +408,47 @@ extern const char* OH_PLAYER_MD_KEY_HAS_SUBTITLE;
 extern const char* OH_PLAYER_MD_KEY_TRACK_INDEX;
 
 /**
+ * @brief Describes the information of an metrics event set.
+ * @since 23
+ */
+typedef struct OH_AVMetricsEvents OH_AVMetricsEvents;
+
+/**
+ * @brief Enumerates the metrics event supported by media kit.
+ * @since 23
+ */
+typedef enum {
+    /**
+     * @brief stalling event, include the duration and the media type info.
+     * @since 23
+     */
+    AV_METRICS_EVENT_STALLING = 1,
+}OH_AVMetricsEventType;
+
+/**
+ * @brief Key to get stalling duration, value type is int32_t.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_STALLING_DURATION;
+
+/**
+ * @brief Key to get the media type causes the stalling event, value type is OH_Mediatype.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_STALLING_MEDIA;
+
+/**
+ * @brief Called when a player message or alarm is received.
+ * @param {OH_AVPlayer*} player the pointer to an OH_AVPlayer instance.
+ * @param {OH_AVMetricsEvents*} events pointers to OH_AVMetricsEvent array.
+ * @param {int32_t} size indicates the OH_AVMetricsEvent array size.
+ * @param {void*} userData pointer to user specific data.
+ * @since 23
+ */
+typedef void (*OH_AVMetricsEvent_Callback)(
+    OH_AVPlayer *player, OH_AVMetricsEvents* events, int32_t size, void* userData);
+
+/**
  * @brief Called when a player message or alarm is received.
  * @syscap SystemCapability.Multimedia.Media.AVPlayer
  * @param player The pointer to an OH_AVPlayer instance.
