@@ -118,6 +118,7 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("isSeekContinuousSupported", JsIsSeekContinuousSupported),
         DECLARE_NAPI_FUNCTION("getPlaybackPosition", JsGetPlaybackPosition),
         DECLARE_NAPI_FUNCTION("forceLoadVideo", JsForceLoadVideo),
+        DECLARE_NAPI_FUNCTION("getCurrentPresentationTimestamp", JsGetCurrentPresentationTimestamp),
 
         DECLARE_NAPI_WRITABLE_FUNCTION("prepare", JsPrepare),
         DECLARE_NAPI_WRITABLE_FUNCTION("addSubtitleFromUrl", JsAddSubtitleUrl),
@@ -139,7 +140,7 @@ napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_GETTER("duration", JsGetDuration),
         DECLARE_NAPI_GETTER("width", JsGetWidth),
         DECLARE_NAPI_GETTER("height", JsGetHeight),
-        DECLARE_NAPI_GETTER("getCurrentPresentationTimestamp", JsGetCurrentPresentationTimestamp),
+        
     };
     napi_value constructor = nullptr;
     napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
