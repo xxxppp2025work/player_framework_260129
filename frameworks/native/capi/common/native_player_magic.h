@@ -119,4 +119,9 @@ struct OH_AVMediaSourceLoader : public OHOS::RefBase {
     OH_AVMediaSourceLoader() = default;
     virtual ~OH_AVMediaSourceLoader() = default;
 };
+
+struct OH_AVMetricsEvents : public OHOS::RefBase {
+    OH_AVMetricsEvents() = default;
+    virtual ~OH_AVMetricsEvents() = default;
+};
 #endif // NATIVE_SCREEN_CAPTURE_MAGIC_H
