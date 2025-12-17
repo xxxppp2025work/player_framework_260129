@@ -476,66 +476,107 @@ typedef struct AVPlayerCallback {
 
 /**
  * @brief Key to get prepare duration value in statistic metrics info,
- *     value type is int32_t, in milliseconds.
+ *     value type is uint32_t, in milliseconds.
  * @since 23
  */
 extern const char* OH_MEDIA_EVENT_INFO_PREPARE_DURATION;
 
 /**
  * @brief Key to get resource link establishment time in statistic metrics info,
- *     value type is int32_t, in milliseconds.
+ *     value type is uint32_t, in milliseconds.
  * @since 23
  */
 extern const char* OH_MEDIA_EVENT_INFO_RESOURCE_CONNECTION_DURATION;
 
 /**
  * @brief Key to get decapsulation time of the first sample in statistic metrics info,
- *     value type is int32_t, in milliseconds.
+ *     value type is uint32_t, in milliseconds.
  * @since 23
  */
 extern const char* OH_MEDIA_EVENT_INFO_FIRST_FRAME_DECAPSULATION_DURATION;
 
 /**
  * @brief Key to get cumulative playback time in statistic metrics info,
- *     value type is int32_t, in milliseconds.
+ *     value type is uint32_t, in milliseconds.
  * @since 23
  */
 extern const char* OH_MEDIA_EVENT_INFO_TOTAL_PLAYING_TIME;
 
 /**
  * @brief Key to get cumulative times of media resource loading request in statistic metrics info,
- *     value type is int32_t.
+ *     value type is uint32_t.
  * @since 23
  */
-extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_REQUESTS_COUNT;
+extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_REQUEST_COUNT;
 
 /**
  * @brief Key to get the total time spent loading the media resource in statistic metrics info,
- *     value type is int32_t, in milliseconds.
+ *     value type is uint32_t, in milliseconds.
  * @since 23
  */
-extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_DOWNLOAD_TIME;
+extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_TIME;
 
 /**
  * @brief Key to get size of loaded media resources in statistic metrics info,
  *     value type is int64_t.
  * @since 23
  */
-extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_DOWNLOAD_SIZE;
+extern const char* OH_MEDIA_EVENT_INFO_DOWNLOAD_TOTAL_SIZE;
 
 /**
  * @brief Key to get cumulative stalling count in statistic metrics info,
- *     value type is int32_t.
+ *     value type is uint32_t.
  * @since 23
  */
 extern const char* OH_MEDIA_EVENT_INFO_STALLING_COUNT;
 
 /**
  * @brief Key to get the cumulative stalling time in statistic metrics info,
- *     value type is int32_t, in milliseconds.
+ *     value type is uint32_t, in milliseconds.
  * @since 23
  */
 extern const char* OH_MEDIA_EVENT_INFO_TOTAL_STALLING_TIME;
+ 
+/**
+ * @brief Describes the information of an metrics event set.
+ * @since 23
+ */
+typedef struct OH_AVMetricsEvents OH_AVMetricsEvents;
+
+/**
+ * @brief Enumerates the metrics event supported by media kit.
+ * @since 23
+ */
+typedef enum {
+    /**
+     * @brief stalling event, include the duration and the media type info.
+     * @since 23
+     */
+    AV_METRICS_EVENT_STALLING = 1,
+}OH_AVMetricsEventType;
+
+/**
+ * @brief Key to get stalling time, value type is uint32_t.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_STALLING_TIME;
+
+/**
+ * @brief Key to get the media type causing the stalling event, value type is OH_Mediatype.
+ * @since 23
+ */
+extern const char* OH_MEDIA_EVENT_INFO_STALLING_MEDIA;
+
+/**
+ * @brief Called when a player message or alarm is received.
+ * @param {OH_AVPlayer*} player The pointer to an OH_AVPlayer instance.
+ * @param {OH_AVMetricsEvents*} events Pointer to OH_AVMetricsEvent array.
+ * @param {int32_t} size Indicates the OH_AVMetricsEvent array size.
+ * @param {void*} userData Pointer to user specific data.
+ * @since 23
+ */
+typedef void (*OH_AVMetricsEvent_Callback)(
+        OH_AVPlayer *player, OH_AVMetricsEvents* events, int32_t size, void* userData);
 
 #ifdef __cplusplus
 }
