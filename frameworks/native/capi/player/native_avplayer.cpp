@@ -33,7 +33,6 @@ namespace {
     constexpr uint32_t INFO_TYPE_LENGTH = 20;
     constexpr uint32_t MEDIA_TYPE_LENGTH = 5;
     constexpr uint32_t SWITCH_MODE_LENGTH = 3;
-    constexpr uint32_t FD_MATCHED_LENGTH = 3;
     constexpr int32_t UNSUPPORT_FORMAT_ERROR_CODE = 331350544;
     constexpr int32_t AVPLAYER_ERR_UNSUPPORT = 9;
     constexpr int32_t PLAY_RANGE_DEFAULT_VALUE = -1;
@@ -2298,54 +2297,31 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
 
     playerObj->StartListenCurrentResource();
 
-    AVPlayStrategy strategy = {};
-
     MediaSourceObject *mediaSourceObj = static_cast<MediaSourceObject *>(source);
     CHECK_AND_RETURN_RET_LOG(mediaSourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL,
         "mediaSourceObj mediaSource_ is nullptr!");
 
-    int32_t fd = -1;
-    int64_t offset = 0;
-    int64_t size = 0;
-    bool hasFd = false;
-    auto &header = mediaSourceObj->mediasource_->header;
-    if (header.count("fd") > 0) {
-        fd = std::stoi(header["fd"]);
-        if (header.count("offset") > 0) offset = std::stoll(header["offset"]);
-        if (header.count("size") > 0) size = std::stoll(header["size"]);
-        hasFd = true;
+    int32_t ret = MSERR_OK;
+    MEDIA_LOGI("player SetSource Called");
+    if (mediaSourceObj->mediasource_->IsFileDescriptorSet()) {
+        auto desc = mediaSourceObj->mediasource_->GetFileDescriptor();
+        MEDIA_LOGD("SetMediaSource(fd), fd=%{public}d, offset=%{public}lld, size=%{public}lld",
+            desc.fd, desc.offset, desc.size);
+        ret = playerObj->player_->SetSource(desc.fd, desc.offset, desc.size);
+        MEDIA_LOGI("player SetSource(fd), ret: %{public}d", ret);
+    } else if (mediaSourceObj->mediasource_->IsDataSourceSet()) {
+        auto dataSource = mediaSourceObj->mediasource_->GetDataSource();
+        MEDIA_LOGD("SetMediaSource(data source)");
+        ret = playerObj->player_->SetSource(dataSource);
+        MEDIA_LOGI("player SetSource(data source), ret: %{public}d", ret);
     } else {
-        std::string url = mediaSourceObj->mediasource_->url;
-        if (url.find("fd://") == 0) {
-            int scanFd = -1;
-            long long scanOffset = 0;
-            long long scanSize = 0;
-            int matched = sscanf_s(url.c_str(), "fd://%d?offset=%lld&size=%lld", &scanFd, &scanOffset, &scanSize);
-            if (matched == FD_MATCHED_LENGTH) {
-                fd = scanFd;
-                offset = scanOffset;
-                size = scanSize;
-                hasFd = true;
-            }
-        }
-    }
-    if (hasFd && fd >= 0) {
-        MEDIA_LOGI("SetMediaSource: detected fd branch, fd=%{public}d, offset=%{public}" PRId64 ", size=%{public}"
-            PRId64, fd, offset, size);
-        int32_t ret = playerObj->player_->SetSource(fd, offset, size);
-        if (ret != MSERR_OK) {
-            MEDIA_LOGE("player SetSource(fd) failed, ret: %{public}d", ret);
-            return AV_ERR_INVALID_VAL;
-        }
-        return AV_ERR_OK;
+        MEDIA_LOGD("SetMediaSource(url), url=%{public}s", mediaSourceObj->mediasource_->url.c_str());
+        AVPlayStrategy strategy = {};
+        ret = playerObj->player_->SetMediaSource(mediaSourceObj->mediasource_, strategy);
+        MEDIA_LOGI("player SetMediaSource(url), ret: %{public}d", ret);
     }
 
-    int32_t ret = playerObj->player_->SetMediaSource(mediaSourceObj->mediasource_, strategy);
-    if (ret != MSERR_OK) {
-        MEDIA_LOGE("player SetMediaSource failed, ret: %{public}d", ret);
-        return AV_ERR_INVALID_VAL;
-    }
-    return AV_ERR_OK;
+    return ret == MSERR_OK ? AV_ERR_OK : AV_ERR_INVALID_VAL;
 }
 
 OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, const int *payloadTypes, uint32_t typeNum,
