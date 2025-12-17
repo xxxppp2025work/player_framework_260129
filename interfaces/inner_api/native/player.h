@@ -210,6 +210,12 @@ public:
     static constexpr std::string_view TOTAL_STALLING_TIME = "total_stalling_time";
 };
 
+class MediaEventInfoKey {
+public:
+    static constexpr std::string_view PLAYER_STALLING_MEDIA = "player_stalling_media";
+    static constexpr std::string_view PLAYER_STALLING_TIME = "player_stalling_time";
+};
+
 enum PlayerErrorType : int32_t {
     /* Valid error, error code reference defined in media_errors.h */
     PLAYER_ERROR,
