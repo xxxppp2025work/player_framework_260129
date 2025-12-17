@@ -860,6 +860,7 @@ OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy);
  * @brief Choose a stream width close to it.
  * @param strategy The OH_AVPlaybackStrategy used by avplayer.
  * @param width the preferred width chosen to play by avplayer at start.
+ * @return OH_AVErrCode indicating success or failure.
  * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredWidth(OH_AVPlaybackStrategy *strategy, int32_t width);
@@ -868,6 +869,7 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredWidth(OH_AVPlaybackStrategy *stra
  * @brief Choose a stream height close to it.
  * @param strategy The OH_AVPlaybackStrategy used by avplayer.
  * @param height The preferred width chosen to play by avplayer at start.
+ * @return OH_AVErrCode indicating success or failure.
  * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHeight(OH_AVPlaybackStrategy *strategy, int32_t height);
@@ -876,6 +878,7 @@ OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredHeight(OH_AVPlaybackStrategy *str
  * @brief Choose a preferred buffer duration close to it.
  * @param strategy The OH_AVPlaybackStrategy used by avplayer.
  * @param ms The preferred buffer duration chosen to play by avplayer at start.
+ * @return OH_AVErrCode indicating success or failure.
  * @since 23
  */
 OH_AVErrCode OH_AVPlaybackStrategy_SetPreferredBufferDuration(OH_AVPlaybackStrategy *strategy, int32_t ms);

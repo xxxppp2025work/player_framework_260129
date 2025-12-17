@@ -22,6 +22,7 @@
 #include "avmetadatahelper.h"
 #include "pixelmap_native_impl.h"
 #include "avmedia_source.h"
+#include "native_media_source_impl.h"
 #include "native_avmetadata_helper_callback.h"
 #include <unordered_set>
 
@@ -49,14 +50,6 @@ struct AVMetadataExtractorObject : public OH_AVMetadataExtractor {
     const std::shared_ptr<AVMetadataHelper> aVMetadataHelper_ = nullptr;
     std::atomic<HelperState> state_ = HelperState::HELPER_STATE_IDLE;
     const std::shared_ptr<NativeAVMetadataHelperCallback> helperCb_ = nullptr;
-};
-
-struct MediaSourceObject : public OH_AVMediaSource {
-    explicit MediaSourceObject(const std::shared_ptr<AVMediaSource> &mediaSource)
-        : mediasource_(mediaSource) {}
-    ~MediaSourceObject() = default;
-
-    const std::shared_ptr<AVMediaSource> mediasource_ = nullptr;
 };
 
 class OnFrameFetchedCallback : public BaseCallback {
@@ -357,10 +350,10 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
 
     auto pixelMapInner =
         extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(queryOption), param);
-    CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_UNSUPPORTED_FORMAT, "aVMetadataHelper FetchFrame failed");
+    CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_SERVICE_DIED, "aVMetadataHelper FetchFrame failed");
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
-    CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
+    CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_INVALID_VAL, "create OH_PixelmapNative failed");
     return AV_ERR_OK;
 }
 
@@ -443,7 +436,7 @@ OH_AVErrCode OH_AVMetadataExtractor_SetMediaSource(OH_AVMetadataExtractor *extra
     struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
                              "aVMetadataHelper_ is nullptr");
-    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_IDLE, AV_ERR_OPERATE_NOT_PERMIT,
+    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_IDLE, AV_ERR_INVALID_VAL,
                              "Has set source once, unsupport set again");
     MediaSourceObject *mediaSourceObj = reinterpret_cast<MediaSourceObject *>(source);
     CHECK_AND_RETURN_RET_LOG(mediaSourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL,
@@ -494,7 +487,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
 
     std::shared_ptr<OnFrameFetchedCallback> callback =
         std::make_shared<OnFrameFetchedCallback>(extractor, onFrameInfoCallback, userData);
-    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_NO_MEMORY, "failed to create callback");
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "failed to create callback");
 
     extractorObj->helperCb_->SaveCallbackReference(NativeAVMetadataHelperEvent::EVENT_PIXEL_COMPLETE, callback);
     std::vector<int64_t> timeUsVector(timeUs, timeUs + timesUsSize);

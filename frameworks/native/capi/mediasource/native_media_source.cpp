@@ -78,13 +78,13 @@ OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const
     auto it = header->records.begin();
     std::advance(it, index);
     char* keycopy = strdup(it->first.c_str());
-    CHECK_AND_RETURN_RET_LOG(keycopy != nullptr, AV_ERR_NO_MEMORY, "strdup failed for key!");
+    CHECK_AND_RETURN_RET_LOG(keycopy != nullptr, AV_ERR_INVALID_VAL, "strdup failed for key!");
     *value = strdup(it->second.c_str());
     if (*value == nullptr) {
         MEDIA_LOGI("strdup failed for value!");
         free(keycopy);
         keycopy = nullptr;
-        return AV_ERR_NO_MEMORY;
+        return AV_ERR_INVALID_VAL;
     }
     *key = keycopy;
     return AV_ERR_OK;
@@ -161,21 +161,21 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadin
 int32_t OH_AVMediaSourceLoadingRequest_RespondData(
     OH_AVMediaSourceLoadingRequest *request, int64_t uuid, int64_t offset, const uint8_t *data, uint64_t dataSize)
 {
-    CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(data != nullptr, AV_ERR_INVALID_VAL, "input data is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(dataSize != 0, AV_ERR_INVALID_VAL, "dataSize is zero!");
+    CHECK_AND_RETURN_RET_LOG(request != nullptr, -1, "input request is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(data != nullptr, -1, "input data is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(dataSize != 0, -1, "dataSize is zero!");
 
     if (dataSize > static_cast<uint64_t>(INT32_MAX)) {
         MEDIA_LOGE("dataSize %{public}" PRIu64 " exceeds INT32_MAX!", dataSize);
-        return AV_ERR_INVALID_VAL;
+        return -1;
     }
 
     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
-    CHECK_AND_RETURN_RET_LOG(requestObj->request_ != nullptr, AV_ERR_INVALID_VAL, "request is null");
+    CHECK_AND_RETURN_RET_LOG(requestObj->request_ != nullptr, -1, "request is null");
 
     auto buffer = std::make_shared<AVSharedMemoryBase>(static_cast<int32_t>(dataSize),
         AVSharedMemory::FLAGS_READ_WRITE, "userBuffer");
-    CHECK_AND_RETURN_RET_LOG(buffer != nullptr, AV_ERR_INVALID_VAL, "get buffer fail");
+    CHECK_AND_RETURN_RET_LOG(buffer != nullptr, -1, "get buffer fail");
     buffer->Init();
     buffer->Write(data, dataSize);
     return requestObj->request_->RespondData(uuid, offset, buffer);
@@ -225,7 +225,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceOpenCallback(OH_AVMediaSourceLoader
     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
     NativeOnSourceOpenedCallback *openCallback = new (std::nothrow) NativeOnSourceOpenedCallback(callback, userData);
-    CHECK_AND_RETURN_RET_LOG(openCallback != nullptr, AV_ERR_NO_MEMORY, "openCallback is nullptr");
+    CHECK_AND_RETURN_RET_LOG(openCallback != nullptr, AV_ERR_INVALID_VAL, "openCallback is nullptr");
 
     loaderObj->callback_->SetSourceOpenCallback(openCallback);
     return AV_ERR_OK;
@@ -240,7 +240,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceReadCallback(OH_AVMediaSourceLoader
     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
     NativeOnSourceReadCallback *readCallback = new (std::nothrow) NativeOnSourceReadCallback(callback, userData);
-    CHECK_AND_RETURN_RET_LOG(readCallback != nullptr, AV_ERR_NO_MEMORY, "readCallback is nullptr");
+    CHECK_AND_RETURN_RET_LOG(readCallback != nullptr, AV_ERR_INVALID_VAL, "readCallback is nullptr");
 
     loaderObj->callback_->SetSourceReadCallback(readCallback);
     return AV_ERR_OK;
@@ -255,7 +255,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceCloseCallback(OH_AVMediaSourceLoade
     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
     NativeOnSourceClosedCallback *closeCallback = new (std::nothrow) NativeOnSourceClosedCallback(callback, userData);
-    CHECK_AND_RETURN_RET_LOG(closeCallback != nullptr, AV_ERR_NO_MEMORY, "closeCallback is nullptr");
+    CHECK_AND_RETURN_RET_LOG(closeCallback != nullptr, AV_ERR_INVALID_VAL, "closeCallback is nullptr");
 
     loaderObj->callback_->SetSourceCloseCallback(closeCallback);
     return AV_ERR_OK;

@@ -305,10 +305,19 @@ public:
         : callback_(callback), userData_(userData) {}
     virtual ~NativeAVPlayerOnAmplitudeUpdateCallback() = default;
 
-    void OnAmplitudeUpdateCallback(OH_AVPlayer *player, double *amp, uint32_t count)
+    void OnAmplitudeUpdateCallback(OH_AVPlayer *player, float *amp, uint32_t count)
     {
         CHECK_AND_RETURN(player != nullptr && callback_ != nullptr);
-        callback_(player, amp, count, userData_);
+
+        double* doubleAmp = new (std::nothrow) double[count];
+        CHECK_AND_RETURN(doubleAmp != nullptr);
+
+        for (uint32_t i = 0; i < count; i++) {
+            doubleAmp[i] = static_cast<double>(amp[i]);
+        }
+        callback_(player, doubleAmp, count, userData_);
+        delete[] doubleAmp;
+        doubleAmp = nullptr;
     }
 
 private:
@@ -1092,19 +1101,31 @@ void NativeAVPlayerCallback::OnAmplitudeUpdateCb(const int32_t extra, const Form
 {
     (void)extra;
     CHECK_AND_RETURN_LOG(isSourceLoaded_.load(), "OnAmplitudeUpdateCb current source is unready");
-    uint8_t *addr = nullptr;
-    size_t size = 0;
+    std::vector<float> validAmplitudeVec;
     if (infoBody.ContainKey(std::string(PlayerKeys::AUDIO_MAX_AMPLITUDE))) {
+        uint8_t *addr = nullptr;
+        size_t size = 0;
         infoBody.GetBuffer(std::string(PlayerKeys::AUDIO_MAX_AMPLITUDE), &addr, size);
+        CHECK_AND_RETURN_LOG(addr != nullptr, "max amplitude addr is nullptr");
+        while (size > 0) {
+            if (size < sizeof(float)) {
+                break;
+            }
+            float maxAmplitude = *(static_cast<float *>(static_cast<void *>(addr)));
+            addr += sizeof(float);
+            size -= sizeof(float);
+            validAmplitudeVec.push_back(static_cast<float>(maxAmplitude));
+        }
     }
-    CHECK_AND_RETURN_LOG(addr != nullptr, "max amplitude addr is nullptr");
 
     if (amplitudeUpdateCallback_ == nullptr) {
         return;
     }
 
+    uint32_t count = static_cast<uint32_t>(validAmplitudeVec.size());
+
     amplitudeUpdateCallback_->OnAmplitudeUpdateCallback(player_,
-        reinterpret_cast<double*>(addr), static_cast<uint32_t>(size));
+        validAmplitudeVec.data(), count);
 }
 
 void NativeAVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const Format &infoBody)
@@ -1715,7 +1736,7 @@ OH_AVErrCode OH_AVPlayer_SetAmplitudeUpdateCallback(OH_AVPlayer *player, OH_AVPl
     errCode = OH_AVPlayer_GetState(player, &currentState);
     CHECK_AND_RETURN_RET_LOG(errCode == AV_ERR_OK, errCode, "OH_AVPlayer_GetState failed");
 
-    CHECK_AND_RETURN_RET_LOG(currentState != AVPlayerState::AV_RELEASED, AV_ERR_INVALID_STATE,
+    CHECK_AND_RETURN_RET_LOG(currentState != AVPlayerState::AV_RELEASED, AV_ERR_INVALID_VAL,
         "current state is released, unsupport to on event");
 
     playerObj->player_->SetMaxAmplitudeCbStatus(callback != nullptr);
@@ -1723,7 +1744,7 @@ OH_AVErrCode OH_AVPlayer_SetAmplitudeUpdateCallback(OH_AVPlayer *player, OH_AVPl
     if (playerObj->callback_ == nullptr ||
         playerObj->callback_->SetOnAmplitudeUpdateCallback(callback, userData) != AV_ERR_OK) {
         MEDIA_LOGE("OH_AVPlayer_SetAmplitudeUpdateCallback error");
-        return AV_ERR_NO_MEMORY;
+        return AV_ERR_INVALID_VAL;
     }
     return AV_ERR_OK;
 }
@@ -1878,7 +1899,7 @@ OH_AVErrCode OH_AVPlayer_SetPlaybackRange(OH_AVPlayer *player, int32_t mSecondsS
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     bool canSetPlayRange = CanSetPlayRange(player);
-    CHECK_AND_RETURN_RET_LOG(canSetPlayRange, AV_ERR_INVALID_VAL,
+    CHECK_AND_RETURN_RET_LOG(canSetPlayRange, AV_ERR_OPERATE_NOT_PERMIT,
         "current state is not initialized/prepared/paused/stopped/completed, unsupport setPlaybackRange operation");
     CHECK_AND_RETURN_RET_LOG(mSecondsStart >= PLAY_RANGE_DEFAULT_VALUE, AV_ERR_INVALID_VAL,
         "invalid parameters, please check start");
@@ -1896,9 +1917,12 @@ OH_AVErrCode OH_AVPlayer_SetMediaMuted(OH_AVPlayer *player, OH_MediaType type, b
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     AVPlayerState state = AVPlayerState::AV_ERROR;
     OH_AVPlayer_GetState(player, &state);
-    bool isInitialized = (CanSetPlayRange(playerObj) || state == AVPlayerState::AV_INITIALIZED);
-    CHECK_AND_RETURN_RET_LOG(isInitialized, AV_ERR_INVALID_VAL,
-        "current state is not stopped or initialized, unsupport prepare operation");
+    bool isInitialized = (state == AVPlayerState::AV_PREPARED ||
+                          state == AVPlayerState::AV_PLAYING ||
+                          state == AVPlayerState::AV_PAUSED ||
+                          state == AVPlayerState::AV_COMPLETED);
+    CHECK_AND_RETURN_RET_LOG(isInitialized, AV_ERR_OPERATE_NOT_PERMIT,
+        "current state is not stopped or initialized, unsupport set playback strategy operation");
     OHOS::Media::MediaType type_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
     for (uint32_t i = 0; i < MEDIA_TYPE_LENGTH; i++) {
         if (MEDIA_TYPE_MAP[i].ohMediaType == type) {
@@ -1946,13 +1970,11 @@ OH_AVErrCode OH_AVPlayer_SelectTrackWithMode(OH_AVPlayer *player, int32_t index,
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    CHECK_AND_RETURN_RET_LOG(playerObj != nullptr, AV_ERR_OPERATE_NOT_PERMIT, "avplayer is deconstructed");
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     CHECK_AND_RETURN_RET_LOG(index >= 0, AV_ERR_INVALID_VAL, "invalid parameters, please check the track index");
     CHECK_AND_RETURN_RET_LOG(!(mode < AV_TRACK_SWITCH_MODE_SMOOTH || mode > AV_TRACK_SWITCH_MODE_CLOSEST),
         AV_ERR_INVALID_VAL, "invalid parameters, please switch seek mode");
-    bool isControllable = CanSetPlayRange(player);
-    CHECK_AND_RETURN_RET_LOG(isControllable, AV_ERR_INVALID_VAL,
-        "current state is not prepared/playing/paused/completed, unsupport set media muted operation");
     PlayerSwitchMode mode_ = SWITCH_CLOSEST;
     for (uint32_t i = 0; i < SWITCH_MODE_LENGTH; i++) {
         if (SWITCH_MODE_MAP[i].avPlayerTrackSwitchMode == mode) {
@@ -2271,7 +2293,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
 
     if (player->state_ != PLAYER_IDLE) {
         MEDIA_LOGE("current state is not idle, unsupport set mediaSource. state: %{public}d", player->state_);
-        return AV_ERR_OPERATE_NOT_PERMIT;
+        return AV_ERR_INVALID_VAL;
     }
 
     playerObj->StartListenCurrentResource();
@@ -2313,7 +2335,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
         int32_t ret = playerObj->player_->SetSource(fd, offset, size);
         if (ret != MSERR_OK) {
             MEDIA_LOGE("player SetSource(fd) failed, ret: %{public}d", ret);
-            return MSErrCodeToAVErrCodeApi9(static_cast<MediaServiceExtErrCodeAPI9>(ret));
+            return AV_ERR_INVALID_VAL;
         }
         return AV_ERR_OK;
     }
@@ -2321,7 +2343,7 @@ OH_AVErrCode OH_AVPlayer_SetMediaSource(OH_AVPlayer *player, OH_AVMediaSource *s
     int32_t ret = playerObj->player_->SetMediaSource(mediaSourceObj->mediasource_, strategy);
     if (ret != MSERR_OK) {
         MEDIA_LOGE("player SetMediaSource failed, ret: %{public}d", ret);
-        return MSErrCodeToAVErrCodeApi9(static_cast<MediaServiceExtErrCodeAPI9>(ret));
+        return AV_ERR_INVALID_VAL;
     }
     return AV_ERR_OK;
 }
@@ -2338,7 +2360,7 @@ OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, const int *
     AVPlayerState state;
     OH_AVErrCode errCode = OH_AVPlayer_GetState(player, &state);
     CHECK_AND_RETURN_RET_LOG(errCode == AV_ERR_OK, errCode, "current state is released, unsupport to on event");
-    CHECK_AND_RETURN_RET_LOG(state != AVPlayerState::AV_RELEASED, AV_ERR_INVALID_STATE,
+    CHECK_AND_RETURN_RET_LOG(state != AVPlayerState::AV_RELEASED, AV_ERR_INVALID_VAL,
         "current state is released, unsupport to on event");
 
     std::vector<int32_t> payloadTypesVec(payloadTypes, payloadTypes + typeNum);
@@ -2346,11 +2368,11 @@ OH_AVErrCode OH_AVPlayer_SetSeiReceivedCallback(OH_AVPlayer *player, const int *
 
     errCode = AVPlayerSetPlayerCallback(player, playerObj, callback == nullptr);
     CHECK_AND_RETURN_RET_LOG(errCode == AV_ERR_OK, errCode, "AVPlayerSetPlayerCallback AVPlayerOnInfoCallback error");
-    CHECK_AND_RETURN_RET_LOG(playerObj->callback_ != nullptr, AV_ERR_NO_MEMORY,
+    CHECK_AND_RETURN_RET_LOG(playerObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
         "AVPlayerSetPlayerCallback AVPlayerOnInfoCallback error");
 
     int32_t ret = playerObj->callback_->SetOnSeiMessageReceivedCallback(callback, userData);
-    CHECK_AND_RETURN_RET_LOG(ret == AV_ERR_OK, AV_ERR_NO_MEMORY, "player SetPlayerCallback failed");
+    CHECK_AND_RETURN_RET_LOG(ret == AV_ERR_OK, AV_ERR_INVALID_VAL, "player SetPlayerCallback failed");
 
     ret = playerObj->player_->SetPlayerCallback(playerObj->callback_);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player SetPlayerCallback failed");
