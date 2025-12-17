@@ -639,14 +639,63 @@ OH_AVFormat *OH_AVPlayer_GetMediaDescription(OH_AVPlayer *player);
 OH_AVFormat *OH_AVPlayer_GetTrackDescription(OH_AVPlayer *player, uint32_t index);
 
 /**
+ * @brief Method to set the notify callback of metrics events during playback.
+ * @param {OH_AVPlayer*} player Pointer to an OH_AVPlayer instance.
+ * @param {OH_AVMetricsEvent_Callback} callback Pointer to callback function, nullptr indicates unregister callback.
+ * @param {void*} userData Pointer to user specific data.
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input player is null or player OH_AVMetricsEventCallback failed.
+ * @since 23
+ */
+OH_AVErrCode OH_AVPlayer_SetMetricsEventCallback(
+        OH_AVPlayer *player, OH_AVMetricsEvent_Callback callback, void *userData);
+
+/**
+ * @brief Get metrics event name of the metrics event.
+ * @param {OH_AVMetricsEvents*} event Pointer to an OH_AVMetricsEvent instance
+ * @param {int32_t} index Metrics event index in OH_AVMetricsEvents
+ * @param {OH_AVMetricsEventType*} type Pointer to an OH_AVMetricsEventType instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input event or type is nullptr.
+ * @since 23
+ */
+OH_AVErrCode OH_AVPlayer_GetMetricsEventType(OH_AVMetricsEvents* event, int32_t index, OH_AVMetricsEventType* type);
+
+/**
+ * @brief Get the time information of the metrics event.
+ * @param {OH_AVMetricsEvents*} event Pointer to an OH_AVMetricsEvent instance
+ * @param {uint32_t} index Metrics event index in OH_AVMetricsEvents
+ * @param {long*} timeStamp Pointer to an OH_AVMetricsEventType instance
+ * @param {int*} playbackPosition Pointer to an OH_AVMetricsEventType instance
+ * @return Function result code.
+ *         {@link AV_ERR_OK} if the execution is successful.
+ *         {@link AV_ERR_INVALID_VAL} if input event or timeStamp or playbackPosition is nullptr.
+ * @since 23
+ */
+OH_AVErrCode OH_AVPlayer_GetMetricsEventOccurrenceTime(OH_AVMetricsEvents* event, int32_t index, long* timeStamp, uint32_t* playbackPosition);
+
+/**
+ * @brief Get the detailed information of the metrics event.
+ *     It should be noted that the life cycle of the OH_AVFormat instance pointed to by the return value * needs
+ *     to be manually released by the caller.
+ * @param {OH_AVMetricsEvents*} event Pointer to an OH_AVMetricsEvent instance
+ * @param {int32_t} index Metrics event index in OH_AVMetricsEvents
+ * @return Returns the event's details info if the execution is successful, otherwise returns nullptr.
+ *     Possible failure causes: event is nullptr.
+ * @since 23
+ */
+OH_AVFormat *OH_AVPlayer_GetMetricsEventDetails(OH_AVMetricsEvents* event, int32_t index);
+
+/**
  * @brief Get the statistic metrics info of current player.
  *     It should be noted that the life cycle of the OH_AVFormat instance pointed to by the return value * needs
  *     to be manually released by the caller.
- * @param player Pointer to an OH_AVPlayer instance
- * @return Returns the statistic metrics info.
+ * @param {OH_AVPlayer*} player Pointer to an OH_AVPlayer instance
+ * @return Returns the player's statistic metrics info.
  *     if the execution is successful, otherwise returns nullptr. Possible failure causes:
- *       1. player is invaild.
- *       2. player's media source is invalid.
+ *       1. player is invalid.
  * @since 23
  */
 OH_AVFormat *OH_AVPlayer_GetPlaybackStatisticMetrics(OH_AVPlayer *player);
