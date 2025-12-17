@@ -338,6 +338,8 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
                              "aVMetadataHelper_ is nullptr");
 
+    CHECK_AND_RETURN_RET_LOG(extractorObj->state_ != HelperState::HELPER_STATE_HTTP_INTERCEPTED,
+                             AV_ERR_IO_CLEARTEXT_NOT_PERMITTED, "Http plaintext access is not allowed.");
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
                              AV_ERR_OPERATE_NOT_PERMIT, "Current state is not runnable, can't fetchFrame.");
 
@@ -458,7 +460,13 @@ OH_AVErrCode OH_AVMetadataExtractor_SetMediaSource(OH_AVMetadataExtractor *extra
     } else {
         ret = extractorObj->aVMetadataHelper_->SetUrlSource(
             mediaSourceObj->mediasource_->url, mediaSourceObj->mediasource_->header);
-        extractorObj->state_ = ret == MSERR_OK ? HelperState::HELPER_STATE_RUNNABLE : HelperState::HELPER_ERROR;
+
+        if (ret != MSERR_OK) {
+            extractorObj->state_ = ret == MSERR_CLEARTEXT_NOT_PERMITTED ?
+                HelperState::HELPER_STATE_HTTP_INTERCEPTED : HelperState::HELPER_ERROR;
+        } else {
+            extractorObj->state_ = HelperState::HELPER_STATE_RUNNABLE;
+        }
         extractorObj->aVMetadataHelper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
     }
     return ret == MSERR_OK ? AV_ERR_OK : AV_ERR_INVALID_VAL;
@@ -476,7 +484,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
     CHECK_AND_RETURN_RET_LOG(extractorObj->helperCb_ != nullptr, AV_ERR_INVALID_VAL,
         "helperCb_ is nullptr");
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ != HelperState::HELPER_STATE_HTTP_INTERCEPTED,
-        AV_ERR_OPERATE_NOT_PERMIT, "Has set source once, unsupport set again");
+        AV_ERR_IO_CLEARTEXT_NOT_PERMITTED, "Http plaintext access is not allowed.");
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
         AV_ERR_SERVICE_DIED, "Service died");
 
