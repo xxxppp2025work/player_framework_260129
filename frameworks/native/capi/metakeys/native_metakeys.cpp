@@ -27,7 +27,7 @@ using namespace OHOS::Media;
 
 const char* OH_AVMETA_KEY_TRACK_INDEX = "track_index";
 const char* OH_AVMETA_KEY_TRACK_TYPE = "track_type";
-const char* OH_AVMETA_KEY_MIME_TYPE = "mime_type";
+const char* OH_AVMETA_KEY_MIME_TYPE = "codec_mime";
 const char* OH_AVMETA_KEY_DURATION = "duration";
 const char* OH_AVMETA_KEY_BITRATE = "bitrate";
 const char* OH_AVMETA_KEY_FRAME_RATE = "frame_rate";
