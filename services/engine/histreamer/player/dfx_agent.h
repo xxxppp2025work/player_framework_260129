@@ -69,6 +69,7 @@ private:
     static void ProcessEosSeekEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessMetricsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    int64_t SteadyMsToUnixMs(int64_t steadyMs);
     DfxEventHandleFunc metricsCallback_;
     std::string groupId_ {};
     std::string instanceId_ {};
@@ -80,6 +81,7 @@ private:
     std::unordered_map<std::string, MainPerfData> perfDataMap_ {};
     std::atomic<int64_t> totalStallingDuration_{0};
     std::atomic<int64_t> totalStallingTimes_{0};
+    std::atomic<int64_t> systemStartUnixTimeStamp_{-1};
 
     static const std::map<DfxEventType, DfxEventHandleFunc> DFX_EVENT_HANDLERS_;
 };
