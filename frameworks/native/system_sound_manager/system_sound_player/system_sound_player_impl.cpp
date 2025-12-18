@@ -97,7 +97,12 @@ int32_t SystemSoundPlayerImpl::Load(SystemSoundType systemSoundType)
     MEDIA_LOGI("Load the systemSoundType: %{public}d", systemSoundType);
     std::lock_guard<std::mutex> lock(systemSoundPlayerMutex_);
     CHECK_AND_RETURN_RET_LOG(!isReleased_, ERRCODE_SYSTEM_ERROR, "The SystemSoundPlayer has been released!");
+    int32_t result = LoadInternal(systemSoundType);
+    return result;
+}
 
+int32_t SystemSoundPlayerImpl::LoadInternal(SystemSoundType systemSoundType)
+{
     if (soundIds_.count(systemSoundType) > 0 && soundIds_[systemSoundType] >= 0) {
         MEDIA_LOGI("The systemSoundType: %{public}d has been loaded.", systemSoundType);
         return SSP_SUCCESS;
