@@ -261,6 +261,23 @@ static bool ExtractStallingTimestamps(const std::vector<int64_t>& timeStampList,
     return foundCount == stageMap.size();
 }
 
+static int64_t SteadyToUnixOffsetMs()
+{
+    static const int64_t kOffsetMs =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()
+        ).count() -
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()
+        ).count();
+    return kOffsetMs;
+}
+
+static int64_t SteadyMsToUnixMs(int64_t steadyMs)
+{
+    return steadyMs + SteadyToUnixOffsetMs();
+}
+
 void DfxAgent::ReportMetricsEvent(const DfxEvent &event)
 {
     auto timeStampList = AnyCast<std::vector<int64_t>>(event.param);
@@ -275,7 +292,7 @@ void DfxAgent::ReportMetricsEvent(const DfxEvent &event)
 
     if (delayTimeMs >= 0) {
         auto info = AVMetricsEvent{
-            .timeStamp = texpMs,
+            .timeStamp = SteadyMsToUnixMs(texpMs),
             .playbackPosition = ts.timeCurFramePts,
             .details = {
                 {"MediaType", OHOS::Media::MediaType::MEDIA_TYPE_VID},
