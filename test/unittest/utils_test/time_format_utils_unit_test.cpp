@@ -108,6 +108,13 @@ HWTEST_F(TimeFormatUtilsUnitTest, FormatDateTimeByTimeZone_011, TestSize.Level0)
     EXPECT_EQ(TimeFormatUtils::FormatDateTimeByTimeZone(iso8601Str), iso8601Str);
 }
 
+// Scenario12: Test ISO8601 type string
+HWTEST_F(TimeFormatUtilsUnitTest, FormatDateTimeByTimeZone_012, TestSize.Level0) {
+    std::string iso8601Str = "2025-12-20T18:03:01.123456+07:00";
+    std::string expected = "2025-12-20 19:03:01";
+    EXPECT_EQ(TimeFormatUtils::FormatDateTimeByTimeZone(iso8601Str), expected);
+}
+
 // Scenario1: Test when dateTime is empty
 HWTEST_F(TimeFormatUtilsUnitTest, FormatDateTimeByString_001, TestSize.Level0)
 {

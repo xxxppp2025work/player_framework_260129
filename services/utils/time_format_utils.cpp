@@ -36,7 +36,7 @@ std::string TimeFormatUtils::FormatDateTimeByTimeZone(const std::string &iso8601
     if (iso8601Str.empty()) {
         return iso8601Str;
     }
-    std::regex pattern(R"((\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(.\d{1,6})?(((\+|-)\d{4})|Z)?)");
+    std::regex pattern(R"((\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?(((\+|-)\d{4})|Z|((\+|-)\d{2}:\d{2}))?)");
     std::smatch match;
     if (!std::regex_match(iso8601Str, match, pattern)) {
         return iso8601Str;  // not standard ISO8601 type string
@@ -56,8 +56,9 @@ std::string TimeFormatUtils::FormatDateTimeByTimeZone(const std::string &iso8601
     }
     uint32_t length = iso8601Str.length();
     long diffTime = 0;
-    if (iso8601Str.substr(length - 1, 1).compare("Z") != 0) {
-        char symbol = iso8601Str.at(length - 5);
+    std::string tz = match[8].c_str();
+    if (!tz.empty() && tz.compare("Z") != 0) {
+        char symbol = tz[0];
         if (symbol != '+' && symbol != '-') {
             std::ostringstream oss;
             oss << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
