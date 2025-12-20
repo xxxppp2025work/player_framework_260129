@@ -111,15 +111,18 @@ int32_t AVMetadataHelperServer::SetSource(const std::string &uri, int32_t usage)
 int32_t AVMetadataHelperServer::SetAVMetadataCaller(AVMetadataCaller caller)
 {
     MediaTrace trace("AVMetadataHelperServer::SetAVMetadataCaller");
+    MEDIA_LOGI("SetAVMetadataCaller in");
     std::unique_lock<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, static_cast<int32_t>(MSERR_INVALID_OPERATION),
         "avMetadataHelperEngine_ is nullptr");
+    MEDIA_LOGI("SetAVMetadataCaller out");
     return avMetadataHelperEngine_->SetAVMetadataCaller(caller);
 }
 
 int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
 {
     MediaTrace trace("AVMetadataHelperServer::SetUrlSource");
+    MEDIA_LOGI("SetUrlSource in");
     std::unique_lock<std::mutex> lock(mutex_);
     MEDIA_LOGD("Current uri is : %{private}s", uri.c_str());
     CHECK_AND_RETURN_RET_LOG(!uri.empty(), MSERR_INVALID_VAL, "uri is empty");
@@ -154,6 +157,7 @@ int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::
         return isInitEngineEnd.load() || isInterrupted_.load();
     });
     CHECK_AND_RETURN_RET_LOG(isInterrupted_.load() == false, MSERR_INVALID_OPERATION, "SetUrlSource interrupted");
+    MEDIA_LOGI("SetUrlSource out, uri: %{private}s", uri.c_str());
     return setSourceRes;
 }
 
@@ -317,6 +321,7 @@ std::shared_ptr<Meta> AVMetadataHelperServer::GetAVMetadata()
 {
     std::unique_lock<std::mutex> lock(mutex_);
     MediaTrace trace("AVMetadataHelperServer::ResolveMetadata");
+    MEDIA_LOGI("GetAVMetadata in");
     auto task = std::make_shared<TaskHandler<std::shared_ptr<Meta>>>([this] {
         MediaTrace trace("AVMetadataHelperServer::ResolveMetadata_task");
         std::shared_ptr<Meta> err = nullptr;
@@ -330,6 +335,7 @@ std::shared_ptr<Meta> AVMetadataHelperServer::GetAVMetadata()
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), {}, "task has been cleared");
     ChangeState(HelperStates::HELPER_CALL_DONE);
+    MEDIA_LOGI("GetAVMetadata out");
     return result.Value();
 }
 
@@ -403,6 +409,7 @@ int32_t AVMetadataHelperServer::CancelAllFetchFrames()
     MediaTrace trace("AVMetadataHelperServer::CancelAllFetchFrames");
     std::unique_lock<std::mutex> lock(mutex_);
     isCanceled_ = true;
+    MEDIA_LOGI("CancelAllFetchFrames set isCanceled_ to true");
     return MSERR_OK;
 }
 

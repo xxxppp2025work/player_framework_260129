@@ -95,8 +95,10 @@ public:
     AVMediaSource(std::string sourceUrl, std::map<std::string, std::string> sourceHeader)
         : url(sourceUrl), header(sourceHeader)
     {
+        MEDIA_LOG_I("AVMediaSource::AVMediaSource In");
         fileDescriptorSet_ = false;
         dataSrcSet_ = false;
+        MEDIA_LOG_I("AVMediaSource::AVMediaSource Out");
     }
     AVMediaSource(FileDescriptor fileDescriptor)
         : fileDescriptor_(fileDescriptor), fileDescriptorSet_(true)
@@ -114,7 +116,9 @@ public:
     }
     void SetMimeType(const std::string& mimeType)
     {
+        MEDIA_LOG_I("AVMediaSource::SetMimeType In");
         mimeType_ = mimeType;
+        MEDIA_LOG_I("AVMediaSource::SetMimeType Out");
     }
     std::string GetMimeType() const
     {

@@ -30,47 +30,60 @@ using namespace OHOS::Media;
 
 OH_AVHttpHeader *OH_AVHttpHeader_Create(void)
 {
+    MEDIA_LOGI("OH_AVHttpHeader_Create in");
     OH_AVHttpHeader *header = new(std::nothrow) OH_AVHttpHeader();
     CHECK_AND_RETURN_RET_LOG(header != nullptr, nullptr, "create OH_AVHttpHeader failed!");
+    MEDIA_LOGI("OH_AVHttpHeader_Create Out");
     return header;
 }
 
 OH_AVErrCode OH_AVHttpHeader_Destroy(OH_AVHttpHeader *header)
 {
+    MEDIA_LOGI("OH_AVHttpHeader_Destroy In");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
+    MEDIA_LOGI("OH_AVHttpHeader_Destroy in");
     delete header;
+    MEDIA_LOGI("OH_AVHttpHeader_Destroy Out");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVHttpHeader_AddRecord(OH_AVHttpHeader *header, const char *key, const char *value)
 {
+    MEDIA_LOGI("OH_AVHttpHeader_AddRecord In");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
     CHECK_AND_RETURN_RET_LOG(key != nullptr, AV_ERR_INVALID_VAL, "input key is nullptr!");
     CHECK_AND_RETURN_RET_LOG(value != nullptr, AV_ERR_INVALID_VAL, "input value is nullptr!");
     CHECK_AND_RETURN_RET_LOG(std::string(key).length() > 0, AV_ERR_INVALID_VAL, "input key is empty!");
     CHECK_AND_RETURN_RET_LOG(std::string(value).length() > 0, AV_ERR_INVALID_VAL, "input value is empty!");
+    MEDIA_LOGI("OH_AVHttpHeader_AddRecord in, key: %{public}s, value: %{public}s", key, value);
     std::lock_guard<std::mutex> lock(header->recordsMutex);
     auto result = header->records.emplace(key, value);
     if (!result.second) {
         return AV_ERR_INVALID_VAL;
     }
+    MEDIA_LOGI("OH_AVHttpHeader_AddRecord out");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVHttpHeader_GetCount(OH_AVHttpHeader *header, uint32_t *count)
 {
+    MEDIA_LOGI("OH_AVHttpHeader_GetCount In");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
     CHECK_AND_RETURN_RET_LOG(count != nullptr, AV_ERR_INVALID_VAL, "input count is nullptr!");
+    MEDIA_LOGI("OH_AVHttpHeader_GetCount in");
     std::lock_guard<std::mutex> lock(header->recordsMutex);
     *count = static_cast<int>(header->records.size());
+    MEDIA_LOGI("OH_AVHttpHeader_GetCount out, count: %{public}d", *count);
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const char **key, const char **value)
 {
+    MEDIA_LOGI("OH_AVHttpHeader_GetRecord In");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
     CHECK_AND_RETURN_RET_LOG(key != nullptr, AV_ERR_INVALID_VAL, "input key is nullptr!");
     CHECK_AND_RETURN_RET_LOG(value != nullptr, AV_ERR_INVALID_VAL, "input value is nullptr!");
+    MEDIA_LOGI("OH_AVHttpHeader_GetRecord in, index: %{public}d", index);
 
     std::lock_guard<std::mutex> lock(header->recordsMutex);
     CHECK_AND_RETURN_RET_LOG(index >= 0 && static_cast<size_t>(index) < header->records.size(),
@@ -87,26 +100,32 @@ OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const
         return AV_ERR_INVALID_VAL;
     }
     *key = keycopy;
+    MEDIA_LOGI("OH_AVHttpHeader_GetRecord out, key: %{public}s, value: %{public}s", keycopy, (*value));
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVMediaSource_SetMimeType(OH_AVMediaSource *source, const char *mimetype)
 {
+    MEDIA_LOGI("OH_AVMediaSource_SetMimeType In");
     CHECK_AND_RETURN_RET_LOG(source != nullptr, AV_ERR_INVALID_VAL, "input source is nullptr!");
     CHECK_AND_RETURN_RET_LOG(mimetype != nullptr, AV_ERR_INVALID_VAL, "input mimetype is nullptr!");
     CHECK_AND_RETURN_RET_LOG(std::string(mimetype).length() > 0, AV_ERR_INVALID_VAL, "mimetype is empty!");
     CHECK_AND_RETURN_RET_LOG(!strcmp(mimetype, "application/m3u8"), AV_ERR_UNSUPPORTED_FORMAT,
         "mimetype is un supported!");
+    MEDIA_LOGI("OH_AVMediaSource_SetMimeType in, mimetype: %{public}s", mimetype);
     MediaSourceObject* mediasourceObj = static_cast<MediaSourceObject*>(source);
     CHECK_AND_RETURN_RET_LOG(mediasourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL, "source is null");
     mediasourceObj->mediasource_->SetMimeType(std::string(mimetype));
+    MEDIA_LOGI("OH_AVMediaSource_SetMimeType out");
     return AV_ERR_OK;
 }
 
 OH_AVMediaSource *OH_AVMediaSource_CreateWithUrl(const char *url, OH_AVHttpHeader *header)
 {
+    MEDIA_LOGI("OH_AVMediaSource_CreateWithUrl In");
     CHECK_AND_RETURN_RET_LOG(url != nullptr, nullptr, "input url is nullptr!");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, nullptr, "input header is nullptr!");
+    MEDIA_LOGI("OH_AVMediaSource_CreateWithUrl in, url: %{public}s", url);
 
     std::map<std::string, std::string> recordsCopy;
     {
@@ -119,13 +138,16 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithUrl(const char *url, OH_AVHttpHeade
     MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
     CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
 
+    MEDIA_LOGI("OH_AVMediaSource_CreateWithUrl out");
     return static_cast<OH_AVMediaSource *>(mediasourceObj);
 }
 
 OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingRequest *request, const char **url)
 {
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetUrl In");
     CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
     CHECK_AND_RETURN_RET_LOG(url != nullptr, AV_ERR_INVALID_VAL, "input url is nullptr!");
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetUrl in");
     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
     CHECK_AND_RETURN_RET_LOG(requestObj->request_ != nullptr, AV_ERR_INVALID_VAL, "request is null");
     std::string urlTmp = requestObj->request_->GetUrl();
@@ -138,6 +160,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
         return AV_ERR_INVALID_VAL;
     }
     *url = urlCopy;
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetUrl out");
     return AV_ERR_OK;
 }
 
@@ -146,6 +169,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadin
 {
     CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetHttpHeader in");
     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
     CHECK_AND_RETURN_RET_LOG(requestObj->request_ != nullptr, AV_ERR_INVALID_VAL, "request is null");
     std::map<std::string, std::string> headerMap = requestObj->request_->GetHeader();
@@ -155,15 +179,19 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadin
         OH_AVHttpHeader_AddRecord(headerTmp, pair.first.c_str(), pair.second.c_str());
     }
     *header = headerTmp;
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetHttpHeader out");
     return AV_ERR_OK;
 }
 
 int32_t OH_AVMediaSourceLoadingRequest_RespondData(
     OH_AVMediaSourceLoadingRequest *request, int64_t uuid, int64_t offset, const uint8_t *data, uint64_t dataSize)
 {
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondData In");
     CHECK_AND_RETURN_RET_LOG(request != nullptr, -1, "input request is nullptr!");
     CHECK_AND_RETURN_RET_LOG(data != nullptr, -1, "input data is nullptr!");
     CHECK_AND_RETURN_RET_LOG(dataSize != 0, -1, "dataSize is zero!");
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondData in, uuid: %{public}" PRId64
+        ", offset: %{public}" PRId64 ", dataSize: %{public}" PRIu64, uuid, offset, dataSize);
 
     if (dataSize > static_cast<uint64_t>(INT32_MAX)) {
         MEDIA_LOGE("dataSize %{public}" PRIu64 " exceeds INT32_MAX!", dataSize);
@@ -178,13 +206,16 @@ int32_t OH_AVMediaSourceLoadingRequest_RespondData(
     CHECK_AND_RETURN_RET_LOG(buffer != nullptr, -1, "get buffer fail");
     buffer->Init();
     buffer->Write(data, dataSize);
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondData out");
     return requestObj->request_->RespondData(uuid, offset, buffer);
 }
 
 void OH_AVMediaSourceLoadingRequest_RespondHeader(
     OH_AVMediaSourceLoadingRequest *request, int64_t uuid, OH_AVHttpHeader *header, const char *redirectUrl)
 {
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondHeader In");
     CHECK_AND_RETURN_LOG(request != nullptr, "input request is nullptr!");
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondHeader in");
     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
     CHECK_AND_RETURN_LOG(requestObj->request_ != nullptr, "request is null");
     std::map<std::string, std::string> headerMap;
@@ -192,20 +223,25 @@ void OH_AVMediaSourceLoadingRequest_RespondHeader(
         headerMap = header->records;
     }
     std::string redirectUrlStr = (redirectUrl != nullptr) ? std::string(redirectUrl) : "";
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondHeader Out");
     requestObj->request_->RespondHeader(uuid, headerMap, redirectUrlStr);
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondHeader out");
 }
 
 void OH_AVMediaSourceLoadingRequest_FinishLoading(
     OH_AVMediaSourceLoadingRequest *request, int64_t uuid, AVLoadingRequestError error)
 {
     CHECK_AND_RETURN_LOG(request != nullptr, "input request is nullptr!");
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_FinishLoading in");
     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
     CHECK_AND_RETURN_LOG(requestObj->request_ != nullptr, "request is null");
     requestObj->request_->FinishLoading(uuid, static_cast<int32_t>(error));
+    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_FinishLoading out");
 }
 
 OH_AVMediaSourceLoader *OH_AVMediaSourceLoader_Create(void)
 {
+    MEDIA_LOGI("OH_AVMediaSourceLoader_Create in");
     std::shared_ptr<MediaSourceLoaderCallback> callback =
         std::make_shared<MediaSourceLoaderCallback>();
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, nullptr, "failed to create MediaSourceLoaderCallback");
@@ -213,6 +249,7 @@ OH_AVMediaSourceLoader *OH_AVMediaSourceLoader_Create(void)
     AVMediaSourceLoader *loader = new (std::nothrow) AVMediaSourceLoader(callback);
     CHECK_AND_RETURN_RET_LOG(loader != nullptr, nullptr, "failed to create AVMediaSourceLoader");
 
+    MEDIA_LOGI("OH_AVMediaSourceLoader_Create out");
     return loader;
 }
 
@@ -221,6 +258,8 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceOpenCallback(OH_AVMediaSourceLoader
 {
     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceOpenCallback in");
+
     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
@@ -228,6 +267,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceOpenCallback(OH_AVMediaSourceLoader
     CHECK_AND_RETURN_RET_LOG(openCallback != nullptr, AV_ERR_INVALID_VAL, "openCallback is nullptr");
 
     loaderObj->callback_->SetSourceOpenCallback(openCallback);
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceOpenCallback out");
     return AV_ERR_OK;
 }
 
@@ -236,6 +276,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceReadCallback(OH_AVMediaSourceLoader
 {
     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceReadCallback in");
     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
@@ -243,6 +284,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceReadCallback(OH_AVMediaSourceLoader
     CHECK_AND_RETURN_RET_LOG(readCallback != nullptr, AV_ERR_INVALID_VAL, "readCallback is nullptr");
 
     loaderObj->callback_->SetSourceReadCallback(readCallback);
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceReadCallback out");
     return AV_ERR_OK;
 }
 
@@ -251,6 +293,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceCloseCallback(OH_AVMediaSourceLoade
 {
     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceCloseCallback in");
     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
 
@@ -258,18 +301,21 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceCloseCallback(OH_AVMediaSourceLoade
     CHECK_AND_RETURN_RET_LOG(closeCallback != nullptr, AV_ERR_INVALID_VAL, "closeCallback is nullptr");
 
     loaderObj->callback_->SetSourceCloseCallback(closeCallback);
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceCloseCallback out");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVMediaSourceLoader_Destroy(OH_AVMediaSourceLoader *loader)
 {
     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+    MEDIA_LOGI("OH_AVMediaSourceLoader_Destroy in");
     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
     if (loaderObj->callback_ != nullptr) {
         loaderObj->callback_->Release();
     }
     delete loaderObj;
     loaderObj = nullptr;
+    MEDIA_LOGI("OH_AVMediaSourceLoader_Destroy out");
     return AV_ERR_OK;
 }
 
@@ -277,12 +323,14 @@ OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_
 {
     CHECK_AND_RETURN_RET_LOG(source != nullptr, AV_ERR_INVALID_VAL, "media source is nullptr");
     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetMediaSourceLoader in");
 
     MediaSourceObject *mediaSourceObj = reinterpret_cast<MediaSourceObject *>(source);
     CHECK_AND_RETURN_RET_LOG(mediaSourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL, "media source is nullptr");
 
     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
     mediaSourceObj->mediasource_->mediaSourceLoaderCb_ = loaderObj->callback_;
+    MEDIA_LOGI("OH_AVMediaSourceLoader_SetMediaSourceLoader out");
     return AV_ERR_OK;
 }
 
@@ -332,7 +380,9 @@ private:
 
 OH_AVMediaSource *OH_AVMediaSource_CreateWithDataSource(OH_AVDataSource *dataSource)
 {
+    MEDIA_LOGI("OH_AVMediaSource_CreateWithDataSource In");
     CHECK_AND_RETURN_RET_LOG(dataSource != nullptr, nullptr, "input dataSource is nullptr!");
+    MEDIA_LOGI("OH_AVMediaSourceLoader_CreateWithDataSource in");
     CHECK_AND_RETURN_RET_LOG(dataSource->readAt != nullptr, nullptr, "datasrc readAt is null");
     std::shared_ptr<IMediaDataSource> avDataSource = std::make_shared<NativeAVDataSource>(dataSource);
     CHECK_AND_RETURN_RET_LOG(avDataSource != nullptr, nullptr, "create avDataSource failed!");
@@ -343,11 +393,13 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithDataSource(OH_AVDataSource *dataSou
     MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
     CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
 
+    MEDIA_LOGI("OH_AVMediaSourceLoader_CreateWithDataSource out");
     return static_cast<OH_AVMediaSource *>(mediasourceObj);
 }
 
 OH_AVMediaSource *OH_AVMediaSource_CreateWithFd(int32_t fd, int64_t offset, int64_t size)
 {
+    MEDIA_LOGI("OH_AVMediaSource_CreateWithFd in");
     FileDescriptor fileDescriptor;
     fileDescriptor.fd = fd;
     fileDescriptor.offset = offset;
@@ -359,5 +411,6 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithFd(int32_t fd, int64_t offset, int6
     MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
     CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
 
+    MEDIA_LOGI("OH_AVMediaSource_CreateWithFd out");
     return static_cast<OH_AVMediaSource *>(mediasourceObj);
 }

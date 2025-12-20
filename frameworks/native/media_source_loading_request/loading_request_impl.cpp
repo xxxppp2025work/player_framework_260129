@@ -39,16 +39,20 @@ LoadingRequestImpl::~LoadingRequestImpl()
 
 int32_t LoadingRequestImpl::RespondData(int64_t uuid, int64_t offset, const std::shared_ptr<AVSharedMemory> &mem)
 {
+    MEDIA_LOGI("RespondData In");
     CHECK_AND_RETURN_RET_LOG(loadingRequestCallback_ != nullptr, MSERR_INVALID_VAL,
         "loadingRequestCallback_ not exist");
+    MEDIA_LOGI("RespondData Out");
     return loadingRequestCallback_->RespondData(uuid, offset, mem);
 }
 
 int32_t LoadingRequestImpl::RespondHeader(int64_t uuid,
     std::map<std::string, std::string> header, std::string redirectUrl)
 {
+    MEDIA_LOGI("RespondHeader In");
     CHECK_AND_RETURN_RET_LOG(loadingRequestCallback_ != nullptr, MSERR_INVALID_VAL,
         "loadingRequestCallback_ not exist");
+    MEDIA_LOGI("RespondHeader Out");
     return loadingRequestCallback_->RespondHeader(uuid, header, redirectUrl);
 }
 
@@ -66,12 +70,16 @@ uint64_t LoadingRequestImpl::GetUniqueId()
 
 std::string LoadingRequestImpl::GetUrl()
 {
+    MEDIA_LOGI("GetUrl In");
     return url_;
+    MEDIA_LOGI("GetUrl Out");
 }
 
 std::map<std::string, std::string> LoadingRequestImpl::GetHeader()
 {
+    MEDIA_LOGI("GetHeader In");
     return header_;
+    MEDIA_LOGI("GetHeader Out");
 }
 } // namespace Media
 } // namespace OHOS
