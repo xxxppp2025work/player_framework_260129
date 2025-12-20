@@ -1125,9 +1125,8 @@ int32_t HiPlayerImpl::PauseDemuxer()
     callbackLooper_.StopCollectMaxAmplitude();
     StopFlvCheckLiveDelayTime();
     syncManager_->Pause();
-    Status ret = demuxer_->PauseDemuxerReadLoop();
     SetBuffering(true);
-    return TransStatus(ret);
+    return TransStatus(Status::OK);
 }
 
 int32_t HiPlayerImpl::ResumeDemuxer()
@@ -1263,6 +1262,16 @@ void HiPlayerImpl::UpdatePlayTotalDuration()
     FALSE_RETURN_NOLOG(startTime != -1);
     startTime_ = -1;
     playTotalDuration_ += GetCurrentMillisecond() - startTime;
+}
+
+void HiPlayerImpl::MetricsUpdateDuration()
+{
+    if (pipelineStates_ != PlayerStates::PLAYER_STARTED) {
+        return;
+    }
+    int64_t startTime = startTime_.load();
+    startTime_ = GetCurrentMillisecond();
+    playTotalDuration_ += startTime_ - startTime;
 }
 
 void HiPlayerImpl::AppendPlayerMediaInfo()
@@ -2331,21 +2340,23 @@ int32_t HiPlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetri
     DownloadInfo downloadInfo;
     auto ret = demuxer_->GetDownloadInfo(downloadInfo);
     if (ret == Status::OK) {
-        playbackStatisticMetrics.PutIntValue("prepare_duration", static_cast<int32_t>(prepareDuration_));
-        playbackStatisticMetrics.PutIntValue(
-            "resource_connection_duration", static_cast<int32_t>(downloadInfo.firstDownloadTime));
-        playbackStatisticMetrics.PutIntValue(
-            "first_frame_decapsulation_duration", static_cast<int32_t>(downloadInfo.firstFrameDecapsulationTime));
-        playbackStatisticMetrics.PutIntValue("total_playback_time", static_cast<int32_t>(playTotalDuration_));
-        playbackStatisticMetrics.PutIntValue("loading_count", downloadInfo.loadingCount);
-        playbackStatisticMetrics.PutIntValue("total_loading_time", static_cast<int32_t>(downloadInfo.totalLoadingTime));
+        MetricsUpdateDuration();
+        playbackStatisticMetrics.PutUintValue("prepare_duration", static_cast<uint32_t>(prepareDuration_));
+        playbackStatisticMetrics.PutUintValue(
+            "resource_connection_duration", static_cast<uint32_t>(downloadInfo.firstDownloadTime));
+        playbackStatisticMetrics.PutUintValue(
+            "first_frame_decapsulation_duration", static_cast<uint32_t>(downloadInfo.firstFrameDecapsulationTime));
+        playbackStatisticMetrics.PutUintValue("total_playback_time", static_cast<uint32_t>(playTotalDuration_));
+        playbackStatisticMetrics.PutUintValue("loading_count", static_cast<uint32_t>(downloadInfo.loadingCount));
+        playbackStatisticMetrics.PutUintValue(
+            "total_loading_time", static_cast<uint32_t>(downloadInfo.totalLoadingTime));
         playbackStatisticMetrics.PutLongValue("total_loading_Bytes", downloadInfo.totalDownLoadBytes);
         int64_t stallingCount = 0;
         dfxAgent_->GetTotalStallingTimes(&stallingCount);
-        playbackStatisticMetrics.PutIntValue("stalling_count", static_cast<int32_t>(stallingCount));
+        playbackStatisticMetrics.PutUintValue("stalling_count", static_cast<uint32_t>(stallingCount));
         int64_t totalStallingTime = 0;
         dfxAgent_->GetTotalStallingDuration(&totalStallingTime);
-        playbackStatisticMetrics.PutIntValue("total_stalling_time",  static_cast<int32_t>(totalStallingTime));
+        playbackStatisticMetrics.PutUintValue("total_stalling_time",  static_cast<uint32_t>(totalStallingTime));
     }
     return TransStatus(Status::OK);
 }
