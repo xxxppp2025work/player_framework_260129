@@ -150,6 +150,7 @@ ohos_shared_library("avplayer") {
     "samgr:samgr_proxy",
     "window_manager:libdm",
     "media_foundation:native_media_core",
+    "init:libbegetutil",
   ]
 
   if (player_framework_support_lowpower_av_sink) {

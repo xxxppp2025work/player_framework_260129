@@ -1086,6 +1086,15 @@ void NativeAVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &info
     res = infoBody.GetFormatVector(Tag::AV_PLAYER_SEI_PLAYBACK_GROUP, formatVec);
     CHECK_AND_RETURN_LOG(res, "get sei payload group failed");
 
+    MEDIA_LOGI("[SEI] OnSeiInfoCb called, playbackPosition=%{public}d, payloadGroup.size=%{public}zu", playbackPosition, formatVec.size());
+    for (size_t i = 0; i < formatVec.size(); ++i) {
+        int32_t payloadType = 0;
+        std::string payloadContent;
+        formatVec[i].GetIntValue("payload_type", payloadType);
+        formatVec[i].GetStringValue("payload_content", payloadContent);
+        MEDIA_LOGI("[SEI] payload[%{public}zu]: type=%{public}d, content=%{public}s", i, payloadType, payloadContent.c_str());
+    }
+
     SeiMessageArray *message = new (std::nothrow) SeiMessageArray(formatVec);
     CHECK_AND_RETURN_LOG(message != nullptr, "failed to new SeiMessageArray");
 
