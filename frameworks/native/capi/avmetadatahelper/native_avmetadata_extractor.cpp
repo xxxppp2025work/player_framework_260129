@@ -293,7 +293,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extr
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
     CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
-    MEDIA_LOGI("FetchFrameByTime success, timeUs: %{public}" PRId64"", timeUs);
+    MEDIA_LOGI("FetchFrameByTime success");
     return AV_ERR_OK;
 }
 
@@ -319,7 +319,7 @@ bool OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputPar
     CHECK_AND_RETURN_RET_LOG(outputParam != nullptr, false, "input outputParam is nullptr");
     outputParam->dstWidth = width;
     outputParam->dstHeight = height;
-    MEDIA_LOGI("SetSize width: %{public}d, height: %{public}d", params->dstWidth, params->dstHeight);
+    MEDIA_LOGI("SetSize width: %{public}d, height: %{public}d", outputParam->dstWidth, outputParam->dstHeight);
     return true;
 }
 
