@@ -1,0 +1,786 @@
+diff --git a/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp b/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp
+index 898b53ea8..a308e0229 100644
+--- a/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp
++++ b/frameworks/native/avmetadatahelper/avmetadatahelper_impl.cpp
+@@ -989,6 +989,7 @@ int32_t AVMetadataHelperImpl::FetchScaledFrameYuvs(const std::vector<int64_t>& t
+ 
+     int32_t result = avMetadataHelperService->FetchFrameYuvs(timeUs, option, param);
+     concurrentWorkCount_--;
++    MEDIA_LOGI("FetchScaledFrameYuvs result %{public}d", result);
+     return result;
+ }
+ 
+diff --git a/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
+index 99fb0920e..78004392c 100644
+--- a/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
++++ b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
+@@ -316,6 +316,7 @@ OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create(vo
+ {
+     OH_AVMetadataExtractor_OutputParam *params = new(std::nothrow) OH_AVMetadataExtractor_OutputParam();
+     CHECK_AND_RETURN_RET_LOG(params != nullptr, nullptr, "create OH_AVMetadataExtractor_OutputParam failed!");
++    MEDIA_LOGI("OH_AVMetadataExtractor_OutputParam_Create success");
+     return params;
+ }
+ 
+@@ -323,6 +324,7 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_O
+ {
+     CHECK_AND_RETURN_RET_LOG(params != nullptr, AV_ERR_INVALID_VAL, "input params is nullptr!");
+     delete params;
++    MEDIA_LOGI("OH_AVMetadataExtractor_OutputParam_Destroy success");
+     return AV_ERR_OK;
+ }
+ 
+@@ -332,6 +334,7 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_O
+     CHECK_AND_RETURN_RET_LOG(params != nullptr, AV_ERR_INVALID_VAL, "input params is nullptr");
+     params->dstWidth = width;
+     params->dstHeight = height;
++    MEDIA_LOGI("SetSize width: %{public}d, height: %{public}d", params->dstWidth, params->dstHeight);
+     return AV_ERR_OK;
+ }
+ 
+@@ -368,6 +371,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
+ 
+     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
+     CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
++    MEDIA_LOGI("FetchFrameByTime success, timeUs: %{public}" PRId64"", timeUs);
+     return AV_ERR_OK;
+ }
+ 
+@@ -397,6 +401,7 @@ OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *
+     CHECK_AND_RETURN_RET_LOG(checkIndex, nullptr, "index out of range");
+     Format format = trackInfoVec.at(index);
+     avFormat->format_ = format;
++    MEDIA_LOGI("GetTrackDescription success, index: %{public}u", index);
+ 
+     return avFormat;
+ }
+@@ -426,6 +431,7 @@ OH_AVFormat *OH_AVMetadataExtractor_GetCustomInfo(OH_AVMetadataExtractor *extrac
+ 
+     auto ret = avFormat->format_.SetMeta(customData);
+     CHECK_AND_RETURN_RET_LOG(ret, nullptr, "AvMetadata set failed");
++    MEDIA_LOGI("GetCustomInfo success");
+     return avFormat;
+ }
+ 
+@@ -508,6 +514,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
+     int32_t fetchRes = extractorObj->aVMetadataHelper_->
+         FetchScaledFrameYuvs(timeUsVector, static_cast<int32_t>(queryOption), param);
+     CHECK_AND_RETURN_RET_LOG(fetchRes == MSERR_OK, AV_ERR_SERVICE_DIED, "Service died");
++    MEDIA_LOGI("FetchFramesByTimes success, timesUsSize: %{public}u", timesUsSize);
+     return AV_ERR_OK;
+ }
+ 
+diff --git a/frameworks/native/capi/mediasource/native_media_source.cpp b/frameworks/native/capi/mediasource/native_media_source.cpp
+index 1363371aa..901c195d6 100644
+--- a/frameworks/native/capi/mediasource/native_media_source.cpp
++++ b/frameworks/native/capi/mediasource/native_media_source.cpp
+@@ -30,6 +30,7 @@ using namespace OHOS::Media;
+ 
+ OH_AVHttpHeader *OH_AVHttpHeader_Create(void)
+ {
++    MEDIA_LOGI("OH_AVHttpHeader_Create in");
+     OH_AVHttpHeader *header = new(std::nothrow) OH_AVHttpHeader();
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, nullptr, "create OH_AVHttpHeader failed!");
+     return header;
+@@ -38,6 +39,7 @@ OH_AVHttpHeader *OH_AVHttpHeader_Create(void)
+ OH_AVErrCode OH_AVHttpHeader_Destroy(OH_AVHttpHeader *header)
+ {
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
++    MEDIA_LOGI("OH_AVHttpHeader_Destroy in");
+     delete header;
+     return AV_ERR_OK;
+ }
+@@ -49,11 +51,13 @@ OH_AVErrCode OH_AVHttpHeader_AddRecord(OH_AVHttpHeader *header, const char *key,
+     CHECK_AND_RETURN_RET_LOG(value != nullptr, AV_ERR_INVALID_VAL, "input value is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(std::string(key).length() > 0, AV_ERR_INVALID_VAL, "input key is empty!");
+     CHECK_AND_RETURN_RET_LOG(std::string(value).length() > 0, AV_ERR_INVALID_VAL, "input value is empty!");
++    MEDIA_LOGI("OH_AVHttpHeader_AddRecord in, key: %{public}s, value: %{public}s", key, value);
+     std::lock_guard<std::mutex> lock(header->recordsMutex);
+     auto result = header->records.emplace(key, value);
+     if (!result.second) {
+         return AV_ERR_INVALID_VAL;
+     }
++    MEDIA_LOGI("OH_AVHttpHeader_AddRecord out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -61,8 +65,10 @@ OH_AVErrCode OH_AVHttpHeader_GetCount(OH_AVHttpHeader *header, uint32_t *count)
+ {
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(count != nullptr, AV_ERR_INVALID_VAL, "input count is nullptr!");
++    MEDIA_LOGI("OH_AVHttpHeader_GetCount in");
+     std::lock_guard<std::mutex> lock(header->recordsMutex);
+     *count = static_cast<int>(header->records.size());
++    MEDIA_LOGI("OH_AVHttpHeader_GetCount out, count: %{public}d", *count);
+     return AV_ERR_OK;
+ }
+ 
+@@ -71,6 +77,7 @@ OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(key != nullptr, AV_ERR_INVALID_VAL, "input key is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(value != nullptr, AV_ERR_INVALID_VAL, "input value is nullptr!");
++    MEDIA_LOGI("OH_AVHttpHeader_GetRecord in, index: %{public}d", index);
+ 
+     std::lock_guard<std::mutex> lock(header->recordsMutex);
+     CHECK_AND_RETURN_RET_LOG(index >= 0 && static_cast<size_t>(index) < header->records.size(),
+@@ -87,6 +94,7 @@ OH_AVErrCode OH_AVHttpHeader_GetRecord(OH_AVHttpHeader *header, int index, const
+         return AV_ERR_NO_MEMORY;
+     }
+     *key = keycopy;
++    MEDIA_LOGI("OH_AVHttpHeader_GetRecord out, key: %{public}s, value: %{public}s", keycopy, (*value));
+     return AV_ERR_OK;
+ }
+ 
+@@ -97,9 +105,11 @@ OH_AVErrCode OH_AVMediaSource_SetMimeType(OH_AVMediaSource *source, const char *
+     CHECK_AND_RETURN_RET_LOG(std::string(mimetype).length() > 0, AV_ERR_INVALID_VAL, "mimetype is empty!");
+     CHECK_AND_RETURN_RET_LOG(!strcmp(mimetype, "application/m3u8"), AV_ERR_UNSUPPORTED_FORMAT,
+         "mimetype is un supported!");
++    MEDIA_LOGI("OH_AVMediaSource_SetMimeType in, mimetype: %{public}s", mimetype);
+     MediaSourceObject* mediasourceObj = static_cast<MediaSourceObject*>(source);
+     CHECK_AND_RETURN_RET_LOG(mediasourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL, "source is null");
+     mediasourceObj->mediasource_->SetMimeType(std::string(mimetype));
++    MEDIA_LOGI("OH_AVMediaSource_SetMimeType out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -107,6 +117,7 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithUrl(const char *url, OH_AVHttpHeade
+ {
+     CHECK_AND_RETURN_RET_LOG(url != nullptr, nullptr, "input url is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, nullptr, "input header is nullptr!");
++    MEDIA_LOGI("OH_AVMediaSource_CreateWithUrl in, url: %{public}s", url);
+ 
+     std::map<std::string, std::string> recordsCopy;
+     {
+@@ -119,6 +130,7 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithUrl(const char *url, OH_AVHttpHeade
+     MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
+     CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
+ 
++    MEDIA_LOGI("OH_AVMediaSource_CreateWithUrl out");
+     return static_cast<OH_AVMediaSource *>(mediasourceObj);
+ }
+ 
+@@ -126,6 +138,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
+ {
+     CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(url != nullptr, AV_ERR_INVALID_VAL, "input url is nullptr!");
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetUrl in");
+     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
+     CHECK_AND_RETURN_RET_LOG(requestObj->request_ != nullptr, AV_ERR_INVALID_VAL, "request is null");
+     std::string urlTmp = requestObj->request_->GetUrl();
+@@ -138,6 +151,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetUrl(OH_AVMediaSourceLoadingReques
+         return AV_ERR_INVALID_VAL;
+     }
+     *url = urlCopy;
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetUrl out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -146,6 +160,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadin
+ {
+     CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, AV_ERR_INVALID_VAL, "input header is nullptr!");
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetHttpHeader in");
+     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
+     CHECK_AND_RETURN_RET_LOG(requestObj->request_ != nullptr, AV_ERR_INVALID_VAL, "request is null");
+     std::map<std::string, std::string> headerMap = requestObj->request_->GetHeader();
+@@ -155,6 +170,7 @@ OH_AVErrCode OH_AVMediaSourceLoadingRequest_GetHttpHeader(OH_AVMediaSourceLoadin
+         OH_AVHttpHeader_AddRecord(headerTmp, pair.first.c_str(), pair.second.c_str());
+     }
+     *header = headerTmp;
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_GetHttpHeader out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -164,6 +180,8 @@ int32_t OH_AVMediaSourceLoadingRequest_RespondData(
+     CHECK_AND_RETURN_RET_LOG(request != nullptr, AV_ERR_INVALID_VAL, "input request is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(data != nullptr, AV_ERR_INVALID_VAL, "input data is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(dataSize != 0, AV_ERR_INVALID_VAL, "dataSize is zero!");
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondData in, uuid: %{public}" PRId64
++        ", offset: %{public}" PRId64 ", dataSize: %{public}" PRIu64, uuid, offset, dataSize);
+ 
+     if (dataSize > static_cast<uint64_t>(INT32_MAX)) {
+         MEDIA_LOGE("dataSize %{public}" PRIu64 " exceeds INT32_MAX!", dataSize);
+@@ -178,6 +196,7 @@ int32_t OH_AVMediaSourceLoadingRequest_RespondData(
+     CHECK_AND_RETURN_RET_LOG(buffer != nullptr, AV_ERR_INVALID_VAL, "get buffer fail");
+     buffer->Init();
+     buffer->Write(data, dataSize);
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondData out");
+     return requestObj->request_->RespondData(uuid, offset, buffer);
+ }
+ 
+@@ -185,6 +204,7 @@ void OH_AVMediaSourceLoadingRequest_RespondHeader(
+     OH_AVMediaSourceLoadingRequest *request, int64_t uuid, OH_AVHttpHeader *header, const char *redirectUrl)
+ {
+     CHECK_AND_RETURN_LOG(request != nullptr, "input request is nullptr!");
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondHeader in");
+     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
+     CHECK_AND_RETURN_LOG(requestObj->request_ != nullptr, "request is null");
+     std::map<std::string, std::string> headerMap;
+@@ -193,19 +213,23 @@ void OH_AVMediaSourceLoadingRequest_RespondHeader(
+     }
+     std::string redirectUrlStr = (redirectUrl != nullptr) ? std::string(redirectUrl) : "";
+     requestObj->request_->RespondHeader(uuid, headerMap, redirectUrlStr);
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_RespondHeader out");
+ }
+ 
+ void OH_AVMediaSourceLoadingRequest_FinishLoading(
+     OH_AVMediaSourceLoadingRequest *request, int64_t uuid, AVLoadingRequestError error)
+ {
+     CHECK_AND_RETURN_LOG(request != nullptr, "input request is nullptr!");
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_FinishLoading in");
+     MediaSourceLoadingRequestObject* requestObj = reinterpret_cast<MediaSourceLoadingRequestObject*>(request);
+     CHECK_AND_RETURN_LOG(requestObj->request_ != nullptr, "request is null");
+     requestObj->request_->FinishLoading(uuid, static_cast<int32_t>(error));
++    MEDIA_LOGI("OH_AVMediaSourceLoadingRequest_FinishLoading out");
+ }
+ 
+ OH_AVMediaSourceLoader *OH_AVMediaSourceLoader_Create(void)
+ {
++    MEDIA_LOGI("OH_AVMediaSourceLoader_Create in");
+     std::shared_ptr<MediaSourceLoaderCallback> callback =
+         std::make_shared<MediaSourceLoaderCallback>();
+     CHECK_AND_RETURN_RET_LOG(callback != nullptr, nullptr, "failed to create MediaSourceLoaderCallback");
+@@ -213,6 +237,7 @@ OH_AVMediaSourceLoader *OH_AVMediaSourceLoader_Create(void)
+     AVMediaSourceLoader *loader = new (std::nothrow) AVMediaSourceLoader(callback);
+     CHECK_AND_RETURN_RET_LOG(loader != nullptr, nullptr, "failed to create AVMediaSourceLoader");
+ 
++    MEDIA_LOGI("OH_AVMediaSourceLoader_Create out");
+     return loader;
+ }
+ 
+@@ -221,6 +246,8 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceOpenCallback(OH_AVMediaSourceLoader
+ {
+     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+ 
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceOpenCallback in");
++
+     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
+     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+ 
+@@ -228,6 +255,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceOpenCallback(OH_AVMediaSourceLoader
+     CHECK_AND_RETURN_RET_LOG(openCallback != nullptr, AV_ERR_NO_MEMORY, "openCallback is nullptr");
+ 
+     loaderObj->callback_->SetSourceOpenCallback(openCallback);
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceOpenCallback out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -236,6 +264,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceReadCallback(OH_AVMediaSourceLoader
+ {
+     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+ 
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceReadCallback in");
+     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
+     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+ 
+@@ -243,6 +272,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceReadCallback(OH_AVMediaSourceLoader
+     CHECK_AND_RETURN_RET_LOG(readCallback != nullptr, AV_ERR_NO_MEMORY, "readCallback is nullptr");
+ 
+     loaderObj->callback_->SetSourceReadCallback(readCallback);
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceReadCallback out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -251,6 +281,7 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceCloseCallback(OH_AVMediaSourceLoade
+ {
+     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+ 
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceCloseCallback in");
+     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
+     CHECK_AND_RETURN_RET_LOG(loaderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
+ 
+@@ -258,18 +289,21 @@ OH_AVErrCode OH_AVMediaSourceLoader_SetSourceCloseCallback(OH_AVMediaSourceLoade
+     CHECK_AND_RETURN_RET_LOG(closeCallback != nullptr, AV_ERR_NO_MEMORY, "closeCallback is nullptr");
+ 
+     loaderObj->callback_->SetSourceCloseCallback(closeCallback);
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetSourceCloseCallback out");
+     return AV_ERR_OK;
+ }
+ 
+ OH_AVErrCode OH_AVMediaSourceLoader_Destroy(OH_AVMediaSourceLoader *loader)
+ {
+     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
++    MEDIA_LOGI("OH_AVMediaSourceLoader_Destroy in");
+     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
+     if (loaderObj->callback_ != nullptr) {
+         loaderObj->callback_->Release();
+     }
+     delete loaderObj;
+     loaderObj = nullptr;
++    MEDIA_LOGI("OH_AVMediaSourceLoader_Destroy out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -277,12 +311,14 @@ OH_AVErrCode OH_AVMediaSource_SetMediaSourceLoader(OH_AVMediaSource *source, OH_
+ {
+     CHECK_AND_RETURN_RET_LOG(source != nullptr, AV_ERR_INVALID_VAL, "media source is nullptr");
+     CHECK_AND_RETURN_RET_LOG(loader != nullptr, AV_ERR_INVALID_VAL, "media source loader is nullptr");
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetMediaSourceLoader in");
+ 
+     MediaSourceObject *mediaSourceObj = reinterpret_cast<MediaSourceObject *>(source);
+     CHECK_AND_RETURN_RET_LOG(mediaSourceObj->mediasource_ != nullptr, AV_ERR_INVALID_VAL, "media source is nullptr");
+ 
+     AVMediaSourceLoader *loaderObj = reinterpret_cast<AVMediaSourceLoader *>(loader);
+     mediaSourceObj->mediasource_->mediaSourceLoaderCb_ = loaderObj->callback_;
++    MEDIA_LOGI("OH_AVMediaSourceLoader_SetMediaSourceLoader out");
+     return AV_ERR_OK;
+ }
+ 
+@@ -333,6 +369,7 @@ private:
+ OH_AVMediaSource *OH_AVMediaSource_CreateWithDataSource(OH_AVDataSource *dataSource)
+ {
+     CHECK_AND_RETURN_RET_LOG(dataSource != nullptr, nullptr, "input dataSource is nullptr!");
++    MEDIA_LOGI("OH_AVMediaSourceLoader_CreateWithDataSource in");
+     CHECK_AND_RETURN_RET_LOG(dataSource->readAt != nullptr, nullptr, "datasrc readAt is null");
+     std::shared_ptr<IMediaDataSource> avDataSource = std::make_shared<NativeAVDataSource>(dataSource);
+     CHECK_AND_RETURN_RET_LOG(avDataSource != nullptr, nullptr, "create avDataSource failed!");
+@@ -343,11 +380,13 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithDataSource(OH_AVDataSource *dataSou
+     MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
+     CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
+ 
++    MEDIA_LOGI("OH_AVMediaSourceLoader_CreateWithDataSource out");
+     return static_cast<OH_AVMediaSource *>(mediasourceObj);
+ }
+ 
+ OH_AVMediaSource *OH_AVMediaSource_CreateWithFd(int32_t fd, int64_t offset, int64_t size)
+ {
++    MEDIA_LOGI("OH_AVMediaSource_CreateWithFd in");
+     FileDescriptor fileDescriptor;
+     fileDescriptor.fd = fd;
+     fileDescriptor.offset = offset;
+@@ -359,5 +398,6 @@ OH_AVMediaSource *OH_AVMediaSource_CreateWithFd(int32_t fd, int64_t offset, int6
+     MediaSourceObject* mediasourceObj = new(std::nothrow) MediaSourceObject(avMediaSource);
+     CHECK_AND_RETURN_RET_LOG(mediasourceObj != nullptr, nullptr, "create MediaSourceObject failed!");
+ 
++    MEDIA_LOGI("OH_AVMediaSource_CreateWithFd out");
+     return static_cast<OH_AVMediaSource *>(mediasourceObj);
+ }
+diff --git a/frameworks/native/capi/player/native_avplayer.cpp b/frameworks/native/capi/player/native_avplayer.cpp
+index 9b35c4000..618c79a7e 100644
+--- a/frameworks/native/capi/player/native_avplayer.cpp
++++ b/frameworks/native/capi/player/native_avplayer.cpp
+@@ -1066,6 +1066,15 @@ void NativeAVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &info
+     res = infoBody.GetFormatVector(Tag::AV_PLAYER_SEI_PLAYBACK_GROUP, formatVec);
+     CHECK_AND_RETURN_LOG(res, "get sei payload group failed");
+ 
++    MEDIA_LOGI("[SEI] OnSeiInfoCb called, playbackPosition=%{public}d, payloadGroup.size=%{public}zu", playbackPosition, formatVec.size());
++    for (size_t i = 0; i < formatVec.size(); ++i) {
++        int32_t payloadType = 0;
++        std::string payloadContent;
++        formatVec[i].GetIntValue("payload_type", payloadType);
++        formatVec[i].GetStringValue("payload_content", payloadContent);
++        MEDIA_LOGI("[SEI] payload[%{public}zu]: type=%{public}d, content=%{public}s", i, payloadType, payloadContent.c_str());
++    }
++
+     SeiMessageArray *message = new (std::nothrow) SeiMessageArray(formatVec);
+     CHECK_AND_RETURN_LOG(message != nullptr, "failed to new SeiMessageArray");
+ 
+@@ -1350,12 +1359,14 @@ OH_AVErrCode OH_AVPlayer_GetPlaybackRate(OH_AVPlayer *player, float *rate)
+ {
+     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
+     CHECK_AND_RETURN_RET_LOG(rate != nullptr, AV_ERR_INVALID_VAL, "rate is nullptr");
++    MEDIA_LOGI("OH_AVPlayer_GetPlaybackRate in");
+     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
+     float tmpRate;
+     int32_t ret = playerObj->player_->GetPlaybackRate(tmpRate);
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player GetPlaybackRate failed");
+     *rate = tmpRate;
++    MEDIA_LOGI("OH_AVPlayer_GetPlaybackRate out, rate=%{public}f", *rate);
+     return AV_ERR_OK;
+ }
+ 
+@@ -2335,6 +2346,7 @@ uint32_t OH_AVSeiMessage_GetSeiCount(OH_AVSeiMessageArray *message)
+     struct SeiMessageArray *messageObj = reinterpret_cast<SeiMessageArray *>(message);
+     CHECK_AND_RETURN_RET_LOG(messageObj != nullptr, 0, "messageObj is nullptr");
+ 
++    MEDIA_LOGI("OH_AVSeiMessage_GetSeiCount size=%{public}zu", messageObj->payloadGroup_.size());
+     return messageObj->payloadGroup_.size();
+ }
+ 
+@@ -2349,5 +2361,6 @@ OH_AVFormat *OH_AVSeiMessage_GetSei(OH_AVSeiMessageArray *message, uint32_t inde
+     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "GetSEI OH_AVFormat create failed");
+ 
+     avFormat->format_ = messageObj->payloadGroup_[index];
++    MEDIA_LOGI("OH_AVSeiMessage_GetSei index=%{public}u, size=%{public}zu", index, avFormat->format_.size());
+     return avFormat;
+ }
+diff --git a/services/services/avmetadatahelper/server/avmetadatahelper_server.cpp b/services/services/avmetadatahelper/server/avmetadatahelper_server.cpp
+index 40de447ec..9279ced03 100644
+--- a/services/services/avmetadatahelper/server/avmetadatahelper_server.cpp
++++ b/services/services/avmetadatahelper/server/avmetadatahelper_server.cpp
+@@ -111,15 +111,18 @@ int32_t AVMetadataHelperServer::SetSource(const std::string &uri, int32_t usage)
+ int32_t AVMetadataHelperServer::SetAVMetadataCaller(AVMetadataCaller caller)
+ {
+     MediaTrace trace("AVMetadataHelperServer::SetAVMetadataCaller");
++    MEDIA_LOGI("SetAVMetadataCaller in");
+     std::unique_lock<std::mutex> lock(mutex_);
+     CHECK_AND_RETURN_RET_LOG(avMetadataHelperEngine_ != nullptr, static_cast<int32_t>(MSERR_INVALID_OPERATION),
+         "avMetadataHelperEngine_ is nullptr");
++    MEDIA_LOGI("SetAVMetadataCaller out");
+     return avMetadataHelperEngine_->SetAVMetadataCaller(caller);
+ }
+ 
+ int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
+ {
+     MediaTrace trace("AVMetadataHelperServer::SetUrlSource");
++    MEDIA_LOGI("SetUrlSource in");
+     std::unique_lock<std::mutex> lock(mutex_);
+     MEDIA_LOGD("Current uri is : %{private}s", uri.c_str());
+     CHECK_AND_RETURN_RET_LOG(!uri.empty(), MSERR_INVALID_VAL, "uri is empty");
+@@ -154,6 +157,7 @@ int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::
+         return isInitEngineEnd.load() || isInterrupted_.load();
+     });
+     CHECK_AND_RETURN_RET_LOG(isInterrupted_.load() == false, MSERR_INVALID_OPERATION, "SetUrlSource interrupted");
++    MEDIA_LOGI("SetUrlSource out, uri: %{private}s", uri.c_str());
+     return setSourceRes;
+ }
+ 
+@@ -317,6 +321,7 @@ std::shared_ptr<Meta> AVMetadataHelperServer::GetAVMetadata()
+ {
+     std::unique_lock<std::mutex> lock(mutex_);
+     MediaTrace trace("AVMetadataHelperServer::ResolveMetadata");
++    MEDIA_LOGI("GetAVMetadata in");
+     auto task = std::make_shared<TaskHandler<std::shared_ptr<Meta>>>([this] {
+         MediaTrace trace("AVMetadataHelperServer::ResolveMetadata_task");
+         std::shared_ptr<Meta> err = nullptr;
+@@ -330,6 +335,7 @@ std::shared_ptr<Meta> AVMetadataHelperServer::GetAVMetadata()
+     auto result = task->GetResult();
+     CHECK_AND_RETURN_RET_LOG(result.HasResult(), {}, "task has been cleared");
+     ChangeState(HelperStates::HELPER_CALL_DONE);
++    MEDIA_LOGI("GetAVMetadata out");
+     return result.Value();
+ }
+ 
+@@ -403,6 +409,7 @@ int32_t AVMetadataHelperServer::CancelAllFetchFrames()
+     MediaTrace trace("AVMetadataHelperServer::CancelAllFetchFrames");
+     std::unique_lock<std::mutex> lock(mutex_);
+     isCanceled_ = true;
++    MEDIA_LOGI("CancelAllFetchFrames set isCanceled_ to true");
+     return MSERR_OK;
+ }
+ 
+diff --git a/services/services/media_source/ipc/media_source_loader_proxy.cpp b/services/services/media_source/ipc/media_source_loader_proxy.cpp
+index d781db54d..6289c078d 100644
+--- a/services/services/media_source/ipc/media_source_loader_proxy.cpp
++++ b/services/services/media_source/ipc/media_source_loader_proxy.cpp
+@@ -100,6 +100,7 @@ int32_t MediaSourceLoaderProxy::Init(std::shared_ptr<IMediaSourceLoadingRequest>
+ int64_t MediaSourceLoaderProxy::Open(const std::string &url, const std::map<std::string, std::string> &header)
+ {
+     MediaTrace trace("MediaSourceLoaderProxy::open");
++    MEDIA_LOGI("[OPEN] MediaSourceLoaderProxy::Open called, url=%{public}s", url.c_str());
+     MessageParcel data;
+     MessageParcel reply;
+     MessageOption option(MessageOption::TF_SYNC);
+@@ -118,6 +119,7 @@ int64_t MediaSourceLoaderProxy::Open(const std::string &url, const std::map<std:
+         data.WriteString(value);
+     }
+     int error = Remote()->SendRequest(static_cast<uint32_t>(SourceLoaderMsg::OPEN), data, reply, option);
++    MEDIA_LOGI("[OPEN] SendRequest ret=%{public}d", error);
+     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MEDIA_SOURCE_ERROR_IO, "open fail, error: %{public}d", error);
+     int64_t uuid = reply.ReadInt64();
+     MEDIA_LOGI(">> open %{public}" PRId64, uuid);
+@@ -128,6 +130,9 @@ int32_t MediaSourceLoaderProxy::Read(int64_t uuid, int64_t requestedOffset, int6
+ {
+     MediaTrace trace("MediaSourceLoaderProxy::read, uuid: " + std::to_string(uuid) +
+         " offset: " + std::to_string(requestedOffset) + " Length:" + std::to_string(requestedLength));
++    MEDIA_LOGI("[READ] MediaSourceLoaderProxy::Read called, uuid=%{public}" PRId64
++        ", requestedOffset=%{public}" PRId64 ", requestedLength=%{public}" PRId64,
++        uuid, requestedOffset, requestedLength);
+     MessageParcel data;
+     MessageParcel reply;
+     MessageOption option(MessageOption::TF_SYNC);
+@@ -141,6 +146,7 @@ int32_t MediaSourceLoaderProxy::Read(int64_t uuid, int64_t requestedOffset, int6
+     data.WriteInt64(requestedOffset);
+     data.WriteInt64(requestedLength);
+     int error = Remote()->SendRequest(static_cast<uint32_t>(SourceLoaderMsg::READ), data, reply, option);
++    MEDIA_LOGI("[READ] SendRequest ret=%{public}d", error);
+     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION, "read fail, error: %{public}d", error);
+     return MSERR_OK;
+ }
+@@ -148,6 +154,7 @@ int32_t MediaSourceLoaderProxy::Read(int64_t uuid, int64_t requestedOffset, int6
+ int32_t MediaSourceLoaderProxy::Close(int64_t uuid)
+ {
+     MediaTrace trace("MediaSourceLoaderStub::close, uuid: " + std::to_string(uuid));
++    MEDIA_LOGI("[CLOSE] MediaSourceLoaderProxy::Close called, uuid=%{public}" PRId64, uuid);
+     MessageParcel data;
+     MessageParcel reply;
+     MessageOption option(MessageOption::TF_SYNC);
+@@ -158,8 +165,10 @@ int32_t MediaSourceLoaderProxy::Close(int64_t uuid)
+ 
+     data.WriteInt64(uuid);
+     int error = Remote()->SendRequest(static_cast<uint32_t>(SourceLoaderMsg::CLOSE), data, reply, option);
++    MEDIA_LOGI("[CLOSE] SendRequest ret=%{public}d", error);
+     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION, "close fail, error: %{public}d", error);
+ 
++    MEDIA_LOGI("[CLOSE] MediaSourceLoaderProxy::Close finished, uuid=%{public}" PRId64, uuid);
+     return MSERR_OK;
+ }
+ } // namespace Media
+diff --git a/services/services/media_source/ipc/media_source_loading_request_proxy.cpp b/services/services/media_source/ipc/media_source_loading_request_proxy.cpp
+index 1e1b6ba59..a2610b9bd 100644
+--- a/services/services/media_source/ipc/media_source_loading_request_proxy.cpp
++++ b/services/services/media_source/ipc/media_source_loading_request_proxy.cpp
+@@ -125,6 +125,8 @@ int32_t MediaSourceLoadingRequestProxy::RespondHeader(int64_t uuid, std::map<std
+ int32_t MediaSourceLoadingRequestProxy::FinishLoading(int64_t uuid, LoadingRequestError requestedError)
+ {
+     MediaTrace trace("MediaSourceLoadingRequestProxy::FinishLoading, uuid: " + std::to_string(uuid));
++    MEDIA_LOGI("FinishLoading in, uuid: %{public}" PRId64 ", error: %{public}d",
++        uuid, static_cast<int32_t>(requestedError));
+     MessageParcel data;
+     MessageParcel reply;
+     MessageOption option;
+diff --git a/services/services/player/server/player_server.cpp b/services/services/player/server/player_server.cpp
+index 2cff87235..1f9d38bbd 100644
+--- a/services/services/player/server/player_server.cpp
++++ b/services/services/player/server/player_server.cpp
+@@ -288,6 +288,7 @@ int32_t PlayerServer::AddSubSource(const std::string &url)
+     MediaTrace::TraceBegin("PlayerServer::AddSubSource", FAKE_POINTER(this));
+     (void)playerEngine_->AddSubSource(url);
+ 
++    MEDIA_LOGI("PlayerServer AddSubSource out, url: %{private}s", url.c_str());
+     return MSERR_OK;
+ }
+ 
+@@ -309,6 +310,8 @@ int32_t PlayerServer::AddSubSource(int32_t fd, int64_t offset, int64_t size)
+     (void)playerEngine_->AddSubSource(uriHelper->FormattedUri());
+     subUriHelpers_.emplace_back(uriHelper);
+ 
++    MEDIA_LOGI("PlayerServer AddSubSource out, fd: %{public}d, offset: %{public}" PRId64
++        ", size: %{public}" PRId64, fd, offset, size);
+     return MSERR_OK;
+ }
+ 
+@@ -391,6 +394,7 @@ int32_t PlayerServer::SetPlayRange(int64_t start, int64_t end)
+ int32_t PlayerServer::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
+ {
+     std::lock_guard<std::mutex> lock(mutex_);
++    MEDIA_LOGI("PlayerServer SetPlayRangeWithMode in");
+     if (lastOpStatus_ != PLAYER_INITIALIZED
+         && lastOpStatus_ != PLAYER_PREPARED
+         && lastOpStatus_ != PLAYER_PAUSED
+@@ -411,6 +415,8 @@ int32_t PlayerServer::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
+     });
+     int ret = taskMgr_.LaunchTask(setPlayRangeTask, PlayerServerTaskType::STATE_CHANGE, "set playRange");
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "SetPlayRangeWithMode failed");
++    MEDIA_LOGI("PlayerServer SetPlayRangeWithMode out, start: %{public}" PRId64
++        ", end: %{public}" PRId64 ", mode: %{public}d", start, end, mode);
+     return MSERR_OK;
+ }
+ 
+@@ -1067,6 +1073,7 @@ int32_t PlayerServer::GetCurrentTime(int32_t &currentTime)
+ int32_t PlayerServer::GetPlaybackPosition(int32_t &playbackPosition)
+ {
+     // delete lock, cannot be called concurrently with Reset or Release
++    MEDIA_LOGI("PlayerServer GetPlaybackPosition in");
+     if (lastOpStatus_ == PLAYER_IDLE || lastOpStatus_ == PLAYER_STATE_ERROR) {
+         MEDIA_LOGE("Can not GetPlaybackPosition, currentState is %{public}s",
+             GetStatusDescription(lastOpStatus_).c_str());
+@@ -1086,6 +1093,7 @@ int32_t PlayerServer::GetPlaybackPosition(int32_t &playbackPosition)
+         int32_t ret = playerEngine_->GetPlaybackPosition(playbackPosition);
+         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetPlaybackPosition Failed!");
+     }
++    MEDIA_LOGI("PlayerServer GetPlaybackPosition out, playbackPosition: %{public}d", playbackPosition);
+     return MSERR_OK;
+ }
+ 
+@@ -1102,6 +1110,7 @@ int32_t PlayerServer::GetVideoTrackInfo(std::vector<Format> &videoTrack)
+     MEDIA_LOGD("PlayerServer GetVideoTrackInfo in");
+     int32_t ret = playerEngine_->GetVideoTrackInfo(videoTrack);
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetVideoTrackInfo Failed!");
++    MEDIA_LOGI("PlayerServer GetVideoTrackInfo out")
+     return MSERR_OK;
+ }
+ 
+@@ -1109,6 +1118,7 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
+ {
+     std::lock_guard<std::mutex> lock(mutex_);
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
++    MEDIA_LOGI("PlayerServer GetPlaybackInfo in");
+ 
+     if (lastOpStatus_ != PLAYER_PREPARED && lastOpStatus_ != PLAYER_PAUSED &&
+         lastOpStatus_ != PLAYER_STARTED && lastOpStatus_ != PLAYER_PLAYBACK_COMPLETE) {
+@@ -1118,6 +1128,7 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
+     MEDIA_LOGD("PlayerServer GetPlaybackInfo in");
+     int32_t ret = playerEngine_->GetPlaybackInfo(playbackInfo);
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetPlaybackInfo Failed!");
++    MEDIA_LOGI("PlayerServer GetPlaybackInfo out");
+     return MSERR_OK;
+ }
+ 
+@@ -1134,6 +1145,7 @@ int32_t PlayerServer::GetAudioTrackInfo(std::vector<Format> &audioTrack)
+     MEDIA_LOGD("PlayerServer GetAudioTrackInfo in");
+     int32_t ret = playerEngine_->GetAudioTrackInfo(audioTrack);
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetAudioTrackInfo Failed!");
++    MEDIA_LOGI("PlayerServer GetAudioTrackInfo out");
+     return MSERR_OK;
+ }
+ 
+@@ -1150,6 +1162,7 @@ int32_t PlayerServer::GetSubtitleTrackInfo(std::vector<Format> &subtitleTrack)
+     MEDIA_LOGD("PlayerServer GetSubtitleTrackInfo in");
+     int32_t ret = playerEngine_->GetSubtitleTrackInfo(subtitleTrack);
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetSubtitleTrackInfo Failed!");
++    MEDIA_LOGI("PlayerServer GetSubtitleTrackInfo out");
+     return MSERR_OK;
+ }
+ 
+@@ -1336,6 +1349,7 @@ int32_t PlayerServer::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
+     MediaTrace trace("PlayerServer::SetMediaSource");
+     CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, MSERR_INVALID_VAL, "mediaSource is nullptr");
+ 
++    MEDIA_LOGI("PlayerServer SetMediaSource in");
+     if (mediaSource_->IsFileDescriptorSet()) {
+         FileDescriptor descriptor = mediaSource_->GetFileDescriptor();
+         return SetSource(descriptor.fd, descriptor.offset, descriptor.size);
+@@ -1382,6 +1396,7 @@ int32_t PlayerServer::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
+     config_.header = mediaSource_->header;
+     config_.strategy_ = strategy;
+ 
++    MEDIA_LOGI("PlayerServer SetMediaSource out");
+     return MSERR_OK;
+ }
+ 
+@@ -1480,6 +1495,7 @@ int32_t PlayerServer::GetPlaybackRate(float &rate)
+     MEDIA_LOGD("PlayerServer GetPlaybackRate in");
+ 
+     rate = config_.speedRate;
++    MEDIA_LOGI("PlayerServer GetPlaybackRate out, rate=%{public}f", rate);
+     return MSERR_OK;
+ }
+ 
+@@ -1691,6 +1707,7 @@ int32_t PlayerServer::SetPlayerCallback(const std::shared_ptr<PlayerCallback> &c
+ {
+     std::lock_guard<std::mutex> lock(mutex_);
+     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_INVALID_VAL, "callback is nullptr");
++    MEDIA_LOGI("PlayerServer SetPlayerCallback in");
+ 
+     if (lastOpStatus_ != PLAYER_IDLE && lastOpStatus_ != PLAYER_INITIALIZED) {
+         MEDIA_LOGE("Can not SetPlayerCallback, currentState is %{public}s",
+@@ -1702,6 +1719,7 @@ int32_t PlayerServer::SetPlayerCallback(const std::shared_ptr<PlayerCallback> &c
+         std::lock_guard<std::mutex> lockCb(mutexCb_);
+         playerCb_ = callback;
+     }
++    MEDIA_LOGI("PlayerServer SetPlayerCallback out");
+     return MSERR_OK;
+ }
+ 
+@@ -1709,6 +1727,7 @@ int32_t PlayerServer::SelectTrack(int32_t index, PlayerSwitchMode mode)
+ {
+     std::lock_guard<std::mutex> lock(mutex_);
+ 
++    MEDIA_LOGI("PlayerServer SelectTrack in, index=%{public}d, mode=%{public}d", index, mode);
+     CHECK_AND_RETURN_RET_LOG(lastOpStatus_ == PLAYER_PREPARED || lastOpStatus_ == PLAYER_STARTED ||
+         lastOpStatus_ == PLAYER_PAUSED || lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE, MSERR_INVALID_OPERATION,
+         "invalid state %{public}s", GetStatusDescription(lastOpStatus_).c_str());
+@@ -1724,6 +1743,7 @@ int32_t PlayerServer::SelectTrack(int32_t index, PlayerSwitchMode mode)
+     int32_t ret = taskMgr_.LaunchTask(task, PlayerServerTaskType::STATE_CHANGE, "SelectTrack");
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "SelectTrack launch task failed");
+ 
++    MEDIA_LOGI("PlayerServer SelectTrack out");
+     return MSERR_OK;
+ }
+ 
+@@ -2173,6 +2193,7 @@ int32_t PlayerServer::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
+ {
+     CHECK_AND_RETURN_RET(mediaType == OHOS::Media::MediaType::MEDIA_TYPE_AUD ||
+         mediaType == OHOS::Media::MediaType::MEDIA_TYPE_VID, MSERR_INVALID_VAL);
++    MEDIA_LOGI("PlayerServer SetMediaMuted in");
+     std::lock_guard<std::mutex> lock(mutex_);
+     CHECK_AND_RETURN_RET(lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
+                              lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE ||
+@@ -2189,6 +2210,7 @@ int32_t PlayerServer::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
+         return res;
+     });
+     taskMgr_.LaunchTask(mediaMuteTask, PlayerServerTaskType::LIGHT_TASK, "SetMediaMuted");
++    MEDIA_LOGI("PlayerServer SetMediaMuted out, mediaType: %{public}u, isMuted: %{public}u", mediaType, isMuted);
+     return MSERR_OK;
+ }
+ 
+@@ -2202,6 +2224,25 @@ int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+     MEDIA_LOGD("PlayerServer::SetPlaybackStrategy mutedMediaType is: %{public}d", playbackStrategy.mutedMediaType);
+     MEDIA_LOGD("SetPlaybackStrategy keepDecodingOnmute is: %{public}d ", playbackStrategy.keepDecodingOnMute);
++    MEDIA_LOGI("SetPlaybackStrategy mutedMediaType is: %{public}d", playbackStrategy.mutedMediaType);
++    MEDIA_LOGI("SetPlaybackStrategy keepDecodingOnmute is: %{public}d ", playbackStrategy.keepDecodingOnMute);
++    MEDIA_LOGI("SetPlaybackStrategy preferredWidth = %{public}u, preferredHeight = %{public}u",
++        playbackStrategy.preferredWidth, playbackStrategy.preferredHeight);
++    MEDIA_LOGI("SetPlaybackStrategy preferredBufferDuration = %{public}u",
++        playbackStrategy.preferredBufferDuration);
++    MEDIA_LOGI("SetPlaybackStrategy preferredBufferDurationForPlaying = %{public}.2f",
++        playbackStrategy.preferredBufferDurationForPlaying);
++    MEDIA_LOGI("SetPlaybackStrategy thresholdForAutoQuickPlay = %{public}.2f",
++        playbackStrategy.thresholdForAutoQuickPlay);
++    MEDIA_LOGI("SetPlaybackStrategy preferredHdr = %{public}d", playbackStrategy.preferredHdr);
++    MEDIA_LOGI("SetPlaybackStrategy showFirstFrameOnPrepare = %{public}d",
++        playbackStrategy.showFirstFrameOnPrepare);
++    MEDIA_LOGI("SetPlaybackStrategy enableSuperResolution = %{public}d",
++        playbackStrategy.enableSuperResolution);
++    MEDIA_LOGI("SetPlaybackStrategy preferredAudioLanguage = %{public}s",
++        playbackStrategy.preferredAudioLanguage.c_str());
++    MEDIA_LOGI("SetPlaybackStrategy preferredSubtitleLanguage = %{public}s",
++        playbackStrategy.preferredSubtitleLanguage.c_str());
+     mutedMediaType_ = playbackStrategy.mutedMediaType;
+     return playerEngine_->SetPlaybackStrategy(playbackStrategy);
+ }
+@@ -2209,6 +2250,7 @@ int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+ int32_t PlayerServer::SetSuperResolution(bool enabled)
+ {
+     MediaTrace::TraceBegin("PlayerServer::SetSuperResolution", FAKE_POINTER(this));
++    MEDIA_LOGI("SetSuperResolution enabled: %{public}d", enabled);
+     std::lock_guard<std::mutex> lock(mutex_);
+     bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
+                         lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PAUSED ||
+@@ -2216,12 +2258,14 @@ int32_t PlayerServer::SetSuperResolution(bool enabled)
+     CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
+         "can not set super resolution, current state is %{public}d", static_cast<int32_t>(lastOpStatus_.load()));
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
++    MEDIA_LOGI("SetSuperResolution out");
+     return playerEngine_->SetSuperResolution(enabled);
+ }
+ 
+ int32_t PlayerServer::SetVideoWindowSize(int32_t width, int32_t height)
+ {
+     MediaTrace::TraceBegin("PlayerServer::SetVideoWindowSize", FAKE_POINTER(this));
++    MEDIA_LOGI("SetVideoWindowSize width: %{public}d, height: %{public}d", width, height);
+     std::lock_guard<std::mutex> lock(mutex_);
+     bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
+                         lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PAUSED ||
+@@ -2229,6 +2273,7 @@ int32_t PlayerServer::SetVideoWindowSize(int32_t width, int32_t height)
+     CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
+         "can not set video window size, current state is %{public}d", static_cast<int32_t>(lastOpStatus_.load()));
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
++    MEDIA_LOGI("SetVideoWindowSize out");
+     return playerEngine_->SetVideoWindowSize(width, height);
+ }
+ 
+@@ -2372,18 +2417,22 @@ int32_t PlayerServer::SetMaxAmplitudeCbStatus(bool status)
+     maxAmplitudeCbStatus_ = status;
+     std::lock_guard<std::mutex> lock(mutex_);
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
++    MEDIA_LOGI("Set MaxAmplitudeCbStatus success, status = %{public}d", maxAmplitudeCbStatus_);
+     return playerEngine_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
+ }
+ 
+ bool PlayerServer::IsSeekContinuousSupported()
+ {
+     MediaTrace trace("PlayerServer::IsSeekContinuousSupported");
++    MEDIA_LOGI("PlayerServer::IsSeekContinuousSupported in");
+     std::lock_guard<std::mutex> lock(mutex_);
+     CHECK_AND_RETURN_RET(lastOpStatus_ == PLAYER_PREPARED || lastOpStatus_ == PLAYER_STARTED ||
+         lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE || lastOpStatus_ == PLAYER_PAUSED, false);
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, false, "engine is nullptr");
+     bool isSeekContinuousSupported = false;
+     int32_t ret = playerEngine_->IsSeekContinuousSupported(isSeekContinuousSupported);
++    MEDIA_LOGI("PlayerServer::IsSeekContinuousSupported out, ret=%{public}d, isSeekContinuousSupported=%{public}d",
++        ret, isSeekContinuousSupported);
+     return ret == MSERR_OK && isSeekContinuousSupported;
+ }
+ 
+@@ -2393,6 +2442,7 @@ int32_t PlayerServer::SetSeiMessageCbStatus(bool status, const std::vector<int32
+     payloadTypes_.assign(payloadTypes.begin(), payloadTypes.end());
+     CHECK_AND_RETURN_RET_NOLOG(
+         playerEngine_ == nullptr, playerEngine_->SetSeiMessageCbStatus(status, payloadTypes));
++    MEDIA_LOGI("Set SeiMessageCbStatus success, status = %{public}d", seiMessageCbStatus_);
+     return MSERR_OK;
+ }
+ 
