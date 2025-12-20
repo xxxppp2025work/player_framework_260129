@@ -293,6 +293,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchAlbumCover(OH_AVMetadataExtractor* extr
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
     CHECK_AND_RETURN_RET_LOG(*pixelMap != nullptr, AV_ERR_NO_MEMORY, "create OH_PixelmapNative failed");
+    MEDIA_LOGI("FetchFrameByTime success, timeUs: %{public}" PRId64"", timeUs);
     return AV_ERR_OK;
 }
 
@@ -300,6 +301,7 @@ OH_AVMetadataExtractor_OutputParam* OH_AVMetadataExtractor_OutputParam_Create()
 {
     OH_AVMetadataExtractor_OutputParam *params = new(std::nothrow) OH_AVMetadataExtractor_OutputParam();
     CHECK_AND_RETURN_RET_LOG(params != nullptr, nullptr, "create OH_AVMetadataExtractor_OutputParam failed!");
+    MEDIA_LOGI("OH_AVMetadataExtractor_OutputParam_Create success");
     return params;
 }
 
@@ -307,6 +309,7 @@ OH_AVErrCode OH_AVMetadataExtractor_OutputParam_Destroy(OH_AVMetadataExtractor_O
 {
     CHECK_AND_RETURN_RET_LOG(outputParam != nullptr, AV_ERR_INVALID_VAL, "input outputParam is nullptr!");
     delete outputParam;
+    MEDIA_LOGI("OH_AVMetadataExtractor_OutputParam_Destroy success");
     return AV_ERR_OK;
 }
 
@@ -316,6 +319,7 @@ bool OH_AVMetadataExtractor_OutputParam_SetSize(OH_AVMetadataExtractor_OutputPar
     CHECK_AND_RETURN_RET_LOG(outputParam != nullptr, false, "input outputParam is nullptr");
     outputParam->dstWidth = width;
     outputParam->dstHeight = height;
+    MEDIA_LOGI("SetSize width: %{public}d, height: %{public}d", params->dstWidth, params->dstHeight);
     return true;
 }
 
@@ -383,6 +387,7 @@ OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *
     CHECK_AND_RETURN_RET_LOG(checkIndex, nullptr, "index out of range");
     Format format = trackInfoVec.at(index);
     avFormat->format_ = format;
+    MEDIA_LOGI("GetTrackDescription success, index: %{public}u", index);
 
     return avFormat;
 }
@@ -412,6 +417,7 @@ OH_AVFormat *OH_AVMetadataExtractor_GetCustomInfo(OH_AVMetadataExtractor *extrac
 
     auto ret = avFormat->format_.SetMeta(customData);
     CHECK_AND_RETURN_RET_LOG(ret, nullptr, "AvMetadata set failed");
+    MEDIA_LOGI("GetCustomInfo success");
     return avFormat;
 }
 
@@ -501,6 +507,7 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
     int32_t fetchRes = extractorObj->aVMetadataHelper_->
         FetchScaledFrameYuvs(timeUsVector, static_cast<int32_t>(queryOption), param);
     CHECK_AND_RETURN_RET_LOG(fetchRes == MSERR_OK, AV_ERR_SERVICE_DIED, "Service died");
+    MEDIA_LOGI("FetchFramesByTimes success, timesUsSize: %{public}u", timesUsSize);
     return AV_ERR_OK;
 }
 

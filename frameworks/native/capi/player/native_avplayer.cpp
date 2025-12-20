@@ -1086,6 +1086,15 @@ void NativeAVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &info
     res = infoBody.GetFormatVector(Tag::AV_PLAYER_SEI_PLAYBACK_GROUP, formatVec);
     CHECK_AND_RETURN_LOG(res, "get sei payload group failed");
 
+    MEDIA_LOGI("[SEI] OnSeiInfoCb called, playbackPosition=%{public}d, payloadGroup.size=%{public}zu", playbackPosition, formatVec.size());
+    for (size_t i = 0; i < formatVec.size(); ++i) {
+        int32_t payloadType = 0;
+        std::string payloadContent;
+        formatVec[i].GetIntValue("payload_type", payloadType);
+        formatVec[i].GetStringValue("payload_content", payloadContent);
+        MEDIA_LOGI("[SEI] payload[%{public}zu]: type=%{public}d, content=%{public}s", i, payloadType, payloadContent.c_str());
+    }
+
     SeiMessageArray *message = new (std::nothrow) SeiMessageArray(formatVec);
     CHECK_AND_RETURN_LOG(message != nullptr, "failed to new SeiMessageArray");
 
@@ -1382,12 +1391,14 @@ OH_AVErrCode OH_AVPlayer_GetPlaybackRate(OH_AVPlayer *player, float *rate)
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
     CHECK_AND_RETURN_RET_LOG(rate != nullptr, AV_ERR_INVALID_VAL, "rate is nullptr");
+    MEDIA_LOGI("OH_AVPlayer_GetPlaybackRate in");
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     float tmpRate;
     int32_t ret = playerObj->player_->GetPlaybackRate(tmpRate);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player GetPlaybackRate failed");
     *rate = tmpRate;
+    MEDIA_LOGI("OH_AVPlayer_GetPlaybackRate out, rate=%{public}f", *rate);
     return AV_ERR_OK;
 }
 
@@ -2361,6 +2372,7 @@ uint32_t OH_AVSeiMessage_GetSeiCount(OH_AVSeiMessageArray *message)
     struct SeiMessageArray *messageObj = reinterpret_cast<SeiMessageArray *>(message);
     CHECK_AND_RETURN_RET_LOG(messageObj != nullptr, 0, "messageObj is nullptr");
 
+    MEDIA_LOGI("OH_AVSeiMessage_GetSeiCount size=%{public}zu", messageObj->payloadGroup_.size());
     return messageObj->payloadGroup_.size();
 }
 
@@ -2375,5 +2387,6 @@ OH_AVFormat *OH_AVSeiMessage_GetSei(OH_AVSeiMessageArray *message, uint32_t inde
     CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "GetSEI OH_AVFormat create failed");
 
     avFormat->format_ = messageObj->payloadGroup_[index];
+    MEDIA_LOGI("OH_AVSeiMessage_GetSei index=%{public}u", index);
     return avFormat;
 }

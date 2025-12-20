@@ -100,6 +100,7 @@ int32_t MediaSourceLoaderProxy::Init(std::shared_ptr<IMediaSourceLoadingRequest>
 int64_t MediaSourceLoaderProxy::Open(const std::string &url, const std::map<std::string, std::string> &header)
 {
     MediaTrace trace("MediaSourceLoaderProxy::open");
+    MEDIA_LOGI("[OPEN] MediaSourceLoaderProxy::Open called, url=%{public}s", url.c_str());
     MessageParcel data;
     MessageParcel reply;
     MessageOption option(MessageOption::TF_SYNC);
@@ -118,6 +119,7 @@ int64_t MediaSourceLoaderProxy::Open(const std::string &url, const std::map<std:
         data.WriteString(value);
     }
     int error = Remote()->SendRequest(static_cast<uint32_t>(SourceLoaderMsg::OPEN), data, reply, option);
+    MEDIA_LOGI("[OPEN] SendRequest ret=%{public}d", error);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MEDIA_SOURCE_ERROR_IO, "open fail, error: %{public}d", error);
     int64_t uuid = reply.ReadInt64();
     MEDIA_LOGI(">> open %{public}" PRId64, uuid);
@@ -128,6 +130,9 @@ int32_t MediaSourceLoaderProxy::Read(int64_t uuid, int64_t requestedOffset, int6
 {
     MediaTrace trace("MediaSourceLoaderProxy::read, uuid: " + std::to_string(uuid) +
         " offset: " + std::to_string(requestedOffset) + " Length:" + std::to_string(requestedLength));
+    MEDIA_LOGI("[READ] MediaSourceLoaderProxy::Read called, uuid=%{public}" PRId64
+        ", requestedOffset=%{public}" PRId64 ", requestedLength=%{public}" PRId64,
+        uuid, requestedOffset, requestedLength);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option(MessageOption::TF_SYNC);
@@ -141,6 +146,7 @@ int32_t MediaSourceLoaderProxy::Read(int64_t uuid, int64_t requestedOffset, int6
     data.WriteInt64(requestedOffset);
     data.WriteInt64(requestedLength);
     int error = Remote()->SendRequest(static_cast<uint32_t>(SourceLoaderMsg::READ), data, reply, option);
+    MEDIA_LOGI("[READ] SendRequest ret=%{public}d", error);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION, "read fail, error: %{public}d", error);
     return MSERR_OK;
 }
@@ -148,6 +154,7 @@ int32_t MediaSourceLoaderProxy::Read(int64_t uuid, int64_t requestedOffset, int6
 int32_t MediaSourceLoaderProxy::Close(int64_t uuid)
 {
     MediaTrace trace("MediaSourceLoaderStub::close, uuid: " + std::to_string(uuid));
+    MEDIA_LOGI("[CLOSE] MediaSourceLoaderProxy::Close called, uuid=%{public}" PRId64, uuid);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option(MessageOption::TF_SYNC);
@@ -158,8 +165,10 @@ int32_t MediaSourceLoaderProxy::Close(int64_t uuid)
 
     data.WriteInt64(uuid);
     int error = Remote()->SendRequest(static_cast<uint32_t>(SourceLoaderMsg::CLOSE), data, reply, option);
+    MEDIA_LOGI("[CLOSE] SendRequest ret=%{public}d", error);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION, "close fail, error: %{public}d", error);
 
+    MEDIA_LOGI("[CLOSE] MediaSourceLoaderProxy::Close finished, uuid=%{public}" PRId64, uuid);
     return MSERR_OK;
 }
 } // namespace Media
