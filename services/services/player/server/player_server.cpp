@@ -1107,7 +1107,8 @@ int32_t PlayerServer::GetCurrentPresentationTimestamp(int64_t &currentPresentati
     }
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
     int32_t ret = playerEngine_->GetCurrentPresentationTimestamp(currentPresentation);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetCurrentPresentationTimestamp Failed!");
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, 
+        "Engine GetCurrentPresentationTimestamp Failed!");
     return MSERR_OK;
 }
 
