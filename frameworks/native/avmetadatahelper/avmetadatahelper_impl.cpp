@@ -987,6 +987,7 @@ int32_t AVMetadataHelperImpl::FetchScaledFrameYuvs(const std::vector<int64_t>& t
 
     int32_t result = avMetadataHelperService->FetchFrameYuvs(timeUs, option, param);
     concurrentWorkCount_--;
+    MEDIA_LOGI("FetchScaledFrameYuvs result %{public}d", result);
     return result;
 }
 

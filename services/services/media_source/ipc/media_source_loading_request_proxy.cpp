@@ -125,6 +125,8 @@ int32_t MediaSourceLoadingRequestProxy::RespondHeader(int64_t uuid, std::map<std
 int32_t MediaSourceLoadingRequestProxy::FinishLoading(int64_t uuid, LoadingRequestError requestedError)
 {
     MediaTrace trace("MediaSourceLoadingRequestProxy::FinishLoading, uuid: " + std::to_string(uuid));
+    MEDIA_LOGI("FinishLoading in, uuid: %{public}" PRId64 ", error: %{public}d",
+        uuid, static_cast<int32_t>(requestedError));
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
