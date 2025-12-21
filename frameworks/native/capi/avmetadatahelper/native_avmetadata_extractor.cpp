@@ -25,6 +25,7 @@
 #include "native_media_source_impl.h"
 #include "native_avmetadata_helper_callback.h"
 #include <unordered_set>
+#include "parameters.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "NativeAVMetadataExtractor"};
@@ -93,6 +94,18 @@ void OnFrameFetchedCallback::OnInfo(const NativeCallbackOnInfo &info)
         MEDIA_LOGE("create OH_PixelmapNative failed");
         code = AV_ERR_NO_MEMORY;
     }
+
+    auto isDump1 = (std::string{OHOS::system::GetParameter("OnFrameFetched_errcode_dump_1", "false")} == "true");
+    MEDIA_LOGI("OnFrameFetched_errcode_dump_1 isDump_: %{public}d", isDump1 ? 1 : 0);
+    if (isDump1) {
+        code = AV_ERR_UNSUPPORTED_FORMAT;
+    }
+    auto isDump2 = (std::string{OHOS::system::GetParameter("OnFrameFetched_errcode_dump_2", "false")} == "true");
+    MEDIA_LOGI("OnFrameFetched_errcode_dump_2 isDump_: %{public}d", isDump2 ? 1 : 0);
+    if (isDump2) {
+        code = AV_ERR_TIMEOUT;
+    }
+
     callback_(extractor_, &frameInfo, code, userData_);
 }
 
@@ -331,6 +344,17 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
                              "aVMetadataHelper_ is nullptr");
 
+    auto isDump1 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_1", "false")} == "true");
+    MEDIA_LOGI("FetchFrameByTime_errcode_dump_1 isDump_: %{public}d", isDump1 ? 1 : 0);
+    if (isDump1) {
+        extractorObj->state_ = HelperState::HELPER_STATE_HTTP_INTERCEPTED;
+    }
+    auto isDump2 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_2", "false")} == "true");
+    MEDIA_LOGI("FetchFrameByTime_errcode_dump_2 isDump_: %{public}d", isDump2 ? 1 : 0);
+    if (isDump2) {
+        extractorObj->state_ = HelperState::HELPER_ERROR;
+    }
+
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ != HelperState::HELPER_STATE_HTTP_INTERCEPTED,
                              AV_ERR_IO_CLEARTEXT_NOT_PERMITTED, "Http plaintext access is not allowed.");
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
@@ -350,6 +374,11 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
 
     auto pixelMapInner =
         extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(queryOption), param);
+    auto isDump3 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_3", "false")} == "true");
+    MEDIA_LOGI("FetchFrameByTime_errcode_dump_3 isDump_: %{public}d", isDump3 ? 1 : 0);
+    if (isDump3) {
+        pixelMapInner = nullptr;
+    }
     CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_SERVICE_DIED, "aVMetadataHelper FetchFrame failed");
 
     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
@@ -476,6 +505,18 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
         "aVMetadataHelper_ is nullptr");
     CHECK_AND_RETURN_RET_LOG(extractorObj->helperCb_ != nullptr, AV_ERR_INVALID_VAL,
         "helperCb_ is nullptr");
+
+    auto isDump1 = (std::string{OHOS::system::GetParameter("FetchFramesByTimes_errcode_dump_1", "false")} == "true");
+    MEDIA_LOGI("FetchFramesByTimes_errcode_dump_1 isDump_: %{public}d", isDump1 ? 1 : 0);
+    if (isDump1) {
+        extractorObj->state_ = HelperState::HELPER_STATE_HTTP_INTERCEPTED;
+    }
+    auto isDump2 = (std::string{OHOS::system::GetParameter("FetchFramesByTimes_errcode_dump_2", "false")} == "true");
+    MEDIA_LOGI("FetchFramesByTimes_errcode_dump_2 isDump_: %{public}d", isDump2 ? 1 : 0);
+    if (isDump2) {
+        extractorObj->state_ = HelperState::HELPER_ERROR;
+    }
+
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ != HelperState::HELPER_STATE_HTTP_INTERCEPTED,
         AV_ERR_IO_CLEARTEXT_NOT_PERMITTED, "Http plaintext access is not allowed.");
     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
