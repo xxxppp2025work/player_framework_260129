@@ -652,6 +652,7 @@ int32_t HiPlayerImpl::PrepareAsync()
         CollectionErrorInfo(MSERR_INVALID_OPERATION, "PrepareAsync pipelineStates not initialized or stopped");
         return MSERR_INVALID_OPERATION;
     }
+    HandleDfxEvent({"engine", DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, "prepare call"});
     auto ret = Status::OK;
     if (!isNeedSwDecoder_) {
         ret = Init();
@@ -1264,6 +1265,7 @@ void HiPlayerImpl::AppendPlayerMediaInfo()
     meta->SetData(Tag::AV_PLAYER_DOWNLOAD_TOTAL_BITS, playStatisticalInfo_.totalDownLoadBits);
     meta->SetData(Tag::AV_PLAYER_DOWNLOAD_TIME_OUT, playStatisticalInfo_.isTimeOut);
     meta->SetData(Tag::AV_PLAYER_CONTAINER_MIME, playStatisticalInfo_.containerMime);
+    meta->SetData(Tag::AV_PLAYER_SUBTITLE_MIME, playStatisticalInfo_.subtitleMime);
     meta->SetData(Tag::AV_PLAYER_VIDEO_MIME, playStatisticalInfo_.videoMime);
     meta->SetData(Tag::AV_PLAYER_VIDEO_RESOLUTION, playStatisticalInfo_.videoResolution);
     meta->SetData(Tag::AV_PLAYER_VIDEO_BITRATE, playStatisticalInfo_.videoBitrate);
@@ -3005,6 +3007,8 @@ void HiPlayerImpl::HandleErrorEvent(const Event& event)
 {
     int32_t errorCode = AnyCast<int32_t>(event.param);
     PlayerErrorType errorType = GetPlayerErrorType(event);
+    HandleDfxEvent(
+        {"engine", DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, "prepare error " + std::to_string(errorCode)});
     callbackLooper_.OnError(errorType, errorCode, event.description);
 }
 

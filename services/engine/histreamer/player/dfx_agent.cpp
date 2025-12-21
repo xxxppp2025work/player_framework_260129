@@ -54,6 +54,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
     { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
     { DfxEventType::DFX_EVENT_STALLING, DfxAgent::ProcessMetricsEvent },
+    { DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, DfxAgent::ProcessMetricsEvent },
 };
 
 const std::unordered_map<std::string, bool> PERF_ITEM_NECESSITY = {
@@ -222,6 +223,31 @@ void DfxAgent::ProcessMetricsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &
     auto agent = ptr.lock();
     FALSE_RETURN(agent != nullptr);
     agent->ReportMetricsEvent(event);
+}
+
+void DfxAgent::ProcessPrePareEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    agent->ReportPrePareEvent(event);
+}
+
+void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
+{
+    FALSE_RETURN(dfxTask_ != nullptr);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    std::string msgStr = AnyCast<std::string>(event.param);
+    dfxTask_->SubmitJobOnce([agent, msgStr] {
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
+            "MEDIAKIT_STATISTICS",
+            OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
+            "SYSCAP", "avplayer"
+            "APP_NAME", ptr->appName_,
+            "INSTANCE_ID", ptr->instanceId_,
+            "API_CALL", msgStr);
+    });
 }
 
 void DfxAgent::UpdateDfxInfo(const DfxEvent &event)
