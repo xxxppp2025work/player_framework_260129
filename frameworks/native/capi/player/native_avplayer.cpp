@@ -26,6 +26,7 @@
 #include "avplayer.h"
 #include "avsei_message_impl.h"
 #include "native_media_source_impl.h"
+#include "parameters.h"
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "NativeAVPlayer"};
     constexpr uint32_t ERROR_CODE_API9_MAP_LENGTH = 23;
@@ -1086,6 +1087,15 @@ void NativeAVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &info
     res = infoBody.GetFormatVector(Tag::AV_PLAYER_SEI_PLAYBACK_GROUP, formatVec);
     CHECK_AND_RETURN_LOG(res, "get sei payload group failed");
 
+    MEDIA_LOGI("[SEI] OnSeiInfoCb called, playbackPosition=%{public}d, payloadGroup.size=%{public}zu", playbackPosition, formatVec.size());
+    for (size_t i = 0; i < formatVec.size(); ++i) {
+        int32_t payloadType = 0;
+        std::string payloadContent;
+        formatVec[i].GetIntValue("payload_type", payloadType);
+        formatVec[i].GetStringValue("payload_content", payloadContent);
+        MEDIA_LOGI("[SEI] payload[%{public}zu]: type=%{public}d, content=%{public}s", i, payloadType, payloadContent.c_str());
+    }
+
     SeiMessageArray *message = new (std::nothrow) SeiMessageArray(formatVec);
     CHECK_AND_RETURN_LOG(message != nullptr, "failed to new SeiMessageArray");
 
@@ -1386,6 +1396,11 @@ OH_AVErrCode OH_AVPlayer_GetPlaybackRate(OH_AVPlayer *player, float *rate)
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     float tmpRate;
     int32_t ret = playerObj->player_->GetPlaybackRate(tmpRate);
+    auto isDump = (std::string{system::GetParameter("playback_rate_get_dump", "false")} == "true");
+    MEDIA_LOG_I("playback_rate_get_dump isDump_: %{public}d", isDump ? 1 : 0);
+    if (isDump) {
+        ret = MSERR_UNKNOWN;
+    }
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player GetPlaybackRate failed");
     *rate = tmpRate;
     return AV_ERR_OK;
@@ -1969,6 +1984,11 @@ OH_AVErrCode OH_AVPlayer_SelectTrackWithMode(OH_AVPlayer *player, int32_t index,
 {
     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    auto isDump = (std::string{system::GetParameter("select_track_with_mode_dump", "false")} == "true");
+    MEDIA_LOG_I("select_track_with_mode_dump isDump_: %{public}d", isDump ? 1 : 0);
+    if (isDump) {
+        playerObj = nullptr;
+    }
     CHECK_AND_RETURN_RET_LOG(playerObj != nullptr, AV_ERR_OPERATE_NOT_PERMIT, "avplayer is deconstructed");
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
     CHECK_AND_RETURN_RET_LOG(index >= 0, AV_ERR_INVALID_VAL, "invalid parameters, please check the track index");
@@ -1992,6 +2012,11 @@ OH_AVFormat *OH_AVPlayer_GetPlaybackInfo(OH_AVPlayer *player)
 
     OHOS::Media::Format format;
     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
+    auto isDump = (std::string{system::GetParameter("playback_info_get_dump", "false")} == "true");
+    MEDIA_LOG_I("playback_info_get_dump isDump_: %{public}d", isDump ? 1 : 0);
+    if (isDump) {
+        playerObj->player_ = nullptr;
+    }
     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
     bool ret = IsControllable(player);
     CHECK_AND_RETURN_RET_LOG(ret, nullptr,
@@ -2088,7 +2113,13 @@ OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool
 
 OH_AVPlaybackStrategy *OH_AVPlaybackStrategy_Create(void)
 {
-    return new (std::nothrow) OH_AVPlaybackStrategy();
+    auto isDump = (std::string{system::GetParameter("strategy_create_dump", "false")} == "true");
+    MEDIA_LOG_I("strategy_create_dump isDump_: %{public}d", isDump ? 1 : 0);
+    if (isDump) {
+        return nullptr;
+    } else {
+        return new (std::nothrow) OH_AVPlaybackStrategy();
+    }
 }
 
 OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy)

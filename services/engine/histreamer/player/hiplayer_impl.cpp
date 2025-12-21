@@ -39,6 +39,7 @@
 #include "param_wrapper.h"
 #include "osal/utils/steady_clock.h"
 #include "scoped_timer.h"
+#include "parameters.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiPlayer" };
@@ -95,6 +96,37 @@ public:
     void OnEvent(const Event &event) override
     {
         MEDIA_LOG_DD("PlayerEventReceiver OnEvent.");
+        auto isDump = (std::string{system::GetParameter("sei_callback_dump", "false")} == "true");
+        MEDIA_LOG_I("sei_callback_dump isDump_: %{public}d", isDump ? 1 : 0);
+        if (isDump) {
+            MEDIA_LOG_I("PlayerEventReceiver OnEvent dump sei info.");
+            Event seiEvent = event;
+            seiEvent.type = EventType::EVENT_SEI_INFO;
+            Format seiFormat;
+            const std::string posKey = Tag::AV_PLAYER_SEI_PLAYBACK_POSITION;
+            int32_t fakePlaybackPos = 5000;
+            seiFormat.PutIntValue(posKey, fakePlaybackPos);
+            MEDIA_LOG_I("PlayerEventReceiver OnEvent dump sei info: playback_position=5000");
+
+            std::vector<Format> seiGroupVec;
+            Format seiSubFormat;
+            seiSubFormat.PutIntValue("payload_type", 1);
+            seiSubFormat.PutStringValue("payload_content", "fake_sei_content");
+            MEDIA_LOG_I("PlayerEventReceiver OnEvent dump sei info: payload_type=1, payload_content=fake_sei_content");
+            seiGroupVec.push_back(seiSubFormat);
+
+            const std::string groupKey = Tag::AV_PLAYER_SEI_PLAYBACK_GROUP;
+            seiFormat.PutFormatVector(groupKey, seiGroupVec);
+
+            seiEvent.param = seiFormat;
+
+            task_->SubmitJobOnce([this, seiEvent] {
+                std::shared_lock<std::shared_mutex> lk(cbMutex_);
+                FALSE_RETURN(hiPlayerImpl_ != nullptr);
+                hiPlayerImpl_->OnEvent(seiEvent);
+            });
+        }
+
         task_->SubmitJobOnce([this, event] {
             std::shared_lock<std::shared_mutex> lk(cbMutex_);
             FALSE_RETURN(hiPlayerImpl_ != nullptr);
