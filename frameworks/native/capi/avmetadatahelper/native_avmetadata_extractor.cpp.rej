@@ -1,0 +1,13 @@
+diff a/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp	(rejected hunks)
+@@ -350,6 +374,11 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
+ 
+     auto pixelMapInner =
+         extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(queryOption), param);
++    auto isDump3 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_3", "false")} == "true");
++    MEDIA_LOGI("FetchFrameByTime_errcode_dump_3 isDump_: %{public}d", isDump3 ? 1 : 0);
++    if (isDump3) {
++        pixelMapInner = nullptr;
++    }
+     CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_SERVICE_DIED, "aVMetadataHelper FetchFrame failed");
+ 
+     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
