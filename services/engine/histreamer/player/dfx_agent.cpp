@@ -243,7 +243,7 @@ void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
         HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
             "MEDIAKIT_STATISTICS",
             OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
-            "SYSCAP", "avplayer"
+            "SYSCAP", "avplayer",
             "APP_NAME", ptr->appName_,
             "INSTANCE_ID", ptr->instanceId_,
             "API_CALL", msgStr);
