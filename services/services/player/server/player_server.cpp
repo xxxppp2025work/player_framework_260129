@@ -2587,5 +2587,6 @@ int32_t PlayerServer::GetTrackDescription(Format &format, uint32_t trackIndex)
     }
     return MSERR_INVALID_OPERATION;
 }
+
 } // namespace Media
 } // namespace OHOS
