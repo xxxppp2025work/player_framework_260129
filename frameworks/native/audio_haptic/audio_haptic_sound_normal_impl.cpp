@@ -121,6 +121,9 @@ int32_t AudioHapticSoundNormalImpl::ResetAVPlayer()
     int32_t ret = OpenAudioSource();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "Failed to open audio source.");
 
+    if (fileDes_ < 0) {
+        MEDIA_LOGE("File opening failed, fileDes_ = %{public}d", fileDes_);
+    }
     ret = avPlayer_->SetSource(fileDes_, audioSource_.offset, audioSource_.length);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_OPEN_FILE_FAILED, "Set source failed %{public}d", ret);
 
