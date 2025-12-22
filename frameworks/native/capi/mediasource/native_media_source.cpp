@@ -20,6 +20,7 @@
 #include "native_media_source_loader_callback_impl.h"
 #include "native_media_source_loading_request_impl.h"
 #include "native_mfmagic.h"
+#include "parameters.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "NativeMediaSource" };
@@ -32,7 +33,14 @@ OH_AVHttpHeader *OH_AVHttpHeader_Create(void)
 {
     OH_AVHttpHeader *header = new(std::nothrow) OH_AVHttpHeader();
     CHECK_AND_RETURN_RET_LOG(header != nullptr, nullptr, "create OH_AVHttpHeader failed!");
-    return header;
+    auto isDump = (std::string{OHOS::system::GetParameter("http_header_create_dump", "false")} == "true");
+    MEDIA_LOGI("http_header_create_dump isDump_: %{public}d", isDump ? 1 : 0);
+    if (isDump) {
+        delete header;
+        return nullptr;
+    } else {
+        return header;
+    }
 }
 
 OH_AVErrCode OH_AVHttpHeader_Destroy(OH_AVHttpHeader *header)
