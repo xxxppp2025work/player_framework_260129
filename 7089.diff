@@ -1,0 +1,302 @@
+diff --git a/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
+index b314e661539adf0cfcb15b6c239a3873e1c55774..2c76eb52af2e545e29d3da79a96c774dc9ee0b10 100644
+--- a/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
++++ b/frameworks/native/capi/avmetadatahelper/native_avmetadata_extractor.cpp
+@@ -25,6 +25,7 @@
+ #include "native_media_source_impl.h"
+ #include "native_avmetadata_helper_callback.h"
+ #include <unordered_set>
++#include "parameters.h"
+ 
+ namespace {
+     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "NativeAVMetadataExtractor"};
+@@ -93,6 +94,18 @@ void OnFrameFetchedCallback::OnInfo(const NativeCallbackOnInfo &info)
+         MEDIA_LOGE("create OH_PixelmapNative failed");
+         code = AV_ERR_NO_MEMORY;
+     }
++
++    auto isDump1 = (std::string{OHOS::system::GetParameter("OnFrameFetched_errcode_dump_1", "false")} == "true");
++    MEDIA_LOGI("OnFrameFetched_errcode_dump_1 isDump_: %{public}d", isDump1 ? 1 : 0);
++    if (isDump1) {
++        code = AV_ERR_UNSUPPORTED_FORMAT;
++    }
++    auto isDump2 = (std::string{OHOS::system::GetParameter("OnFrameFetched_errcode_dump_2", "false")} == "true");
++    MEDIA_LOGI("OnFrameFetched_errcode_dump_2 isDump_: %{public}d", isDump2 ? 1 : 0);
++    if (isDump2) {
++        code = AV_ERR_TIMEOUT;
++    }
++
+     callback_(extractor_, &frameInfo, code, userData_);
+ }
+ 
+@@ -331,6 +344,17 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
+     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, AV_ERR_INVALID_VAL,
+                              "aVMetadataHelper_ is nullptr");
+ 
++    auto isDump1 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_1", "false")} == "true");
++    MEDIA_LOGI("FetchFrameByTime_errcode_dump_1 isDump_: %{public}d", isDump1 ? 1 : 0);
++    if (isDump1) {
++        extractorObj->state_ = HelperState::HELPER_STATE_HTTP_INTERCEPTED;
++    }
++    auto isDump2 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_2", "false")} == "true");
++    MEDIA_LOGI("FetchFrameByTime_errcode_dump_2 isDump_: %{public}d", isDump2 ? 1 : 0);
++    if (isDump2) {
++        extractorObj->state_ = HelperState::HELPER_ERROR;
++    }
++
+     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ != HelperState::HELPER_STATE_HTTP_INTERCEPTED,
+                              AV_ERR_IO_CLEARTEXT_NOT_PERMITTED, "Http plaintext access is not allowed.");
+     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
+@@ -350,6 +374,11 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
+ 
+     auto pixelMapInner =
+         extractorObj->aVMetadataHelper_->FetchScaledFrameYuv(timeUs, static_cast<int32_t>(queryOption), param);
++    auto isDump3 = (std::string{OHOS::system::GetParameter("FetchFrameByTime_errcode_dump_3", "false")} == "true");
++    MEDIA_LOGI("FetchFrameByTime_errcode_dump_3 isDump_: %{public}d", isDump3 ? 1 : 0);
++    if (isDump3) {
++        pixelMapInner = nullptr;
++    }
+     CHECK_AND_RETURN_RET_LOG(pixelMapInner != nullptr, AV_ERR_SERVICE_DIED, "aVMetadataHelper FetchFrame failed");
+ 
+     *pixelMap = new(std::nothrow) OH_PixelmapNative(pixelMapInner);
+@@ -476,6 +505,18 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFramesByTimes(OH_AVMetadataExtractor* e
+         "aVMetadataHelper_ is nullptr");
+     CHECK_AND_RETURN_RET_LOG(extractorObj->helperCb_ != nullptr, AV_ERR_INVALID_VAL,
+         "helperCb_ is nullptr");
++
++    auto isDump1 = (std::string{OHOS::system::GetParameter("FetchFramesByTimes_errcode_dump_1", "false")} == "true");
++    MEDIA_LOGI("FetchFramesByTimes_errcode_dump_1 isDump_: %{public}d", isDump1 ? 1 : 0);
++    if (isDump1) {
++        extractorObj->state_ = HelperState::HELPER_STATE_HTTP_INTERCEPTED;
++    }
++    auto isDump2 = (std::string{OHOS::system::GetParameter("FetchFramesByTimes_errcode_dump_2", "false")} == "true");
++    MEDIA_LOGI("FetchFramesByTimes_errcode_dump_2 isDump_: %{public}d", isDump2 ? 1 : 0);
++    if (isDump2) {
++        extractorObj->state_ = HelperState::HELPER_ERROR;
++    }
++
+     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ != HelperState::HELPER_STATE_HTTP_INTERCEPTED,
+         AV_ERR_IO_CLEARTEXT_NOT_PERMITTED, "Http plaintext access is not allowed.");
+     CHECK_AND_RETURN_RET_LOG(extractorObj->state_ == HelperState::HELPER_STATE_RUNNABLE,
+diff --git a/frameworks/native/capi/mediasource/native_media_source.cpp b/frameworks/native/capi/mediasource/native_media_source.cpp
+index 6e9c579db6bd533b13a5f873f6db22e0e3c34442..7179094fea80c5ed06f4f7e023e365c0278beb14 100644
+--- a/frameworks/native/capi/mediasource/native_media_source.cpp
++++ b/frameworks/native/capi/mediasource/native_media_source.cpp
+@@ -20,6 +20,7 @@
+ #include "native_media_source_loader_callback_impl.h"
+ #include "native_media_source_loading_request_impl.h"
+ #include "native_mfmagic.h"
++#include "parameters.h"
+ 
+ namespace {
+     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_PLAYER, "NativeMediaSource" };
+@@ -32,7 +33,14 @@ OH_AVHttpHeader *OH_AVHttpHeader_Create(void)
+ {
+     OH_AVHttpHeader *header = new(std::nothrow) OH_AVHttpHeader();
+     CHECK_AND_RETURN_RET_LOG(header != nullptr, nullptr, "create OH_AVHttpHeader failed!");
+-    return header;
++    auto isDump = (std::string{OHOS::system::GetParameter("http_header_create_dump", "false")} == "true");
++    MEDIA_LOGI("http_header_create_dump isDump_: %{public}d", isDump ? 1 : 0);
++    if (isDump) {
++        delete header;
++        return nullptr;
++    } else {
++        return header;
++    }
+ }
+ 
+ OH_AVErrCode OH_AVHttpHeader_Destroy(OH_AVHttpHeader *header)
+diff --git a/frameworks/native/capi/player/native_avplayer.cpp b/frameworks/native/capi/player/native_avplayer.cpp
+index ea8125bf029865820a90c1de07e0d41c7e2b81bd..2bb336ebf842df543e1b216594c0535470572d21 100644
+--- a/frameworks/native/capi/player/native_avplayer.cpp
++++ b/frameworks/native/capi/player/native_avplayer.cpp
+@@ -26,6 +26,7 @@
+ #include "avplayer.h"
+ #include "avsei_message_impl.h"
+ #include "native_media_source_impl.h"
++#include "parameters.h"
+ namespace {
+     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "NativeAVPlayer"};
+     constexpr uint32_t ERROR_CODE_API9_MAP_LENGTH = 23;
+@@ -1086,6 +1087,15 @@ void NativeAVPlayerCallback::OnSeiInfoCb(const int32_t extra, const Format &info
+     res = infoBody.GetFormatVector(Tag::AV_PLAYER_SEI_PLAYBACK_GROUP, formatVec);
+     CHECK_AND_RETURN_LOG(res, "get sei payload group failed");
+ 
++    MEDIA_LOGI("[SEI] OnSeiInfoCb called, playbackPosition=%{public}d, payloadGroup.size=%{public}zu", playbackPosition, formatVec.size());
++    for (size_t i = 0; i < formatVec.size(); ++i) {
++        int32_t payloadType = 0;
++        std::string payloadContent;
++        formatVec[i].GetIntValue("payload_type", payloadType);
++        formatVec[i].GetStringValue("payload_content", payloadContent);
++        MEDIA_LOGI("[SEI] payload[%{public}zu]: type=%{public}d, content=%{public}s", i, payloadType, payloadContent.c_str());
++    }
++
+     SeiMessageArray *message = new (std::nothrow) SeiMessageArray(formatVec);
+     CHECK_AND_RETURN_LOG(message != nullptr, "failed to new SeiMessageArray");
+ 
+@@ -1386,6 +1396,11 @@ OH_AVErrCode OH_AVPlayer_GetPlaybackRate(OH_AVPlayer *player, float *rate)
+     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
+     float tmpRate;
+     int32_t ret = playerObj->player_->GetPlaybackRate(tmpRate);
++    auto isDump = (std::string{OHOS::system::GetParameter("playback_rate_get_dump", "false")} == "true");
++    MEDIA_LOGI("playback_rate_get_dump isDump_: %{public}d", isDump ? 1 : 0);
++    if (isDump) {
++        ret = MSERR_UNKNOWN;
++    }
+     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player GetPlaybackRate failed");
+     *rate = tmpRate;
+     return AV_ERR_OK;
+@@ -1969,6 +1984,11 @@ OH_AVErrCode OH_AVPlayer_SelectTrackWithMode(OH_AVPlayer *player, int32_t index,
+ {
+     CHECK_AND_RETURN_RET_LOG(player != nullptr, AV_ERR_INVALID_VAL, "input player is nullptr!");
+     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
++    auto isDump = (std::string{OHOS::system::GetParameter("select_track_with_mode_dump", "false")} == "true");
++    MEDIA_LOGI("select_track_with_mode_dump isDump_: %{public}d", isDump ? 1 : 0);
++    if (isDump) {
++        playerObj = nullptr;
++    }
+     CHECK_AND_RETURN_RET_LOG(playerObj != nullptr, AV_ERR_OPERATE_NOT_PERMIT, "avplayer is deconstructed");
+     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, AV_ERR_INVALID_VAL, "player_ is null");
+     CHECK_AND_RETURN_RET_LOG(index >= 0, AV_ERR_INVALID_VAL, "invalid parameters, please check the track index");
+@@ -1992,6 +2012,11 @@ OH_AVFormat *OH_AVPlayer_GetPlaybackInfo(OH_AVPlayer *player)
+ 
+     OHOS::Media::Format format;
+     struct PlayerObject *playerObj = reinterpret_cast<PlayerObject *>(player);
++    auto isDump = (std::string{OHOS::system::GetParameter("playback_info_get_dump", "false")} == "true");
++    MEDIA_LOGI("playback_info_get_dump isDump_: %{public}d", isDump ? 1 : 0);
++    if (isDump) {
++        return nullptr;
++    }
+     CHECK_AND_RETURN_RET_LOG(playerObj->player_ != nullptr, nullptr, "player_ is null");
+     bool ret = IsControllable(player);
+     CHECK_AND_RETURN_RET_LOG(ret, nullptr,
+@@ -2088,7 +2113,13 @@ OH_AVErrCode OH_AVPlayer_SetVideoSuperResolutionEnable(OH_AVPlayer *player, bool
+ 
+ OH_AVPlaybackStrategy *OH_AVPlaybackStrategy_Create(void)
+ {
+-    return new (std::nothrow) OH_AVPlaybackStrategy();
++    auto isDump = (std::string{OHOS::system::GetParameter("strategy_create_dump", "false")} == "true");
++    MEDIA_LOGI("strategy_create_dump isDump_: %{public}d", isDump ? 1 : 0);
++    if (isDump) {
++        return nullptr;
++    } else {
++        return new (std::nothrow) OH_AVPlaybackStrategy();
++    }
+ }
+ 
+ OH_AVErrCode OH_AVPlaybackStrategy_Destroy(OH_AVPlaybackStrategy *strategy)
+diff --git a/interfaces/kits/c/BUILD.gn b/interfaces/kits/c/BUILD.gn
+index 0f5ec7f721b774add4de103587c3c45d98bc83d2..292d34a0034e7ac6edf5fab8438c7202e567e2b3 100644
+--- a/interfaces/kits/c/BUILD.gn
++++ b/interfaces/kits/c/BUILD.gn
+@@ -150,6 +150,7 @@ ohos_shared_library("avplayer") {
+     "samgr:samgr_proxy",
+     "window_manager:libdm",
+     "media_foundation:native_media_core",
++    "init:libbegetutil",
+   ]
+ 
+   if (player_framework_support_lowpower_av_sink) {
+@@ -326,6 +327,7 @@ ohos_shared_library("avmetadata_extractor") {
+     "media_foundation:media_foundation",
+     "samgr:samgr_proxy",
+     "window_manager:libdm",
++    "init:libbegetutil",
+   ]
+ 
+   if (player_framework_support_lowpower_av_sink) {
+@@ -392,6 +394,7 @@ ohos_shared_library("avmedia_source") {
+     "ipc:ipc_core",
+     "media_foundation:media_foundation",
+     "samgr:samgr_proxy",
++    "init:libbegetutil",
+   ]
+ 
+   if (player_framework_support_lowpower_av_sink) {
+diff --git a/services/engine/histreamer/player/hiplayer_impl.cpp b/services/engine/histreamer/player/hiplayer_impl.cpp
+index 27fc81706674a45d805a10c8052068e23c8f065b..882defd2c931fc6abc794f00b9ab2920c9f2f35b 100644
+--- a/services/engine/histreamer/player/hiplayer_impl.cpp
++++ b/services/engine/histreamer/player/hiplayer_impl.cpp
+@@ -39,6 +39,7 @@
+ #include "param_wrapper.h"
+ #include "osal/utils/steady_clock.h"
+ #include "scoped_timer.h"
++#include "parameters.h"
+ 
+ namespace {
+ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiPlayer" };
+@@ -95,6 +96,37 @@ public:
+     void OnEvent(const Event &event) override
+     {
+         MEDIA_LOG_DD("PlayerEventReceiver OnEvent.");
++        auto isDump = (std::string{OHOS::system::GetParameter("sei_callback_dump", "false")} == "true");
++        MEDIA_LOG_I("sei_callback_dump isDump_: %{public}d", isDump ? 1 : 0);
++        if (isDump) {
++            MEDIA_LOG_I("PlayerEventReceiver OnEvent dump sei info.");
++            Event seiEvent = event;
++            seiEvent.type = EventType::EVENT_SEI_INFO;
++            Format seiFormat;
++            const std::string posKey = Tag::AV_PLAYER_SEI_PLAYBACK_POSITION;
++            int32_t fakePlaybackPos = 5000;
++            seiFormat.PutIntValue(posKey, fakePlaybackPos);
++            MEDIA_LOG_I("PlayerEventReceiver OnEvent dump sei info: playback_position=5000");
++
++            std::vector<Format> seiGroupVec;
++            Format seiSubFormat;
++            seiSubFormat.PutIntValue("payload_type", 1);
++            seiSubFormat.PutStringValue("payload_content", "fake_sei_content");
++            MEDIA_LOG_I("PlayerEventReceiver OnEvent dump sei info: payload_type=1, payload_content=fake_sei_content");
++            seiGroupVec.push_back(seiSubFormat);
++
++            const std::string groupKey = Tag::AV_PLAYER_SEI_PLAYBACK_GROUP;
++            seiFormat.PutFormatVector(groupKey, seiGroupVec);
++
++            seiEvent.param = seiFormat;
++
++            task_->SubmitJobOnce([this, seiEvent] {
++                std::shared_lock<std::shared_mutex> lk(cbMutex_);
++                FALSE_RETURN(hiPlayerImpl_ != nullptr);
++                hiPlayerImpl_->OnEvent(seiEvent);
++            });
++        }
++
+         task_->SubmitJobOnce([this, event] {
+             std::shared_lock<std::shared_mutex> lk(cbMutex_);
+             FALSE_RETURN(hiPlayerImpl_ != nullptr);
+diff --git a/services/services/player/server/player_server.cpp b/services/services/player/server/player_server.cpp
+index 6e4dadc025ac8deb73a4d45263c3069fa98ce701..1b1036310da2b0b8b4c131bc66bc16e99b82b27d 100644
+--- a/services/services/player/server/player_server.cpp
++++ b/services/services/player/server/player_server.cpp
+@@ -2233,6 +2233,32 @@ int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
+     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
+     MEDIA_LOGD("PlayerServer::SetPlaybackStrategy mutedMediaType is: %{public}d", playbackStrategy.mutedMediaType);
+     MEDIA_LOGD("SetPlaybackStrategy keepDecodingOnmute is: %{public}d ", playbackStrategy.keepDecodingOnMute);
++
++    MEDIA_LOGI("SetPlaybackStrategy preferredWidth = %{public}u, preferredHeight = %{public}u",
++        playbackStrategy.preferredWidth, playbackStrategy.preferredHeight);
++    MEDIA_LOGI("SetPlaybackStrategy preferredBufferDuration = %{public}u",
++        playbackStrategy.preferredBufferDuration);
++    MEDIA_LOGI("SetPlaybackStrategy preferredBufferDurationForPlaying = %{public}.2f",
++        playbackStrategy.preferredBufferDurationForPlaying);
++    MEDIA_LOGI("SetPlaybackStrategy thresholdForAutoQuickPlay = %{public}.2f",
++        playbackStrategy.thresholdForAutoQuickPlay);
++    MEDIA_LOGI("SetPlaybackStrategy preferredHdr = %{public}d",
++        playbackStrategy.preferredHdr);
++    MEDIA_LOGI("SetPlaybackStrategy showFirstFrameOnPrepare = %{public}d",
++        playbackStrategy.showFirstFrameOnPrepare);
++    MEDIA_LOGI("SetPlaybackStrategy enableSuperResolution = %{public}d",
++        playbackStrategy.enableSuperResolution);
++    MEDIA_LOGI("SetPlaybackStrategy enableCameraPostprocessing = %{public}d",
++        playbackStrategy.enableCameraPostprocessing);
++    MEDIA_LOGI("SetPlaybackStrategy mutedMediaType is: %{public}d",
++        playbackStrategy.mutedMediaType);
++    MEDIA_LOGI("SetPlaybackStrategy preferredAudioLanguage = %{public}s",
++        playbackStrategy.preferredAudioLanguage.c_str());
++    MEDIA_LOGI("SetPlaybackStrategy preferredSubtitleLanguage = %{public}s",
++        playbackStrategy.preferredSubtitleLanguage.c_str());
++    MEDIA_LOGI("SetPlaybackStrategy keepDecodingOnmute is: %{public}d ",
++        playbackStrategy.keepDecodingOnMute);
++
+     mutedMediaType_ = playbackStrategy.mutedMediaType;
+     return playerEngine_->SetPlaybackStrategy(playbackStrategy);
+ }
