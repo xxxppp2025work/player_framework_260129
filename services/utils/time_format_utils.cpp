@@ -57,7 +57,10 @@ std::string TimeFormatUtils::FormatDateTimeByTimeZone(const std::string &iso8601
     uint32_t length = iso8601Str.length();
     long diffTime = 0;
     std::string tz = match[8].str();
-    if (!tz.empty() && tz.compare("Z") != 0) {
+    if (tz.empty()) {
+        return FormatLocalTime(std::chrono::system_clock::from_time_t(tt));
+    }
+    if (tz.compare("Z") != 0) {
         char symbol = tz[0];
         if (symbol != '+' && symbol != '-') {
             std::ostringstream oss;
