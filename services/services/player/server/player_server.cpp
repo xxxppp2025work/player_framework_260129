@@ -849,6 +849,14 @@ int32_t PlayerServer::Reset()
         MEDIA_LOGE("Can not Reset, currentState is %{public}s", GetStatusDescription(lastOpStatus_).c_str());
         return MSERR_INVALID_OPERATION;
     }
+    /*
+    Format fmt;
+    if (this->GetPlaybackStatisticMetrics(fmt) == MSERR_OK) {
+        MEDIA_LOGD("GetPlaybackStatisticMetrics success in Reset");
+        DfxEvent event{"", DfxEventType::DFX_EVENT_PLAYBACK_STATISTICS, fmt};
+        this->OnDfxInfo(event);
+    }
+    */
     return OnReset();
 }
 
@@ -1992,7 +2000,12 @@ void PlayerServer::OnDfxInfo(const DfxEvent &event)
     if (event.type == DfxEventType::DFX_INFO_MEMORY_USAGE) {
         totalMemoryUage_ = AnyCast<uint32_t>(event.param);
         MEDIA_LOGD("OnDfxInfo %{public}d", static_cast<int32_t>(totalMemoryUage_.load()));
+    } 
+    /*
+    else if (event.type == DfxEventType::DFX_EVENT_PLAYBACK_STATISTICS) {
+        
     }
+    */
 }
 
 void PlayerServer::OnSystemOperation(PlayerOnSystemOperationType type, PlayerOperationReason reason)
