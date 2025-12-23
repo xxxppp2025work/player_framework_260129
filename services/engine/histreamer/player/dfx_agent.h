@@ -49,6 +49,9 @@ public:
     void SetMetricsCallback(DfxEventHandleFunc cb);
     void GetTotalStallingDuration(int64_t* duration);
     void GetTotalStallingTimes(int64_t* times);
+    void SetFileTypeInfo(int32_t fileType);
+    void SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+                                  const std::string& subtitleMime);
 
     struct AVMetricsEvent {
         int32_t metricsEventType = 0;
@@ -62,6 +65,7 @@ private:
     void ReportEosSeek0Event(int32_t appUid);
     void UpdateDfxInfo(const DfxEvent &event);
     void ReportMetricsEvent(const DfxEvent &event);
+    void ReportPrepareEvent(const DfxEvent &event);   
     std::string GetPerfStr(const bool needWaitAllData);
     static void ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessAudioLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
@@ -69,6 +73,7 @@ private:
     static void ProcessEosSeekEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessPerfInfoEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessMetricsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
+    static void ProcessPrepareEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     int64_t CalculateEventTimestamp(int64_t steadyMs);
     DfxEventHandleFunc metricsCallback_;
     std::string groupId_ {};
@@ -81,6 +86,10 @@ private:
     std::unordered_map<std::string, MainPerfData> perfDataMap_ {};
     std::atomic<int64_t> totalStallingDuration_{0};
     std::atomic<int64_t> totalStallingTimes_{0};
+    int32_t fileType_ = 0;
+    std::string videoMime_ {};    
+    std::string audioMime_ {};
+    std::string subtitleMime_ {};
 
     static const std::map<DfxEventType, DfxEventHandleFunc> DFX_EVENT_HANDLERS_;
 };

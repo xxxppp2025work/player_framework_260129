@@ -374,6 +374,21 @@ void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
     }
 }
 
+void HiPlayerImpl::SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+                                  const std::string& subtitleMime)
+{
+    if (dfxAgent_ != nullptr) {
+        dfxAgent_->SetPrePareInfo(videoMime, audioMime, subtitleMime);
+    }
+}
+
+void HiPlayerImpl::SetFileTypeInfo(int32_t fileType)
+{
+    if (dfxAgent_ != nullptr) {
+        dfxAgent_->SetFileTypeInfo(fileType);
+    }
+}
+
 void HiPlayerImpl::SetApiVersion(int32_t apiVersion)
 {
     apiVersion_ = apiVersion;
@@ -693,6 +708,7 @@ int32_t HiPlayerImpl::PrepareAsync()
     UpdatePlayerStateAndNotify();
     prepareDuration_ = GetCurrentMillisecond() - startTime;
     MEDIA_LOG_I("PrepareAsync End");
+    DfxTrackInfo(1);
     return TransStatus(ret);
 }
 
@@ -2272,6 +2288,35 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
     return TransStatus(Status::OK);
 }
 
+int32_t HiPlayerImpl::DfxTrackInfo(int32_t state)
+{
+    MEDIA_LOG_D("DfxTrackInfo in");
+    std::string mime;
+    std::string videoMime = "";
+    std::string audioMime = "";
+    std::string subtitleMime = "";
+    std::vector<std::shared_ptr<Meta>> streamMetaInfo = demuxer_->GetStreamMetaInfo();
+    for (size_t trackIndex = 0; trackIndex < streamMetaInfo.size(); trackIndex++) {
+        auto trackInfo = streamMetaInfo[trackIndex];
+        if (!(trackInfo->GetData(Tag::MIME_TYPE, mime)) || mime.find("invalid") == 0) {
+            MEDIA_LOG_W("Get MIME fail");
+            continue;
+        }
+        MEDIA_LOG_D("DfxTrackInfo: %{public}s", mime.c_str());
+        if (videoMime == "" && IsVideoMime(mime)) {
+            videoMime = mime;
+        }
+        if (audioMime == "" && IsAudioMime(mime)) {
+            audioMime = mime;
+        }
+        if (subtitleMime == "" && IsSubtitleMime(mime)) {
+            subtitleMime = mime;
+        }
+    }
+    SetPrepareInfo(videoMime, audioMime, subtitleMime);
+    HandleDfxEvent({"engine", DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, state});
+}
+
 int32_t HiPlayerImpl::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
 {
     int32_t width;
@@ -2822,6 +2867,11 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     demuxer_->SetCallerInfo(instanceId_, bundleName_);
     demuxer_->SetDumpFlag(isDump_);
     std::shared_ptr<Meta> globalMeta = demuxer_->GetGlobalMetaInfo();
+    FileType fileType = FileType::UNKNOW;
+    if (globalMeta != nullptr && globalMeta->GetData(Tag::MEDIA_FILE_TYPE, fileType)) {
+        MEDIA_LOG_D("DoSetSource getFileType: %{public}d", static_cast<int32_t>(fileType))；
+        SetFileTypeInfo(static_cast<int32_t>(fileType));
+    }
     if (ret == Status::OK && !MetaUtils::CheckFileType(globalMeta)) {
         MEDIA_LOG_W("0x%{public}06" PRIXPTR " SetSource unsupport", FAKE_POINTER(this));
         ret = Status::ERROR_INVALID_DATA;
@@ -3016,6 +3066,7 @@ void HiPlayerImpl::HandleErrorEvent(const Event& event)
 {
     int32_t errorCode = AnyCast<int32_t>(event.param);
     PlayerErrorType errorType = GetPlayerErrorType(event);
+    DfxTrackInfo(0);
     callbackLooper_.OnError(errorType, errorCode, event.description);
 }
 

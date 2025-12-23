@@ -15,6 +15,7 @@
 
 #define HST_LOG_TAG "DfxAgent"
 
+#include "nlohmann/json.hpp"
 #include "dfx_agent.h"
 #include "common/log.h"
 #include "common/media_source.h"
@@ -54,6 +55,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
     { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
     { DfxEventType::DFX_EVENT_STALLING, DfxAgent::ProcessMetricsEvent },
+    { DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, DfxAgent::ProcessMetricsEvent },
 };
 
 const std::unordered_map<std::string, bool> PERF_ITEM_NECESSITY = {
@@ -95,6 +97,30 @@ void DfxAgent::SetInstanceId(const std::string& instanceId)
         auto ptr = agent.lock();
         FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
         ptr->instanceId_ = instanceId;
+    });
+}
+
+void DfxAgent::SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+                                  const std::string& subtitleMime)
+    FALSE_RETURN(dfxTask_ != nullptr);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    dfxTask_->SubmitJobOnce([agent, videoMime, audioMime, subtitleMime] {
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        ptr->videoMime_ = videoMime;
+        ptr->audioMime_ = audioMime;
+        ptr->subtitleMime_ = subtitleMime;
+    });
+}
+
+void DfxAgent::SetFileTypeInfo(int32_t fileType)
+{
+    FALSE_RETURN(dfxTask_ != nullptr);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    dfxTask_->SubmitJobOnce([agent, fileType] {
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        ptr->instanceId_ = fileType;
     });
 }
  
@@ -222,6 +248,42 @@ void DfxAgent::ProcessMetricsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &
     auto agent = ptr.lock();
     FALSE_RETURN(agent != nullptr);
     agent->ReportMetricsEvent(event);
+}
+
+void DfxAgent::ProcessPrePareEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    agent->ReportPrePareEvent(event);
+}
+
+void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
+{
+    FALSE_RETURN(dfxTask_ != nullptr);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    int32_t state = AnyCast<int32_t>(event.param)
+    std::string msgStr = AnyCast<std::string>(event.param);
+    auto ptr = agent.lock();
+    FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+    nlohmann::json jsonObj = {{"state", state},
+                              {"fileType", ptr->fileType_},
+                              {"sourceType", static_cast<uint8_t>(ptr->sourceType_)},
+                              {"videoMime", ptr->videoMime_},
+                              {"audioMime", ptr->audioMime_},
+                              {"subTitleMime", ptr->subTitleMime_}}};
+    MEDIA_LOG_D("ReportPrePareEvent info: %{public}s", jsonObj.dump().c_str());
+
+    dfxTask_->SubmitJobOnce([agent, jsonObj] {
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
+            "MEDIAKIT_STATISTICS",
+            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC,
+            "SYSCAP", "avplayer",
+            "APP_NAME", ptr->appName_,
+            "INSTANCE_ID", ptr->instanceId_,
+            "API_CALL", jsonObj.dump());
+    });
 }
 
 void DfxAgent::UpdateDfxInfo(const DfxEvent &event)
