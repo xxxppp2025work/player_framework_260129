@@ -19,6 +19,7 @@
 #include "common/log.h"
 #include "common/media_source.h"
 #include "hisysevent.h"
+#include "format.h"
 
 namespace OHOS {
 namespace Media {
@@ -54,6 +55,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
     { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
     { DfxEventType::DFX_EVENT_STALLING, DfxAgent::ProcessMetricsEvent },
+    { DfxEventType::DFX_EVENT_PLAYBACK_STATISTICS, DfxAgent::ProcessPlaybackStatisticsEvent },
 };
 
 const std::unordered_map<std::string, bool> PERF_ITEM_NECESSITY = {
@@ -110,7 +112,7 @@ void DfxAgent::OnDfxEvent(const DfxEvent &event)
         handler(ptr, event);
     });
 }
- 
+//todo 卡顿上报用这个
 void DfxAgent::ReportLagEvent(int64_t lagDuration, const std::string& eventMsg)
 {
     FALSE_RETURN(dfxTask_ != nullptr);
@@ -300,18 +302,42 @@ void DfxAgent::ReportMetricsEvent(const DfxEvent &event)
             metricsCallback_(shared_from_this(), eventCopy);
         }
 
+        auto stage = std::string("Unknown");
         if (ts.timeDemuxerStart > (texpMs - TIME_S1_MS - TIME_S2_MS - TIME_S3_MS)) {
+            stage = "Loader";
             MEDIA_LOG_I("PLAYER_LAG stalling lag at loader stage.");
         }
         if (ts.timeDemuxerStart < (texpMs - TIME_S1_MS - TIME_S2_MS - TIME_S3_MS)) {
+            stage = "Demuxer";
             MEDIA_LOG_I("PLAYER_LAG stalling lag at demuxer stage.");
         }
         if (ts.timeDecoderStart < (texpMs - TIME_S2_MS - TIME_S3_MS)) {
+            stage = "Decoder";
             MEDIA_LOG_I("PLAYER_LAG stalling lag at decoder stage.");
         }
         if (ts.timeAVSyncStart < (texpMs - TIME_S3_MS)) {
+            stage = "AVSync";
             MEDIA_LOG_I("PLAYER_LAG stalling lag at AVSync stage.");
         }
+        std::weak_ptr<DfxAgent> agent = shared_from_this();
+        dfxTask_->SubmitJobOnce([agent, info, stage] {
+            MEDIA_LOG_I("Uploading stalling event.");
+            auto ptr = agent.lock();
+            FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+            HiSysEventWrite(
+                OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
+                "PLAYER_LAG",
+                OHOS::HiviewDFX::HiSysEvent::EventType::FAULT, 
+                "APP_NAME", ptr->appName_,
+                "INSTANCE_ID", ptr->instanceId_,
+                "EVENT_TYPE", "STALLING",
+                "TIMESTAMP", info.timeStamp,
+                "PLAYBACK_POSITION", info.playbackPosition,
+                "MEDIA_TYPE", info.details.at("MediaType"),
+                "STALL_DURATION", info.details.at("Duration"),
+                "STAGE", stage,
+                "MSG", "Stalling occurred in player.");
+        });
     }
 }
 
@@ -348,5 +374,60 @@ std::string DfxAgent::GetPerfStr(const bool needWaitAllData)
     needPrintPerfLog_ = !isAllDataReady;
     return (!isAllDataReady && needWaitAllData) ? waitFor : perfStr;
 }
+
+void DfxAgent::ProcessPlaybackStatisticsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+{
+    auto agent = ptr.lock();
+    FALSE_RETURN(agent != nullptr);
+    agent->ReportPlaybackStatisticsEvent(event);
+}
+
+void DfxAgent::ReportPlaybackStatisticsEvent(const DfxEvent &event)
+{
+    auto fmt = AnyCast<OHOS::Media::Format>(event.param);
+    uint32_t prepareDuration = 0;
+    uint32_t firstDownloadTime = 0;
+    uint32_t firstFrameDecapsulationTime = 0;
+    uint32_t playTotalDuration = 0;
+    uint32_t loadingCount = 0;
+    uint32_t totalLoadingTime = 0;
+    int64_t totalDownLoadBytes = 0;
+    fmt.GetUintValue("prepare_duration", prepareDuration);
+    fmt.GetUintValue("resource_connection_duration", firstDownloadTime);
+    fmt.GetUintValue("first_frame_decapsulation_duration", firstFrameDecapsulationTime);
+    fmt.GetUintValue("total_playback_time", playTotalDuration);
+    fmt.GetUintValue("loading_count", loadingCount);
+    fmt.GetUintValue("total_loading_time", totalLoadingTime);
+    fmt.GetLongValue("total_loading_Bytes", totalDownLoadBytes);
+    MEDIA_LOG_I("Playback Statistics: prepareDuration=%{public}d, firstDownloadTime=%{public}d"
+                ", firstFrameDecapsulationTime=%{public}d, playTotalDuration=%{public}d, loadingCount=%{public}d"
+                ", totalLoadingTime=%{public}d, totalDownLoadBytes=%{public}d",
+        prepareDuration, firstDownloadTime, firstFrameDecapsulationTime, playTotalDuration, loadingCount,
+        totalLoadingTime, totalDownLoadBytes);
+    std::weak_ptr<DfxAgent> agent = shared_from_this();
+    dfxTask_->SubmitJobOnce([agent, prepareDuration, firstDownloadTime, firstFrameDecapsulationTime, playTotalDuration,
+        loadingCount, totalLoadingTime, totalDownLoadBytes] {
+        MEDIA_LOG_I("Uploading get playback statistics event.");
+        auto ptr = agent.lock();
+        FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
+        auto ret = HiSysEventWrite(
+            OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
+            "PLAYER_LAG",
+            OHOS::HiviewDFX::HiSysEvent::EventType::FAULT,
+            "APP_NAME", ptr->appName_,
+            "INSTANCE_ID", ptr->instanceId_,
+            "EVENT_TYPE", "GET_PLAYBACK_STATISTICS",
+            "PREPARE_DURATION", prepareDuration,
+            "RESOURCE_CONNECTION_DURATION", firstDownloadTime,
+            "FIRST_FRAME_DECAPSULATION_DURATION", firstFrameDecapsulationTime,
+            "TOTAL_PLAYBACK_TIME", playTotalDuration,
+            "LOADING_COUNT", loadingCount,
+            "TOTAL_LOADING_TIME", totalLoadingTime,
+            "TOTAL_LOADING_BYTES", totalDownLoadBytes,
+            "MSG", "Get playback statistics in player.");
+        MEDIA_LOG_I("HiSysEventWrite returned %{public}d", ret);
+    });
+}
+
 }  // namespace Media
 }  // namespace OHOS
