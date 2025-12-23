@@ -1287,6 +1287,17 @@ void HiPlayerImpl::AppendPlayerMediaInfo()
 int32_t HiPlayerImpl::Reset()
 {
     MediaTrace trace("HiPlayerImpl::Reset");
+    MEDIA_LOG_I("Reset in");
+    auto dfxReportGuard = std::shared_ptr<void>(nullptr, [this](void *) {
+        if (dfxAgent_ == nullptr) {
+            MEDIA_LOG_E("dfxAgent_ is null, return.");
+            return;
+        }
+        Format fmt;
+        GetPlaybackStatisticMetrics(fmt);
+        DfxEvent event{"PLAYBACK_STATISTICS", DfxEventType::DFX_EVENT_PLAYBACK_STATISTICS, fmt};
+        dfxAgent_->OnDfxEvent(event);
+    });
     if (pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         return TransStatus(Status::OK);
     }
