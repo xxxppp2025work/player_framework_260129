@@ -866,6 +866,7 @@ int32_t PlayerServer::OnReset()
     }
 
     MEDIA_LOGD("PlayerServer OnReset in");
+	config_.speedRate = 1.0f;
     taskMgr_.ClearAllTask();
     auto idleTask = std::make_shared<TaskHandler<void>>([this]() {
         ChangeState(idleState_);
