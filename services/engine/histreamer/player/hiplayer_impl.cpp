@@ -1300,6 +1300,11 @@ int32_t HiPlayerImpl::Reset()
         dfxAgent_->SetSourceType(PlayerDfxSourceType::DFX_SOURCE_TYPE_UNKNOWN);
         dfxAgent_->ResetAgent();
     }
+    Format fmt;
+    GetPlaybackStatisticMetrics(fmt);
+    //todo 填一个字符串
+    DfxEvent event{"", DfxEventType::DFX_EVENT_PLAYBACK_STATISTICS, fmt};
+    dfxAgent_->OnDfxEvent(event);
     OnStateChanged(PlayerStateId::STOPPED);
     return ret;
 }
