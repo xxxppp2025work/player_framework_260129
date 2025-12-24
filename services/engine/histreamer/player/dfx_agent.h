@@ -50,7 +50,7 @@ public:
     void GetTotalStallingDuration(int64_t* duration);
     void GetTotalStallingTimes(int64_t* times);
     void SetFileTypeInfo(int32_t fileType);
-    void SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+    void SetPrepareInfo(const std::string& videoMime, const std::string& audioMime,
                                   const std::string& subtitleMime);
 
     struct AVMetricsEvent {
