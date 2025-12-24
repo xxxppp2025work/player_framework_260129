@@ -120,7 +120,7 @@ void DfxAgent::SetFileTypeInfo(int32_t fileType)
     dfxTask_->SubmitJobOnce([agent, fileType] {
         auto ptr = agent.lock();
         FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
-        ptr->instanceId_ = fileType;
+        ptr->fileType_ = fileType;
     });
 }
  
