@@ -708,7 +708,7 @@ int32_t HiPlayerImpl::PrepareAsync()
     UpdatePlayerStateAndNotify();
     prepareDuration_ = GetCurrentMillisecond() - startTime;
     MEDIA_LOG_I("PrepareAsync End");
-    DfxTrackInfo(1);
+    DfxTrackInfo();
     return TransStatus(ret);
 }
 
