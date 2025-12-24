@@ -2257,6 +2257,32 @@ int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "engine is nullptr");
     MEDIA_LOGD("PlayerServer::SetPlaybackStrategy mutedMediaType is: %{public}d", playbackStrategy.mutedMediaType);
     MEDIA_LOGD("SetPlaybackStrategy keepDecodingOnmute is: %{public}d ", playbackStrategy.keepDecodingOnMute);
+
+    MEDIA_LOGI("SetPlaybackStrategy preferredWidth = %{public}u, preferredHeight = %{public}u",
+        playbackStrategy.preferredWidth, playbackStrategy.preferredHeight);
+    MEDIA_LOGI("SetPlaybackStrategy preferredBufferDuration = %{public}u",
+        playbackStrategy.preferredBufferDuration);
+    MEDIA_LOGI("SetPlaybackStrategy preferredBufferDurationForPlaying = %{public}.2f",
+        playbackStrategy.preferredBufferDurationForPlaying);
+    MEDIA_LOGI("SetPlaybackStrategy thresholdForAutoQuickPlay = %{public}.2f",
+        playbackStrategy.thresholdForAutoQuickPlay);
+    MEDIA_LOGI("SetPlaybackStrategy preferredHdr = %{public}d",
+        playbackStrategy.preferredHdr);
+    MEDIA_LOGI("SetPlaybackStrategy showFirstFrameOnPrepare = %{public}d",
+        playbackStrategy.showFirstFrameOnPrepare);
+    MEDIA_LOGI("SetPlaybackStrategy enableSuperResolution = %{public}d",
+        playbackStrategy.enableSuperResolution);
+    MEDIA_LOGI("SetPlaybackStrategy enableCameraPostprocessing = %{public}d",
+        playbackStrategy.enableCameraPostprocessing);
+    MEDIA_LOGI("SetPlaybackStrategy mutedMediaType is: %{public}d",
+        playbackStrategy.mutedMediaType);
+    MEDIA_LOGI("SetPlaybackStrategy preferredAudioLanguage = %{public}s",
+        playbackStrategy.preferredAudioLanguage.c_str());
+    MEDIA_LOGI("SetPlaybackStrategy preferredSubtitleLanguage = %{public}s",
+        playbackStrategy.preferredSubtitleLanguage.c_str());
+    MEDIA_LOGI("SetPlaybackStrategy keepDecodingOnmute is: %{public}d ",
+        playbackStrategy.keepDecodingOnMute);
+
     mutedMediaType_ = playbackStrategy.mutedMediaType;
     return playerEngine_->SetPlaybackStrategy(playbackStrategy);
 }
