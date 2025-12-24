@@ -250,7 +250,7 @@ void DfxAgent::ProcessMetricsEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &
     agent->ReportMetricsEvent(event);
 }
 
-void DfxAgent::ProcessPrePareEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
+void DfxAgent::ProcessPrepareEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event)
 {
     auto agent = ptr.lock();
     FALSE_RETURN(agent != nullptr);
