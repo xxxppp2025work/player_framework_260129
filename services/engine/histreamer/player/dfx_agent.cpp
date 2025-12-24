@@ -270,7 +270,7 @@ void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
                               {"sourceType", static_cast<uint8_t>(ptr->sourceType_)},
                               {"videoMime", ptr->videoMime_},
                               {"audioMime", ptr->audioMime_},
-                              {"subTitleMime", ptr->subTitleMime_}}};
+                              {"subTitleMime", ptr->subtitleMime_}}};
     MEDIA_LOG_D("ReportPrePareEvent info: %{public}s", jsonObj.dump().c_str());
 
     dfxTask_->SubmitJobOnce([agent, jsonObj] {
