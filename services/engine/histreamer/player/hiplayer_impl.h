@@ -346,7 +346,7 @@ private:
     void MetricsUpdateDuration();
     void DfxTrackInfo(int32_t state);
     void SetFileTypeInfo(int32_t fileType);
-    void SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+    void SetPrepareInfo(const std::string& videoMime, const std::string& audioMime,
                                   const std::string& subtitleMime);
 
     bool isNetWorkPlay_ = false;
