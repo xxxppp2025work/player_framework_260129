@@ -36,15 +36,15 @@ std::string TimeFormatUtils::FormatDateTimeByTimeZone(const std::string &iso8601
     if (iso8601Str.empty()) {
         return iso8601Str;
     }
-    std::regex pattern(R"((\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?(((\+|-)\d{4})|Z|((\+|-)\d{2}:\d{2}))?)");
+    std::regex pattern(
+        R"((\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?(((\+|-)\d{4})|Z|((\+|-)\d{2}:\d{2}))?)");
     std::smatch match;
     if (!std::regex_match(iso8601Str, match, pattern)) {
         return iso8601Str;  // not standard ISO8601 type string
     }
 
     std::istringstream iss(iso8601Str);
-    std::tm tm;
-    tm.tm_isdst = -1;
+    std::tm tm{.tm_isdst = -1};
     if (!(iss >> std::get_time(&tm, "%Y-%m-%dT%H:%M:%S"))) {
         return iso8601Str;  // cant prase time
     }
