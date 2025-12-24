@@ -1154,6 +1154,25 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
     }
     MEDIA_LOGD("PlayerServer GetPlaybackInfo in");
     int32_t ret = playerEngine_->GetPlaybackInfo(playbackInfo);
+
+    const char* serverIp = nullptr;
+    int32_t isDownloading = 0;
+    int64_t bufferDuration = -1;
+    int64_t downloadRate = -1;
+    int64_t avgDownloadRate = -1;
+
+    GetStringValue("server_ip_address", &serverIp);
+    GetIntValue("is_downloading", &isDownloading);
+    GetLongValue("buffer_duration", &bufferDuration);
+    GetLongValue("download_rate", &downloadRate);
+    GetLongValue("average_download_rate", &avgDownloadRate);
+
+    LOG("PlayerServer GetPlaybackInfo serverIp: %{public}s", serverIp);
+    LOG("PlayerServer GetPlaybackInfo isDownloading: %{public}d", isDownloading);
+    LOG("PlayerServer GetPlaybackInfo bufferDuration: %{public}ld", bufferDuration);
+    LOG("PlayerServer GetPlaybackInfo downloadRate: %{public}ld", downloadRate);
+    LOG("PlayerServer GetPlaybackInfo avgDownloadRate: %{public}ld", avgDownloadRate);
+
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetPlaybackInfo Failed!");
     return MSERR_OK;
 }
