@@ -1167,7 +1167,7 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
     playbackInfo.GetLongValue("download_rate", downloadRate);
     playbackInfo.GetLongValue("average_download_rate", avgDownloadRate);
 
-    MEDIA_LOGI("PlayerServer GetPlaybackInfo serverIp: %{public}s", serverIp);
+    MEDIA_LOGI("PlayerServer GetPlaybackInfo serverIp: %{public}s", serverIp.c_str());
     MEDIA_LOGI("PlayerServer GetPlaybackInfo isDownloading: %{public}d", isDownloading);
     MEDIA_LOGI("PlayerServer GetPlaybackInfo bufferDuration: %{public}ld", bufferDuration);
     MEDIA_LOGI("PlayerServer GetPlaybackInfo downloadRate: %{public}ld", downloadRate);
