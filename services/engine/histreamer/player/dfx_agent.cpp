@@ -55,7 +55,7 @@ const std::map<DfxEventType, DfxEventHandleFunc> DfxAgent::DFX_EVENT_HANDLERS_ =
     { DfxEventType::DFX_INFO_PLAYER_EOS_SEEK, DfxAgent::ProcessEosSeekEvent },
     { DfxEventType::DFX_INFO_PERF_REPORT, DfxAgent::ProcessPerfInfoEvent },
     { DfxEventType::DFX_EVENT_STALLING, DfxAgent::ProcessMetricsEvent },
-    { DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, DfxAgent::ProcessMetricsEvent },
+    { DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, DfxAgent::ProcessPrepareEvent },
 };
 
 const std::unordered_map<std::string, bool> PERF_ITEM_NECESSITY = {
