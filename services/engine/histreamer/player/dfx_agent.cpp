@@ -262,7 +262,6 @@ void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
     FALSE_RETURN(dfxTask_ != nullptr);
     std::weak_ptr<DfxAgent> agent = shared_from_this();
     int32_t state = AnyCast<int32_t>(event.param)
-    std::string msgStr = AnyCast<std::string>(event.param);
     auto ptr = agent.lock();
     FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
     nlohmann::json jsonObj = {{"state", state},
