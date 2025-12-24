@@ -2315,7 +2315,7 @@ void HiPlayerImpl::DfxTrackInfo()
         }
     }
     SetPrepareInfo(videoMime, audioMime, subtitleMime);
-    HandleDfxEvent({"engine", DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, state});
+    HandleDfxEvent({"engine", DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, 1});
 }
 
 int32_t HiPlayerImpl::GetSarVideoWidth(std::shared_ptr<Meta> trackInfo)
