@@ -374,11 +374,11 @@ void HiPlayerImpl::SetInstancdId(uint64_t instanceId)
     }
 }
 
-void HiPlayerImpl::SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+void HiPlayerImpl::SetPrepareInfo(const std::string& videoMime, const std::string& audioMime,
                                   const std::string& subtitleMime)
 {
     if (dfxAgent_ != nullptr) {
-        dfxAgent_->SetPrePareInfo(videoMime, audioMime, subtitleMime);
+        dfxAgent_->SetPrepareInfo(videoMime, audioMime, subtitleMime);
     }
 }
 
