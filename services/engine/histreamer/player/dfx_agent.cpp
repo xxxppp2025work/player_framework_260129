@@ -100,7 +100,7 @@ void DfxAgent::SetInstanceId(const std::string& instanceId)
     });
 }
 
-void DfxAgent::SetPrePareInfo(const std::string& videoMime, const std::string& audioMime,
+void DfxAgent::SetPrepareInfo(const std::string& videoMime, const std::string& audioMime,
                                   const std::string& subtitleMime)
     FALSE_RETURN(dfxTask_ != nullptr);
     std::weak_ptr<DfxAgent> agent = shared_from_this();
