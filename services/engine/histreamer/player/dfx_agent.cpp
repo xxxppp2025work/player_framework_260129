@@ -266,11 +266,11 @@ void DfxAgent::ReportPrepareEvent(const DfxEvent &event)
     auto ptr = agent.lock();
     FALSE_RETURN_MSG(ptr != nullptr, "DfxAgent is released");
     nlohmann::json jsonObj = {{"state", state},
-                              {"fileType", ptr->fileType_},
                               {"sourceType", static_cast<uint8_t>(ptr->sourceType_)},
+                              {"fileType", ptr->fileType_},
                               {"videoMime", ptr->videoMime_},
                               {"audioMime", ptr->audioMime_},
-                              {"subtitleMime", ptr->subtitleMime_}}};
+                              {"subtitleMime", ptr->subtitleMime_}};
     MEDIA_LOG_D("ReportPrepareEvent info: %{public}s", jsonObj.dump().c_str());
 
     dfxTask_->SubmitJobOnce([agent, jsonObj] {
