@@ -2869,7 +2869,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     std::shared_ptr<Meta> globalMeta = demuxer_->GetGlobalMetaInfo();
     FileType fileType = FileType::UNKNOW;
     if (globalMeta != nullptr && globalMeta->GetData(Tag::MEDIA_FILE_TYPE, fileType)) {
-        MEDIA_LOG_D("DoSetSource getFileType: %{public}d", static_cast<int32_t>(fileType))；
+        MEDIA_LOG_D("DoSetSource getFileType: %{public}d", static_cast<int32_t>(fileType));
         SetFileTypeInfo(static_cast<int32_t>(fileType));
     }
     if (ret == Status::OK && !MetaUtils::CheckFileType(globalMeta)) {
