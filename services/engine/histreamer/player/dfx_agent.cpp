@@ -254,10 +254,10 @@ void DfxAgent::ProcessPrepareEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &
 {
     auto agent = ptr.lock();
     FALSE_RETURN(agent != nullptr);
-    agent->ReportPrePareEvent(event);
+    agent->ReportPrepareEvent(event);
 }
 
-void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
+void DfxAgent::ReportPrepareEvent(const DfxEvent &event)
 {
     FALSE_RETURN(dfxTask_ != nullptr);
     std::weak_ptr<DfxAgent> agent = shared_from_this();
@@ -270,7 +270,7 @@ void DfxAgent::ReportPrePareEvent(const DfxEvent &event)
                               {"videoMime", ptr->videoMime_},
                               {"audioMime", ptr->audioMime_},
                               {"subTitleMime", ptr->subtitleMime_}}};
-    MEDIA_LOG_D("ReportPrePareEvent info: %{public}s", jsonObj.dump().c_str());
+    MEDIA_LOG_D("ReportPrepareEvent info: %{public}s", jsonObj.dump().c_str());
 
     dfxTask_->SubmitJobOnce([agent, jsonObj] {
         auto ptr = agent.lock();
