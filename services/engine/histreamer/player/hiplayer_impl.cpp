@@ -2288,7 +2288,7 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
     return TransStatus(Status::OK);
 }
 
-int32_t HiPlayerImpl::DfxTrackInfo(int32_t state)
+void HiPlayerImpl::DfxTrackInfo(int32_t state)
 {
     MEDIA_LOG_D("DfxTrackInfo in");
     std::string mime;
