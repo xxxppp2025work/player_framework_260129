@@ -2288,13 +2288,14 @@ int32_t HiPlayerImpl::GetVideoTrackInfo(std::vector<Format>& videoTrack)
     return TransStatus(Status::OK);
 }
 
-void HiPlayerImpl::DfxTrackInfo(int32_t state)
+void HiPlayerImpl::DfxTrackInfo()
 {
     MEDIA_LOG_D("DfxTrackInfo in");
     std::string mime;
     std::string videoMime = "";
     std::string audioMime = "";
     std::string subtitleMime = "";
+    FALSE_RETURN(demuxer_ != nullptr);
     std::vector<std::shared_ptr<Meta>> streamMetaInfo = demuxer_->GetStreamMetaInfo();
     for (size_t trackIndex = 0; trackIndex < streamMetaInfo.size(); trackIndex++) {
         auto trackInfo = streamMetaInfo[trackIndex];
@@ -3066,7 +3067,7 @@ void HiPlayerImpl::HandleErrorEvent(const Event& event)
 {
     int32_t errorCode = AnyCast<int32_t>(event.param);
     PlayerErrorType errorType = GetPlayerErrorType(event);
-    DfxTrackInfo(0);
+    HandleDfxEvent({"engine", DfxEventType::DFX_INFO_PLAYER_PREPARE_REPORT, 0});
     callbackLooper_.OnError(errorType, errorCode, event.description);
 }
 
