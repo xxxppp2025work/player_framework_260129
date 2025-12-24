@@ -1161,11 +1161,11 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
     int64_t downloadRate = -1;
     int64_t avgDownloadRate = -1;
 
-    GetStringValue("server_ip_address", &serverIp);
-    GetIntValue("is_downloading", &isDownloading);
-    GetLongValue("buffer_duration", &bufferDuration);
-    GetLongValue("download_rate", &downloadRate);
-    GetLongValue("average_download_rate", &avgDownloadRate);
+    playbackInfo.GetStringValue("server_ip_address", &serverIp);
+    playbackInfo.GetIntValue("is_downloading", &isDownloading);
+    playbackInfo.GetLongValue("buffer_duration", &bufferDuration);
+    playbackInfo.GetLongValue("download_rate", &downloadRate);
+    playbackInfo.GetLongValue("average_download_rate", &avgDownloadRate);
 
     LOG("PlayerServer GetPlaybackInfo serverIp: %{public}s", serverIp);
     LOG("PlayerServer GetPlaybackInfo isDownloading: %{public}d", isDownloading);
