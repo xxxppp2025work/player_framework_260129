@@ -1169,9 +1169,9 @@ int32_t PlayerServer::GetPlaybackInfo(Format &playbackInfo)
 
     MEDIA_LOGI("PlayerServer GetPlaybackInfo serverIp: %{public}s", serverIp.c_str());
     MEDIA_LOGI("PlayerServer GetPlaybackInfo isDownloading: %{public}d", isDownloading);
-    MEDIA_LOGI("PlayerServer GetPlaybackInfo bufferDuration: %{public}ld", bufferDuration);
-    MEDIA_LOGI("PlayerServer GetPlaybackInfo downloadRate: %{public}ld", downloadRate);
-    MEDIA_LOGI("PlayerServer GetPlaybackInfo avgDownloadRate: %{public}ld", avgDownloadRate);
+    MEDIA_LOGI("PlayerServer GetPlaybackInfo bufferDuration: %{public}lld", bufferDuration);
+    MEDIA_LOGI("PlayerServer GetPlaybackInfo downloadRate: %{public}lld", downloadRate);
+    MEDIA_LOGI("PlayerServer GetPlaybackInfo avgDownloadRate: %{public}lld", avgDownloadRate);
 
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine GetPlaybackInfo Failed!");
     return MSERR_OK;
