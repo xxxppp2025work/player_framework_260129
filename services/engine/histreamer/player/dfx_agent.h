@@ -65,7 +65,7 @@ private:
     void ReportEosSeek0Event(int32_t appUid);
     void UpdateDfxInfo(const DfxEvent &event);
     void ReportMetricsEvent(const DfxEvent &event);
-    void ReportPrepareEvent(const DfxEvent &event);   
+    void ReportPrepareEvent(const DfxEvent &event);
     std::string GetPerfStr(const bool needWaitAllData);
     static void ProcessVideoLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
     static void ProcessAudioLagEvent(std::weak_ptr<DfxAgent> ptr, const DfxEvent &event);
@@ -87,7 +87,7 @@ private:
     std::atomic<int64_t> totalStallingDuration_{0};
     std::atomic<int64_t> totalStallingTimes_{0};
     int32_t fileType_ = 0;
-    std::string videoMime_ {};    
+    std::string videoMime_ {};
     std::string audioMime_ {};
     std::string subtitleMime_ {};
 
