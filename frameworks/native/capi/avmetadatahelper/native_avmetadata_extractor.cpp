@@ -359,8 +359,6 @@ OH_AVErrCode OH_AVMetadataExtractor_FetchFrameByTime(OH_AVMetadataExtractor* ext
 OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *extractor, uint32_t index)
 {
     CHECK_AND_RETURN_RET_LOG(extractor != nullptr, nullptr, "input extractor is nullptr");
-    OH_AVFormat *avFormat = new (std::nothrow) OH_AVFormat();
-    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "OH_AVFormat is nullptr");
     struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, nullptr,
                              "aVMetadataHelper_ is nullptr");
@@ -380,6 +378,10 @@ OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *
 
     bool checkIndex = static_cast<size_t>(index) < trackInfoVec.size();
     CHECK_AND_RETURN_RET_LOG(checkIndex, nullptr, "index out of range");
+
+    OH_AVFormat *avFormat = new (std::nothrow) OH_AVFormat();
+    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "OH_AVFormat is nullptr");
+
     Format format = trackInfoVec.at(index);
     avFormat->format_ = format;
 
@@ -389,8 +391,6 @@ OH_AVFormat *OH_AVMetadataExtractor_GetTrackDescription(OH_AVMetadataExtractor *
 OH_AVFormat *OH_AVMetadataExtractor_GetCustomInfo(OH_AVMetadataExtractor *extractor)
 {
     CHECK_AND_RETURN_RET_LOG(extractor != nullptr, nullptr, "input extractor is nullptr");
-    OH_AVFormat *avFormat = new (std::nothrow) OH_AVFormat();
-    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "OH_AVFormat is nullptr");
     struct AVMetadataExtractorObject *extractorObj = reinterpret_cast<AVMetadataExtractorObject *>(extractor);
     CHECK_AND_RETURN_RET_LOG(extractorObj->aVMetadataHelper_ != nullptr, nullptr,
                              "aVMetadataHelper_ is nullptr");
@@ -409,8 +409,15 @@ OH_AVFormat *OH_AVMetadataExtractor_GetCustomInfo(OH_AVMetadataExtractor *extrac
     CHECK_AND_RETURN_RET_LOG(res, nullptr, "GetData failed, key %{public}s", key.c_str());
     CHECK_AND_RETURN_RET_LOG(customData != nullptr, nullptr, "customData == nullptr");
 
+    OH_AVFormat *avFormat = new (std::nothrow) OH_AVFormat();
+    CHECK_AND_RETURN_RET_LOG(avFormat != nullptr, nullptr, "OH_AVFormat is nullptr");
+
     auto ret = avFormat->format_.SetMeta(customData);
-    CHECK_AND_RETURN_RET_LOG(ret, nullptr, "AvMetadata set failed");
+    if (!ret) {
+        MEDIA_LOGE("AvMetadata set failed");
+        OH_AVFormat_Destroy(avFormat);
+        return nullptr;
+    }
     return avFormat;
 }
 
