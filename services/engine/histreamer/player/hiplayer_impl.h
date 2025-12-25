@@ -347,7 +347,7 @@ private:
     void DfxTrackInfo();
     void SetFileTypeInfo(int32_t fileType);
     void SetPrepareInfo(const std::string& videoMime, const std::string& audioMime,
-                                  const std::string& subtitleMime);
+                        const std::string& subtitleMime);
 
     bool isNetWorkPlay_ = false;
     bool isDump_ = false;
