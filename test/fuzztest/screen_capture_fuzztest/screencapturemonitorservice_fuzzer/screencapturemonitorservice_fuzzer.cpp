@@ -18,7 +18,6 @@
 #include "string_ex.h"
 #include "directory_ex.h"
 #include <unistd.h>
-#include "media_server.h"
 #include "test_template.h"
 #include "screencapturemonitorservice_fuzzer.h"
 #include "i_standard_screen_capture_monitor_service.h"
