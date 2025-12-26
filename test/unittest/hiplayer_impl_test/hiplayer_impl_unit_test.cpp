@@ -1646,5 +1646,19 @@ HWTEST_F(HiplayerImplUnitTest, SetBuffering_004, TestSize.Level0)
     // 3. Verify the result
     EXPECT_EQ(ret, MSERR_OK);
 }
+
+/**
+* @tc.name    : Test SetPlayRangeWithMode
+* @tc.number  : SetPlayRangeWithMode_006
+* @tc.desc    : Test pipelineStates_ == PLAYER_PLAYBACK_COMPLETE
+*/
+HWTEST_F(HiplayerImplUnitTest, SetPlayRangeWithMode_006, TestSize.Level0)
+{
+    int64_t start = -2;
+    int64_t end = -1;
+    PlayerSeekMode mode = PlayerSeekMode::SEEK_NEXT_SYNC;
+    hiplayer_->pipelineStates_ = PlayerStates::PLAYER_PLAYBACK_COMPLETE;
+    EXPECT_EQ(hiplayer_->SetPlayRangeWithMode(start, end, mode), MSERR_INVALID_VAL);
+}
 } // namespace Media
 } // namespace OHOS

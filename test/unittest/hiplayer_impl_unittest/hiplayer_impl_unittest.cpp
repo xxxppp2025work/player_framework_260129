@@ -53,6 +53,9 @@ std::vector<std::tuple<std::string, int32_t, std::string, PlayerErrorType>> g_er
         PlayerErrorType::AUD_OUTPUT_ERR},
     {"channel isn't supported", MSERR_UNSUPPORT_AUD_CHANNEL_NUM, "channel_num", PlayerErrorType::AUD_OUTPUT_ERR},
     {"sampleFmt isn't supported", MSERR_UNSUPPORT_AUD_PARAMS, "sample_format", PlayerErrorType::AUD_OUTPUT_ERR}};
+
+const std::string MEDIA_ROOT = "file:///data/test/";
+const std::string VIDEO_FILE1 = MEDIA_ROOT + "H264_AAC.mp4";
 }
 
 void PlayHiplayerImplUnitTest::SetUpTestCase(void)
@@ -1061,6 +1064,50 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ReportAllErrorEvents_001, TestSize.Leve
         EXPECT_EQ(std::get<1>(actualEvents[i]), std::get<1>(g_errorEvents[i]));
         EXPECT_EQ(std::get<2>(actualEvents[i]), std::get<2>(g_errorEvents[i]));
     }
+}
+
+/**
+* @tc.name    : Test DoSetMediaSource
+* @tc.number  : PHIUT_DoSetMediaSource_001
+* @tc.desc    : Test dataSrc_ != nullptr
+*/
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_DoSetMediaSource_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    std::shared_ptr<IMediaDataSource> mockDataSrc;
+    hiplayer_->dataSrc_ = mockDataSrc;
+    Status ret = Status::ERROR_UNKNOWN;
+    hiplayer_->DoSetMediaSource(ret);
+    EXPECT_NE(ret, Status::OK);
+}
+
+/**
+* @tc.name    : Test DoSetMediaSource
+* @tc.number  : PHIUT_DoSetMediaSource_002
+* @tc.desc    : Test sourceLoader_ != nullptr
+*/
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_DoSetMediaSource_002, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    hiplayer_->dataSrc_ = nullptr;
+    std::shared_ptr<IMediaSourceLoader> mockSourceLoader;
+    hiplayer_->sourceLoader_ = mockSourceLoader;
+    hiplayer_->url_ = VIDEO_FILE1;
+    Status ret = Status::ERROR_UNKNOWN;
+    hiplayer_->DoSetMediaSource(ret);
+    EXPECT_EQ(ret, Status::OK);
+}
+
+/**
+* @tc.name    : Test UpdatePlayerStateAndNotify
+* @tc.number  : PHIUT_UpdatePlayerStateAndNotify_001
+* @tc.desc    : Test durationMs_ <= 0
+*/
+HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_UpdatePlayerStateAndNotify_001, TestSize.Level0)
+{
+    ASSERT_NE(hiplayer_, nullptr);
+    hiplayer_->UpdatePlayerStateAndNotify();
+    EXPECT_EQ(hiplayer_->durationMs_, -1);
 }
 } // namespace Media
 } // namespace OHOS
