@@ -163,7 +163,7 @@ ohos_unittest("monitor_server_unittest") {
       "camera_framework:camera_framework",
       "data_share:datashare_common",
       "data_share:datashare_consumer",
-      "media_library:media_library",
+      "media_library:media_library_camera_helper",
       "media_library:media_library_manager",
       "samgr:samgr_proxy",
     ]
