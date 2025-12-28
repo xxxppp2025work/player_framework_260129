@@ -53,7 +53,7 @@ private:
     void CreateUrlDir();
     void RequestData(const std::shared_ptr<LoadingRequest>& request, int64_t start, int64_t length);
     void DownloadUnsupportRangeAndCache(int64_t uuid, int64_t requestedOffset, int64_t requestedLength, const std::weak_ptr<CustomLoaderCallback>& weakThis);
-
+    void Redownload(int64_t uuid, int64_t requestedOffset, int64_t requestedLength, const std::weak_ptr<CustomLoaderCallback>& weakThis);
     std::string url_;
     std::string urlDir_;
     int64_t uuid_;
@@ -63,9 +63,9 @@ private:
     std::shared_ptr<Task> interruptedTask_;
     std::shared_ptr<StreamCacheManager> cacheManager_;
     std::shared_ptr<FileCacheManager> fileCacheManager_;
-    std::shared_ptr<HttpHeaderParser> headParser_;
+    std::shared_ptr<HttpHeaderParser> headerParser_;
     std::shared_ptr<RequestHandler> requestHandler_;
-    std::map<std::string, std::string> headMap_;
+    std::map<std::string, std::string> headerMap_;
     std::string path_;
     std::string type_;
     int64_t size_ = -1;
@@ -93,5 +93,3 @@ private:
 } // namespace Media
 } // namespace OHOS
 #endif // CUSTOM_LOADER_CALLBACK_H
-
- 
