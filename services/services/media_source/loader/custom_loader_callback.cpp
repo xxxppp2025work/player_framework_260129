@@ -185,7 +185,7 @@ void CustomLoaderCallback::DownloadUnsupportRangeAndCache(int64_t uuid, int64_t 
 
 size_t CustomLoaderCallback::RxBodyDataUnsupportRangeAndCache(void* buffer, size_t size, size_t nitems, void* userParam)
 {
-    auto download = static_cast<CustomLoaderCallback*>(userParam);
+    auto downloader = static_cast<CustomLoaderCallback*>(userParam);
     pthread_mutex_lock(&downloader->mutex);
     size_t dataLen = size * nitems;
     uint8_t* tempBuffer = static_cast<uint8_t*>(buffer);
@@ -231,7 +231,7 @@ void CustomLoaderCallback::Redownload(int64_t requestedOffset, int64_t requested
         self->requestHandler_->GetClient()->Deinit();
         self->requestHandler_->SetClient(nullptr);
         self->isInterruptedNewDownLoad_ = true;
-    })
+    });
     task_->SubmitJobOnce([weakThis] {
         auto self = weakThis.lock();
         if (!self) {
@@ -242,7 +242,7 @@ void CustomLoaderCallback::Redownload(int64_t requestedOffset, int64_t requested
         self->isDownload_ = true;
         self->data_size = 0;
         self->cacheOffset_ = 0;
-        menset(self->buffer_, 0, SHARD_SIZE);
+        memset(self->buffer_, 0, SHARD_SIZE);
         auto client = Plugins::HttpPlugin::NetworkClient::GetInstance(&RxHeaderData, &RxBodyDataUnsupportRangeAndCache, self.get());
         client->Init();
         self->requestHandler_->SetClient(client);
