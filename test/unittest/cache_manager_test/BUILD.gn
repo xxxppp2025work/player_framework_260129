@@ -29,7 +29,7 @@ ohos_unittest("cache_manager_test") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
     "$MEDIA_PLAYER_ROOT_DIR/services/engine/common/recorder_profiles",
     "$MEDIA_PLAYER_ROOT_DIR/services/dfx",
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/player/client",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader",
   ]
 
   cflags = [
