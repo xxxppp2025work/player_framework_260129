@@ -11,7 +11,8 @@ namespace {
 RequestHandler::RequestHandler(std::shared_ptr<Plugins::HttpPlugin::NetworkClient> client): client_(client) {}
 
 void RequestHandler::Request(int64_t start, int64_t length, const std::string& url,
-    const std::map<std::string, std::string>& headers, std::shared_ptr<LoadingRequest> request, int64_t uuid) {
+    const std::map<std::string, std::string>& headers, std::shared_ptr<LoadingRequest> request, int64_t uuid)
+{
     request_ = request;
     uuid_ = uuid;
 
@@ -38,13 +39,15 @@ void RequestHandler::Request(int64_t start, int64_t length, const std::string& u
     client_->RequestData(start, length, sourceInfo, handleResponseCb);
 }
 
-void RequestHandler::OnHeaderReceived(void* buffer, size_t size, size_t nitems) {
+void RequestHandler::OnHeaderReceived(void* buffer, size_t size, size_t nitems)
+{
     MEDIA_LOG_I("RequestHandler::OnHeaderReceived");
     size_t dataLen = size * nitems;
     headerParser_->PutValueToMap(headerMap_, buffer, dataLen);
 }
 
-void RequestHandler::OnBodyReceived(void* buffer, size_t size, size_t nitems) {
+void RequestHandler::OnBodyReceived(void* buffer, size_t size, size_t nitems)
+{
     MEDIA_LOG_I("RequestHandler::OnBodyReceived");
 
     std::string dataPath = urlDir_ + "/" + path_ + ".data";
@@ -60,54 +63,67 @@ void RequestHandler::OnBodyReceived(void* buffer, size_t size, size_t nitems) {
     }
 }
 
-void RequestHandler::SetIsFirstCallback(bool isFirst) {
+void RequestHandler::SetIsFirstCallback(bool isFirst)
+{
     isFirstCallback_.store(isFirst);
 }
 
-void RequestHandler::SetPath(const std::string& path) {
+void RequestHandler::SetPath(const std::string& path)
+{
     path_ = path;
 }
 
-void RequestHandler::SetUrlDir(const std::string& urlDir) {
+void RequestHandler::SetUrlDir(const std::string& urlDir)
+{
     urlDir_ = urlDir;
 }
 
-void RequestHandler::SetCacheManager(std::shared_ptr<StreamCacheManager> cacheManager) {
+void RequestHandler::SetCacheManager(std::shared_ptr<StreamCacheManager> cacheManager)
+{
     cacheManager_ = cacheManager;
 }
 
-void RequestHandler::SetFileCacheManager(std::shared_ptr<FileCacheManager> fileCacheManager) {
+void RequestHandler::SetFileCacheManager(std::shared_ptr<FileCacheManager> fileCacheManager)
+{
     fileCacheManager_ = fileCacheManager;
 }
 
-void RequestHandler::SetHeaderParser(std::shared_ptr<HttpHeaderParser> parser) {
+void RequestHandler::SetHeaderParser(std::shared_ptr<HttpHeaderParser> parser)
+{
     headerParser_ = parser;
 }
 
-std::map<std::string, std::string> RequestHandler::GetHeaders() const {
+std::map<std::string, std::string> RequestHandler::GetHeaders() const
+{
     return headerMap_;
 }
 
-bool RequestHandler::IsHeaderResponded() const {
+bool RequestHandler::IsHeaderResponded() const
+{
     return isHeaderResponded_.load();
 }
 
-void RequestHandler::SetHeaderResponded(bool responded) {
+void RequestHandler::SetHeaderResponded(bool responded)
+{
     isHeaderResponded_.store(responded);
 }
 
-bool RequestHandler::IsClosed() const {
+bool RequestHandler::IsClosed() const
+{
     return isClosed_.load();
 }
 
-void RequestHandler::SetClosed(bool closed) {
+void RequestHandler::SetClosed(bool closed)
+{
     isClosed_.store(closed);
 }
-void RequestHandler::SetClient(const std::shared_ptr<Plugins::HttpPlugin::NetworkClient>& client) {
+void RequestHandler::SetClient(const std::shared_ptr<Plugins::HttpPlugin::NetworkClient>& client)
+{
     client_ = client;
 }
 
-std::shared_ptr<Plugins::HttpPlugin::NetworkClient> RequestHandler::GetClient() {
+std::shared_ptr<Plugins::HttpPlugin::NetworkClient> RequestHandler::GetClient()
+{
     return client_;
 }
 
