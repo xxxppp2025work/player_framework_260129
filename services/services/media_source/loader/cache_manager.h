@@ -54,7 +54,7 @@ struct CacheEntryInfo {
     size_t cacheEntrySize;
     CacheEntryInfo() = default;
     CacheEntryInfo(size_t offset, size_t cacheEntrySize)
-        :offset(offset), cacheEntrySize(cacheEntrySize) {}
+        : offset(offset), cacheEntrySize(cacheEntrySize) {}
 };
 
 struct FileInfo {
@@ -87,7 +87,7 @@ private:
     bool FindFirstEqualField(const std::vector<CacheEntryInfo>& entries, CacheEntryInfo& result,
         const std::string& value, CacheFieldId field);
     void LoadMapping();
-    bool UpdateLastAccessTime(EntryEntryInfo& info, const std::string& entry);
+    bool UpdateLastAccessTime(CacheEntryInfo& info, const std::string& entry);
     std::string GetPrefixBeforeUnderscore(const std::string& str);
     bool RemoveCacheDirectory(const std::string& path);
     void FlushCacheSize(uint64_t size);
@@ -105,6 +105,6 @@ private:
     std::mutex mutex_;
     std::atomic<uint64_t> cacheSize_;
 };
-}
-}
+} // namespace Media
+} // namespace OHOS
 #endif
