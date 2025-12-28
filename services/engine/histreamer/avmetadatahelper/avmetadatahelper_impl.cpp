@@ -242,6 +242,25 @@ std::shared_ptr<AVBuffer> AVMetadataHelperImpl::FetchFrameYuv(
     auto res = InitThumbnailGenerator();
     CHECK_AND_RETURN_RET_NOLOG(res == Status::OK, nullptr);
     std::shared_ptr<AVBuffer> avBuffer = thumbnailGenerator_->FetchFrameYuv(timeUs, option, param);
+    const std::shared_ptr<Meta> globalInfo = mediaDemuxer_->GetGlobalMetaInfo();
+    Plugins::FileType fileType =  Plugins::FileType::UNKNOW;
+    globalInfo->GetData(Tag::MEDIA_FILE_TYPE, fileType);
+    bool isEosBuffer = false;
+    if (avBuffer != nullptr) {
+        isEosBuffer = avBuffer->flag_ & (uint32_t)(AVBufferFlag::EOS);
+    }
+    if (fileType == Plugins::FileType::MPEGTS) {
+        if (isEosBuffer && succTimeUs_ != -1) {
+            avBuffer = thumbnailGenerator_->FetchFrameYuv(succTimeUs_, option, param);
+            if (avBuffer != nullptr) {
+                MEDIA_LOGI("dtsTime %{public}" PRId64 " ptsTime %{public}" PRId64, avBuffer->dts_, avBuffer->pts_);
+            }
+        }
+        if (!isEosBuffer) {
+            succTimeUs_ = timeUs;
+            MEDIA_LOGI("last succTime %{public}" PRId64, succTimeUs_);
+        }
+    }
     CHECK_AND_RETURN_RET_NOLOG(metadataCaller_ != AVMetadataCaller::AV_METADATA_EXTRACTOR || avBuffer == nullptr ||
         !(avBuffer->flag_ & (uint32_t)(AVBufferFlag::EOS)), nullptr);
     return avBuffer;
