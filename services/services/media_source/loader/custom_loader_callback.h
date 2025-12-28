@@ -47,7 +47,6 @@ public:
     static size_t RxBodyData(void* buffer, size_t size, size_t nitems, void* userParam);
     static size_t RxBodyDataUnsupportRangeAndCache(void* buffer, size_t size, size_t nitems, void* userParam);
     static void AppendToBuffer(CustomLoaderCallback* downloader, const uint8_t* buffer, int64_t dataLen);
-    void ReadFromMemory(std::shared_ptr<CustomLoaderCallback> self, const int64_t uuid, int64_t requestedOffset, int32_t requestedLength);
 
 private:
     void CreateUrlDir();
