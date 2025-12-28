@@ -72,7 +72,6 @@ public:
         FETCH_ALBUM_COVER,
         FETCH_FRAME_AT_TIME,
         FETCH_FRAME_YUV,
-        FETCH_FRAME_YUVS,
         CANCEL_FETCHFRAMES,
         RELEASE,
         DESTROY,
@@ -84,6 +83,7 @@ public:
         SET_METADATA_CALLER,
         SET_HTTP_URI_SOURCE,
         MAX_IPC_ID,
+        FETCH_FRAME_YUVS,
     };
 
     DECLARE_INTERFACE_DESCRIPTOR(u"IStandardAVMetadataHelperService");
