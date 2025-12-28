@@ -9,7 +9,8 @@ namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "MediaLoader"};
 }
 
-MediaLoader::MediaLoader(std::string url) : url_(url) {
+MediaLoader::MediaLoader(std::string url) : url_(url)
+{
     downloadTask_ = std::make_shared<Task>("OS_Custom_Dlr", "", TaskType::SINGLETON, TaskPriority::HIGH, false);
     readTask_ = std::make_shared<Task>("OS_Custom_Read", "", TaskType::SINGLETON, TaskPriority::HIGH, false);
     interruptedTask_ = std::make_shared<Task>("OS_Custom_Interrupted", "", TaskType::SINGLETON, TaskPriority::HIGH, false);
@@ -17,7 +18,8 @@ MediaLoader::MediaLoader(std::string url) : url_(url) {
     MEDIA_LOG_I("MediaLoader construtor");
 }
 
-int64_t MediaLoader::Open(std::shared_ptr<LoadingRequest>& request) {
+int64_t MediaLoader::Open(std::shared_ptr<LoadingRequest>& request)
+{
     MEDIA_LOG_I("MediaLoader Open");
     FALSE_RETURN_V_MSG_E(request != nullptr, -1, "request is nullptr");
     std::lock_guard<std::mutex> lock(mutex_);
@@ -30,7 +32,8 @@ int64_t MediaLoader::Open(std::shared_ptr<LoadingRequest>& request) {
     return uuid_;
 }
 
-void MediaLoader::Read(int64_t uuid, int64_t requestedOffset, int64_t requestedLength) {
+void MediaLoader::Read(int64_t uuid, int64_t requestedOffset, int64_t requestedLength)
+{
     MEDIA_LOG_W("Read requestedOffset: " PUBLIC_LOG_D64" requestedLength: " PUBLIC_LOG_D64, requestedOffset, requestedLength);
     auto request = requestMap_.find(uuid);
     if (request == requestMap_.end()) {
@@ -43,7 +46,8 @@ void MediaLoader::Read(int64_t uuid, int64_t requestedOffset, int64_t requestedL
     request->second->Read(uuid, requestedOffset, requestedLength);
 }
 
-void MediaLoader::Close(int64_t uuid) {
+void MediaLoader::Close(int64_t uuid)
+{
     std::lock_guard<std::mutex> lock(mutex_);
     if (uuid == -1) {
         isSupportLocalCache_ = false;
