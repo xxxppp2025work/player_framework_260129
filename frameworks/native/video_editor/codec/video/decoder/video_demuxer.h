@@ -19,6 +19,9 @@
 #include <string>
 #include <native_avcodec_base.h>
 #include <native_avdemuxer.h>
+#include <condition_variable>
+#include <cstdint>
+#include <mutex>
 #include "video_editor.h"
 
 namespace OHOS {
@@ -48,6 +51,10 @@ private:
     OH_AVFormat* sourceFormat_ = { nullptr };
     OH_AVFormat* videoFormat_ = { nullptr };
     OH_AVFormat* audioFormat_ = { nullptr };
+
+    int64_t currVideoPts_ = INT64_MIN;
+    std::condition_variable stopCondition_;
+    std::mutex stopMutex_;
 };
 } // namespace Media
 } // namespace OHOS
