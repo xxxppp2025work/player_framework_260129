@@ -172,12 +172,20 @@ VEFError VideoDeMuxer::ReadVideoData(OH_AVMemory* data, OH_AVCodecBufferAttr* at
             logTag_.c_str(), ret);
         return VEFError::ERR_INTERNAL_ERROR;
     }
+    currVideoPts_ = attr->pts;
+    stopCondition_.notify_one();
     return VEFError::ERR_OK;
 }
 
 VEFError VideoDeMuxer::ReadAudioData(OH_AVMemory* data, OH_AVCodecBufferAttr* attr)
 {
     auto ret = OH_AVDemuxer_ReadSample(deMuxer_, audioTrackId_, data, attr);
+    {
+        std::unique_lock<std::mutex> lock(stopMutex_);
+        stopCondition_.wait(lock, [&]() -> bool {
+            return attr->pts <= currVideoPts_;
+        })
+    }
     if (ret != AV_ERR_OK) {
         MEDIA_LOGE("[%{public}s] read audio packet failed, OH_AVDemuxer_ReadSample return: %{public}d.",
             logTag_.c_str(), ret);
