@@ -25,7 +25,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="96000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -38,7 +38,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="192000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -51,7 +51,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="96000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -64,7 +64,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="96000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -77,7 +77,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="96000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -90,7 +90,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="96000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -103,7 +103,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="192000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
 
@@ -116,7 +116,7 @@
 
                 <Audio codecMime="audio/mp4a-latm"
                        bitrate="192000"
-                       sampleRate="48000"
+                       sampleRate="44100"
                        channels="2"/>
             </ProfileSettings>
         </CameraRecorder>
