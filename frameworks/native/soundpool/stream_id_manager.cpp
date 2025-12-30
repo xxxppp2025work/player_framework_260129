@@ -39,7 +39,11 @@ namespace Media {
 IStreamIDManager::IStreamIDManager(int32_t maxStreams, const AudioStandard::AudioRendererInfo &audioRenderInfo)
     : audioRendererInfo_(audioRenderInfo), maxStreams_(maxStreams)
 {
-    audioRendererInfo_.playerType = AudioStandard::PlayerType::PLAYER_TYPE_SOUND_POOL;
+    MEDIA_LOGI("IStreamIDManager playerType = %{public}d", audioRenderInfo.playerType);
+    if (audioRendererInfo_.playerType != AudioStandard::PlayerType::PLAYER_TYPE_SYSTEM_SOUND_PLAYER ||
+        audioRendererInfo_.streamUsage != AudioStandard::StreamUsage::STREAM_USAGE_ENFORCED_TONE) {
+        audioRendererInfo_.playerType = AudioStandard::PlayerType::PLAYER_TYPE_SOUND_POOL;
+    }
     currentStreamsNum_.store(0);
 }
 

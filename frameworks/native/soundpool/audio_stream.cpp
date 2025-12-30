@@ -197,6 +197,12 @@ void AudioStream::DealAudioRendererParams(AudioStandard::AudioRendererOptions &r
     rendererOptions.privacyType = AudioStandard::PRIVACY_TYPE_PUBLIC;
     rendererFlags_ = audioRendererInfo.rendererFlags;
     rendererOptions.rendererInfo.rendererFlags = rendererFlags_;
+    if (audioRendererInfo.playerType == AudioStandard::PlayerType::PLAYER_TYPE_SYSTEM_SOUND_PLAYER &&
+        audioRendererInfo.streamUsage == AudioStandard::StreamUsage::STREAM_USAGE_ENFORCED_TONE) {
+        rendererOptions.rendererInfo.playerType = audioRendererInfo.playerType;
+    } else {
+        rendererOptions.rendererInfo.playerType = AudioStandard::PlayerType::PLAYER_TYPE_SOUND_POOL;
+    }
     rendererOptions.rendererInfo.playerType = AudioStandard::PlayerType::PLAYER_TYPE_SOUND_POOL;
     rendererOptions.rendererInfo.expectedPlaybackDurationBytes = static_cast<uint64_t>(pcmBufferSize_);
 }
