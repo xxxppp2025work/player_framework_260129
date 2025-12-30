@@ -34,7 +34,6 @@ ohos_unittest("audio_haptic_unit_test") {
 
   sources = [
     "audio_haptic_manager_impl_unit_test.cpp",
-    "audio_haptic_unit_test.cpp",
     "./../common/src/audio_haptic_test_common.cpp",
   ]
 

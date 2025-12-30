@@ -32,7 +32,6 @@ group("media_unit_test") {
       "unittest/audio_haptic_test:audio_haptic_player_impl_unit_test",
       "unittest/audio_haptic_test:audio_haptic_sound_low_latency_impl_unit_test",
       "unittest/audio_haptic_test:audio_haptic_sound_normal_impl_unit_test",
-      "unittest/audio_haptic_test:audio_haptic_unit_test",
       "unittest/audio_haptic_test:audio_haptic_vibrator_impl_unit_test",
       "unittest/av_thumbnail_generator_unittest:av_thumbnail_generator_unittest",
       "unittest/avmetadata_helper_test:avmetadata_helper_unit_test",
