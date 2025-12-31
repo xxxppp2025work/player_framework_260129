@@ -3665,6 +3665,7 @@ Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilte
     FALSE_RETURN_V(audioSink_ != nullptr, Status::ERROR_NULL_POINTER);
     FALSE_GOON_NOEXEC(demuxer_, audioSink_->SetIsAudioDemuxDecodeAsync(demuxer_->IsAudioDemuxDecodeAsync()));
     audioSink_->Init(playerEventReceiver_, playerFilterCallback_, interruptMonitor_);
+    audioSink_->SetInstanceId(instanceId_);
     audioSink_->SetMaxAmplitudeCbStatus(maxAmplitudeCbStatus_);
     audioSink_->SetPerfRecEnabled(isPerfRecEnabled_);
     audioSink_->SetIsCalledBySystemApp(isCalledBySystemApp_);
