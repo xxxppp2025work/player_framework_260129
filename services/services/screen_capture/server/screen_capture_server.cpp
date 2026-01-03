@@ -1250,7 +1250,7 @@ void ScreenCaptureServer::SetMediaKitReport(const std::string &APIcall)
     event.MediaKitStatistics("AVScreenCapture", appName_, instanceIdStr, APIcall, events);
 }
 
-ScreenCaptureServer::ScreenCaptureServer()
+ScreenCaptureServer::ScreenCaptureServer(): taskQueue_("NotifyStopSc")
 {
     MEDIA_LOGI("0x%{public}06" PRIXPTR " ScreenCaptureServer Instances create", FAKE_POINTER(this));
     InitAppInfo();
@@ -2644,6 +2644,7 @@ int32_t ScreenCaptureServer::RegisterServerCallbacks()
 {
     std::weak_ptr<ScreenCaptureServer> wpScreenCaptureServer(shared_from_this());
     screenCaptureObserverCb_ = std::make_shared<ScreenCaptureObserverCallBack>(wpScreenCaptureServer);
+    taskQueue_.Start();
 #ifdef SUPPORT_CALL
     uint64_t tokenId = IPCSkeleton::GetCallingFullTokenID();
     isCalledBySystemApp_ = OHOS::Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
@@ -3904,6 +3905,19 @@ int32_t ScreenCaptureServer::TelCallAudioStateUpdated(bool isInTelCallAudio)
     return OnTelCallStop();
 }
 
+bool ScreenCaptureServer::ScreenObserverTelCallStateUpdated(bool isInCall)
+{
+    MEDIA_LOGI("ScreenCaptureServer::ScreenObserverTelCallStateUpdated InCall:%{public}d", isInCall);
+    auto task = std::make_shared<TaskHandler<void>>([&, this, isInCall] {
+        CHECK_AND_RETURN_LOG(GetSCServerCaptureState() != AVScreenCaptureState::STOPPED,
+            "TelCallStateUpdated: capture is STOPPED.");
+        TelCallStateUpdated(isInCall);
+    });
+    int32_t res = taskQueue_.EnqueueTask(task);
+    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "ScreenObserverTelCallStateUpdated EnqueueTask failed.");
+    return true;
+}
+
 int32_t ScreenCaptureServer::OnTelCallStart()
 {
     std::lock_guard<std::mutex> lock(inCallMutex_);
@@ -4363,11 +4377,9 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     InCallObserver::GetInstance().UnregisterInCallObserverCallBack(screenCaptureObserverCb_);
 #endif
     AccountObserver::GetInstance().UnregisterAccountObserverCallBack(screenCaptureObserverCb_);
-    if (screenCaptureObserverCb_) {
-        lock.unlock();
-        screenCaptureObserverCb_->Release();
-        lock.lock();
-    }
+    lock.unlock();
+    taskQueue_.Stop();
+    lock.lock();
     StopScreenCaptureInnerUnBind();
     MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
     return ret;
@@ -4663,6 +4675,19 @@ void ScreenCaptureServer::AppPrivacyProtected(ScreenId& virtualScreenId, bool ap
         MEDIA_LOGI("AppPrivacyProtected SetScreenSkipProtectedWindow failed, ret: %{public}d", ret);
     }
 }
+bool ScreenCaptureServer::StopAndRelease(AVScreenCaptureStateCode state)
+{
+    MEDIA_LOGI("ScreenCaptureServer::StopAndRelease");
+    auto task = std::make_shared<TaskHandler<void>>([&, this, state] {
+        CHECK_AND_RETURN_LOG(GetSCServerCaptureState() != AVScreenCaptureState::STOPPED,
+            "StopAndRelease repeat, capture is STOPPED.");
+        StopScreenCaptureInner(state);
+        Release();
+    });
+    int32_t res = taskQueue_.EnqueueTask(task);
+    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "StopAndRelease EnqueueTask failed.");
+    return true;
+}
 
 bool ScreenCaptureServer::IsSkipPrivacyWindow()
 {
@@ -4675,10 +4700,9 @@ bool ScreenCaptureServer::IsSkipPrivacyWindow()
 }
 
 ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(
-    std::weak_ptr<ScreenCaptureServer> screenCaptureServer): taskQueObserverCb_("NotifyStopSc")
+    std::weak_ptr<ScreenCaptureServer> screenCaptureServer)
 {
     screenCaptureServer_ = screenCaptureServer;
-    taskQueObserverCb_.Start();
     MEDIA_LOGD("0x%{public}06" PRIXPTR " ScreenCaptureObserverCallBack Instances create", FAKE_POINTER(this));
 }
 
@@ -4700,12 +4724,9 @@ bool ScreenCaptureObserverCallBack::StopAndRelease(AVScreenCaptureStateCode stat
 bool ScreenCaptureObserverCallBack::NotifyStopAndRelease(AVScreenCaptureStateCode state)
 {
     MEDIA_LOGI("ScreenCaptureObserverCallBack::NotifyStopAndRelease START.");
-    auto task = std::make_shared<TaskHandler<void>>([&, this, state] {
-        StopAndRelease(state);
-    });
-    int32_t res = taskQueObserverCb_.EnqueueTask(task);
-    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "NotifyStopAndRelease EnqueueTask failed.");
-    return true;
+    auto scrServer = screenCaptureServer_.lock();
+    CHECK_AND_RETURN_RET(scrServer && !scrServer->IsTelInCallSkipList(), true);
+    return scrServer->StopAndRelease(state);
 }
 
 #ifdef SUPPORT_CALL
@@ -4726,19 +4747,14 @@ bool ScreenCaptureObserverCallBack::TelCallStateUpdated(bool isInCall)
 bool ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated(bool isInCall)
 {
     MEDIA_LOGD("ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated START InCall:%{public}d", isInCall);
-    auto task = std::make_shared<TaskHandler<void>>([&, this, isInCall] {
-        TelCallStateUpdated(isInCall);
-    });
-    int32_t res = taskQueObserverCb_.EnqueueTask(task);
-    CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, false, "NotifyTelCallStateUpdated EnqueueTask failed.");
-    return true;
+    auto scrServer = screenCaptureServer_.lock();
+    CHECK_AND_RETURN_RET(scrServer && !scrServer->IsTelInCallSkipList(), true);
+    return scrServer->ScreenObserverTelCallStateUpdated(isInCall);
 }
 #endif
 
 void ScreenCaptureObserverCallBack::Release()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    taskQueObserverCb_.Stop();
 }
 
 ScreenCaptureObserverCallBack::~ScreenCaptureObserverCallBack()

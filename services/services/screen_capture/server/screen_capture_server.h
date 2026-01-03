@@ -119,6 +119,7 @@ public:
 #ifdef SUPPORT_CALL
     int32_t TelCallStateUpdated(bool isInTelCall);
     int32_t TelCallAudioStateUpdated(bool isInTelCallAudio);
+    bool ScreenObserverTelCallStateUpdated(bool isInCall);
 #endif
     void UpdateMicrophoneEnabled();
     int32_t ReleaseMicAudioBuffer();
@@ -162,6 +163,7 @@ public:
     bool IsCaptureScreen(uint64_t displayId);
     void SetCurDisplayId(uint64_t displayId);
     uint64_t GetCurDisplayId();
+    bool StopAndRelease(AVScreenCaptureStateCode state);
 private:
     int32_t StartScreenCaptureInner(bool isPrivacyAuthorityEnabled);
     int32_t RegisterServerCallbacks();
@@ -396,6 +398,7 @@ private:
     Global::Resource::ResConfig *resConfig_ = nullptr;
     OHOS::sptr<Rosen::ScreenManager::IScreenListener> screenConnectListener_ = nullptr;
     std::shared_ptr<ScreenCaptureSubscriber> subscriber_ = nullptr;
+    TaskQueue taskQueue_;
 
     /* used for customize picker */
     std::vector<int32_t> excludedWindowIDsVec_;
