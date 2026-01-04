@@ -1334,6 +1334,11 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     }
     isSeek_ = false;
     UpdateMaxSeekLatency(mode, seekStartTime);
+
+    auto duration = static_cast<long long>(GetCurrentMillisecond() - seekStartTime);
+    MEDIA_LOG_I("[%{public}lld][eventID][AVPlayer][seek]"
+                "[%{public}d][%{public}d][%{public}lld ,ms]",
+        instanceId_, static_cast<int32_t>(mode), static_cast<int32_t>(rtv), duration);
     return rtv;
 }
 
@@ -2156,30 +2161,54 @@ int32_t HiPlayerImpl::InnerSelectTrack(std::string mime, int32_t trackId, Player
 int32_t HiPlayerImpl::SelectTrack(int32_t trackId, PlayerSwitchMode mode)
 {
     MEDIA_LOG_I("SelectTrack begin trackId is " PUBLIC_LOG_D32, trackId);
+    int64_t selectStartTime = GetCurrentMillisecond();
+    int32_t selectRetCode = MSERR_UNKNOWN;
+    auto scopedSelectLog = std::shared_ptr<void>(nullptr, [this, selectStartTime, &selectRetCode](void*) {
+        auto duration = static_cast<long long>(this->GetCurrentMillisecond() - selectStartTime);
+        MEDIA_LOG_I("[%{public}lld][事务ID][AVPlayer][selecttrackid]"
+                    "[%{public}d][%{public}lld ,ms]",
+            instanceId_, selectRetCode, duration);
+    });
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    FALSE_RETURN_V_MSG_W(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()),
-        MSERR_INVALID_VAL, "SelectTrack trackId invalid");
+    if (!(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()))) {
+        MEDIA_LOG_W("SelectTrack trackId invalid");
+        selectRetCode = MSERR_INVALID_VAL;
+        return selectRetCode;
+    }
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("SelectTrack trackId " PUBLIC_LOG_D32 "get mime error", trackId);
-        return MSERR_INVALID_VAL;
+        selectRetCode = MSERR_INVALID_VAL;
+        return selectRetCode;
     }
     if (IsAudioMime(mime)) {
-        FALSE_RETURN_V_MSG_W(trackId != currentAudioTrackId_, MSERR_INVALID_VAL, "SelectTrack trackId invalid");
+        if (!(trackId != currentAudioTrackId_)) {
+            MEDIA_LOG_W("SelectTrack trackId invalid");
+            selectRetCode = MSERR_INVALID_VAL;
+            return selectRetCode;
+        }
         if (currentAudioTrackId_ < 0) {
             if (Status::OK != InitAudioDefaultTrackIndex()) {
                 MEDIA_LOG_W("Init audio default track index fail");
             }
         }
     } else if (IsVideoMime(mime)) {
-        FALSE_RETURN_V_MSG_W(trackId != currentVideoTrackId_, MSERR_INVALID_VAL, "SelectTrack trackId invalid");
+        if (!(trackId != currentVideoTrackId_)) {
+            MEDIA_LOG_W("SelectTrack trackId invalid");
+            selectRetCode = MSERR_INVALID_VAL;
+            return selectRetCode;
+        }
         if (currentVideoTrackId_ < 0) {
             if (Status::OK != InitVideoDefaultTrackIndex()) {
                 MEDIA_LOG_W("Init video default track index fail");
             }
         }
     } else if (IsSubtitleMime(mime)) {
-        FALSE_RETURN_V_MSG_W(trackId != currentSubtitleTrackId_, MSERR_INVALID_VAL, "SelectTrack trackId invalid");
+        if (!(trackId != currentSubtitleTrackId_)) {
+            MEDIA_LOG_W("SelectTrack trackId invalid");
+            selectRetCode = MSERR_INVALID_VAL;
+            return selectRetCode;
+        }
         if (currentSubtitleTrackId_ < 0) {
             if (Status::OK != InitSubtitleDefaultTrackIndex()) {
                 MEDIA_LOG_W("Init subtitle default track index fail");
@@ -2187,9 +2216,11 @@ int32_t HiPlayerImpl::SelectTrack(int32_t trackId, PlayerSwitchMode mode)
         }
     } else {
         MEDIA_LOG_E("SelectTrack invalid mimeType. trackId is " PUBLIC_LOG_D32, trackId);
-        return MSERR_UNKNOWN;
+        selectRetCode = MSERR_UNKNOWN;
+        return selectRetCode;
     }
-    return InnerSelectTrack(mime, trackId, mode);
+    selectRetCode = InnerSelectTrack(mime, trackId, mode);
+    return selectRetCode;
 }
 
 int32_t HiPlayerImpl::DeselectTrack(int32_t trackId)
