@@ -1879,10 +1879,10 @@ PlayerSeekMode TransferSeekMode(bool closestRange)
     int32_t closestRangeInt = static_cast<int32_t>(closestRange);
     PlayerSeekMode seekMode = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
     switch (closestRangeInt) {
-        case 1: // Seek to the next sync frame of the given timestamp.
-            seekMode = PlayerSeekMode::SEEK_NEXT_SYNC;
+        case 0: // Seek to the previous sync frame of the given timestamp.
+            seekMode = PlayerSeekMode::SEEK_PREVIOUS_SYNC;
             break;
-        case 0: // Seek to the closest frame of the given timestamp. 2 refers SeekMode in @ohos.multimedia.media.d.ts
+        case 1: // Seek to the closest frame of the given timestamp.
             seekMode = PlayerSeekMode::SEEK_CLOSEST;
             break;
         default:
