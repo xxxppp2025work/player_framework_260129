@@ -577,7 +577,7 @@ std::shared_ptr<AVSharedMemory> AVThumbnailGenerator::FetchFrameAtTime(int64_t t
             [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
         auto end = std::chrono::steady_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-        if (duration >= std::chrono::seconds(3)) {
+        if (duration >= std::chrono::seconds(MAX_WAIT_TIME_SECOND)) {
             MEDIA_LOGE("FetchFrameAtTime waited >= 3s");
         }
     }
@@ -599,8 +599,8 @@ void AVThumbnailGenerator::HandleFetchFrameAtTimeRes()
     videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
 }
 
-std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, int32_t option,
-                                                              const OutputConfiguration &param)
+std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs,
+    int32_t option, const OutputConfiguration &param)
 {
     MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
                "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d",
@@ -632,7 +632,7 @@ std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, in
             [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
         auto end = std::chrono::steady_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-        if (duration >= std::chrono::seconds(3)) {
+        if (duration >= std::chrono::seconds(MAX_WAIT_TIME_SECOND)) {
             MEDIA_LOGE("FetchFrameYuv waited >= 3s");
         }
     }
@@ -684,15 +684,9 @@ std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuvs(int64_t timeUs, i
     bool fetchFrameRes = false;
     {
         std::unique_lock<std::mutex> lock(mutex_);
-        auto start = std::chrono::steady_clock::now();
         // wait up to 3s to fetch frame AVSharedMemory at time.
         fetchFrameRes = cond_.wait_for(lock, std::chrono::seconds(MAX_WAIT_TIME_SECOND),
             [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
-        auto end = std::chrono::steady_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-        if (duration >= std::chrono::seconds(3)) {
-            MEDIA_LOGE("FetchFrameYuvs waited >= 3s");
-        }
     }
 
     {
