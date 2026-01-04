@@ -138,13 +138,10 @@ class ScreenCaptureObserverCallBack : public AccountObserverCallBack {
 public:
     explicit ScreenCaptureObserverCallBack(std::weak_ptr<ScreenCaptureServer> screenCaptureServer);
     ~ScreenCaptureObserverCallBack();
-    bool StopAndRelease(AVScreenCaptureStateCode state) override;
     bool NotifyStopAndRelease(AVScreenCaptureStateCode state) override;
 #ifdef SUPPORT_CALL
-    bool TelCallStateUpdated(bool isInCall) override;
     bool NotifyTelCallStateUpdated(bool isInCall) override;
 #endif
-    void Release() override;
 private:
     std::weak_ptr<ScreenCaptureServer> screenCaptureServer_;
     std::mutex mutex_;

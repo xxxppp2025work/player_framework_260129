@@ -4675,6 +4675,7 @@ void ScreenCaptureServer::AppPrivacyProtected(ScreenId& virtualScreenId, bool ap
         MEDIA_LOGI("AppPrivacyProtected SetScreenSkipProtectedWindow failed, ret: %{public}d", ret);
     }
 }
+
 bool ScreenCaptureServer::StopAndRelease(AVScreenCaptureStateCode state)
 {
     MEDIA_LOGI("ScreenCaptureServer::StopAndRelease");
@@ -4706,21 +4707,6 @@ ScreenCaptureObserverCallBack::ScreenCaptureObserverCallBack(
     MEDIA_LOGD("0x%{public}06" PRIXPTR " ScreenCaptureObserverCallBack Instances create", FAKE_POINTER(this));
 }
 
-bool ScreenCaptureObserverCallBack::StopAndRelease(AVScreenCaptureStateCode state)
-{
-    MEDIA_LOGI("ScreenCaptureObserverCallBack::StopAndRelease");
-    auto scrServer = screenCaptureServer_.lock();
-    if (scrServer && !scrServer->IsTelInCallSkipList()) {
-        if (scrServer->GetSCServerCaptureState() == AVScreenCaptureState::STOPPED) {
-            MEDIA_LOGI("StopAndRelease repeat, capture is STOPPED.");
-            return true;
-        }
-        scrServer->StopScreenCaptureByEvent(state);
-        scrServer->Release();
-    }
-    return true;
-}
-
 bool ScreenCaptureObserverCallBack::NotifyStopAndRelease(AVScreenCaptureStateCode state)
 {
     MEDIA_LOGI("ScreenCaptureObserverCallBack::NotifyStopAndRelease START.");
@@ -4730,20 +4716,6 @@ bool ScreenCaptureObserverCallBack::NotifyStopAndRelease(AVScreenCaptureStateCod
 }
 
 #ifdef SUPPORT_CALL
-bool ScreenCaptureObserverCallBack::TelCallStateUpdated(bool isInCall)
-{
-    MEDIA_LOGI("ScreenCaptureObserverCallBack::TelCallStateUpdated InCall:%{public}d", isInCall);
-    auto scrServer = screenCaptureServer_.lock();
-    if (scrServer && !scrServer->IsTelInCallSkipList()) {
-        if (scrServer->GetSCServerCaptureState() == AVScreenCaptureState::STOPPED) {
-            MEDIA_LOGI("TelCallStateUpdated: capture is STOPPED.");
-            return true;
-        }
-        scrServer->TelCallStateUpdated(isInCall);
-    }
-    return true;
-}
-
 bool ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated(bool isInCall)
 {
     MEDIA_LOGD("ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated START InCall:%{public}d", isInCall);
@@ -4752,10 +4724,6 @@ bool ScreenCaptureObserverCallBack::NotifyTelCallStateUpdated(bool isInCall)
     return scrServer->ScreenObserverTelCallStateUpdated(isInCall);
 }
 #endif
-
-void ScreenCaptureObserverCallBack::Release()
-{
-}
 
 ScreenCaptureObserverCallBack::~ScreenCaptureObserverCallBack()
 {

@@ -2097,48 +2097,48 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartFileInnerAudioCapture_003, TestSi
 }
 
 #ifdef SUPPORT_CALL
-HWTEST_F(ScreenCaptureServerFunctionTest, StopAndRelease_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyStopAndRelease_001, TestSize.Level2)
 {
     ScreenCaptureObserverCallBack* obcb = new ScreenCaptureObserverCallBack(screenCaptureServer_);
     if (obcb) {
-        ASSERT_EQ(obcb->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER), true);
+        ASSERT_EQ(obcb->NotifyStopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER), true);
     }
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, StopAndRelease_002, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyStopAndRelease_002, TestSize.Level2)
 {
     ScreenCaptureObserverCallBack* obcb = new ScreenCaptureObserverCallBack(screenCaptureServer_);
     if (obcb) {
         screenCaptureServer_->Release();
         screenCaptureServer_ = nullptr;
-        ASSERT_EQ(obcb->StopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER), true);
+        ASSERT_EQ(obcb->NotifyStopAndRelease(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER), true);
     }
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, TelCallStateUpdated_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyTelCallStateUpdated_001, TestSize.Level2)
 {
     ScreenCaptureObserverCallBack* obcb = new ScreenCaptureObserverCallBack(screenCaptureServer_);
     if (obcb) {
-        ASSERT_EQ(obcb->TelCallStateUpdated(false), true);
+        ASSERT_EQ(obcb->NotifyTelCallStateUpdated(false), true);
     }
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, TelCallStateUpdated_002, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyTelCallStateUpdated_002, TestSize.Level2)
 {
     screenCaptureServer_->appName_ = HiviewCareBundleName;
     ScreenCaptureObserverCallBack* obcb = new ScreenCaptureObserverCallBack(screenCaptureServer_);
     if (obcb) {
-        ASSERT_EQ(obcb->TelCallStateUpdated(false), true);
+        ASSERT_EQ(obcb->NotifyTelCallStateUpdated(false), true);
     }
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, TelCallStateUpdated_003, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, NotifyTelCallStateUpdated_003, TestSize.Level2)
 {
     ScreenCaptureObserverCallBack* obcb = new ScreenCaptureObserverCallBack(screenCaptureServer_);
     if (obcb) {
         screenCaptureServer_->Release();
         screenCaptureServer_ = nullptr;
-        ASSERT_EQ(obcb->TelCallStateUpdated(false), true);
+        ASSERT_EQ(obcb->NotifyTelCallStateUpdated(false), true);
     }
 }
 

@@ -32,10 +32,6 @@ class AccountObserverTestCallBack : public AccountObserverCallBack {
 public:
     AccountObserverTestCallBack() {}
     ~AccountObserverTestCallBack() {}
-    bool StopAndRelease(AVScreenCaptureStateCode state)
-    {
-        return true;
-    }
     bool NotifyStopAndRelease(AVScreenCaptureStateCode state)
     {
         return true;
@@ -47,10 +43,6 @@ class AccountObserverTestFalseCallBack : public AccountObserverCallBack {
 public:
     AccountObserverTestFalseCallBack() {}
     ~AccountObserverTestFalseCallBack() {}
-    bool StopAndRelease(AVScreenCaptureStateCode state)
-    {
-        return false;
-    }
     bool NotifyStopAndRelease(AVScreenCaptureStateCode state)
     {
         return false;
@@ -85,14 +77,14 @@ void AccountObserverInnerUnitTest::TearDown(void)
 
 /**
  * @tc.name: RegisterAccountObserverCallBack_01
- * @tc.desc: StopAndRelease
+ * @tc.desc: NotifyStopAndRelease
  * @tc.type: FUNC
  */
 HWTEST_F(AccountObserverInnerUnitTest, RegisterAccountObserverCallBack_01, TestSize.Level1)
 {
     auto accountObserverCallBack = std::make_shared<AccountObserverTestCallBack>();
     ASSERT_TRUE(AccountObserver::GetInstance().RegisterAccountObserverCallBack(accountObserverCallBack));
-    ASSERT_TRUE(accountObserverCallBack->StopAndRelease(
+    ASSERT_TRUE(accountObserverCallBack->NotifyStopAndRelease(
         AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER_SWITCHES));
     AccountObserver::GetInstance().UnregisterAccountObserverCallBack(accountObserverCallBack);
 }
