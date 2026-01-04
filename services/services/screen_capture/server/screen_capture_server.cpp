@@ -1250,7 +1250,7 @@ void ScreenCaptureServer::SetMediaKitReport(const std::string &APIcall)
     event.MediaKitStatistics("AVScreenCapture", appName_, instanceIdStr, APIcall, events);
 }
 
-ScreenCaptureServer::ScreenCaptureServer(): taskQueue_("NotifyStopSc")
+ScreenCaptureServer::ScreenCaptureServer()
 {
     MEDIA_LOGI("0x%{public}06" PRIXPTR " ScreenCaptureServer Instances create", FAKE_POINTER(this));
     InitAppInfo();

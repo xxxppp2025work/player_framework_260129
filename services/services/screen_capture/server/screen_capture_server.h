@@ -398,7 +398,7 @@ private:
     Global::Resource::ResConfig *resConfig_ = nullptr;
     OHOS::sptr<Rosen::ScreenManager::IScreenListener> screenConnectListener_ = nullptr;
     std::shared_ptr<ScreenCaptureSubscriber> subscriber_ = nullptr;
-    TaskQueue taskQueue_;
+    TaskQueue taskQueue_{"NotifyStopSc"};
 
     /* used for customize picker */
     std::vector<int32_t> excludedWindowIDsVec_;
