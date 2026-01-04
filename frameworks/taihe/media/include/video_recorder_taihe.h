@@ -20,6 +20,7 @@
 #include "ohos.multimedia.media.impl.hpp"
 #include "taihe/runtime.hpp"
 #include "recoder_callback_taihe.h"
+#include "media_taihe_result.h"
 
 namespace ANI {
 namespace Media {

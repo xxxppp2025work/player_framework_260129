@@ -44,19 +44,19 @@ AVMetadataExtractorImpl::AVMetadataExtractorImpl(std::shared_ptr<OHOS::Media::AV
     this->setHelper(helper_);
 }
 
-optional<AVFileDescriptor> AVMetadataExtractorImpl::GetFdSrc()
+optional<ohos::multimedia::media::AVFileDescriptor> AVMetadataExtractorImpl::GetFdSrc()
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractor::get fd");
     MEDIA_LOGI("TaiheGetAVFileDescriptor In");
-    AVFileDescriptor fdSrc;
+    ohos::multimedia::media::AVFileDescriptor fdSrc;
     fdSrc.fd = fileDescriptor_.fd;
     fdSrc.offset = optional<int64_t>(std::in_place_t{}, fileDescriptor_.offset);
     fdSrc.length = optional<int64_t>(std::in_place_t{}, fileDescriptor_.length);
     MEDIA_LOGI("TaiheGetAVFileDescriptor Out");
-    return optional<AVFileDescriptor>(std::in_place_t{}, fdSrc);
+    return optional<ohos::multimedia::media::AVFileDescriptor>(std::in_place_t{}, fdSrc);
 }
 
-void AVMetadataExtractorImpl::SetFdSrc(optional_view<AVFileDescriptor> fdSrc)
+void AVMetadataExtractorImpl::SetFdSrc(optional_view<ohos::multimedia::media::AVFileDescriptor> fdSrc)
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::set fd");
     MEDIA_LOGI("TaiheSetAVFileDescriptor In");
@@ -88,12 +88,12 @@ void AVMetadataExtractorImpl::SetFdSrc(optional_view<AVFileDescriptor> fdSrc)
     return;
 }
 
-optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
+optional<ohos::multimedia::media::AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::set dataSrc");
     MEDIA_LOGI("TaiheGetDataSrc In");
     CHECK_AND_RETURN_RET_LOG(dataSrcCb_ != nullptr,
-        optional<AVDataSrcDescriptor>(std::nullopt), "failed to check dataSrcCb_");
+        optional<ohos::multimedia::media::AVDataSrcDescriptor>(std::nullopt), "failed to check dataSrcCb_");
 
     int64_t fileSize;
     (void)dataSrcCb_->GetSize(fileSize);
@@ -101,12 +101,13 @@ optional<AVDataSrcDescriptor> AVMetadataExtractorImpl::GetDataSrc()
     std::shared_ptr<uintptr_t> callback;
     int32_t ret = dataSrcCb_->GetCallback(callbackName, callback);
     CHECK_AND_RETURN_RET_LOG(ret == OHOS::Media::MSERR_OK,
-        optional<AVDataSrcDescriptor>(std::nullopt), "failed to GetCallback");
+        optional<ohos::multimedia::media::AVDataSrcDescriptor>(std::nullopt), "failed to GetCallback");
 
     auto cacheCallback = std::reinterpret_pointer_cast<OHOS::Media::DataSrcCallback>(callback);
-    AVDataSrcDescriptor fdSrc = AVDataSrcDescriptor{std::move(fileSize), std::move(*cacheCallback)};
+    ohos::multimedia::media::AVDataSrcDescriptor fdSrc =
+        ohos::multimedia::media::AVDataSrcDescriptor{std::move(fileSize), std::move(*cacheCallback)};
     MEDIA_LOGI("TaiheGetDataSrc Out");
-    return optional<AVDataSrcDescriptor>(std::in_place_t{}, fdSrc);
+    return optional<ohos::multimedia::media::AVDataSrcDescriptor>(std::in_place_t{}, fdSrc);
 }
 
 void AVMetadataExtractorImpl::SetUrlSource(::taihe::string_view url, optional_view<map<string, string>> header)
@@ -142,7 +143,7 @@ void AVMetadataExtractorImpl::SetUrlSource(::taihe::string_view url, optional_vi
     MEDIA_LOGI("TaiheSetUrlSource Out");
 }
 
-void AVMetadataExtractorImpl::SetDataSrc(optional_view<AVDataSrcDescriptor> dataSrc)
+void AVMetadataExtractorImpl::SetDataSrc(optional_view<ohos::multimedia::media::AVDataSrcDescriptor> dataSrc)
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::set dataSrc");
     MEDIA_LOGI("TaiheSetDataSrc In");
@@ -177,7 +178,7 @@ void AVMetadataExtractorImpl::SetDataSrc(optional_view<AVDataSrcDescriptor> data
     }
 }
 
-void AVMetadataExtractorImpl::SetDefaultMetadataProperty(AVMetadata &res)
+void AVMetadataExtractorImpl::SetDefaultMetadataProperty(ohos::multimedia::media::AVMetadata &res)
 {
     res.album = optional<string>(std::nullopt);
     res.albumArtist = optional<string>(std::nullopt);
@@ -197,37 +198,37 @@ void AVMetadataExtractorImpl::SetDefaultMetadataProperty(AVMetadata &res)
     res.videoHeight = optional<string>(std::nullopt);
     res.videoWidth = optional<string>(std::nullopt);
     res.videoOrientation = optional<string>(std::nullopt);
-    res.hdrType = optional<HdrType>(std::nullopt);
-    res.location = optional<Location>(std::nullopt);
+    res.hdrType = optional<ohos::multimedia::media::HdrType>(std::nullopt);
+    res.location = optional<ohos::multimedia::media::Location>(std::nullopt);
     res.customInfo = optional<map<string, string>>(std::nullopt);
 }
 
-bool AVMetadataExtractorImpl::SetPropertyByType(AVMetadata &res, std::shared_ptr<OHOS::Media::Meta> metadata,
-    std::string key)
+bool AVMetadataExtractorImpl::SetPropertyByType(ohos::multimedia::media::AVMetadata &res,
+    std::shared_ptr<OHOS::Media::Meta> metadata, std::string key)
 {
     CHECK_AND_RETURN_RET(metadata != nullptr, false);
     CHECK_AND_RETURN_RET(metadata->Find(key) != metadata->end(), false);
 
-    using StringMember = optional<string> AVMetadata::*;
+    using StringMember = optional<string> ohos::multimedia::media::AVMetadata::*;
     const std::unordered_map<std::string, StringMember> stringKeyMap = {
-        {"album", &AVMetadata::album},
-        {"albumArtist", &AVMetadata::albumArtist},
-        {"artist", &AVMetadata::artist},
-        {"author", &AVMetadata::author},
-        {"dateTime", &AVMetadata::dateTime},
-        {"dateTimeFormat", &AVMetadata::dateTimeFormat},
-        {"composer", &AVMetadata::composer},
-        {"duration", &AVMetadata::duration},
-        {"genre", &AVMetadata::genre},
-        {"hasAudio", &AVMetadata::hasAudio},
-        {"hasVideo", &AVMetadata::hasVideo},
-        {"mimeType", &AVMetadata::mimeType},
-        {"trackCount", &AVMetadata::trackCount},
-        {"sampleRate", &AVMetadata::sampleRate},
-        {"title", &AVMetadata::title},
-        {"videoHeight", &AVMetadata::videoHeight},
-        {"videoWidth", &AVMetadata::videoWidth},
-        {"videoOrientation", &AVMetadata::videoOrientation}
+        {"album", &ohos::multimedia::media::AVMetadata::album},
+        {"albumArtist", &ohos::multimedia::media::AVMetadata::albumArtist},
+        {"artist", &ohos::multimedia::media::AVMetadata::artist},
+        {"author", &ohos::multimedia::media::AVMetadata::author},
+        {"dateTime", &ohos::multimedia::media::AVMetadata::dateTime},
+        {"dateTimeFormat", &ohos::multimedia::media::AVMetadata::dateTimeFormat},
+        {"composer", &ohos::multimedia::media::AVMetadata::composer},
+        {"duration", &ohos::multimedia::media::AVMetadata::duration},
+        {"genre", &ohos::multimedia::media::AVMetadata::genre},
+        {"hasAudio", &ohos::multimedia::media::AVMetadata::hasAudio},
+        {"hasVideo", &ohos::multimedia::media::AVMetadata::hasVideo},
+        {"mimeType", &ohos::multimedia::media::AVMetadata::mimeType},
+        {"trackCount", &ohos::multimedia::media::AVMetadata::trackCount},
+        {"sampleRate", &ohos::multimedia::media::AVMetadata::sampleRate},
+        {"title", &ohos::multimedia::media::AVMetadata::title},
+        {"videoHeight", &ohos::multimedia::media::AVMetadata::videoHeight},
+        {"videoWidth", &ohos::multimedia::media::AVMetadata::videoWidth},
+        {"videoOrientation", &ohos::multimedia::media::AVMetadata::videoOrientation}
     };
     bool ret = true;
     OHOS::Media::AnyValueType type = metadata->GetValueType(key);
@@ -244,9 +245,10 @@ bool AVMetadataExtractorImpl::SetPropertyByType(AVMetadata &res, std::shared_ptr
         ret = metadata->GetData(key, value);
         CHECK_AND_RETURN_RET_LOG(ret, ret, "GetData failed, key %{public}s", key.c_str());
         if (key == "hdrType") {
-            HdrType::key_t key;
-            MediaTaiheUtils::GetEnumKeyByValue<HdrType>(value, key);
-            res.hdrType = optional<HdrType>(std::in_place_t{}, HdrType(key));
+            ohos::multimedia::media::HdrType::key_t hdrKey;
+            MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::media::HdrType>(value, hdrKey);
+            res.hdrType = optional<ohos::multimedia::media::HdrType>(std::in_place_t{},
+                ohos::multimedia::media::HdrType(hdrKey));
         }
     } else {
         MEDIA_LOGE("not supported value type");
@@ -254,9 +256,10 @@ bool AVMetadataExtractorImpl::SetPropertyByType(AVMetadata &res, std::shared_ptr
     return true;
 }
 
-void AVMetadataExtractorImpl::SetMetadataProperty(std::shared_ptr<OHOS::Media::Meta> metadata, AVMetadata &res)
+void AVMetadataExtractorImpl::SetMetadataProperty(std::shared_ptr<OHOS::Media::Meta> metadata,
+    ohos::multimedia::media::AVMetadata &res)
 {
-    Location loc;
+    ohos::multimedia::media::Location loc;
     map<string, string> customInfo;
     for (const auto &key : OHOS::Media::g_Metadata) {
         if (metadata->Find(key) == metadata->end()) {
@@ -272,7 +275,7 @@ void AVMetadataExtractorImpl::SetMetadataProperty(std::shared_ptr<OHOS::Media::M
             } else {
                 loc.longitude = value;
             }
-            res.location = optional<Location>(std::in_place_t{}, loc);
+            res.location = optional<ohos::multimedia::media::Location>(std::in_place_t{}, loc);
             continue;
         }
         if (key == "customInfo") {
@@ -295,7 +298,7 @@ void AVMetadataExtractorImpl::SetMetadataProperty(std::shared_ptr<OHOS::Media::M
     }
 }
 
-optional<AVMetadata> AVMetadataExtractorImpl::FetchMetadataSync()
+optional<ohos::multimedia::media::AVMetadata> AVMetadataExtractorImpl::FetchMetadataSync()
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorImpl::FetchMetadataSync");
     MEDIA_LOGI("FetchMetadataSync In");
@@ -306,20 +309,23 @@ optional<AVMetadata> AVMetadataExtractorImpl::FetchMetadataSync()
         } else {
             set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT,
                 "Can't fetchMetadata, please set source.");
+            return optional<ohos::multimedia::media::AVMetadata>(std::nullopt);
         }
         return optional<AVMetadata>(std::nullopt);
     }
-    CHECK_AND_RETURN_RET_LOG(helper_ != nullptr, optional<AVMetadata>(std::nullopt), "Invalid promiseCtx.");
+    CHECK_AND_RETURN_RET_LOG(helper_ != nullptr, optional<ohos::multimedia::media::AVMetadata>(std::nullopt),
+        "Invalid promiseCtx.");
     std::shared_ptr<OHOS::Media::Meta> metadata = helper_->GetAVMetadata();
     if (metadata == nullptr) {
         MEDIA_LOGE("ResolveMetadata AVMetadata is nullptr");
-        set_business_error(OHOS::Media::MSERR_EXT_API9_UNSUPPORT_FORMAT, "ResolveMetadata fail, metadata is null!");
-        return optional<AVMetadata>(std::nullopt);
+        set_business_error(OHOS::Media::MSERR_EXT_API9_UNSUPPORT_FORMAT,
+            "ResolveMetadata fail, metadata is null!");
+        return optional<ohos::multimedia::media::AVMetadata>(std::nullopt);
     }
-    AVMetadata res;
+    ohos::multimedia::media::AVMetadata res;
     SetDefaultMetadataProperty(res);
     SetMetadataProperty(metadata, res);
-    return optional<AVMetadata>(std::in_place_t{}, res);
+    return optional<ohos::multimedia::media::AVMetadata>(std::in_place_t{}, res);
 }
 
 optional<AVMetadataExtractor> CreateAVMetadataExtractorSync()
@@ -375,19 +381,71 @@ optional<ohos::multimedia::image::image::PixelMap> AVMetadataExtractorImpl::Fetc
         Image::PixelMapImpl::CreatePixelMap(artPicture));
 }
 
-void AVMetadataExtractorImpl::ReleaseSync()
+uintptr_t AVMetadataExtractorImpl::ReleasePromise()
+{
+    TaihePromiseAndCallback result = ReleaseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVMetadataExtractorImpl::ReleaseAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = ReleaseSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVMetadataExtractorImpl::ReleaseSync(uintptr_t cb, bool isPromise)
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::release");
     MEDIA_LOGI("TaiheRelease In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(OHOS::Media::MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+
     if (dataSrcCb_ != nullptr) {
         dataSrcCb_->ClearCallbackReference();
         dataSrcCb_ = nullptr;
     }
     if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
-        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+        set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "Has released once, can't release again.");
     }
-    helper_->Release();
+
+    std::thread([this, context]() {
+        MEDIA_LOGI("Wait Release Task Start");
+        helper_->Release();
+        MEDIA_LOGI("Wait Release Task End");
+        context->CompleteCallback();
+    }).detach();
+
+    MEDIA_LOGI("TaiheRelease Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
+
+// void AVMetadataExtractorImpl::ReleaseSync()
+// {
+//     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::release");
+//     MEDIA_LOGI("TaiheRelease In");
+//     if (dataSrcCb_ != nullptr) {
+//         dataSrcCb_->ClearCallbackReference();
+//         dataSrcCb_ = nullptr;
+//     }
+//     if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
+//         set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
+//     }
+//     helper_->Release();
+// }
 
 int32_t AVMetadataExtractorImpl::GetFrameIndexByTimeSync(int64_t timeUs)
 {
@@ -432,7 +490,8 @@ int64_t AVMetadataExtractorImpl::GetTimeByFrameIndexSync(int32_t index)
 }
 
 optional<::ohos::multimedia::image::image::PixelMap> AVMetadataExtractorImpl::FetchFrameByTimeSync(int64_t timeUs,
-    AVImageQueryOptions options, PixelMapParams const& param)
+    ohos::multimedia::media::AVImageQueryOptions options,
+    ohos::multimedia::media::PixelMapParams const& param)
 {
     OHOS::Media::MediaTrace trace("AVMetadataExtractorTaihe::TaiheFetchFrameAtTime");
     MEDIA_LOGI("TaiheFetchFrameAtTime in");

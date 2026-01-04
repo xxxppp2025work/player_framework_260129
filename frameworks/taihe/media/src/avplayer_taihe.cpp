@@ -1176,29 +1176,47 @@ void AVPlayerImpl::DeselectTrackSync(int32_t index)
     MEDIA_LOGI("deselectTrack Out");
 }
 
-void AVPlayerImpl::SelectTrackSync(int32_t index, optional_view<SwitchMode> mode)
+uintptr_t AVPlayerImpl::SelectTrackPromise(int32_t index, optional_view<SwitchMode> mode)
+{
+    TaihePromiseAndCallback result = SelectTrackSync(index, mode, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVPlayerImpl::SelectTrackSync(int32_t index, optional_view<SwitchMode> mode,
+    uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::selectTrack");
     MEDIA_LOGI("SelectTrack In");
-    if (!IsControllable()) {
-        set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-            "current state is not prepared/playing/paused/completed, unsupport selectTrack operation");
-        return;
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
     }
 
     HandleSelectTrack(index, mode);
-
-    auto task = std::make_shared<TaskHandler<void>>([this, index = index_, mode = mode_]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Task In", FAKE_POINTER(this));
-        if (player_ != nullptr) {
-            (void)player_->SelectTrack(index, TransferSwitchMode(mode));
-        }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Task Out", FAKE_POINTER(this));
-    });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack EnqueueTask In", FAKE_POINTER(this));
-    (void)taskQue_->EnqueueTask(task);
+    std::thread([this, context]() {
+        auto task = std::make_shared<TaskHandler<void>>([this, index = index_, mode = mode_]() {
+            MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Task In", FAKE_POINTER(this));
+            if (player_ != nullptr) {
+                (void)player_->SelectTrack(index, TransferSwitchMode(mode));
+            }
+            MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Task Out", FAKE_POINTER(this));
+        });
+        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack EnqueueTask In", FAKE_POINTER(this));
+        (void)taskQue_->EnqueueTask(task);
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Out", FAKE_POINTER(this));
     MEDIA_LOGI("SelectTrack Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 void AVPlayerImpl::HandleSelectTrack(int32_t index, optional_view<SwitchMode> mode)
@@ -1272,11 +1290,30 @@ array<int32_t> AVPlayerImpl::GetSelectedTracksSync()
     return array<int32_t>(copy_data_t{}, trackIndex.data(), trackIndex.size());
 }
 
-void AVPlayerImpl::SetVideoWindowSizeSync(int32_t width, int32_t height)
+uintptr_t AVPlayerImpl::SetVideoWindowSizePromise(int32_t width, int32_t height)
+{
+    TaihePromiseAndCallback result = SetVideoWindowSizeSync(width, height, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVPlayerImpl::SetVideoWindowSizeSync(int32_t width, int32_t height, uintptr_t cb,
+    bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::setVideoWindowSize");
     MEDIA_LOGI("TaiheSetVideoWindowSize In");
-    auto promiseCtx = std::make_unique<AVPlayerContext>();
+    auto promiseCtx = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (promiseCtx->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        promiseCtx->TaiheCallback(cbObj);
+    }
 
     if (!CanSetSuperResolution()) {
         set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -1285,8 +1322,14 @@ void AVPlayerImpl::SetVideoWindowSizeSync(int32_t width, int32_t height)
     } else {
         promiseCtx->asyncTask = SetVideoWindowSizeTask(width, height);
     }
-    promiseCtx->CheckTaskResult();
+    std::thread([promiseCtx]() {
+         MEDIA_LOGI("Wait Prepare Task Start");
+          promiseCtx->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+         MEDIA_LOGI("Wait Prepare Task End");
+         promiseCtx->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("TaiheSetVideoWindowSize Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(promiseCtx->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::SetVideoWindowSizeTask(int32_t width, int32_t height)
@@ -1322,11 +1365,30 @@ bool AVPlayerImpl::CanSetSuperResolution()
     return false;
 }
 
-void AVPlayerImpl::SetSuperResolutionSync(bool enabled)
+uintptr_t AVPlayerImpl::SetSuperResolutionPromise(bool enabled)
+{
+    TaihePromiseAndCallback result = SetSuperResolutionSync(enabled, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVPlayerImpl::SetSuperResolutionSync(bool enabled, uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::setSuperResolution");
     MEDIA_LOGI("TaiheSetSuperResolution In");
-    auto promiseCtx = std::make_unique<AVPlayerContext>();
+    auto promiseCtx = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (promiseCtx->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        promiseCtx->TaiheCallback(cbObj);
+    }
+
     if (!CanSetSuperResolution()) {
         set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not initialized/prepared/playing/paused/completed/stopped, "
@@ -1334,8 +1396,14 @@ void AVPlayerImpl::SetSuperResolutionSync(bool enabled)
     } else {
         promiseCtx->asyncTask = SetSuperResolutionTask(enabled);
     }
-    promiseCtx->CheckTaskResult();
+    std::thread([promiseCtx]() {
+         MEDIA_LOGI("Wait setSuperResolution Task Start");
+          promiseCtx->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+         MEDIA_LOGI("Wait setSuperResolution Task End");
+         promiseCtx->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("TaiheSetSuperResolution Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(promiseCtx->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::SetSuperResolutionTask(bool enable)
@@ -1481,12 +1549,31 @@ double AVPlayerImpl::GetPlaybackRateSync()
     return static_cast<double>(rate);
 }
 
-void AVPlayerImpl::SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
+uintptr_t AVPlayerImpl::SetPlaybackRangePromise(int32_t startTimeMs, int32_t endTimeMs,
     optional_view<::ohos::multimedia::media::SeekMode> mode)
+{
+    TaihePromiseAndCallback result = SetPlaybackRangeSync(startTimeMs, endTimeMs, mode, 
+        reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVPlayerImpl::SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
+    optional_view<::ohos::multimedia::media::SeekMode> mode, uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::setPlaybackRange");
     MEDIA_LOGI("TaiheSetPlaybackRange In");
     auto promiseCtx = std::make_unique<AVPlayerContext>();
+    if (isPromise) {
+        if (promiseCtx->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        promiseCtx->TaiheCallback(cbObj);
+    }
     int32_t modeTmp = SEEK_PREVIOUS_SYNC;
     if (mode.has_value()) {
         modeTmp = static_cast<int32_t>(mode.value().get_value());
@@ -1504,8 +1591,15 @@ void AVPlayerImpl::SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
         promiseCtx->asyncTask = EqueueSetPlayRangeTask(startTimeMs, endTimeMs, modeTmp);
         MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange EnqueueTask Out", FAKE_POINTER(this));
     }
-    promiseCtx->CheckTaskResult();
+
+    std::thread([promiseCtx]() {
+        MEDIA_LOGI("Wait setPlaybackRange Task Start");
+        promiseCtx->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+        MEDIA_LOGI("Wait setPlaybackRange Task End");
+        promiseCtx->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange Out", FAKE_POINTER(this));
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(promiseCtx->GetRet()));
 }
 
 #ifdef SUPPORT_AVPLAYER_DRM
@@ -1590,11 +1684,31 @@ bool AVPlayerImpl::CanSetPlayRange()
     return false;
 }
 
-void AVPlayerImpl::SetMediaMutedSync(::ohos::multimedia::media::MediaType mediaType, bool muted)
+uintptr_t AVPlayerImpl::SetMediaMutedPromise(::ohos::multimedia::media::MediaType mediaType, bool muted)
+{
+    TaihePromiseAndCallback result = SetMediaMutedSync(mediaType, muted, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVPlayerImpl::SetMediaMutedSync(::ohos::multimedia::media::MediaType mediaType, bool muted,
+    uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::TaiheMediaMuted");
     MEDIA_LOGI("TaiheSetMediaMuted In");
-    auto promiseCtx = std::make_unique<AVPlayerContext>();
+    auto promiseCtx = std::make_shared<AVPlayerContext>();
+    
+    if (isPromise) {
+        if (promiseCtx->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        promiseCtx->TaiheCallback(cbObj);
+    }
+
     if (!IsControllable()) {
         OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not prepared/playing/paused/completed, unsupport set media muted operation");
@@ -1609,8 +1723,14 @@ void AVPlayerImpl::SetMediaMutedSync(::ohos::multimedia::media::MediaType mediaT
     } else {
         promiseCtx->asyncTask = SetMediaMutedTask(static_cast<::OHOS::Media::MediaType>(mediaTypeTmp), muted);
     }
-    promiseCtx->CheckTaskResult();
+    std::thread([promiseCtx]() {
+         MEDIA_LOGI("Wait Prepare Task Start");
+          promiseCtx->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+         MEDIA_LOGI("Wait Prepare Task End");
+         promiseCtx->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("TaiheSetMediaMuted Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(promiseCtx->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::SetMediaMutedTask(::OHOS::Media::MediaType type, bool isMuted)
@@ -1634,11 +1754,31 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::SetMediaMutedTask(::OHOS::Me
     return task;
 }
 
-void AVPlayerImpl::SetPlaybackStrategySync(::ohos::multimedia::media::PlaybackStrategy const& strategy)
+uintptr_t AVPlayerImpl::SetPlaybackStrategyPromise(::ohos::multimedia::media::PlaybackStrategy const& strategy)
+{
+    TaihePromiseAndCallback result = SetPlaybackStrategySync(strategy, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVPlayerImpl::SetPlaybackStrategySync(
+    ::ohos::multimedia::media::PlaybackStrategy const& strategy, uintptr_t cb,  bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::JsSetPlaybackStrategy");
     MEDIA_LOGI("TaiheSetPlaybackStrategy In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+
     std::string currentState = GetCurrentState();
     if (currentState != AVPlayerState::STATE_INITIALIZED && currentState != AVPlayerState::STATE_STOPPED) {
         set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -1661,8 +1801,14 @@ void AVPlayerImpl::SetPlaybackStrategySync(::ohos::multimedia::media::PlaybackSt
             context->asyncTask = SetPlaybackStrategyTask(strategyRes);
         }
     }
-    context->CheckTaskResult();
+    std::thread([context]() {
+        MEDIA_LOGI("Wait SetPlaybackStrategy Task Start");
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+        MEDIA_LOGI("Wait SetPlaybackStrategy Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("TaiheSetPlaybackStrategy Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 bool AVPlayerImpl::IsPalyingDurationValid(const AVPlayStrategyTmp &strategyTmp)
@@ -1736,12 +1882,38 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::SetPlaybackStrategyTask(AVPl
     return task;
 }
 
-void AVPlayerImpl::StopSync()
+uintptr_t AVPlayerImpl::StopPromise()
+{
+    TaihePromiseAndCallback result = StopSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVPlayerImpl::StopAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = StopSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVPlayerImpl::StopSync(uintptr_t cb,  bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::stop");
     MEDIA_LOGI("TaiheStop In");
 
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
 
     auto state = GetCurrentState();
     if (state == AVPlayerState::STATE_IDLE ||
@@ -1756,12 +1928,16 @@ void AVPlayerImpl::StopSync()
         MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask Out", FAKE_POINTER(this));
     }
     MEDIA_LOGI("Wait TaiheStop Task Start");
-    auto t1 = std::thread([context]() {
-        context->CheckTaskResult();
-    });
-    t1.detach();
+
+    std::thread([context]() {
+        MEDIA_LOGI("Wait Stop Task Start");
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+        MEDIA_LOGI("Wait Stop Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Wait TaiheStop Task End");
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop Out", FAKE_POINTER(this));
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 bool AVPlayerImpl::IsSystemApp()
@@ -1817,11 +1993,37 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PlayTask()
     return task;
 }
 
-void AVPlayerImpl::PlaySync()
+uintptr_t AVPlayerImpl::PlayPromise()
+{
+    TaihePromiseAndCallback result = PlaySync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVPlayerImpl::PlayAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = PlaySync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVPlayerImpl::PlaySync(uintptr_t cb,  bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::play");
     MEDIA_LOGI("TaihePlay In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
 
     auto state = GetCurrentState();
     if (state != AVPlayerState::STATE_PREPARED &&
@@ -1836,11 +2038,15 @@ void AVPlayerImpl::PlaySync()
         context->asyncTask = PlayTask();
     }
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay EnqueueTask In", FAKE_POINTER(this));
-    auto t1 = std::thread([context]() {
+
+    std::thread([context]() {
+        MEDIA_LOGI("Wait Play Task Start");
         context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
-    });
-    t1.detach();
+        MEDIA_LOGI("Wait Play Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay Out", FAKE_POINTER(this));
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 void AVPlayerImpl::PauseListenCurrentResource()
@@ -1897,11 +2103,37 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ResetTask()
     return task;
 }
 
-void AVPlayerImpl::ResetSync()
+uintptr_t AVPlayerImpl::ResetPromise()
+{
+    TaihePromiseAndCallback result = ResetSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVPlayerImpl::ResetAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = ResetSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVPlayerImpl::ResetSync(uintptr_t cb,  bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::reset");
     MEDIA_LOGI("TaiheReset In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
 
     if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
         set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -1916,8 +2148,15 @@ void AVPlayerImpl::ResetSync()
         }
         isLiveStream_ = false;
     }
-    context->CheckTaskResult();
+
+    std::thread([context]() {
+        MEDIA_LOGI("Wait Reset Task Start");
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+        MEDIA_LOGI("Wait Reset Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset Out", FAKE_POINTER(this));
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 void AVPlayerImpl::StopTaskQue()
@@ -1970,11 +2209,37 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ReleaseTask()
     return task;
 }
 
-void AVPlayerImpl::ReleaseSync()
+uintptr_t AVPlayerImpl::ReleasePromise()
+{
+    TaihePromiseAndCallback result = ReleaseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVPlayerImpl::ReleaseAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = ReleaseSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVPlayerImpl::ReleaseSync(uintptr_t cb,  bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::release");
     MEDIA_LOGI("TaiheRelease In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
 
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask In", FAKE_POINTER(this));
     context->asyncTask = ReleaseTask();
@@ -1983,9 +2248,14 @@ void AVPlayerImpl::ReleaseSync()
         dataSrcCb_->ClearCallbackReference();
         dataSrcCb_ = nullptr;
     }
-
-    context->CheckTaskResult();
+    std::thread([context]() {
+        MEDIA_LOGI("Wait Release Task Start");
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+        MEDIA_LOGI("Wait Release Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease Out", FAKE_POINTER(this));
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PauseTask()
@@ -2016,11 +2286,38 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PauseTask()
     return task;
 }
 
-void AVPlayerImpl::PauseSync()
+uintptr_t AVPlayerImpl::PausePromise()
+{
+    TaihePromiseAndCallback result = PauseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVPlayerImpl::PauseAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = PauseSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVPlayerImpl::PauseSync(uintptr_t cb,  bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::pause");
     MEDIA_LOGI("TaihePause In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+
     auto state = GetCurrentState();
     if (state != AVPlayerState::STATE_PLAYING && state != AVPlayerState::STATE_PAUSED) {
         set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -2030,12 +2327,15 @@ void AVPlayerImpl::PauseSync()
         context->asyncTask = PauseTask();
         MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask Out", FAKE_POINTER(this));
     }
-    auto t1 = std::thread([context]() {
-        context->CheckTaskResult();
-    });
-    t1.detach();
+
+    std::thread([context]() {
+        MEDIA_LOGI("Wait Pause Task Start");
+        context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
+        MEDIA_LOGI("Wait Pause Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause Out", FAKE_POINTER(this));
-    return;
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PrepareTask()
@@ -2072,11 +2372,37 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PrepareTask()
     return task;
 }
 
-void AVPlayerImpl::PrepareSync()
+uintptr_t AVPlayerImpl::PreparePromise()
+{
+    TaihePromiseAndCallback result = PrepareSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVPlayerImpl::PrepareAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = PrepareSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVPlayerImpl::PrepareSync(uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVPlayerImpl::prepare");
     MEDIA_LOGI("TaihePrepare In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
 
     auto state = GetCurrentState();
     if (state != AVPlayerState::STATE_INITIALIZED &&
@@ -2089,11 +2415,15 @@ void AVPlayerImpl::PrepareSync()
         context->asyncTask = PrepareTask();
         MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask Out", FAKE_POINTER(this));
     }
-    auto t1 = std::thread([context]() {
+    
+    std::thread([context]() {
+        MEDIA_LOGI("Wait Prepare Task Start");
         context->CheckTaskResult(true, TASK_TIME_LIMIT_MS);
-    });
-    t1.detach();
+        MEDIA_LOGI("Wait Prepare Task End");
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare Out", FAKE_POINTER(this));
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 void AVPlayerImpl::SaveCallbackReference(const std::string &callbackName, std::shared_ptr<AutoRef> ref)
@@ -3159,10 +3489,147 @@ void AVPlayerImpl::StartListenCurrentResource()
     }
 }
 
-void AVPlayerContext::SignError(int32_t code, const std::string &message)
+void AVPlayerContext::CompleteCallback()
 {
-    set_business_error(code, message);
+    MEDIA_LOGD("CompleteCallback In");
+    ani_env *env = taihe::get_env();
+    if (asyncTask == nullptr) {
+        SignError(MSERR_EXT_UNKNOWN, "asyncTask is nullptr", false);
+    }
+    ani_ref args[2] = { nullptr };
+    args[0] = reinterpret_cast<ani_ref>(TaiheGetUndefined(env));
+    args[1] = reinterpret_cast<ani_ref>(TaiheGetUndefined(env));
+    if(this->errFlag) {
+        MEDIA_LOGD("async callback failed");
+        auto err = MediaTaiheUtils::ToBusinessError(env, this->errCode, this->errMessage);
+        args[0] = err;
+    } else {
+        MEDIA_LOGD("async callback success");
+        ani_ref resultRef = nullptr;
+        if (this->TaiheResult != nullptr) {
+            this->TaiheResult->GetTaiheResult(env, resultRef);
+        }
+        if (!this->errFlag) {
+            args[1] = resultRef;
+        }
+    }
+    Callback(env, this, args);
+    MEDIA_LOGD("CompleteCallback Out");
+}
+
+void AVPlayerContext::Callback(ani_env *env, const AVPlayerContext *context, ani_ref *args)
+{
+    if(context->deferred_) {
+        if(context->errFlag) {
+            MEDIA_LOGE("promise taihe_reject_deferred");
+            env->PromiseResolver_Reject(context->deferred_, reinterpret_cast<ani_error>(args[0]));
+        } else {
+            MEDIA_LOGD("promise taihe_resolve_deferred");
+            env->PromiseResolver_Resolve(context->deferred_, args[1]);
+            
+        }
+    } else if (context->callbackRef_ != nullptr) {
+        MEDIA_LOGD("callback taihe_call_function");
+        ani_ref retVal = nullptr;
+        ani_fn_object callback = reinterpret_cast<ani_fn_object>(context->callbackRef_);
+        constexpr size_t argCount = 2;
+        env->FunctionalObject_Call(callback, argCount, args, &retVal);
+        env->GlobalReference_Delete(context->callbackRef_);
+    } else {
+        MEDIA_LOGE("invalid promise and callback");
+    }
+}
+
+void AVPlayerContext::SignError(int32_t code, const std::string &message, bool del)
+{
+    errMessage = message;
+    errCode = code;
+    errFlag = true;
+    delFlag = del;
     MEDIA_LOGE("SignError: %{public}s", message.c_str());
+}
+
+ani_ref AVPlayerContext::TaiheGetUndefined(ani_env *env)
+{
+    ani_ref undefinedRef = nullptr;
+    ani_status status = ANI_ERROR;
+    if (env == nullptr) {
+        MEDIA_LOGE("null env");
+        return nullptr;
+    }
+
+    if ((status = env->GetUndefined(&undefinedRef)) != ANI_OK) {
+        MEDIA_LOGE("GetUndefined failed, status: %{public}d", status);
+        return nullptr;
+    }
+    return undefinedRef;
+}
+
+ani_ref MediaTaiheResultInt::GetTaiheResult(ani_env *env, ani_ref &result)
+{
+    ani_class cls;
+    ani_status status = ANI_ERROR;
+    if ((status = env->FindClass("std.core.Int", &cls)) != ANI_OK) {
+        MEDIA_LOGE("FindClass status : %{public}d", status);
+        return nullptr;
+    }
+    ani_method ctor;
+    if ((status = env->Class_FindMethod(cls, "<ctor>", "I:V", &ctor)) != ANI_OK) {
+        MEDIA_LOGE("Class_FindMethod status : %{public}d", status);
+        return nullptr;
+    }
+    ani_object object;
+    if ((status = env->Object_New(cls, ctor, &object, value_)) != ANI_OK) {
+        MEDIA_LOGE("Object_New status : %{public}d", status);
+        return nullptr;
+    }
+    result = reinterpret_cast<ani_ref>(object);
+    return result;
+}
+
+ani_ref AVPlayerContext::TaiheCallback(ani_object callback)
+{
+    ani_env* env = taihe::get_env();
+    if (env == nullptr) {
+        MEDIA_LOGE("taihe get current env is nullptr");
+        return nullptr;
+    }
+    auto status = env->GlobalReference_Create(static_cast<ani_ref>(callback), &callbackRef_);
+    if (status != ANI_OK) {
+        MEDIA_LOGE("GlobalReference_Create failed, status: %{public}d", status);
+    }
+    return callbackRef_;
+}
+
+ani_ref AVPlayerContext::TaihePromise()
+{
+    ani_env* env = taihe::get_env();
+    if (env == nullptr) {
+        MEDIA_LOGE("taihe get current env is nullptr");
+        return nullptr;
+    }
+    ani_object promiseObj = nullptr;
+    auto status = env->Promise_New(&deferred_, &promiseObj);
+    if (status != ANI_OK) {
+        MEDIA_LOGE("Promise_New failed, status: %{public}d", status);
+        deferred_ = nullptr;
+        return nullptr;
+    }
+    promiseRef_ = reinterpret_cast<ani_ref>(promiseObj);
+    return promiseRef_;
+}
+
+ani_ref AVPlayerContext::GetRet()
+{
+    ani_env* env = taihe::get_env();
+    if (env == nullptr) {
+        MEDIA_LOGE("taihe get current env is nullptr");
+        return nullptr;
+    }
+    if (promiseRef_ && deferred_) {
+        return promiseRef_;
+    }
+    return TaiheGetUndefined(env);
 }
 
 void AVPlayerImpl::OnErrorCb(MediaServiceExtErrCodeAPI9 errorCode, const std::string &errorMsg)

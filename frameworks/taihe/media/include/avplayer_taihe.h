@@ -27,7 +27,7 @@
 #include "taihe/runtime.hpp"
 #include "media_data_source_callback_taihe.h"
 #include "task_queue.h"
-
+#include "media_taihe_result.h"
 namespace ANI::Media {
 using namespace taihe;
 using namespace ohos::multimedia::media;
@@ -35,22 +35,6 @@ using namespace ohos::multimedia::drm;
 using TaskRet = std::pair<int32_t, std::string>;
 using StateChangeCallback = void(string_view, ohos::multimedia::media::StateChangeReason);
 
-struct AVPlayerContext {
-    AVPlayerContext() = default;
-    ~AVPlayerContext() = default;
-    void SignError(int32_t code, const std::string &message);
-    void CheckTaskResult(bool isTimeLimited = false, uint32_t milliseconds = 0)
-    {
-        if (asyncTask != nullptr) {
-            auto result = isTimeLimited ? asyncTask->GetResultWithTimeLimit(milliseconds) : asyncTask->GetResult();
-            if (result.HasResult() && result.Value().first != MSERR_EXT_API9_OK) {
-                SignError(result.Value().first, result.Value().second);
-            }
-        }
-    }
-    std::shared_ptr<TaskHandler<TaskRet>> asyncTask = nullptr;
-    std::vector<Format> trackInfoVec_;
-};
 struct AVPlayStrategyTmp {
     uint32_t preferredWidth;
     uint32_t preferredHeight;
@@ -132,12 +116,24 @@ public:
     void SetBitrate(int32_t bitrate);
     void SetDecryptionConfig(ohos::multimedia::drm::weak::MediaKeySession mediaKeySession, bool secureVideoPath);
     ::taihe::array<MediaKeySystemInfo> GetMediaKeySystemInfos();
-    void StopSync();
-    void PlaySync();
-    void ResetSync();
-    void ReleaseSync();
-    void PauseSync();
-    void PrepareSync();
+    uintptr_t StopPromise();
+    void StopAsync(uintptr_t callback);
+    TaihePromiseAndCallback StopSync(uintptr_t cb,  bool isPromise);
+    uintptr_t PlayPromise();
+    void PlayAsync(uintptr_t callback);
+    TaihePromiseAndCallback PlaySync(uintptr_t cb,  bool isPromise);
+    uintptr_t ResetPromise();
+    void ResetAsync(uintptr_t callback);
+    TaihePromiseAndCallback ResetSync(uintptr_t cb,  bool isPromise);
+    uintptr_t ReleasePromise();
+    void ReleaseAsync(uintptr_t callback);
+    TaihePromiseAndCallback ReleaseSync(uintptr_t cb,  bool isPromise);
+    uintptr_t PausePromise();
+    void PauseAsync(uintptr_t callback);
+    TaihePromiseAndCallback PauseSync(uintptr_t cb,  bool isPromise);
+    uintptr_t PreparePromise();
+    void PrepareAsync(uintptr_t callback);
+    TaihePromiseAndCallback PrepareSync(uintptr_t cb,  bool isPromise);
     void SetMediaSourceSync(ohos::multimedia::media::weak::MediaSource src, optional_view<PlaybackStrategy> strategy);
     void GetDefaultStrategy(AVPlayStrategyTmp &strategy);
     void GetPlayStrategy(AVPlayStrategyTmp &playStrategy, PlaybackStrategy strategy);
@@ -145,16 +141,27 @@ public:
         const struct AVPlayStrategy &strategy);
     void AddSubtitleFromFdSync(int32_t fd, optional_view<int64_t> offset, optional_view<int64_t> length);
     array<int32_t> GetSelectedTracksSync();
-    void SelectTrackSync(int32_t index, ::taihe::optional_view<::ohos::multimedia::media::SwitchMode> mode);
+    uintptr_t SelectTrackPromise(int32_t index, optional_view<SwitchMode> mode);
+    TaihePromiseAndCallback SelectTrackSync(int32_t index, optional_view<SwitchMode> mode,
+        uintptr_t cb, bool isPromise);
     void DeselectTrackSync(int32_t index);
     void AddSubtitleFromUrlSync(::taihe::string_view url);
     map<string, PlaybackInfoValue> GetPlaybackInfoSync();
-    void SetVideoWindowSizeSync(int32_t width, int32_t height);
-    void SetSuperResolutionSync(bool enabled);
-    void SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
-        optional_view<::ohos::multimedia::media::SeekMode> mode);
-    void SetMediaMutedSync(::ohos::multimedia::media::MediaType mediaType, bool muted);
-    void SetPlaybackStrategySync(::ohos::multimedia::media::PlaybackStrategy const& strategy);
+    uintptr_t SetVideoWindowSizePromise(int32_t width, int32_t height);
+    TaihePromiseAndCallback SetVideoWindowSizeSync(int32_t width, int32_t height, uintptr_t cb,
+    bool isPromise);
+    uintptr_t SetSuperResolutionPromise(bool enabled);
+    TaihePromiseAndCallback SetSuperResolutionSync(bool enabled, uintptr_t cb, bool isPromise);
+    uintptr_t SetPlaybackRangePromise(int32_t startTimeMs, int32_t endTimeMs,
+    optional_view<::ohos::multimedia::media::SeekMode> mode);
+    TaihePromiseAndCallback SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
+    optional_view<::ohos::multimedia::media::SeekMode> mode, uintptr_t cb,  bool isPromise);
+    uintptr_t SetMediaMutedPromise(::ohos::multimedia::media::MediaType mediaType, bool muted);
+    TaihePromiseAndCallback SetMediaMutedSync(::ohos::multimedia::media::MediaType mediaType, bool muted,
+    uintptr_t cb, bool isPromise);
+    uintptr_t SetPlaybackStrategyPromise(::ohos::multimedia::media::PlaybackStrategy const& strategy);
+    TaihePromiseAndCallback SetPlaybackStrategySync(::ohos::multimedia::media::PlaybackStrategy const& strategy,
+        uintptr_t cb,  bool isPromise);
     void OnError(callback_view<void(uintptr_t)> callback);
     void OnStateChange(callback_view<void(string_view, ohos::multimedia::media::StateChangeReason)> callback);
     void OnMediaKeySystemInfoUpdate(callback_view<void(array_view<MediaKeySystemInfo> data)> callback);
