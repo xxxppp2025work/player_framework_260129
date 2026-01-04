@@ -599,8 +599,8 @@ void AVThumbnailGenerator::HandleFetchFrameAtTimeRes()
     videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
 }
 
-std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs,
-    int32_t option, const OutputConfiguration &param)
+std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, int32_t option,
+                                                              const OutputConfiguration &param)
 {
     MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
                "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d",
