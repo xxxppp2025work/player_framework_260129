@@ -87,6 +87,9 @@ void MediaSourceLoaderCallback::SetSourceOpenCallback(NativeOnSourceOpenedCallba
 {
     MEDIA_LOGD("Set Source Open Callback");
     std::lock_guard<std::mutex> lock(mutex_);
+    if (openedCallback_ != nullptr) {
+        delete openedCallback_;
+    }
     openedCallback_ = std::shared_ptr<NativeOnSourceOpenedCallback>(callback);
 }
 
@@ -94,6 +97,9 @@ void MediaSourceLoaderCallback::SetSourceReadCallback(NativeOnSourceReadCallback
 {
     MEDIA_LOGD("Set Source Read Callback");
     std::lock_guard<std::mutex> lock(mutex_);
+    if (readCallback_ != nullptr) {
+        delete readCallback_;
+    }
     readCallback_ = std::shared_ptr<NativeOnSourceReadCallback>(callback);
 }
 
@@ -101,6 +107,9 @@ void MediaSourceLoaderCallback::SetSourceCloseCallback(NativeOnSourceClosedCallb
 {
     MEDIA_LOGD("Set Source Close Callback");
     std::lock_guard<std::mutex> lock(mutex_);
+    if (closeCallback_ != nullptr) {
+        delete closeCallback_;
+    }
     closeCallback_ = std::shared_ptr<NativeOnSourceClosedCallback>(callback);
 }
 
@@ -111,6 +120,12 @@ void MediaSourceLoaderCallback::Release()
     if (openedCallback_ != nullptr) {
         openedCallback_->Release();
     }
+    delete openedCallback_;
+    openedCallback_ = nullptr;
+    delete readCallback_;
+    readCallback_ = nullptr;
+    delete closeCallback_;
+    closeCallback_ = nullptr;
 }
 
 }
