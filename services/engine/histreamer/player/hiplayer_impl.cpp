@@ -2850,9 +2850,9 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     FALSE_RETURN_V(!isInterruptNeeded_, Status::OK);
     demuxer_->SetIsEnableReselectVideoTrack(true);
     Status ret = Status::OK;
-    MEDIA_LOG_I("SetDataSource cost ms %{public}" PRId64, CALC_EXPR_TIME_MS(ret = demuxer_->SetDataSource(source)));
     demuxer_->SetCallerInfo(instanceId_, bundleName_);
     demuxer_->SetDumpFlag(isDump_);
+    MEDIA_LOG_I("SetDataSource cost ms %{public}" PRId64, CALC_EXPR_TIME_MS(ret = demuxer_->SetDataSource(source)));
     std::shared_ptr<Meta> globalMeta = demuxer_->GetGlobalMetaInfo();
     if (ret == Status::OK && !MetaUtils::CheckFileType(globalMeta)) {
         MEDIA_LOG_W("0x%{public}06" PRIXPTR " SetSource unsupport", FAKE_POINTER(this));
