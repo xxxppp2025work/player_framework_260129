@@ -49,6 +49,7 @@ group("media_unit_test") {
       "unittest/hitranscode:hitranscode_unit_test",
       "unittest/live_controller_unittest:live_controller_unittest",
       "unittest/hitranscode_impl_unittest:hitranscode_impl_unittest",
+      "unittest/live_controller_unittest:live_controller_unittest",
       "unittest/media_server_manager_test:media_server_manager_test",
       "unittest/media_server_manager_unittest:media_server_manager_unittest",
       "unittest/media_service_helper_test:media_service_helper_unit_test",
