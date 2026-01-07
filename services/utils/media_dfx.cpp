@@ -17,6 +17,8 @@
 
 #include <cstdint>
 #include <format>
+#include <sstream>
+#include <tuple>
 #include <unistd.h>
 
 #include "securec.h"
@@ -32,9 +34,13 @@
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "MediaDFX" };
 
+    using StallingEventMeta = OHOS::Media::StallingEventMeta;
+    using MediaEvent = OHOS::Media::MediaEvent;
+
     constexpr uint32_t MAX_STRING_SIZE = 256;
     constexpr int64_t HOURS_BETWEEN_REPORTS = 4;
     constexpr int64_t MAX_MAP_SIZE = 100;
+    constexpr size_t STEP = 2; //[code:data], for stalling raw data
 
     std::mutex collectMut_;
     std::mutex reportMut_;
@@ -45,8 +51,18 @@ namespace {
         std::map<int32_t, std::list<std::pair<uint64_t, std::shared_ptr<OHOS::Media::Meta>>>>> reportMediaInfoMap_;
     std::map<OHOS::Media::CallType, std::map<int32_t, int32_t>> mediaMaxInstanceNumberMap_;
     std::map<uint64_t, std::pair<OHOS::Media::CallType, int32_t>> idMap_;
+
+    std::map<OHOS::Media::CallType,
+        std::map<int32_t, std::list<std::pair<uint64_t, std::shared_ptr<std::vector<OHOS::Media::Format>>>>>>
+        reportPlaybackInfoMap_;
+
+    using StallingEventList = std::list<std::pair<uint64_t, std::vector<StallingEventMeta>>>;
+
+    std::map<OHOS::Media::CallType, std::map<int32_t, StallingEventList>> reportStallingInfoMap_;
+
     std::chrono::system_clock::time_point currentTime_ = std::chrono::system_clock::now();
     bool g_reachMaxMapSize {false};
+    bool g_reachMaxMapSizeStalling {false};
 
     bool CollectReportMediaInfo(uint64_t instanceId)
     {
@@ -113,10 +129,47 @@ namespace {
         auto currentTime = std::chrono::system_clock::now();
         currentTime_ = currentTime;
         reportMediaInfoMap_.clear();
+        reportPlaybackInfoMap_.clear();
         UpdateMaxInsNumberMap(OHOS::Media::CallType::AVPLAYER);
         return OHOS::Media::MSERR_OK;
     }
-}
+
+    void StallingStatisticsEventReport()
+    {
+        MEDIA_LOG_I("StallingStatisticsEventReport.");
+        if (reportStallingInfoMap_.empty()) {
+            MEDIA_LOG_I("reportStallingInfoMap_ is empty, can't report");
+            return;
+        }
+        using BucketKey = std::tuple<std::string, uint64_t, int8_t>;
+        std::map<BucketKey, std::vector<StallingEventMeta>> buckets;
+
+        for (const auto &ctPair : reportStallingInfoMap_) {
+            const auto &uidMap = ctPair.second;
+            for (const auto &uidPair : uidMap) {
+                const auto &eventList = uidPair.second;
+                for (const auto &instancePair : eventList) {
+                    const auto &metaList = instancePair.second;
+                    for (const auto &meta : metaList) {
+                        BucketKey key {meta.appName, instancePair.first, meta.sourceType};
+                        buckets[key].push_back(meta);
+                    }
+                }
+            }
+        }
+
+        MediaEvent event;
+        for (const auto &bucket : buckets) {
+            const auto &[appName, instanceId, sourceType] = bucket.first;
+            const auto &metaList = bucket.second;
+            event.StallingStatisticsEventWrite(appName, instanceId, sourceType, metaList);
+        }
+        auto currentTime = std::chrono::system_clock::now();
+        currentTime_ = currentTime;
+        reportStallingInfoMap_.clear();
+    }
+    
+} // namespace
 
 namespace OHOS {
 namespace Media {
@@ -173,6 +226,59 @@ void MediaEvent::EventWriteBundleName(std::string eventName, OHOS::HiviewDFX::Hi
                     "APP_UID", appUid,
                     "STATUS", status,
                     "BUNDLE", bundleName);
+}
+
+void MediaEvent::PlayerLagStallingEventWrite(const std::string& appName, const std::string& instanceId,
+    int8_t sourceType, int32_t lagDuration, const std::string& msg)
+{
+    HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
+        "PLAYER_LAG",
+        OHOS::HiviewDFX::HiSysEvent::EventType::FAULT,
+        "APP_NAME", appName,
+        "INSTANCE_ID", instanceId,
+        "SOURCE_TYPE", static_cast<uint8_t>(sourceType),
+        "LAG_DURATION", lagDuration,
+        "MSG", msg);
+}
+
+void MediaEvent::StallingStatisticsEventWrite(const std::string& appName, uint64_t instanceId, int8_t sourceType,
+    const std::vector<StallingEventMeta>& metaList)
+{
+#ifndef CROSS_PLATFORM
+    auto buildStallingInfoJson = [](const std::vector<int64_t> &vec) {
+        json arr = json::array();
+        for (size_t i = 0; i + 1 < vec.size(); i += STEP) {
+            json item;
+            item["code"] = vec[i];
+            item["value"] = vec[i + 1];
+            arr.push_back(item);
+        }
+        return arr;
+    };
+
+    json lagEvents = json::array();
+    int64_t maxLagDuration = 0;
+    for (const auto &meta : metaList) {
+        json oneEvent;
+        oneEvent["timestamp"] = meta.timeStamp;
+        oneEvent["playback_position"] = meta.playbackPosition;
+        oneEvent["duration"] = meta.lagDuration;
+        oneEvent["stallingInfo"] = buildStallingInfoJson(meta.stallingInfo);
+        if (!meta.stage.empty()) {
+            oneEvent["stage"] = meta.stage;
+        }
+        lagEvents.push_back(oneEvent);
+        if (meta.lagDuration > maxLagDuration) {
+            maxLagDuration = meta.lagDuration;
+        }
+    }
+
+    json msgObj;
+    msgObj["stalling_events"] = lagEvents;
+    std::string msg = msgObj.dump();
+    std::string instanceIdStr = std::to_string(instanceId);
+    PlayerLagStallingEventWrite(appName, instanceIdStr, sourceType, static_cast<int32_t>(maxLagDuration), msg);
+#endif
 }
 
 void MediaEvent::SourceEventWrite(const std::string& eventName, OHOS::HiviewDFX::HiSysEvent::EventType type,
@@ -243,6 +349,37 @@ void MediaEvent::CommonStatisicsEventWrite(CallType callType, OHOS::HiviewDFX::H
                 eventInfoJson["maxInstanceNum"] = it->second;
             } else {
                 eventInfoJson["maxInstanceNum"] = 0;
+            }
+            auto playbackCallTypeIt = reportPlaybackInfoMap_.find(callType);
+            if (playbackCallTypeIt != reportPlaybackInfoMap_.end()) {
+                auto &uidMap = playbackCallTypeIt->second;
+                auto playbackUidIt = uidMap.find(kv.first);
+                if (playbackUidIt != uidMap.end()) {
+                    for (const auto &instancePair : playbackUidIt->second) {
+                        if (instancePair.second) {
+                            for (const auto &fmt : *(instancePair.second)) {
+                                uint32_t prepareDuration = 0;
+                                uint32_t playTotalDuration = 0;
+                                int64_t timeStamp = 0;
+                                if (!fmt.GetUintValue("prepare_duration", prepareDuration)) {
+                                    MEDIA_LOG_W("Get prepare_duration failed");
+                                    continue;
+                                }
+                                if (!fmt.GetUintValue("total_playback_time", playTotalDuration)) {
+                                    MEDIA_LOG_W("Get total_playback_time failed");
+                                    continue;
+                                }
+                                if (!fmt.GetLongValue("timestamp", timeStamp)) {
+                                    MEDIA_LOG_W("Get timestamp failed");
+                                    continue;
+                                }
+                                eventInfoJson["prepare_duration"] = prepareDuration;
+                                eventInfoJson["total_playback_time"] = playTotalDuration;
+                                eventInfoJson["timestamp"] = timeStamp;
+                            }
+                        }
+                    }
+                }
             }
         }
         jsonArray.push_back(eventInfoJson);
@@ -420,6 +557,65 @@ int32_t CreateMediaInfo(CallType callType, int32_t uid, uint64_t instanceId)
     return MSERR_OK;
 }
 
+int32_t CreatePlaybackInfo(CallType callType, int32_t uid, uint64_t instanceId)
+{
+    MEDIA_LOG_I("CreatePlaybackInfo uid is: %{public}" PRId32, uid);
+    {
+        std::lock_guard<std::mutex> lock(collectMut_);
+        auto instanceIdMap = idMap_.find(instanceId);
+        if (instanceIdMap != idMap_.end()) {
+            MEDIA_LOG_I("instanceId already exists id idMap_");
+            return MSERR_INVALID_VAL;
+        } else {
+            MEDIA_LOG_I("CreatePlaybackInfo not found instanceId in idMap_, add the instanceId to idMap_");
+            std::pair<CallType, int32_t> insertToMapPair(callType, uid);
+            idMap_[instanceId] = insertToMapPair;
+        }
+        std::shared_ptr<std::vector<Format>> playbackMeta = std::make_shared<std::vector<Format>>();
+        std::pair<uint64_t, std::shared_ptr<std::vector<Format>>> playbackMetaPair(instanceId, playbackMeta);
+        auto ctUidToPlaybackInfo = reportPlaybackInfoMap_.find(callType);
+        if (ctUidToPlaybackInfo != reportPlaybackInfoMap_.end()) {
+            auto it = ctUidToPlaybackInfo->second.find(uid);
+            if (it != ctUidToPlaybackInfo->second.end()) {
+                it->second.push_back(playbackMetaPair);
+                MEDIA_LOG_I("CreatePlaybackInfo: Successfully inserted playbackMetaPair for uid ");
+            } else {
+                ctUidToPlaybackInfo->second[uid].push_back(playbackMetaPair);
+                MEDIA_LOG_I(
+                    "CreatePlaybackInfo: Successfully created new list for uid and inserted playbackMetaPair.");
+            }
+        } else {
+            reportPlaybackInfoMap_[callType][uid].push_back(playbackMetaPair);
+            MEDIA_LOG_I("CreatePlaybackInfo: Successfully created new list for callType and uid ");
+        }
+    }
+    return MSERR_OK;
+}
+
+int32_t CreateStallingInfo(CallType callType, int32_t uid, uint64_t instanceId)
+{
+    MEDIA_LOG_I("CreateStallingInfo uid is: %{public}" PRId32, uid);
+    {
+        std::lock_guard<std::mutex> lock(collectMut_);
+        auto instanceIdMap = idMap_.find(instanceId);
+        if (instanceIdMap != idMap_.end()) {
+            MEDIA_LOG_I("instanceId already exists id idMap_");
+            return MSERR_INVALID_VAL;
+        } else {
+            MEDIA_LOG_I("CreateStallingInfo not found instanceId in idMap_, add the instanceId to idMap_");
+            std::pair<CallType, int32_t> insertToMapPair(callType, uid);
+            idMap_[instanceId] = insertToMapPair;
+        }
+        std::vector<StallingEventMeta> metaList;
+        std::pair<uint64_t, std::vector<StallingEventMeta>> stallingMetaPair(instanceId, metaList);
+        auto &listRef = reportStallingInfoMap_[callType][uid];
+        listRef.push_back(stallingMetaPair);
+        MEDIA_LOG_I("CreateStallingInfo: Successfully created StallingEventMeta for callType and uid");
+    }
+    g_reachMaxMapSizeStalling = (reportStallingInfoMap_[callType].size() >= MAX_MAP_SIZE);
+    return MSERR_OK;
+}
+
 void GetMaxInstanceNumber(CallType callType, int32_t uid, uint64_t instanceId, int32_t curInsNumber)
 {
     std::lock_guard<std::mutex> lock(maxReportMut_);
@@ -481,6 +677,96 @@ int32_t AppendMediaInfo(const std::shared_ptr<Meta>& meta, uint64_t instanceId)
     return MSERR_OK;
 }
 
+int32_t AppendPlaybackInfo(const std::shared_ptr<Format> &fmt, uint64_t instanceId)
+{
+    MEDIA_LOG_I("AppendPlaybackInfo.");
+    std::lock_guard<std::mutex> lock(collectMut_);
+    auto idMapIt = idMap_.find(instanceId);
+    if (idMapIt == idMap_.end()) {
+        MEDIA_LOG_I("Not found instanceId when append playback meta");
+        return MSERR_INVALID_VAL;
+    }
+    CallType ct = idMapIt->second.first;
+    int32_t uid = idMapIt->second.second;
+    auto ctUidToPlaybackInfo = reportPlaybackInfoMap_.find(ct);
+    if (ctUidToPlaybackInfo == reportPlaybackInfoMap_.end()) {
+        MEDIA_LOG_I(
+            "Calltype not found when append playback meta, calltype is : %{public}d", static_cast<CallType>(ct));
+        return MSERR_INVALID_OPERATION;
+    }
+    auto it = ctUidToPlaybackInfo->second.find(uid);
+    if (it == ctUidToPlaybackInfo->second.end()) {
+        MEDIA_LOG_I("Uid not found while appending playback meta, uid is : %{public}" PRId32, uid);
+        return MSERR_INVALID_OPERATION;
+    }
+    auto &instanceList = it->second;
+    bool found = false;
+    for (auto &instancePair : instanceList) {
+        if (instancePair.first == instanceId) {
+            if (instancePair.second) {
+                instancePair.second->push_back(*fmt);
+                found = true;
+            }
+            break;
+        }
+    }
+    if (!found) {
+        MEDIA_LOG_I("instanceId not found in instanceList while appending playback meta");
+        return MSERR_INVALID_OPERATION;
+    }
+    return MSERR_OK;
+}
+
+int32_t AppendStallingInfo(const std::shared_ptr<std::vector<int64_t>> &stallingInfo, uint64_t instanceId,
+    const std::string &appName, int64_t lagDuration, int8_t sourceType, int64_t timeStamp, int64_t playbackPosition,
+    const std::string &stage)
+{
+    MEDIA_LOG_I("AppendStallingInfo.");
+    std::lock_guard<std::mutex> lock(collectMut_);
+    auto idMapIt = idMap_.find(instanceId);
+    if (idMapIt == idMap_.end()) {
+        MEDIA_LOG_I("Not found instanceId when append stalling meta");
+        return MSERR_INVALID_VAL;
+    }
+    CallType ct = idMapIt->second.first;
+    int32_t uid = idMapIt->second.second;
+    auto ctUidToStallingInfo = reportStallingInfoMap_.find(ct);
+    if (ctUidToStallingInfo == reportStallingInfoMap_.end()) {
+        MEDIA_LOG_I(
+            "Calltype not found when append stalling meta, calltype is : %{public}d", static_cast<CallType>(ct));
+        return MSERR_INVALID_OPERATION;
+    }
+    auto it = ctUidToStallingInfo->second.find(uid);
+    if (it == ctUidToStallingInfo->second.end()) {
+        MEDIA_LOG_I("Uid not found while appending stalling meta, uid is : %{public}" PRId32, uid);
+        return MSERR_INVALID_OPERATION;
+    }
+    auto &instanceList = it->second;
+    bool found = false;
+    for (auto &instancePair : instanceList) {
+        if (instancePair.first == instanceId) {
+            StallingEventMeta meta;
+            meta.appName = appName;
+            meta.lagDuration = lagDuration;
+            meta.sourceType = sourceType;
+            meta.timeStamp = timeStamp;
+            meta.playbackPosition = playbackPosition;
+            meta.stage = stage;
+            if (stallingInfo) {
+                meta.stallingInfo = *stallingInfo;
+            }
+            instancePair.second.push_back(std::move(meta));
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        MEDIA_LOG_I("instanceId not found in instanceList while appending stalling meta");
+        return MSERR_INVALID_OPERATION;
+    }
+    return MSERR_OK;
+}
+
 void ReportTranscoderMediaInfo(int32_t uid, uint64_t instanceId,
     std::vector<std::pair<std::string, std::string>> mediaInfo, int32_t errCode)
 {
@@ -512,6 +798,11 @@ int32_t ReportMediaInfo(uint64_t instanceId)
     }
     std::lock_guard<std::mutex> lock(reportMut_);
     if (g_reachMaxMapSize) {
+        if (g_reachMaxMapSizeStalling) {
+            MEDIA_LOG_I("Stalling event data size exceeds 100, report the stalling event");
+            g_reachMaxMapSizeStalling = false;
+            StallingStatisticsEventReport();
+        }
         MEDIA_LOG_I("Event data size exceeds 100, report the event");
         g_reachMaxMapSize = false;
         return StatisticsEventReport();
@@ -521,6 +812,7 @@ int32_t ReportMediaInfo(uint64_t instanceId)
     auto hour = std::chrono::duration_cast<std::chrono::hours>(diff).count();
     if (hour >= HOURS_BETWEEN_REPORTS) {
         MEDIA_LOG_I("Over 4 hours, report the event");
+        StallingStatisticsEventReport();
         return StatisticsEventReport();
     }
     return MSERR_OK;
