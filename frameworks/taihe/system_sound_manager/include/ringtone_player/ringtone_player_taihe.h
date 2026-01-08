@@ -29,7 +29,6 @@
 #include "taihe/runtime.hpp"
 
 namespace ANI::Media {
-static const std::string RINGTONE_PLAYER_TAIHE_CLASS_NAME = "RingtonePlayer";
 
 class RingtonePlayerImpl {
 public:

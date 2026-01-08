@@ -24,7 +24,8 @@
 #include "tone_haptics_attrs.h"
 
 namespace ANI::Media {
-static const std::string TONE_HAPTICS_ATTRS_TAIHE_CLASS_NAME = "ToneHapticsAttrs";
+using namespace taihe;
+using namespace ohos::multimedia::systemSoundManager;
 
 class ToneHapticsAttrsImpl {
 public:
@@ -32,9 +33,12 @@ public:
     ToneHapticsAttrsImpl(std::shared_ptr<OHOS::Media::ToneHapticsAttrs> &nativeToneHapticsAttrs);
     bool VerifySelfSystemPermission();
 
-    ::taihe::string GetUri();
-    ::taihe::string GetTitle();
-    ::taihe::string GetFileName();
+    string GetUri();
+    string GetTitle();
+    string GetFileName();
+    StringOrNull GetGentleUri();
+    StringOrNull GetGentleTitle();
+    StringOrNull GetGentleFileName();
 
 private:
     bool CheckNativeToneHapticsAttrs();

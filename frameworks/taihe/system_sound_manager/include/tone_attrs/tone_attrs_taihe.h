@@ -24,7 +24,6 @@
 
 namespace ANI::Media {
 using WeakToneAttrsTaihe = ::ohos::multimedia::systemSoundManager::weak::ToneAttrs;
-static const std::string TONE_ATTRS_TAIHE_CLASS_NAME = "ToneAttrs";
 
 class ToneAttrsImpl {
 public:

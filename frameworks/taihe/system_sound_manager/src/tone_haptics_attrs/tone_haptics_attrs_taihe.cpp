@@ -54,7 +54,7 @@ bool ToneHapticsAttrsImpl::CheckNativeToneHapticsAttrs()
     return true;
 }
 
-::taihe::string ToneHapticsAttrsImpl::GetUri()
+string ToneHapticsAttrsImpl::GetUri()
 {
     CHECK_AND_RETURN_RET_LOG(CheckPermission(), "", "No system permission");
     CHECK_AND_RETURN_RET_LOG(CheckNativeToneHapticsAttrs(), "", "toneHapticsAttrs_ is nullptr");
@@ -62,7 +62,7 @@ bool ToneHapticsAttrsImpl::CheckNativeToneHapticsAttrs()
     return toneHapticsAttrs_->GetUri();
 }
 
-::taihe::string ToneHapticsAttrsImpl::GetTitle()
+string ToneHapticsAttrsImpl::GetTitle()
 {
     CHECK_AND_RETURN_RET_LOG(CheckPermission(), "", "No system permission");
     CHECK_AND_RETURN_RET_LOG(CheckNativeToneHapticsAttrs(), "", "toneHapticsAttrs_ is nullptr");
@@ -70,11 +70,48 @@ bool ToneHapticsAttrsImpl::CheckNativeToneHapticsAttrs()
     return toneHapticsAttrs_->GetTitle();
 }
 
-::taihe::string ToneHapticsAttrsImpl::GetFileName()
+string ToneHapticsAttrsImpl::GetFileName()
 {
     CHECK_AND_RETURN_RET_LOG(CheckPermission(), "", "No system permission");
     CHECK_AND_RETURN_RET_LOG(CheckNativeToneHapticsAttrs(), "", "toneHapticsAttrs_ is nullptr");
 
     return toneHapticsAttrs_->GetFileName();
 }
+
+StringOrNull ToneHapticsAttrsImpl::GetGentleUri() {
+    CHECK_AND_RETURN_RET_LOG(CheckPermission(), StringOrNull::make_type_null(), "No system permission");
+    CHECK_AND_RETURN_RET_LOG(CheckNativeToneHapticsAttrs(), StringOrNull::make_type_null(),
+        "toneHapticsAttrs_ is nullptr");
+    std::string gentleUri = toneHapticsAttrs_->GetFileName();
+    if (!gentleUri.empty()) {
+        return StringOrNull::make_type_string(gentleUri);
+    } else {
+        return StringOrNull::make_type_null();
+    }
+}
+
+StringOrNull ToneHapticsAttrsImpl::GetGentleTitle() {
+    CHECK_AND_RETURN_RET_LOG(CheckPermission(), StringOrNull::make_type_null(), "No system permission");
+    CHECK_AND_RETURN_RET_LOG(CheckNativeToneHapticsAttrs(), StringOrNull::make_type_null(),
+        "toneHapticsAttrs_ is nullptr");
+    std::string gentleTitle = toneHapticsAttrs_->GetGentleTitle();
+    if (!gentleTitle.empty()) {
+        return StringOrNull::make_type_string(gentleTitle);
+    } else {
+        return StringOrNull::make_type_null();
+    }
+}
+
+StringOrNull ToneHapticsAttrsImpl::GetGentleFileName() {
+    CHECK_AND_RETURN_RET_LOG(CheckPermission(), StringOrNull::make_type_null(), "No system permission");
+    CHECK_AND_RETURN_RET_LOG(CheckNativeToneHapticsAttrs(), StringOrNull::make_type_null(),
+        "toneHapticsAttrs_ is nullptr");
+    std::string gentleFileName = toneHapticsAttrs_->GetGentleFileName();
+    if (!gentleFileName.empty()) {
+        return StringOrNull::make_type_string(gentleFileName);
+    } else {
+        return StringOrNull::make_type_null();
+    }
+}
+
 } // namespace ANI::Media
