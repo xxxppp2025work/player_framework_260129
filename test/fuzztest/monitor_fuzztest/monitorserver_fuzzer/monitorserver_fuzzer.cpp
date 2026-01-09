@@ -135,7 +135,11 @@ TestFuncs g_allFuncs = {
 extern "C" int LLVMFuzzerTestOneInput(uint8_t* data, size_t size)
 {
     if ((data == nullptr) || (size < MIN_SIZE_NUM) || (size > MAX_ALLOWED_SIZE)) {
+<<<<<<< HEAD
         return 0;
+=======
+ 	    return 0;
+>>>>>>> 1d09a3a637956c90dbf397537fbf1ba6f601b7a9
     }
     RAW_DATA = data;
     g_dataSize = size;
