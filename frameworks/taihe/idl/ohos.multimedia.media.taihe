@@ -185,9 +185,14 @@ interface AVMetadataExtractor {
     @get GetDataSrc(): Optional<AVDataSrcDescriptor>;
     @set SetDataSrc(dataSrc: Optional<AVDataSrcDescriptor>): void;
 
-    @gen_async("release")
-    @gen_promise("release")
-    ReleaseSync(): void;
+    // @gen_async("release")
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+
+    @overload("release")
+    ReleaseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
 
     @gen_async("fetchMetadata")
     @gen_promise("fetchMetadata")
@@ -315,35 +320,68 @@ interface AVPlayer {
     @gen_promise("getTrackDescription")
     GetTrackDescriptionSync(): Array<@record Map<String, MediaDescriptionValue>>;
 
-    @gen_async("stop")
-    @gen_promise("stop")
-    StopSync(): void;
+    // @gen_async("stop")
+    // @gen_promise("stop")
+    // StopSync(): void;
 
-    @gen_async("play")
-    @gen_promise("play")
-    PlaySync(): void;
+    @overload("stop")
+    StopAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("stop")
+    StopPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("reset")
-    @gen_promise("reset")
-    ResetSync(): void;
+    // @gen_async("play")
+    // @gen_promise("play")
+    // PlaySync(): void;
 
-    @gen_async("release")
-    @gen_promise("release")
-    ReleaseSync(): void;
+    @overload("play")
+    PlayAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("play")
+    PlayPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("pause")
-    @gen_promise("pause")
-    PauseSync(): void;
+    // @gen_async("reset")
+    // @gen_promise("reset")
+    // ResetSync(): void;
 
-    @gen_async("prepare")
-    @gen_promise("prepare")
-    PrepareSync(): void;
+    @overload("reset")
+    ResetAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("reset")
+    ResetPromise():@sts_type("Promise<void>") Opaque;
+
+    // @gen_async("release")
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+
+    @overload("release")
+    ReleaseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
+
+    // @gen_async("pause")
+    // @gen_promise("pause")
+    // PauseSync(): void;
+
+    @overload("pause")
+    PauseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("pause")
+    PausePromise():@sts_type("Promise<void>") Opaque;
+
+    // @gen_async("prepare")
+    // @gen_promise("prepare")
+    // PrepareSync(): void;
+
+    @overload("prepare")
+    PrepareAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("prepare")
+    PreparePromise():@sts_type("Promise<void>") Opaque;
 
     @gen_promise("getSelectedTracks")
     GetSelectedTracksSync(): Array<i32>;
 
-    @gen_promise("selectTrack")
-    SelectTrackSync(index: i32, mode: Optional<SwitchMode>): void;
+    // @gen_promise("selectTrack")
+    // SelectTrackSync(index: i32, mode: Optional<SwitchMode>): void;
+
+    @overload("selectTrack")
+    SelectTrackPromise(index: i32, mode: Optional<SwitchMode>):@sts_type("Promise<void>") Opaque;
 
     @gen_promise("deselectTrack")
     DeselectTrackSync(index: i32): void;
@@ -360,20 +398,20 @@ interface AVPlayer {
     @gen_promise("getPlaybackInfo")
     GetPlaybackInfoSync(): @record Map<String, PlaybackInfoValue>;
 
-    @gen_promise("setSuperResolution")
-    SetSuperResolutionSync(enabled: bool): void;
+    @overload("setSuperResolution")
+    SetSuperResolutionPromise(enabled: bool):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("setVideoWindowSize")
-    SetVideoWindowSizeSync(width: i32, height: i32): void;
+    @overload("setVideoWindowSize")
+    SetVideoWindowSizePromise(width: i32, height: i32):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("setPlaybackRange")
-    SetPlaybackRangeSync(startTimeMs: i32, endTimeMs: i32, mode: Optional<SeekMode>): void;
+    @overload("setPlaybackRange")
+    SetPlaybackRangePromise(startTimeMs: i32, endTimeMs: i32, mode: Optional<SeekMode>):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("setMediaMuted")
-    SetMediaMutedSync(mediaType: MediaType, muted: bool): void;
+    @overload("setMediaMuted")
+    SetMediaMutedPromise(mediaType: MediaType, muted: bool):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("setPlaybackStrategy")
-    SetPlaybackStrategySync(strategy: PlaybackStrategy): void;
+    @overload("setPlaybackStrategy")
+    SetPlaybackStrategyPromise(strategy: PlaybackStrategy):@sts_type("Promise<void>") Opaque;
 
     @gen_promise("getPlaybackStatisticMetrics")
     GetPlaybackStatisticMetricsSync(): @record Map<PlaybackMetricsKey, PlaybackMetricsValue>;
@@ -584,37 +622,70 @@ struct SubtitleInfo {
 }
 
 interface VideoRecorder {
-    @gen_async("prepare")
-    @gen_promise("prepare")
-    PrepareSync(config: VideoRecorderConfig): void;
+    // @gen_async("prepare")
+    // @gen_promise("prepare")
+    // PrepareSync(config: VideoRecorderConfig): void;
+
+    @overload("prepare")
+    PrepareAsync(config: VideoRecorderConfig, callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("prepare")
+    PreparePromise(config: VideoRecorderConfig):@sts_type("Promise<void>") Opaque;
 
     @gen_async("getInputSurface")
     @gen_promise("getInputSurface")
     GetInputSurfaceSync(): Optional<String>;
 
-    @gen_async("start")
-    @gen_promise("start")
-    StartSync(): void;
+    // @gen_async("start")
+    // @gen_promise("start")
+    // StartSync(): void;
 
-    @gen_async("pause")
-    @gen_promise("pause")
-    PauseSync(): void;
+    @overload("start")
+    StartAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("start")
+    StartPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("stop")
-    @gen_promise("stop")
-    StopSync(): void;
+    // @gen_async("pause")
+    // @gen_promise("pause")
+    // PauseSync(): void;
 
-    @gen_async("resume")
-    @gen_promise("resume")
-    ResumeSync(): void;
+    @overload("pause")
+    PauseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("pause")
+    PausePromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("release")
-    @gen_promise("release")
-    ReleaseSync(): void;
+    // @gen_async("stop")
+    // @gen_promise("stop")
+    // StopSync(): void;
 
-    @gen_async("reset")
-    @gen_promise("reset")
-    ResetSync(): void;
+    @overload("stop")
+    StopAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("stop")
+    StopPromise():@sts_type("Promise<void>") Opaque;
+
+    // @gen_async("resume")
+    // @gen_promise("resume")
+    // ResumeSync(): void;
+
+    @overload("resume")
+    ResumeAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("resume")
+    ResumePromise():@sts_type("Promise<void>") Opaque;
+
+    // @gen_async("release")
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+    @overload("release")
+    ReleaseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
+
+    // @gen_async("reset")
+    // @gen_promise("reset")
+    // ResetSync(): void;
+    @overload("reset")
+    ResetAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("reset")
+    ResetPromise():@sts_type("Promise<void>") Opaque;
 
     @get GetState(): String;
 
@@ -734,45 +805,77 @@ interface AVImageGenerator {
     @gen_promise("fetchScaledFrameByTime")
     FetchScaledFrameByTimeSync(timeUs: i64, options: AVImageQueryOptions, @optional param: Optional<OutputSize>): Optional<image.PixelMap>;
 
-    @gen_async("release")
-    @gen_promise("release")
-    ReleaseSync(): void;
+    // @gen_async("release")
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+    @overload("release")
+    ReleaseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
 }
 
 interface AVRecorder {
     @get GetState(): String;
 
-    @gen_async("prepare")
-    @gen_promise("prepare")
-    PrepareSync(config: AVRecorderConfig): void;
+    // @gen_async("prepare")
+    // @gen_promise("prepare")
+    // PrepareSync(config: AVRecorderConfig): void;
+    @overload("prepare")
+    PrepareAsync(config: AVRecorderConfig, callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("prepare")
+    PreparePromise(config: AVRecorderConfig):@sts_type("Promise<void>") Opaque;
 
-    @gen_async("start")
-    @gen_promise("start")
-    StartSync(): void;
+    // @gen_async("start")
+    // @gen_promise("start")
+    // StartSync(): void;
+    @overload("start")
+    StartAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("start")
+    StartPromise():@sts_type("Promise<void>") Opaque;
 
     @gen_async("getInputSurface")
     @gen_promise("getInputSurface")
     GetInputSurfaceSync(): Optional<String>;
 
-    @gen_async("pause")
-    @gen_promise("pause")
-    PauseSync(): void;
+    // @gen_async("pause")
+    // @gen_promise("pause")
+    // PauseSync(): void;
+    @overload("pause")
+    PauseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("pause")
+    PausePromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("stop")
-    @gen_promise("stop")
-    StopSync(): void;
+    // @gen_async("stop")
+    // @gen_promise("stop")
+    // StopSync(): void;
+    @overload("stop")
+    StopAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("stop")
+    StopPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("release")
-    @gen_promise("release")
-    ReleaseSync(): void;
+    // @gen_async("release")
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+    @overload("release")
+    ReleaseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("reset")
-    @gen_promise("reset")
-    ResetSync(): void;
+    // @gen_async("reset")
+    // @gen_promise("reset")
+    // ResetSync(): void;
+    @overload("reset")
+    ResetAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("reset")
+    ResetPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("resume")
-    @gen_promise("resume")
-    ResumeSync(): void;
+    // @gen_async("resume")
+    // @gen_promise("resume")
+    // ResumeSync(): void;
+    @overload("resume")
+    ResumeAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("resume")
+    ResumePromise():@sts_type("Promise<void>") Opaque;
 
     @gen_async("getAVRecorderConfig")
     @gen_promise("getAVRecorderConfig")
@@ -784,11 +887,15 @@ interface AVRecorder {
     @gen_promise("isWatermarkSupported")
     IsWatermarkSupportedSync(): bool;
 
-    @gen_promise("setWatermark")
-    SetWatermarkSync(watermark: image.PixelMap, config: WatermarkConfig): void;
+    // @gen_promise("setWatermark")
+    // SetWatermarkSync(watermark: image.PixelMap, config: WatermarkConfig): void;
+    @overload("setWatermark")
+    SetWatermarkPromise(watermark: image.PixelMap, config: WatermarkConfig):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("updateRotation")
-    UpdateRotationSync(rotation: i32): void;
+    // @gen_promise("updateRotation")
+    // UpdateRotationSync(rotation: i32): void;
+    @overload("updateRotation")
+    UpdateRotationPromise(rotation: i32):@sts_type("Promise<void>") Opaque;
 
     @gen_async("getAudioCapturerMaxAmplitude")
     @gen_promise("getAudioCapturerMaxAmplitude")
@@ -892,29 +999,53 @@ interface AVTranscoder {
     @get GetFdDst(): i32;
     @set SetFdDst(fdDst: i32): void;
 
-    @gen_async("prepare")
-    @gen_promise("prepare")
-    PrepareSync(config: AVTranscoderConfig): void;
+    // @gen_async("prepare")
+    // @gen_promise("prepare")
+    // PrepareSync(config: AVTranscoderConfig): void;
+    @overload("prepare")
+    PrepareAsync(config: AVTranscoderConfig, callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("prepare")
+    PreparePromise(config: AVTranscoderConfig):@sts_type("Promise<void>") Opaque;
 
-    @gen_async("start")
-    @gen_promise("start")
-    StartSync(): void;
+    // @gen_async("start")
+    // @gen_promise("start")
+    // StartSync(): void;
+    @overload("start")
+    StartAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("start")
+    StartPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("resume")
-    @gen_promise("resume")
-    ResumeSync(): void;
+    // @gen_async("resume")
+    // @gen_promise("resume")
+    // ResumeSync(): void;
+    @overload("resume")
+    ResumeAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("resume")
+    ResumePromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("cancel")
-    @gen_promise("cancel")
-    CancelSync(): void;
+    // @gen_async("cancel")
+    // @gen_promise("cancel")
+    // CancelSync(): void;
+    @overload("cancel")
+    CancelAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("cancel")
+    CancelPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("pause")
-    @gen_promise("pause")
-    PauseSync(): void;
+    // @gen_async("pause")
+    // @gen_promise("pause")
+    // PauseSync(): void;
+    @overload("pause")
+    PauseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("pause")
+    PausePromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_async("release")
-    @gen_promise("release")
-    ReleaseSync(): void;
+    // @gen_async("release")
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+    @overload("release")
+    ReleaseAsync(callback: @sts_type("AsyncCallback<void>") Opaque): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
 
     @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
     @!sts_inject_into_class("""on(type: string, callback: object): void {
@@ -1072,23 +1203,35 @@ enum AVScreenCaptureStateCode: i32 {
 }
 
 interface AVScreenCaptureRecorder {
-    @gen_promise("init")
-    InitSync(config: AVScreenCaptureRecordConfig): void;
+    // @gen_promise("init")
+    // InitSync(config: AVScreenCaptureRecordConfig): void;
+    @overload("init")
+    InitPromise(config: AVScreenCaptureRecordConfig):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("startRecording")
-    StartRecordingSync(): void;
+    // @gen_promise("startRecording")
+    // StartRecordingSync(): void;
+    @overload("startRecording")
+    StartRecordingPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("stopRecording")
-    StopRecordingSync(): void;
+    // @gen_promise("stopRecording")
+    // StopRecordingSync(): void;
+    @overload("stopRecording")
+    StopRecordingPromise():@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("skipPrivacyMode")
-    SkipPrivacyModeSync(windowIDs: Array<i32>): void;
+    // @gen_promise("skipPrivacyMode")
+    // SkipPrivacyModeSync(windowIDs: Array<i32>): void;
+    @overload("skipPrivacyMode")
+    SkipPrivacyModePromise(windowIDs: Array<i32>):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("setMicEnabled")
-    SetMicEnabledSync(enable: bool): void;
+    // @gen_promise("setMicEnabled")
+    // SetMicEnabledSync(enable: bool): void;
+    @overload("setMicEnabled")
+    SetMicEnabledPromise(enable: bool):@sts_type("Promise<void>") Opaque;
 
-    @gen_promise("release")
-    ReleaseSync(): void;
+    // @gen_promise("release")
+    // ReleaseSync(): void;
+    @overload("release")
+    ReleasePromise():@sts_type("Promise<void>") Opaque;
 
     @!sts_inject_into_interface("on(type: string, callback: (data: object)=> void): void;")
     @!sts_inject_into_class("""on(type: string, callback: object): void {
