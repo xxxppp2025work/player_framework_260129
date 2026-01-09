@@ -108,6 +108,7 @@ ohos_shared_library("media_service_utils") {
     "os_account:os_account_innerkits",
     "qos_manager:qos",
     "samgr:samgr_proxy",
+    "init:libbegetutil",
   ]
 
   if (player_framework_support_drm) {
