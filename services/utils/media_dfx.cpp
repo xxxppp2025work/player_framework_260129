@@ -29,6 +29,7 @@
 #include "common/media_core.h"
 #include "meta/any.h"
 #include "osal/utils/string_utils.h"
+#include "parameters.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "MediaDFX" };
@@ -811,6 +812,11 @@ void ReportTranscoderMediaInfo(int32_t uid, uint64_t instanceId,
 
 int32_t ReportMediaInfo(uint64_t instanceId)
 {
+    auto isDump = (std::string{system::GetParameter("media_dfx", "false")} == "true");
+    if(isDump) {
+        StallingStatisticsEventReport();
+        return StatisticsEventReport();
+    }
     MEDIA_LOG_I("Report: Delete media info instanceId.");
     if (!CollectReportMediaInfo(instanceId)) {
         MEDIA_LOG_I("Collect media info fail.");
