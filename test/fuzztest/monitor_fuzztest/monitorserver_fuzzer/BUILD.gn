@@ -55,7 +55,6 @@ ohos_fuzztest("MonitorServerFuzzTest") {
     "-Wsign-compare",
     "-Wunused-parameter",
     "-DBINDER_IPC_32BIT",
-    "-flto=none",
   ]
   
   sources = [
