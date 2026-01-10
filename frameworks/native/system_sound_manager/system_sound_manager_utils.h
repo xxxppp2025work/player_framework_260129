@@ -33,6 +33,8 @@ public:
     static int32_t GetCurrentUserId();
     static std::shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperUri(int32_t systemAbilityId);
     static std::shared_ptr<DataShare::DataShareHelper> CreateDataShareHelper(int32_t systemAbilityId);
+    static void CreateDataShareHelper(int32_t systemAbilityId,
+        bool &isProxy, std::shared_ptr<DataShare::DataShareHelper> dataShareHelper);
     static bool VerifyCustomPath(const std::string &audioUri);
     static bool IdExists(const std::string &ids, int32_t id);
     static bool CheckCurrentUser();
