@@ -45,7 +45,7 @@ public:
 private:
     Status SetBufferFilledListener();
     Status RemoveBufferFilledListener();
-    Status GetAllTrackInfo(int32_t &videoTrackId, std::vector<int32_t> &audioTrackIds);
+    Status GetAllTrackInfo(std::vector<int32_t> &videoTrackIds, std::vector<int32_t> &audioTrackIds);
     bool GetAudioTrackId(int32_t &audioTrackId);
 
     std::shared_ptr<Pipeline::DemuxerFilter> demuxer_;
