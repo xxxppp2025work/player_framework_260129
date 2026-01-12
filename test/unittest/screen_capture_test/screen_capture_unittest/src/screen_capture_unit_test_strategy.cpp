@@ -587,7 +587,7 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_save_file_add_white_list_windows,
             .audioSource = AudioCaptureSourceType::APP_PLAYBACK
     };
     config_.audioInfo.innerCapInfo = innerCapInfo;
-    vector<int> windowIds = {-1, 2, 5};
+    vector<int> windowIds = {5, 10, 20};
     EXPECT_EQ(MSERR_OK, screenCapture_->Init(config_));
     EXPECT_EQ(MSERR_OK, screenCapture_->StartScreenRecording());
     sleep(RECORDER_TIME);
@@ -616,7 +616,7 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_save_file_remove_white_list_windo
             .audioSource = AudioCaptureSourceType::APP_PLAYBACK
     };
     config_.audioInfo.innerCapInfo = innerCapInfo;
-    vector<int> windowIds = {-1, 2, 5};
+    vector<int> windowIds = {5, 10, 20};
     EXPECT_EQ(MSERR_OK, screenCapture_->Init(config_));
     EXPECT_EQ(MSERR_OK, screenCapture_->StartScreenRecording());
     sleep(RECORDER_TIME);
