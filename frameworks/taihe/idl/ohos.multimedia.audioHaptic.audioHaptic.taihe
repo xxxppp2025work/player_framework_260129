@@ -16,7 +16,7 @@
 @!namespace("@ohos.multimedia.audioHaptic", "audioHaptic")
 
 @!sts_inject("""
-static { loadLibrary("audioHaptic_taihe.z"); }
+loadLibrary("audioHaptic_taihe.z");
 """)
 
 enum AudioLatencyMode: i32 {

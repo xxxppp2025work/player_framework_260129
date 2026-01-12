@@ -16,7 +16,7 @@
 @!namespace("@ohos.multimedia.media", "media")
 
 @!sts_inject("""
-static { loadLibrary("media_taihe.z"); }
+loadLibrary("media_taihe.z");
 """)
 
 @!sts_inject("""
