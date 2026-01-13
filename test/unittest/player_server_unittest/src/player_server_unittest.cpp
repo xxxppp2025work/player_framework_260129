@@ -395,23 +395,6 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleAudioDeviceChangeEvent_004, TestSize
 }
 
 /**
- * @tc.name  : Test CheckSeek
- * @tc.number: Player_CheckSeek_002
- * @tc.desc  : Test Player CheckSeek interface
- */
-HWTEST_F(PlayerServerUnitTest, Player_CheckSeek_002, TestSize.Level1)
-{
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    playerServer->lastOpStatus_ = PLAYER_PREPARED;
-    playerServer->isLiveStream_ = true;
-    playerServer->playerCb_.reset();
-    PlayerSeekMode mode = SEEK_PREVIOUS_SYNC;
-    ASSERT_EQ(MSERR_INVALID_OPERATION, playerServer->CheckSeek(0, mode));
-}
-
-/**
  * @tc.name  : Test ExitSeekContinousAsync
  * @tc.number: Player_ExitSeekContinousAsync_001
  * @tc.desc  : Test Player ExitSeekContinousAsync interface

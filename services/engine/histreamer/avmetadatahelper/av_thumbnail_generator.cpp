@@ -30,6 +30,7 @@
 #include "plugin/plugin_time.h"
 #include "sync_fence.h"
 #include "uri_helper.h"
+#include "media_dfx.h"
 
 #include "v1_0/cm_color_space.h"
 #include "v1_0/hdr_static_metadata.h"
@@ -132,9 +133,11 @@ AVThumbnailGenerator::~AVThumbnailGenerator()
 
 void AVThumbnailGenerator::OnError(MediaAVCodec::AVCodecErrorType errorType, int32_t errorCode)
 {
-    MEDIA_LOGE("OnError errorType:%{public}d, errorCode:%{public}d", static_cast<int32_t>(errorType), errorCode);
+    MEDIA_LOGE("OnError, instance is 0x%{public}06" PRIXPTR ", errorType is %{public}d, errorCode is %{public}d",
+        FAKE_POINTER(this), static_cast<int32_t>(errorType), errorCode);
     if (errorCode == MediaAVCodec::AVCodecServiceErrCode::AVCS_ERR_UNSUPPORTED_CODEC_SPECIFICATION) {
         {
+            MEDIA_LOGI("OnError, before onErrorMutex_");
             std::unique_lock<std::mutex> lock(onErrorMutex_);
             CHECK_AND_RETURN_LOG(!hasReceivedCodecErrCodeOfUnsupported_,
                 "hasReceivedCodecErrCodeOfUnsupported_ is true");
@@ -142,15 +145,19 @@ void AVThumbnailGenerator::OnError(MediaAVCodec::AVCodecErrorType errorType, int
         }
 
         {
+            MEDIA_LOGI("OnError, before mutex_ and queueMutex_");
             std::scoped_lock lock(mutex_, queueMutex_);
             stopProcessing_ = true;
         }
         bufferAvailableCond_.notify_all();
         {
+            MEDIA_LOGI("OnError, before readTaskMutex_");
             std::unique_lock<std::mutex> readTaskLock(readTaskMutex_);
+            MEDIA_LOGI("OnError, get readTaskMutex_");
             readTaskAvailableCond_.wait(readTaskLock, [this]() {
                 return readTaskExited_.load();
             });
+            MEDIA_LOGI("OnError, after waiting for readTaskLock");
         }
         cond_.notify_all();
         return;
@@ -212,16 +219,20 @@ Status AVThumbnailGenerator::InitDecoder(const std::string& codecName)
 
 void AVThumbnailGenerator::SwitchToSoftWareDecoder()
 {
+    MEDIA_LOGI("SwitchToSoftWareDecoder start");
     CHECK_AND_RETURN_LOG(videoDecoder_ != nullptr && !trackMime_.empty(),
         "videoDecoder_ is nullptr or trackMime_ is empty");
     Format format;
     videoDecoder_->GetCodecInfo(format);
+    MEDIA_LOGI("SwitchToSoftWareDecoder, GetCodecInfo successfully");
     int32_t isHardWareDecoder = 0;
     format.GetIntValue(Media::Tag::MEDIA_IS_HARDWARE, isHardWareDecoder);
     if (isHardWareDecoder == static_cast<int32_t>(true)) {
+        MEDIA_LOGI("SwitchToSoftWareDecoder, videoDecoder_ will be released");
         videoDecoder_->Stop();
         videoDecoder_->Release();
         videoDecoder_ = nullptr;
+        MEDIA_LOGI("SwitchToSoftWareDecoder, videoDecoder_ has been released");
         std::shared_ptr<MediaAVCodec::AVCodecList> codeclist = MediaAVCodec::AVCodecListFactory::CreateAVCodecList();
         CHECK_AND_RETURN_LOG(codeclist != nullptr, "CreateAVCodecList failed, codeclist is nullptr.");
         MediaAVCodec::CapabilityData *capabilityData = codeclist->GetCapability(trackMime_, false,
@@ -241,6 +252,7 @@ void AVThumbnailGenerator::SwitchToSoftWareDecoder()
         CHECK_AND_RETURN_LOG(res == Status::OK, "Seek failed.");
         CHECK_AND_RETURN_LOG(InitDecoder(codecName) == Status::OK, "Failed to create software decoder.");
     }
+    MEDIA_LOGI("SwitchToSoftWareDecoder end");
 }
 
 int32_t AVThumbnailGenerator::Init()
@@ -567,14 +579,7 @@ std::shared_ptr<AVSharedMemory> AVThumbnailGenerator::FetchFrameAtTime(int64_t t
     auto res = SeekToTime(Plugins::Us2Ms(timeUs), static_cast<Plugins::SeekMode>(option), realSeekTime);
     CHECK_AND_RETURN_RET_LOG(res == Status::OK, nullptr, "Seek fail");
     CHECK_AND_RETURN_RET_LOG(InitDecoder() == Status::OK, nullptr, "FetchFrameAtTime InitDecoder failed.");
-    bool fetchFrameRes = false;
-    {
-        std::unique_lock<std::mutex> lock(mutex_);
-
-        // wait up to 3s to fetch frame AVSharedMemory at time.
-        fetchFrameRes = cond_.wait_for(lock, std::chrono::seconds(MAX_WAIT_TIME_SECOND),
-            [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
-    }
+    bool fetchFrameRes = WaitForFrame();
     if (fetchFrameRes) {
         HandleFetchFrameAtTimeRes();
     } else {
@@ -593,13 +598,53 @@ void AVThumbnailGenerator::HandleFetchFrameAtTimeRes()
     videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
 }
 
+void AVThumbnailGenerator::DfxReport(std::string apiCall)
+{
+    nlohmann::json metaInfoJson;
+    OHOS::Media::MediaEvent event;
+    if (mediaDemuxer_ == nullptr) {
+        std::string events = metaInfoJson.dump();
+        event.MediaKitStatistics("AVImageGenerator", appName_, std::to_string(appPid_), apiCall, events);
+        return;
+    }
+    const std::shared_ptr<Meta> globalInfo = mediaDemuxer_->GetGlobalMetaInfo();
+    Plugins::FileType fileType =  Plugins::FileType::UNKNOW;
+    globalInfo->GetData(Tag::MEDIA_FILE_TYPE, fileType);
+    metaInfoJson["fileType"] = static_cast<int32_t>(fileType);
+    const std::vector<std::shared_ptr<Meta>> trackInfos = mediaDemuxer_->GetStreamMetaInfo();
+    size_t trackCount = trackInfos.size();
+    for (size_t index = 0; index < trackCount; index++) {
+        std::shared_ptr<Meta> meta = trackInfos[index];
+        CHECK_AND_RETURN_LOG(meta != nullptr, "DfxReport meta is nullptr");
+        std::string mime;
+        meta->Get<Tag::MIME_TYPE>(mime);
+        if (mime.find("video/") == 0) {
+            metaInfoJson["videoMime"] = mime;
+            int32_t originalWidth = 0;
+            meta->GetData(Tag::VIDEO_WIDTH, originalWidth);
+            metaInfoJson["originalWidth"] = originalWidth;
+            int32_t originalHeight = 0;
+            meta->GetData(Tag::VIDEO_HEIGHT, originalHeight);
+            metaInfoJson["originalHeight"] = originalHeight;
+            double frameRate = 0;
+            if (meta->GetData(Tag::VIDEO_FRAME_RATE, frameRate)) {
+                metaInfoJson["frameRate"] = frameRate;
+            }
+        }
+        if (mime.find("audio/") == 0) {
+            metaInfoJson["audioMime"] = mime;
+        }
+    }
+    std::string events = metaInfoJson.dump();
+    event.MediaKitStatistics("AVImageGenerator", appName_, std::to_string(appPid_), apiCall, events);
+}
+
 std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, int32_t option,
                                                               const OutputConfiguration &param)
 {
     MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
-               "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d",
-               FAKE_POINTER(this), timeUs, option, param.dstWidth, param.dstHeight,
-               static_cast<int32_t>(param.colorFormat));
+               "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d", FAKE_POINTER(this), timeUs, option,
+               param.dstWidth, param.dstHeight, static_cast<int32_t>(param.colorFormat));
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, nullptr, "FetchFrameAtTime demuxer is nullptr");
     avBuffer_ = nullptr;
     readErrorFlag_ = false;
@@ -617,32 +662,44 @@ std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, in
     auto res = SeekToTime(Plugins::Us2Ms(timeUs), static_cast<Plugins::SeekMode>(option), realSeekTime);
     CHECK_AND_RETURN_RET_LOG(res == Status::OK, nullptr, "Seek fail");
     CHECK_AND_RETURN_RET_LOG(InitDecoder() == Status::OK, nullptr, "FetchFrameAtTime InitDecoder failed.");
-    bool fetchFrameRes = false;
+    DfxReport("AVImageGenerator call");
+    bool fetchFrameRes = WaitForFrame();
     {
-        std::unique_lock<std::mutex> lock(mutex_);
-        // wait up to 3s to fetch frame AVSharedMemory at time.
-        fetchFrameRes = cond_.wait_for(lock, std::chrono::seconds(MAX_WAIT_TIME_SECOND),
-            [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
-    }
-
-    {
+        MEDIA_LOGI("FetchFrameYuv, retry fetch frame");
         std::unique_lock retryLock(onErrorMutex_);
         if (hasReceivedCodecErrCodeOfUnsupported_) {
             stopProcessing_ = false;
             SwitchToSoftWareDecoder();
             {
                 std::unique_lock fetchFrameLock(mutex_);
+                MEDIA_LOGI("FetchFrameYuv, retry fetch frame, wait for the lock");
                 fetchFrameRes = cond_.wait_for(fetchFrameLock, std::chrono::seconds(MAX_WAIT_TIME_SECOND),
                     [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
             }
         }
+        MEDIA_LOGI("FetchFrameYuv, fetch frame end");
     }
     if (fetchFrameRes) {
         HandleFetchFrameYuvRes();
     } else {
+        DfxReport("AVImageGenerator fail");
         HandleFetchFrameYuvFailed();
     }
     return avBuffer_;
+}
+
+bool AVThumbnailGenerator::WaitForFrame()
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto start = std::chrono::steady_clock::now();
+    bool result = cond_.wait_for(lock, std::chrono::seconds(MAX_WAIT_TIME_SECOND),
+        [this] { return hasFetchedFrame_.load() || readErrorFlag_.load() || stopProcessing_.load(); });
+    auto duration = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::steady_clock::now() - start);
+    if (duration >= std::chrono::seconds(MAX_WAIT_TIME_SECOND)) {
+        MEDIA_LOGE("FetchFrame waited >= 3s");
+    }
+    return result;
 }
 
 std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuvs(int64_t timeUs, int32_t option,
