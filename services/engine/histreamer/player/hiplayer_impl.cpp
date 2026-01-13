@@ -1440,7 +1440,10 @@ int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
         return errCode;
     }
     MEDIA_LOG_I("Seek.");
-    return TransStatus(Seek(mSeconds, mode, true));
+    int32_t ret = TransStatus(Seek(mSeconds, mode, true));
+    MEDIA_LOG_I("[%{public}llu][Loader][SeekBySource][%{public}d -> %{public}d][%{public}d]",
+            instanceId_, Plugins::HstTime2Us32(syncManager_->GetMediaTimeNow()), mSeconds, ret);
+    return ret;
 }
 
 Status HiPlayerImpl::doPreparedSeek(int64_t seekPos, PlayerSeekMode mode)
