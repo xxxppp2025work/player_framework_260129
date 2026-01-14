@@ -401,6 +401,8 @@ int32_t HiPlayerImpl::SetSource(const std::string& uri)
     MediaTrace trace("HiPlayerImpl::SetSource uri");
     MEDIA_LOG_D("HiPlayerImpl SetSource uri");
     CreateMediaInfo(CallType::AVPLAYER, appUid_, instanceId_);
+    CreatePlaybackInfo(CallType::AVPLAYER, appUid_, instanceId_);
+    CreateStallingInfo(CallType::AVPLAYER, appUid_, instanceId_);
     playStatisticalInfo_.sourceUrl = "private";
     playStatisticalInfo_.sourceType = static_cast<int32_t>(SourceType::SOURCE_TYPE_URI);
     url_ = uri;
@@ -444,6 +446,7 @@ int32_t HiPlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
         CollectionErrorInfo(MSERR_INVALID_VAL, "mediaSource is nullptr");
         return MSERR_INVALID_VAL;
     }
+    enable_ = mediaSource->GetenableOfflineCache();
     header_ = mediaSource->header;
 
     playMediaStreamVec_ = mediaSource->GetAVPlayMediaStreamList();
@@ -749,6 +752,7 @@ void HiPlayerImpl::DoSetMediaSource(Status& ret)
             return;
         }
         mediaSource->SetSourceLoader(sourceLoader_);
+        mediaSource->enableOfflineCache(enable_);
         ret = DoSetSource(mediaSource);
     } else {
         if (!header_.empty()) {
@@ -1309,9 +1313,23 @@ void HiPlayerImpl::AppendPlayerMediaInfo()
     AppendMediaInfo(meta, instanceId_);
 }
 
+void HiPlayerImpl::AppendPlaybackStatisticsInfo()
+{
+    auto fmt = std::make_shared<Format>();
+    if (GetPlaybackStatisticMetrics(*fmt) == TransStatus(Status::OK)) {
+        auto now = std::chrono::system_clock::now();
+        fmt->PutLongValue(
+            "timestamp", std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count());
+        AppendPlaybackInfo(fmt, instanceId_);
+    } else {
+        MEDIA_LOG_W("GetPlaybackStatisticMetrics failed, skipping record");
+    }
+}
+
 int32_t HiPlayerImpl::Reset()
 {
     MediaTrace trace("HiPlayerImpl::Reset");
+    AppendPlaybackStatisticsInfo();
     if (pipelineStates_ == PlayerStates::PLAYER_STOPPED) {
         return TransStatus(Status::OK);
     }
@@ -2058,7 +2076,7 @@ int32_t HiPlayerImpl::GetPlaybackRate(float& rate)
 {
     MEDIA_LOG_I("GetPlaybackRate in");
     rate = playbackRate_.load();
-    MEDIA_LOG_I("GetPlaybackRate end, rate is " PUBLIC_LOG_D32, rate);
+    MEDIA_LOG_I("GetPlaybackRate end, rate is %{public}f", rate);
     return MSERR_OK;
 }
 
@@ -2345,6 +2363,7 @@ int32_t HiPlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetri
     MEDIA_LOG_D("GetPlaybackStatisticMetrics in");
 
     DownloadInfo downloadInfo;
+    FALSE_RETURN_V(demuxer_ != nullptr && dfxAgent_ != nullptr, TransStatus(Status::ERROR_NULL_POINTER));
     auto ret = demuxer_->GetDownloadInfo(downloadInfo);
     if (ret == Status::OK) {
         MetricsUpdateDuration();
@@ -2364,7 +2383,7 @@ int32_t HiPlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetri
         playbackStatisticMetrics.PutUintValue("stalling_count", static_cast<uint32_t>(stallingCount));
         int64_t totalStallingTime = 0;
         dfxAgent_->GetTotalStallingDuration(&totalStallingTime);
-        playbackStatisticMetrics.PutUintValue("total_stalling_time",  static_cast<uint32_t>(totalStallingTime));
+        playbackStatisticMetrics.PutUintValue("total_stalling_time", static_cast<uint32_t>(totalStallingTime));
     }
     return TransStatus(Status::OK);
 }
@@ -2949,6 +2968,7 @@ PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromDemuxerFilter(const Event& e
         case static_cast<int32_t>(NetworkClientErrorCode::ERROR_TIME_OUT):
         case static_cast<int32_t>(NetworkClientErrorCode::ERROR_NOT_RETRY):
             errorType = PlayerErrorType::NET_ERR;
+            break;
         default:
             if (event.description == "server") {
                 errorType = PlayerErrorType::NET_ERR;
@@ -2970,6 +2990,7 @@ PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromAudioDecoder(const Event& ev
             break;
         case MSERR_DRM_VERIFICATION_FAILED:
             errorType = PlayerErrorType::DRM_ERR;
+            break;
         default:
             break;
     }
@@ -2984,15 +3005,13 @@ PlayerErrorType HiPlayerImpl::GetPlayerErrorTypeFromDecoderSurfaceFilter(const E
 
     switch (errorCode) {
         case MSERR_EXT_API9_IO:
-            if (event.description == "post_processor") {
-                errorType = PlayerErrorType::VPE_ERR;
-                break;
-            }
         case MSERR_UNSUPPORT_VID_SRC_TYPE:
             if (event.description == "post_processor") {
                 errorType = PlayerErrorType::VPE_ERR;
-                break;
+            } else {
+                errorType = PlayerErrorType::VID_DEC_ERR;
             }
+            break;
         case MSERR_UNSUPPORT_VID_DEC_TYPE:
         case MSERR_VID_DEC_FAILED:
             errorType = PlayerErrorType::VID_DEC_ERR;
