@@ -110,7 +110,9 @@ int32_t PlayerServiceStub::UnFreeze()
         CHECK_AND_RETURN_RET_LOG(isFrozen_, ret, "can not UnFreeze");
         ret = playerServer_->UnFreeze();
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "UnFreeze failed");
+#ifdef USER_MONITOR        
         (void)EnableMonitor(appPid_);
+#endif
         isFrozen_ = false;
         return ret;
     });
