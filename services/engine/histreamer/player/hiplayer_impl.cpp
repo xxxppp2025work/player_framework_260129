@@ -1373,7 +1373,7 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     UpdateMaxSeekLatency(mode, seekStartTime);
 
     auto duration = static_cast<long long>(GetCurrentMillisecond() - seekStartTime);
-    MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][eventID][AVPlayer][seek][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
+    MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][AVPlayer][seek][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
         PUBLIC_LOG_D64 "]", instanceId_, static_cast<int32_t>(mode), static_cast<int32_t>(rtv), duration);
     return rtv;
 }
@@ -2202,7 +2202,7 @@ int32_t HiPlayerImpl::SelectTrack(int32_t trackId, PlayerSwitchMode mode)
     MEDIA_LOG_I("SelectTrack begin trackId is " PUBLIC_LOG_D32, trackId);
     int32_t selectRetCode = MSERR_UNKNOWN;
     LogScopedTimer::Printer printer = [this, &selectRetCode, &trackId](int64_t elapsedMs) {
-        MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][事务ID][AVPlayer][selecttrackid][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
+        MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][AVPlayer][selecttrackid][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
             PUBLIC_LOG_D64 "]", instanceId_, trackId, selectRetCode, elapsedMs);
     };
     LogScopedTimer logTimer(printer);
