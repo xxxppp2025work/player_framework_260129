@@ -2182,7 +2182,11 @@ int32_t HiPlayerImpl::InnerSelectTrack(std::string mime, int32_t trackId, Player
         return MSERR_UNKNOWN;
     }
     if (IsSubtitleMime(mime)) {
+        MEDIA_LOG_I("InnerSelectTrack, min: %{public}s, trackId is " PUBLIC_LOG_D32, mine.c_str(), trackId);
         currentSubtitleTrackId_ = trackId;
+        int32_t curPosMs = 0;
+        GetCurrentTime(curPosMs);
+        return TransStatus(Seek(curPosMs, PlayerSeekMode::SEEK_CLOSEST, false));
     } else if (IsVideoMime(mime)) {
         currentVideoTrackId_ = trackId;
         int32_t curPosMs = 0;
