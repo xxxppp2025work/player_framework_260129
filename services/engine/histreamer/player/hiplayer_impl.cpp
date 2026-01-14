@@ -1442,7 +1442,7 @@ int32_t HiPlayerImpl::Seek(int32_t mSeconds, PlayerSeekMode mode)
     MEDIA_LOG_I("Seek.");
     int32_t ret = TransStatus(Seek(mSeconds, mode, true));
     MEDIA_LOG_I("[%{public}llu][Loader][SeekBySource][%{public}d -> %{public}d][%{public}d]",
-            instanceId_, Plugins::HstTime2Us32(syncManager_->GetMediaTimeNow()), mSeconds, ret);
+        instanceId_, Plugins::HstTime2Us32(syncManager_->GetMediaTimeNow()), mSeconds, ret);
     return ret;
 }
 
