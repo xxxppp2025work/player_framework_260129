@@ -1373,8 +1373,8 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     UpdateMaxSeekLatency(mode, seekStartTime);
 
     auto duration = static_cast<long long>(GetCurrentMillisecond() - seekStartTime);
-    MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][AVPlayer][seek][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
-        PUBLIC_LOG_D64 "]", instanceId_, static_cast<int32_t>(mode), static_cast<int32_t>(rtv), duration);
+    MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][AVPlayer][seek][" PUBLIC_LOG_D64 "][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
+        PUBLIC_LOG_D64 "]", instanceId_, mSeconds, static_cast<int32_t>(mode), static_cast<int32_t>(rtv), duration);
     return rtv;
 }
 
