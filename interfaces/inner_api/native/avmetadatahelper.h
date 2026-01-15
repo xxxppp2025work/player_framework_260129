@@ -348,6 +348,14 @@ enum AVMetadataCode : int32_t {
      * The metadata key to retrieve the information about the description of the video.
      */
     AV_KEY_VIDEO_DESCRIPTION = 47,
+    /**
+     * If the media contains video, this key retrieves its height calculated by sar.
+     */
+    AV_KEY_VIDEO_HEIGHT_WITH_SAR = 48,
+    /**
+     * If the media contains video, this key retrieves its width calculated by sar.
+     */
+    AV_KEY_VIDEO_WIDTH_WITH_SAR = 49,
 };
 
 /**

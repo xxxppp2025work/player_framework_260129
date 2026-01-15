@@ -93,7 +93,15 @@ private:
     std::unordered_map<int32_t, std::string> GetMetadata(
         const std::shared_ptr<Meta> &globalInfo, const std::vector<std::shared_ptr<Meta>> &trackInfos);
     void ConvertToAVMeta(const std::shared_ptr<Meta> &innerMeta, Metadata &avmeta) const;
+    void AddExtraGlobalInfo(Metadata &metadata);
+    void AddExtraTrackInfo(const std::shared_ptr<Meta> &globalInfo,
+        const std::vector<std::shared_ptr<Meta>> &trackInfos, Metadata &metadata);
     void FormatAVMeta(Metadata &avmeta, const std::shared_ptr<Meta> &globalInfo);
+
+    void AddVideoWidthAndHeightWithSar(Metadata &metadata);
+    void AddOggAudioInfo(const std::shared_ptr<Meta> &globalInfo, const std::vector<std::shared_ptr<Meta>> &trackInfos,
+        Metadata &metadata);
+
     void FormatDuration(Metadata &avmeta);
     void FormatMimeType(Metadata &avmeta, const std::shared_ptr<Meta> &globalInfo);
     void FormatDateTime(Metadata &avmeta, const std::shared_ptr<Meta> &globalInfo);

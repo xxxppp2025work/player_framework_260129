@@ -412,9 +412,10 @@ std::unordered_map<int32_t, std::string> AVMetaDataCollector::GetMetadata(
         ConvertToAVMeta(meta, metadata);
     }
 
-    if (IsOggFile(globalInfo)) {
-        ApplyOggTrackMetadataOverride(trackInfos, metadata);
-    }
+    // Extra global information to be added should be written in this function!
+    AddExtraGlobalInfo(metadata);
+    // Extra track information to be added should be written in this function!
+    AddExtraTrackInfo(globalInfo, trackInfos, metadata);
 
     FormatAVMeta(metadata, globalInfo);
     auto it = metadata.tbl_.begin();
@@ -577,6 +578,45 @@ void AVMetaDataCollector::ExtractMetadataFromImageTrack(Metadata &metadata,
     }
     if (existingVideoHeight == "") {
         metadata.SetMeta(AV_KEY_VIDEO_HEIGHT, std::to_string(videoHeight));
+    }
+}
+
+void AVMetaDataCollector::AddExtraGlobalInfo(Metadata &metadata)
+{
+    // Add video width and height with sar
+    AddVideoWidthAndHeightWithSar(metadata);
+}
+
+void AVMetaDataCollector::AddVideoWidthAndHeightWithSar(Metadata &metadata)
+{
+    metadata.SetMeta(AV_KEY_VIDEO_HEIGHT_WITH_SAR, "0");
+    metadata.SetMeta(AV_KEY_VIDEO_WIDTH_WITH_SAR, "0");
+    for (const Format &trackInfo : trackInfoVec_) {
+        int32_t trackType = static_cast<int32_t>(Plugins::MediaType::UNKNOWN);
+        trackInfo.GetIntValue("track_type", trackType);
+        if (trackType == static_cast<int32_t>(Plugins::MediaType::VIDEO)) {
+            int32_t width = 0;
+            trackInfo.GetIntValue("width", width);
+            int32_t height = 0;
+            trackInfo.GetIntValue("height", height);
+            metadata.SetMeta(AV_KEY_VIDEO_HEIGHT_WITH_SAR, std::to_string(width));
+            metadata.SetMeta(AV_KEY_VIDEO_WIDTH_WITH_SAR, std::to_string(height));
+        }
+    }
+ }
+
+void AVMetaDataCollector::AddExtraTrackInfo(const std::shared_ptr<Meta> &globalInfo,
+    const std::vector<std::shared_ptr<Meta>> &trackInfos, Metadata &metadata)
+{
+    // Add Ogg audio info
+    AddOggAudioInfo(globalInfo, trackInfos, metadata);
+}
+
+void AVMetaDataCollector::AddOggAudioInfo(const std::shared_ptr<Meta> &globalInfo,
+    const std::vector<std::shared_ptr<Meta>> &trackInfos, Metadata &metadata)
+{
+    if (IsOggFile(globalInfo)) {
+        ApplyOggTrackMetadataOverride(trackInfos, metadata);
     }
 }
 
