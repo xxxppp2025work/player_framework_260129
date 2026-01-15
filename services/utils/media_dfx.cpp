@@ -29,6 +29,7 @@
 #include "common/media_core.h"
 #include "meta/any.h"
 #include "osal/utils/string_utils.h"
+#include "parameters.h"
 
 namespace {
     constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "MediaDFX" };
@@ -211,6 +212,7 @@ namespace {
     void StallingStatisticsEventReport()
     {
         MEDIA_LOG_I("StallingStatisticsEventReport.");
+        MEDIA_LOG_I("Line 214: StallingStatisticsEventReport in.");
         if (reportStallingInfoMap_.empty()) {
             MEDIA_LOG_I("reportStallingInfoMap_ is empty, can't report");
             return;
@@ -297,6 +299,7 @@ void MediaEvent::EventWriteBundleName(std::string eventName, OHOS::HiviewDFX::Hi
 void MediaEvent::PlayerLagStallingEventWrite(const std::string& appName, const std::string& instanceId,
     uint8_t sourceType, int32_t lagDuration, const std::string& msg)
 {
+    MEDIA_LOG_I("Line 301: PlayerLagStallingEventWrite in.");
     HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::MULTI_MEDIA,
         "PLAYER_LAG",
         OHOS::HiviewDFX::HiSysEvent::EventType::FAULT,
@@ -350,6 +353,7 @@ void MediaEvent::ScreenCaptureEventWrite(const std::string& eventName, OHOS::Hiv
 void MediaEvent::CommonStatisicsEventWrite(CallType callType, OHOS::HiviewDFX::HiSysEvent::EventType type,
     const std::map<int32_t, std::list<std::pair<uint64_t, std::shared_ptr<Meta>>>>& infoMap)
 {
+    MEDIA_LOG_I("Line 355: CommonStatisticsEventWrite in.");
     MEDIA_LOG_I("MediaEvent::CommonStatisicsEventWrite");
     if (infoMap.empty()) {
         MEDIA_LOG_I("Player infoMap is empty.");
@@ -559,6 +563,7 @@ int32_t CreateMediaInfo(CallType callType, int32_t uid, uint64_t instanceId)
 
 int32_t CreatePlaybackInfo(CallType callType, int32_t uid, uint64_t instanceId)
 {
+    MEDIA_LOG_I("Line 565: CreatePlaybackInfo in.");
     MEDIA_LOG_I("CreatePlaybackInfo uid is: %{public}" PRId32, uid);
     {
         std::lock_guard<std::mutex> lock(collectMut_);
@@ -597,6 +602,7 @@ int32_t CreatePlaybackInfo(CallType callType, int32_t uid, uint64_t instanceId)
 
 int32_t CreateStallingInfo(CallType callType, int32_t uid, uint64_t instanceId)
 {
+    MEDIA_LOG_I("Line 604: CreateStallingInfo in.");
     MEDIA_LOG_I("CreateStallingInfo uid is: %{public}" PRId32, uid);
     {
         std::lock_guard<std::mutex> lock(collectMut_);
@@ -685,6 +691,7 @@ int32_t AppendMediaInfo(const std::shared_ptr<Meta>& meta, uint64_t instanceId)
 
 int32_t AppendPlaybackInfo(const std::shared_ptr<Format> &fmt, uint64_t instanceId)
 {
+    MEDIA_LOG_I("Line 691: AppendPlaybackInfo in.");
     MEDIA_LOG_I("AppendPlaybackInfo.");
     std::lock_guard<std::mutex> lock(collectMut_);
     auto idMapIt = idMap_.find(instanceId);
@@ -725,6 +732,7 @@ int32_t AppendPlaybackInfo(const std::shared_ptr<Format> &fmt, uint64_t instance
 
 int32_t AppendStallingInfo(const StallingInfo &info, uint64_t instanceId)
 {
+    MEDIA_LOG_I("Line 732: AppendStallingInfo in.");
     MEDIA_LOG_I("AppendStallingInfo.");
     std::lock_guard<std::mutex> lock(collectMut_);
     auto idMapIt = idMap_.find(instanceId);
@@ -793,6 +801,12 @@ int32_t ReportMediaInfo(uint64_t instanceId)
         return MSERR_INVALID_OPERATION;
     }
     std::lock_guard<std::mutex> lock(reportMut_);
+    auto isDump = (std::string {system::GetParameter("media_dfx", "false")} == "true");
+    if (isDump) {
+        MEDIA_LOG_I("Line 793, uploading stalling&&playback");
+        StallingStatisticsEventReport();
+        return StatisticsEventReport();
+    }
     if (g_reachMaxMapSizeStalling) {
         MEDIA_LOG_I("Stalling event data size exceeds 100, report the stalling event");
         g_reachMaxMapSizeStalling = false;
