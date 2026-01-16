@@ -1372,9 +1372,9 @@ Status HiPlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode, bool notifySeek
     isSeek_ = false;
     UpdateMaxSeekLatency(mode, seekStartTime);
 
-    auto duration = static_cast<long long>(GetCurrentMillisecond() - seekStartTime);
     MEDIA_LOG_I("[" PUBLIC_LOG_U64 "][AVPlayer][seek][" PUBLIC_LOG_D64 "][" PUBLIC_LOG_D32 "][" PUBLIC_LOG_D32 "]["
-        PUBLIC_LOG_D64 "]", instanceId_, mSeconds, static_cast<int32_t>(mode), static_cast<int32_t>(rtv), duration);
+        PUBLIC_LOG_D64 "]", instanceId_, mSeconds, static_cast<int32_t>(mode), static_cast<int32_t>(rtv),
+        GetCurrentMillisecond() - seekStartTime);
     return rtv;
 }
 
@@ -2209,44 +2209,32 @@ int32_t HiPlayerImpl::SelectTrack(int32_t trackId, PlayerSwitchMode mode)
     LogScopedTimer logTimer(printer);
     std::vector<std::shared_ptr<Meta>> metaInfo = demuxer_->GetStreamMetaInfo();
     std::string mime;
-    if (!(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()))) {
-        MEDIA_LOG_W("SelectTrack trackId invalid");
-        selectRetCode = MSERR_INVALID_VAL;
-        return selectRetCode;
-    }
+    FALSE_UPDATE_RETURN_V_MSG_W(trackId >= 0 && trackId < static_cast<int32_t>(metaInfo.size()), selectRetCode,
+        MSERR_INVALID_VAL, "SelectTrack trackId invalid");
     if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime))) {
         MEDIA_LOG_E("SelectTrack trackId " PUBLIC_LOG_D32 "get mime error", trackId);
         selectRetCode = MSERR_INVALID_VAL;
         return selectRetCode;
     }
     if (IsAudioMime(mime)) {
-        if (!(trackId != currentAudioTrackId_)) {
-            MEDIA_LOG_W("SelectTrack trackId invalid");
-            selectRetCode = MSERR_INVALID_VAL;
-            return selectRetCode;
-        }
+        FALSE_UPDATE_RETURN_V_MSG_W(trackId != currentAudioTrackId_, selectRetCode, MSERR_INVALID_VAL,
+            "SelectTrack trackId invalid");
         if (currentAudioTrackId_ < 0) {
             if (Status::OK != InitAudioDefaultTrackIndex()) {
                 MEDIA_LOG_W("Init audio default track index fail");
             }
         }
     } else if (IsVideoMime(mime)) {
-        if (!(trackId != currentVideoTrackId_)) {
-            MEDIA_LOG_W("SelectTrack trackId invalid");
-            selectRetCode = MSERR_INVALID_VAL;
-            return selectRetCode;
-        }
+        FALSE_UPDATE_RETURN_V_MSG_W(trackId != currentVideoTrackId_, selectRetCode, MSERR_INVALID_VAL,
+            "SelectTrack trackId invalid");
         if (currentVideoTrackId_ < 0) {
             if (Status::OK != InitVideoDefaultTrackIndex()) {
                 MEDIA_LOG_W("Init video default track index fail");
             }
         }
     } else if (IsSubtitleMime(mime)) {
-        if (!(trackId != currentSubtitleTrackId_)) {
-            MEDIA_LOG_W("SelectTrack trackId invalid");
-            selectRetCode = MSERR_INVALID_VAL;
-            return selectRetCode;
-        }
+        FALSE_UPDATE_RETURN_V_MSG_W(trackId != currentSubtitleTrackId_, selectRetCode, MSERR_INVALID_VAL,
+            "SelectTrack trackId invalid");
         if (currentSubtitleTrackId_ < 0) {
             if (Status::OK != InitSubtitleDefaultTrackIndex()) {
                 MEDIA_LOG_W("Init subtitle default track index fail");
