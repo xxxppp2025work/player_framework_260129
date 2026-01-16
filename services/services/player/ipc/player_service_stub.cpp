@@ -355,7 +355,9 @@ int32_t PlayerServiceStub::CheckandDoUnFreeze()
     MEDIA_LOGE("UnFreeze Later");
     auto ret = playerServer_->UnFreeze();
     CHECK_AND_RETURN_RET_NOLOG(ret == MSERR_OK, ret);
+#ifdef USER_MONITOR
     (void)EnableMonitor(appPid_);
+#endif
     isFrozen_ = false;
     return ret;
 }
