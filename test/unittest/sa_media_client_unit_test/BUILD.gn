@@ -129,7 +129,7 @@ include_dirs = [
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/file_cache_manager.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/media_loader.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/http_header_parser.cpp",
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/request_hanlder.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/request_handler.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/custom_loader_callback.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/loader/network_client_agent.cpp",
     "media_client_unit_test.cpp",
