@@ -388,7 +388,8 @@ int32_t PlayerClient::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
             std::shared_ptr<LoaderCallback> mediaSourceLoaderCb = std::make_shared<MediaLoader>(mediaSource->url);
             mediaSource->mediaSourceLoaderCb_ = mediaSourceLoaderCb;
 
-            MEDIA_LOGI("PlayerClient:0x%{public}06" PRIXPTR " mediaSource->mediaSourceLoaderCb_ in", FAKE_POINTER(this));
+            MEDIA_LOGI("PlayerClient:0x%{public}06" PRIXPTR
+                " mediaSource->mediaSourceLoaderCb_ in", FAKE_POINTER(this));
             sourceLoaderStub_ = new(std::nothrow) MediaSourceLoaderStub(mediaSource->mediaSourceLoaderCb_);
             CHECK_AND_RETURN_RET_LOG(sourceLoaderStub_ != nullptr, MSERR_NO_MEMORY, "failed to new LoaderStub object");
 
