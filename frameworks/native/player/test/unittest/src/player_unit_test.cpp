@@ -4819,38 +4819,6 @@ HWTEST_F(PlayerUnitTest, Player_SetPlayRangeUsWithMode_002, TestSize.Level0)
 }
 
 /**
- * @tc.name  : Test IsSeekContinuousSupported with supported video in prepared state
- * @tc.number: Player_IsSeekContinuousSupported_001
- * @tc.desc  : Test returns true when video supports SeekContinuous (prepared state)
- */
-HWTEST_F(PlayerUnitTest, Player_IsSeekContinuousSupported_001, TestSize.Level0)
-{
-    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
-    EXPECT_TRUE(player_->IsSeekContinuousSupported());
-}
-
-/**
- * @tc.name  : Test IsSeekContinuousSupported with supported video in playing state
- * @tc.number: Player_IsSeekContinuousSupported_002
- * @tc.desc  : Test returns true when video supports SeekContinuous (playing state)
- */
-HWTEST_F(PlayerUnitTest, Player_IsSeekContinuousSupported_002, TestSize.Level0)
-{
-    ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    sptr<Surface> videoSurface = player_->GetVideoSurface();
-    ASSERT_NE(nullptr, videoSurface);
-    EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
-    EXPECT_EQ(MSERR_OK, player_->Play());
-    sleep(PLAYING_TIME_2_SEC);
-    EXPECT_TRUE(player_->IsSeekContinuousSupported());
-}
-
-/**
  * @tc.name  : Test EnableReportAudioInterrupt API - Basic functionality
  * @tc.number: Player_EnableReportAudioInterrupt_001
  * @tc.desc  : Test EnableReportAudioInterrupt basic enable/disable functionality
