@@ -20,6 +20,7 @@
 #include "ohos.multimedia.media.impl.hpp"
 #include "taihe/runtime.hpp"
 #include "recoder_callback_taihe.h"
+#include "media_taihe_result.h"
 
 namespace ANI {
 namespace Media {
@@ -52,14 +53,28 @@ public:
     VideoRecorderImpl();
     bool IsSurfaceIdValid(uint64_t surfaceID);
     void CancelCallback();
-    void PrepareSync(VideoRecorderConfig const& config);
+    TaihePromiseAndCallback PrepareSync(VideoRecorderConfig const& config, uintptr_t cb, bool isPromise);
+    void PrepareAsync(VideoRecorderConfig const& config, uintptr_t callback);
+    uintptr_t PreparePromise(VideoRecorderConfig const& config);
     optional<string> GetInputSurfaceSync();
-    void StartSync();
-    void PauseSync();
-    void StopSync();
-    void ResumeSync();
-    void ReleaseSync();
-    void ResetSync();
+    uintptr_t StartPromise();
+    void StartAsync(uintptr_t callback);
+    TaihePromiseAndCallback StartSync(uintptr_t cb, bool isPromise);
+    uintptr_t PausePromise();
+    void PauseAsync(uintptr_t callback);
+    TaihePromiseAndCallback PauseSync(uintptr_t cb, bool isPromise);
+    uintptr_t StopPromise();
+    void StopAsync(uintptr_t callback);
+    TaihePromiseAndCallback StopSync(uintptr_t cb, bool isPromise);
+    uintptr_t ResumePromise();
+    void ResumeAsync(uintptr_t callback);
+    TaihePromiseAndCallback ResumeSync(uintptr_t cb, bool isPromise);
+    uintptr_t ReleasePromise();
+    void ReleaseAsync(uintptr_t callback);
+    TaihePromiseAndCallback ReleaseSync(uintptr_t cb, bool isPromise);
+    uintptr_t ResetPromise();
+    void ResetAsync(uintptr_t callback);
+    TaihePromiseAndCallback ResetSync(uintptr_t cb, bool isPromise);
     string GetState();
 
     void SetCallbackReference(const std::string &callbackName, std::shared_ptr<AutoRef> ref);
@@ -113,6 +128,7 @@ struct VideoRecorderAsyncContext {
     std::string errMessage = "";
     bool delFlag = true;
     VideoRecorderImpl *taihe = nullptr;
+    AVPlayerContext playerCtx_;
 };
 
 } // namespace Media
