@@ -785,7 +785,12 @@ Status AVThumbnailGenerator::SeekToTime(int64_t timeMs, Plugins::SeekMode option
         option = Plugins::SeekMode::SEEK_PREVIOUS_SYNC;
     }
     timeMs = duration_ > 0 ? std::min(timeMs, Plugins::Us2Ms(duration_)) : timeMs;
-    auto res = mediaDemuxer_->SeekTo(timeMs, option, realSeekTime);
+    Status res = Status::OK;
+    if (fileType_ == FileType::MPEGTS) {
+        res = mediaDemuxer_->SeekToKeyFrame(timeMs, option, realSeekTime);
+    } else {
+        res = mediaDemuxer_->SeekTo(timeMs, option, realSeekTime);
+    }
     if (res != Status::OK && option != Plugins::SeekMode::SEEK_CLOSEST_SYNC) {
         res = mediaDemuxer_->SeekTo(timeMs, Plugins::SeekMode::SEEK_CLOSEST_SYNC, realSeekTime);
         seekMode_ = Plugins::SeekMode::SEEK_CLOSEST_SYNC;
