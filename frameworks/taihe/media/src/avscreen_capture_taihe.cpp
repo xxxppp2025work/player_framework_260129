@@ -402,31 +402,60 @@ int32_t AVScreenCaptureRecorderImpl::GetStrategy(std::unique_ptr<AVScreenCapture
     return MSERR_OK;
 }
 
-void AVScreenCaptureRecorderImpl::InitSync(::ohos::multimedia::media::AVScreenCaptureRecordConfig const& config)
+uintptr_t AVScreenCaptureRecorderImpl::InitPromise(::ohos::multimedia::media::AVScreenCaptureRecordConfig const& config)
+{
+    TaihePromiseAndCallback result = InitSync(config, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::InitSync(::ohos::multimedia::media::AVScreenCaptureRecordConfig
+    const& config, uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVScreenCapture::TaiheInit");
     const std::string &opt = AVScreenCapturegOpt::INIT;
     MEDIA_LOGI("%{public}s Start", opt.c_str());
     auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetTaiheInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->taihe == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     if (asyncCtx->taihe->GetConfig(asyncCtx, config) == MSERR_OK) {
         asyncCtx->task_ = AVScreenCaptureRecorderImpl::GetInitTask(asyncCtx);
         (void)asyncCtx->taihe->taskQue_->EnqueueTask(asyncCtx->task_);
     }
-
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVScreenCaptureAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetInitTask(
@@ -447,28 +476,48 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetInitTask(
     });
 }
 
-void AVScreenCaptureRecorderImpl::ExecuteByPromise(const std::string &opt)
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::ExecuteByPromise(const std::string &opt, uintptr_t cb,
+    bool isPromise)
 {
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
     auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetTaiheInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->taihe == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     asyncCtx->task_ = AVScreenCaptureRecorderImpl::GetPromiseTask(asyncCtx->taihe, opt);
     (void)asyncCtx->taihe->taskQue_->EnqueueTask(asyncCtx->task_);
     asyncCtx->opt_ = opt;
-
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVScreenCaptureAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetPromiseTask(
@@ -491,16 +540,32 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetPromiseTas
     });
 }
 
-void AVScreenCaptureRecorderImpl::StartRecordingSync()
+uintptr_t AVScreenCaptureRecorderImpl::StartRecordingPromise()
 {
-    MediaTrace trace("AVScreenCaptureRecorderImpl::TaiheStartRecording");
-    return ExecuteByPromise(AVScreenCapturegOpt::START_RECORDING);
+    TaihePromiseAndCallback result = StartRecordingSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
 }
 
-void AVScreenCaptureRecorderImpl::StopRecordingSync()
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::StartRecordingSync(uintptr_t cb, bool isPromise)
 {
-    MediaTrace trace("AVScreenCaptureRecorderImpl::TaiheStopRecording");
-    return ExecuteByPromise(AVScreenCapturegOpt::STOP_RECORDING);
+    return ExecuteByPromise(AVScreenCapturegOpt::START_RECORDING, cb, isPromise);
+}
+
+uintptr_t AVScreenCaptureRecorderImpl::StopRecordingPromise()
+{
+    TaihePromiseAndCallback result = StopRecordingSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::StopRecordingSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVScreenCapturegOpt::STOP_RECORDING, cb, isPromise);
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetSkipPrivacyModeTask(
@@ -518,17 +583,44 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetSkipPrivac
     });
 }
 
-void AVScreenCaptureRecorderImpl::SkipPrivacyModeSync(::taihe::array_view<int32_t> windowIDs)
+uintptr_t AVScreenCaptureRecorderImpl::SkipPrivacyModePromise(::taihe::array_view<int32_t> windowIDs)
+{
+    TaihePromiseAndCallback result = SkipPrivacyModeSync(windowIDs, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::SkipPrivacyModeSync(::taihe::array_view<int32_t> windowIDs,
+    uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVScreenCapture::TaiheSkipPrivacyMode");
     const std::string &option = AVScreenCapturegOpt::SKIP_PRIVACY_MODE;
     MEDIA_LOGI("%{public}s Start", option.c_str());
     auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetTaiheInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->taihe == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     std::vector<uint64_t> windowIDsVec;
     for (size_t i = 0; i < windowIDs.size(); i++) {
         int32_t tempValue = windowIDs[i];
@@ -540,16 +632,18 @@ void AVScreenCaptureRecorderImpl::SkipPrivacyModeSync(::taihe::array_view<int32_
     }
     asyncCtx->task_ = AVScreenCaptureRecorderImpl::GetSkipPrivacyModeTask(asyncCtx, windowIDsVec);
     (void)asyncCtx->taihe->taskQue_->EnqueueTask(asyncCtx->task_);
-
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVScreenCaptureAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
-
-    MEDIA_LOGI("%{public}s End", option.c_str());
+        context->CompleteCallback();
+    }).detach();
+    MEDIA_LOGI("Taihe %{public}s End", option.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetSetMicrophoneEnableTask(
@@ -570,30 +664,57 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureRecorderImpl::GetSetMicroph
     });
 }
 
-void AVScreenCaptureRecorderImpl::SetMicEnabledSync(bool enable)
+uintptr_t AVScreenCaptureRecorderImpl::SetMicEnabledPromise(bool enable)
+{
+    TaihePromiseAndCallback result = SetMicEnabledSync(enable, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::SetMicEnabledSync(bool enable, uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVScreenCapture::TaiheSetMicrophoneEnabled");
     const std::string &option = AVScreenCapturegOpt::SET_MIC_ENABLE;
     MEDIA_LOGI("Taihe %{public}s Start", option.c_str());
-
     auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetTaiheInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->taihe == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     asyncCtx->task_ = AVScreenCaptureRecorderImpl::GetSetMicrophoneEnableTask(asyncCtx, enable);
     (void)asyncCtx->taihe->taskQue_->EnqueueTask(asyncCtx->task_);
-
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVScreenCaptureAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", option.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 RetInfo AVScreenCaptureRecorderImpl::Release()
@@ -603,10 +724,18 @@ RetInfo AVScreenCaptureRecorderImpl::Release()
     return RetInfo(MSERR_EXT_API9_OK, "");
 }
 
-void AVScreenCaptureRecorderImpl::ReleaseSync()
+uintptr_t AVScreenCaptureRecorderImpl::ReleasePromise()
 {
-    MediaTrace trace("AVScreenCaptureRecorderImpl::Release");
-    return ExecuteByPromise(AVScreenCapturegOpt::RELEASE);
+    TaihePromiseAndCallback result = ReleaseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVScreenCaptureRecorderImpl::ReleaseSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVScreenCapturegOpt::RELEASE, cb, isPromise);
 }
 
 void AVScreenCaptureRecorderImpl::OnError(callback_view<void(uintptr_t)> callback)
