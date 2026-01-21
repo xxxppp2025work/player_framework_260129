@@ -24,6 +24,7 @@
 #include "media_errors.h"
 #include "media_ani_common.h"
 #include "pixel_map.h"
+#include "media_taihe_result.h"
 
 namespace ANI::Media {
 using namespace taihe;
@@ -155,14 +156,29 @@ public:
     using AvRecorderTaskqFunc = RetInfo (AVRecorderImpl::*)();
     AVRecorderImpl();
     string GetState();
-    void PrepareSync(ohos::multimedia::media::AVRecorderConfig const& config);
-    void StartSync();
+    uintptr_t PreparePromise(ohos::multimedia::media::AVRecorderConfig const& config);
+    void PrepareAsync(ohos::multimedia::media::AVRecorderConfig const& config, uintptr_t callback);
+    TaihePromiseAndCallback PrepareSync(ohos::multimedia::media::AVRecorderConfig const& config ,uintptr_t cb,
+        bool isPromise);
+    uintptr_t StartPromise();
+    void StartAsync(uintptr_t callback);
+    TaihePromiseAndCallback StartSync(uintptr_t cb, bool isPromise);
     optional<string> GetInputSurfaceSync();
-    void PauseSync();
-    void StopSync();
-    void ReleaseSync();
-    void ResetSync();
-    void ResumeSync();
+    uintptr_t PausePromise();
+    void PauseAsync(uintptr_t callback);
+    TaihePromiseAndCallback PauseSync(uintptr_t cb, bool isPromise);
+    uintptr_t StopPromise();
+    void StopAsync(uintptr_t callback);
+    TaihePromiseAndCallback StopSync(uintptr_t cb, bool isPromise);
+    uintptr_t ReleasePromise();
+    void ReleaseAsync(uintptr_t callback);
+    TaihePromiseAndCallback ReleaseSync(uintptr_t cb, bool isPromise);
+    uintptr_t ResetPromise();
+    void ResetAsync(uintptr_t callback);
+    TaihePromiseAndCallback ResetSync(uintptr_t cb, bool isPromise);
+    uintptr_t ResumePromise();
+    void ResumeAsync(uintptr_t callback);
+    TaihePromiseAndCallback ResumeSync(uintptr_t cb, bool isPromise);
     void SetMetadataSync(std::map<std::string, std::string> metadata);
 
     optional<::ohos::multimedia::media::AVRecorderConfig> GetAVRecorderConfigSync();
@@ -187,7 +203,8 @@ public:
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t IsWatermarkSupported(bool &isWatermarkSupported);
 
-    void UpdateRotationSync(int32_t rotation);
+    uintptr_t UpdateRotationPromise(int32_t rotation);
+    TaihePromiseAndCallback UpdateRotationSync(int32_t rotation, uintptr_t cb, bool isPromise);
     int32_t GetRotation(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx, int32_t rotation);
     std::shared_ptr<TaskHandler<RetInfo>> GetSetOrientationHintTask(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
@@ -210,8 +227,10 @@ public:
         std::vector<::ohos::multimedia::media::EncoderInfo> &TaiheEncoderInfos);
     ::ohos::multimedia::media::Range GetRange(int32_t min, int32_t max);
 
-    void SetWatermarkSync(::ohos::multimedia::image::image::weak::PixelMap watermark,
+    uintptr_t SetWatermarkPromise(::ohos::multimedia::image::image::weak::PixelMap watermark,
     ::ohos::multimedia::media::WatermarkConfig const& config);
+    TaihePromiseAndCallback SetWatermarkSync(::ohos::multimedia::image::image::weak::PixelMap watermark,
+    ::ohos::multimedia::media::WatermarkConfig const& config, uintptr_t cb, bool isPromise);
     std::shared_ptr<TaskHandler<RetInfo>> SetWatermarkTask(const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     int32_t SetWatermark(std::shared_ptr<PixelMap> &pixelMap,
         std::shared_ptr<WatermarkConfig> &watermarkConfig);
@@ -240,7 +259,7 @@ public:
     std::shared_ptr<TaskHandler<RetInfo>> GetPromiseTask(AVRecorderImpl *avtaihe, const std::string &opt);
     int32_t CheckStateMachine(const std::string &opt);
     int32_t CheckRepeatOperation(const std::string &opt);
-    void ExecuteByPromise(const std::string &opt);
+    TaihePromiseAndCallback ExecuteByPromise(const std::string &opt, uintptr_t cb, bool isPromise);
     optional<string> GetInputSurfaceExecuteByPromise(const std::string &opt);
     void RemoveSurface();
     std::shared_ptr<TaskHandler<RetInfo>> GetPrepareTask(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
@@ -330,6 +349,7 @@ struct AVRecorderAsyncContext {
     std::shared_ptr<WatermarkConfig> watermarkConfig_ = nullptr;
     std::shared_ptr<PixelMap> pixelMap_ = nullptr;
     bool isWatermarkSupported_ = false;
+    AVPlayerContext playerCtx_;
 };
 
 struct AVRecorderProfile {
