@@ -34,19 +34,19 @@ AVImageGeneratorImpl::AVImageGeneratorImpl(std::shared_ptr<OHOS::Media::AVMetada
     helper_ = avMetadataHelper;
 }
 
-optional<AVFileDescriptor> AVImageGeneratorImpl::GetFdSrc()
+optional<ohos::multimedia::media::AVFileDescriptor> AVImageGeneratorImpl::GetFdSrc()
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::get fd");
     MEDIA_LOGI("GetFdSrc In");
-    AVFileDescriptor fdSrc;
+    ohos::multimedia::media::AVFileDescriptor fdSrc;
     fdSrc.fd = fileDescriptor_.fd;
     fdSrc.offset = optional<int64_t>(std::in_place_t{}, fileDescriptor_.offset);
     fdSrc.length = optional<int64_t>(std::in_place_t{}, fileDescriptor_.length);
     MEDIA_LOGI("GetFdSrc Out");
-    return optional<AVFileDescriptor>(std::in_place_t{}, fdSrc);
+    return optional<ohos::multimedia::media::AVFileDescriptor>(std::in_place_t{}, fdSrc);
 }
 
-void AVImageGeneratorImpl::SetFdSrc(optional_view<AVFileDescriptor> fdSrc)
+void AVImageGeneratorImpl::SetFdSrc(optional_view<ohos::multimedia::media::AVFileDescriptor> fdSrc)
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::set fd");
     MEDIA_LOGI("SetFdSrc In");
@@ -82,7 +82,8 @@ void AVImageGeneratorImpl::SetFdSrc(optional_view<AVFileDescriptor> fdSrc)
 }
 
 optional<::ohos::multimedia::image::image::PixelMap> AVImageGeneratorImpl::FetchFrameByTimeSync(int64_t timeUs,
-    AVImageQueryOptions options, PixelMapParams const& param)
+    ohos::multimedia::media::AVImageQueryOptions options,
+    ohos::multimedia::media::PixelMapParams const& param)
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::FetchFrameByTimeSync");
     MEDIA_LOGI("FetchFrameByTimeSync  in");
@@ -118,7 +119,8 @@ optional<::ohos::multimedia::image::image::PixelMap> AVImageGeneratorImpl::Fetch
 }
 
 optional<::ohos::multimedia::image::image::PixelMap> AVImageGeneratorImpl::FetchScaledFrameByTimeSync(
-    int64_t timeUs, AVImageQueryOptions options, optional_view<OutputSize> param)
+    int64_t timeUs, ohos::multimedia::media::AVImageQueryOptions options,
+    optional_view<ohos::multimedia::media::OutputSize> param)
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::FetchScaledFrameByTimeSync");
     MEDIA_LOGI("FetchScaledFrameByTimeSync  in");
@@ -146,20 +148,55 @@ optional<::ohos::multimedia::image::image::PixelMap> AVImageGeneratorImpl::Fetch
         Image::PixelMapImpl::CreatePixelMap(pixelMap));
 }
 
-void AVImageGeneratorImpl::ReleaseSync()
+uintptr_t AVImageGeneratorImpl::ReleasePromise()
+{
+    TaihePromiseAndCallback result = ReleaseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVImageGeneratorImpl::ReleaseAsync(uintptr_t callback)
+{
+    TaihePromiseAndCallback result = ReleaseSync(callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVImageGeneratorImpl::ReleaseSync(uintptr_t cb, bool isPromise)
 {
     OHOS::Media::MediaTrace trace("AVImageGeneratorTaihe::ReleaseSync");
     MEDIA_LOGI("ReleaseSync In");
+    std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
+
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(OHOS::Media::MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+
     if (state_ == OHOS::Media::HelperState::HELPER_STATE_RELEASED) {
         set_business_error(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Has released once, can't release again.");
-        return;
+        return TaihePromiseAndCallback::Failure(OHOS::Media::MSERR_EXT_API9_OPERATE_NOT_PERMIT);
     }
-    if (helper_ == nullptr) {
-        MEDIA_LOGE("AVImageGenerator is nullptr");
-    } else {
-        helper_->Release();
+    auto helper = helper_;
+    if (helper == nullptr) {
+        return TaihePromiseAndCallback::Failure(OHOS::Media::MSERR_INVALID_VAL);
     }
-    MEDIA_LOGI("ReleaseSync Out");
+    std::thread([helper, context]() {
+        MEDIA_LOGI("Wait Release Task Start");
+        helper->Release();
+        MEDIA_LOGI("Wait Release Task End");
+        context->CompleteCallback();
+    }).detach();
+
+    MEDIA_LOGI("TaiheRelease Out");
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 optional<AVImageGenerator> CreateAVImageGeneratorSync()

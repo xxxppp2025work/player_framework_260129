@@ -22,22 +22,26 @@
 #include "audio_info.h"
 #include "player.h"
 #include "media_core.h"
+#include "media_taihe_result.h"
 
 namespace ANI::Media {
 using namespace taihe;
-using namespace ohos::multimedia::media;
 
 class AVImageGeneratorImpl {
 public:
     AVImageGeneratorImpl();
     AVImageGeneratorImpl(std::shared_ptr<OHOS::Media::AVMetadataHelper> avMetadataHelper);
-    optional<AVFileDescriptor> GetFdSrc();
-    void SetFdSrc(optional_view<AVFileDescriptor> fdSrc);
+    optional<ohos::multimedia::media::AVFileDescriptor> GetFdSrc();
+    void SetFdSrc(optional_view<ohos::multimedia::media::AVFileDescriptor> fdSrc);
     optional<::ohos::multimedia::image::image::PixelMap> FetchFrameByTimeSync(int64_t timeUs,
-        AVImageQueryOptions options, PixelMapParams const& param);
+        ohos::multimedia::media::AVImageQueryOptions options,
+        ohos::multimedia::media::PixelMapParams const& param);
     optional<::ohos::multimedia::image::image::PixelMap> FetchScaledFrameByTimeSync(int64_t timeUs,
-        AVImageQueryOptions options, optional_view<OutputSize> param);
-    void ReleaseSync();
+        ohos::multimedia::media::AVImageQueryOptions options,
+        optional_view<ohos::multimedia::media::OutputSize> param);
+    uintptr_t ReleasePromise();
+    void ReleaseAsync(uintptr_t callback);
+    TaihePromiseAndCallback ReleaseSync(uintptr_t cb, bool isPromise);
 private:
     std::shared_ptr<OHOS::Media::AVMetadataHelper> helper_;
     struct OHOS::Media::AVFileDescriptor fileDescriptor_;

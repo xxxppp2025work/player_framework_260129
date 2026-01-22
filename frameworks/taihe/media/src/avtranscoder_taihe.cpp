@@ -296,43 +296,72 @@ int32_t AVTranscoderImpl::CheckRepeatOperation(const std::string &opt)
     return MSERR_OK;
 }
 
-void AVTranscoderImpl::PrepareSync(AVTranscoderConfig const& config)
+uintptr_t AVTranscoderImpl::PreparePromise(ohos::multimedia::media::AVTranscoderConfig const& config)
 {
-    MediaTrace trace("AVTransCoder::TaihePrepare");
+    TaihePromiseAndCallback result = PrepareSync(config, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVTranscoderImpl::PrepareAsync(ohos::multimedia::media::AVTranscoderConfig const& config, uintptr_t callback)
+{
+    TaihePromiseAndCallback result = PrepareSync(config, callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVTranscoderImpl::PrepareSync(ohos::multimedia::media::AVTranscoderConfig const& config,
+    uintptr_t cb, bool isPromise)
+{
+    MediaTrace trace("AVTransCoder::PrepareSync");
     const std::string &opt = AVTransCoderOpt::PREPARE;
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
-
     auto asyncCtx = std::make_unique<AVTransCoderAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
-    asyncCtx->avTransCoder = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder != nullptr, "failed to GetTaiheInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder->taskQue_ != nullptr, "taskQue is nullptr!");
-
-    RetInfo retInfo;
-    if (CheckStateMachine(opt) == MSERR_OK) {
-        if (asyncCtx->avTransCoder->GetConfig(asyncCtx, config) == MSERR_OK) {
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+    asyncCtx->taihe = this;
+    if (asyncCtx->avTransCoder == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->CheckStateMachine(opt) == MSERR_OK) {
+        if (asyncCtx->taihe->GetConfig(asyncCtx, config) == MSERR_OK) {
             asyncCtx->task_ = AVTranscoderImpl::GetPrepareTask(asyncCtx);
-            (void)asyncCtx->avTransCoder->taskQue_->EnqueueTask(asyncCtx->task_);
+            (void)asyncCtx->taihe->taskQue_->EnqueueTask(asyncCtx->task_);
         }
     } else {
         asyncCtx->AVTransCoderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
-    auto t1 = std::thread([asyncCtx = std::move(asyncCtx)]() {
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
+    auto ctx = std::shared_ptr<AVTransCoderAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
             if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
+                ctx->SignError(result.Value().first, result.Value().second);
             }
         }
-        MEDIA_LOGI("The taihe thread of prepare finishes execution and returns");
-    });
-    t1.detach();
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
-    return;
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVTranscoderImpl::GetPrepareTask(
@@ -361,50 +390,123 @@ std::shared_ptr<TaskHandler<RetInfo>> AVTranscoderImpl::GetPrepareTask(
     });
 }
 
-void AVTranscoderImpl::PauseSync()
+uintptr_t AVTranscoderImpl::PausePromise()
 {
-    MediaTrace trace("AVTransCoder::TaihePause");
-    AVTranscoderImpl *transcoder = this;
-    return ExecuteByPromise(transcoder, AVTransCoderOpt::PAUSE);
+    TaihePromiseAndCallback result = PauseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
 }
 
-void AVTranscoderImpl::ReleaseSync()
+void AVTranscoderImpl::PauseAsync(uintptr_t callback)
 {
-    MediaTrace trace("AVTransCoder::TaiheRelease");
-    AVTranscoderImpl *transcoder = this;
-    return ExecuteByPromise(transcoder, AVTransCoderOpt::RELEASE);
+    (void)PauseSync(callback, false);
 }
 
-void AVTranscoderImpl::StartSync()
+TaihePromiseAndCallback AVTranscoderImpl::PauseSync(uintptr_t cb, bool isPromise)
 {
-    MediaTrace trace("AVTransCoder::TaiheStart");
-    AVTranscoderImpl *transcoder = this;
-    return ExecuteByPromise(transcoder, AVTransCoderOpt::START);
+    return ExecuteByPromise(AVTransCoderOpt::PAUSE, cb, isPromise);
 }
 
-void AVTranscoderImpl::ResumeSync()
+uintptr_t AVTranscoderImpl::ReleasePromise()
 {
-    MediaTrace trace("AVTransCoder::TaiheResume");
-    AVTranscoderImpl *transcoder = this;
-    return ExecuteByPromise(transcoder, AVTransCoderOpt::RESUME);
+    TaihePromiseAndCallback result = ReleaseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
 }
 
-void AVTranscoderImpl::CancelSync()
+void AVTranscoderImpl::ReleaseAsync(uintptr_t callback)
 {
-    MediaTrace trace("AVTransCoder::TaiheCancel");
-    AVTranscoderImpl *transcoder = this;
-    return ExecuteByPromise(transcoder, AVTransCoderOpt::CANCEL);
+    (void)ReleaseSync(callback, false);
 }
 
-void AVTranscoderImpl::ExecuteByPromise(AVTranscoderImpl *taihe, const std::string &opt)
+TaihePromiseAndCallback AVTranscoderImpl::ReleaseSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVTransCoderOpt::RELEASE, cb, isPromise);
+}
+
+uintptr_t AVTranscoderImpl::StartPromise()
+{
+    TaihePromiseAndCallback result = StartSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVTranscoderImpl::StartAsync(uintptr_t callback)
+{
+    (void)StartSync(callback, false);
+}
+
+TaihePromiseAndCallback AVTranscoderImpl::StartSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVTransCoderOpt::START, cb, isPromise);
+}
+
+uintptr_t AVTranscoderImpl::ResumePromise()
+{
+    TaihePromiseAndCallback result = ResumeSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVTranscoderImpl::ResumeAsync(uintptr_t callback)
+{
+    (void)ResumeSync(callback, false);
+}
+
+TaihePromiseAndCallback AVTranscoderImpl::ResumeSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVTransCoderOpt::RESUME, cb, isPromise);
+}
+
+uintptr_t AVTranscoderImpl::CancelPromise()
+{
+    TaihePromiseAndCallback result = CancelSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVTranscoderImpl::CancelAsync(uintptr_t callback)
+{
+    (void)CancelSync(callback, false);
+}
+
+TaihePromiseAndCallback AVTranscoderImpl::CancelSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVTransCoderOpt::CANCEL, cb, isPromise);
+}
+
+TaihePromiseAndCallback AVTranscoderImpl::ExecuteByPromise(const std::string &opt, uintptr_t cb, bool isPromise)
 {
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
     auto asyncCtx = std::make_unique<AVTransCoderAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->avTransCoder = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder != nullptr, "failed to GetTaiheInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->avTransCoder->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->avTransCoder == nullptr || asyncCtx->avTransCoder->taskQue_ == nullptr) {
+        MEDIA_LOGE("taihe instance or taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
     if (asyncCtx->avTransCoder->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVTranscoderImpl::GetPromiseTask(asyncCtx->avTransCoder, opt);
@@ -413,22 +515,18 @@ void AVTranscoderImpl::ExecuteByPromise(AVTranscoderImpl *taihe, const std::stri
     } else {
         asyncCtx->AVTransCoderSignError(MSERR_INVALID_OPERATION, opt, "");
     }
-    auto t1 = std::thread([asyncCtx = std::move(asyncCtx)]() {
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
+    auto ctx = std::shared_ptr<AVTransCoderAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
             if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
+                set_business_error(result.Value().first, result.Value().second);
             }
         }
-        MEDIA_LOGI("The taihe thread of prepare finishes execution and returns");
-    });
-    t1.detach();
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
-    return;
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVTranscoderImpl::GetPromiseTask(AVTranscoderImpl *taihe, const std::string &opt)
