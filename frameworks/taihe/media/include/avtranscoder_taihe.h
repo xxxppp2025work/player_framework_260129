@@ -20,6 +20,7 @@
 #include "taihe/runtime.hpp"
 #include "transcoder.h"
 #include "task_queue.h"
+#include "media_taihe_result.h"
 #include "media_ani_common.h"
 
 namespace ANI::Media {
@@ -119,7 +120,10 @@ public:
     void SetFdSrc(ohos::multimedia::media::AVFileDescriptor const& fdSrc);
     int32_t GetFdDst();
     void SetFdDst(int32_t fdDst);
-    void PrepareSync(AVTranscoderConfig const& config);
+    uintptr_t PreparePromise(ohos::multimedia::media::AVTranscoderConfig const& config);
+    void PrepareAsync(ohos::multimedia::media::AVTranscoderConfig const& config, uintptr_t callback);
+    TaihePromiseAndCallback PrepareSync(ohos::multimedia::media::AVTranscoderConfig const& config, uintptr_t cb,
+        bool isPromise);
     RetInfo Start();
     RetInfo Pause();
     RetInfo Resume();
@@ -127,12 +131,22 @@ public:
     RetInfo Release();
     RetInfo SetOutputFile(int32_t fd);
 
-    void PauseSync();
-    void ReleaseSync();
-    void StartSync();
-    void ResumeSync();
-    void CancelSync();
-    void ExecuteByPromise(AVTranscoderImpl *taihe, const std::string &opt);
+    uintptr_t PausePromise();
+    void PauseAsync(uintptr_t callback);
+    TaihePromiseAndCallback PauseSync(uintptr_t cb, bool isPromise);
+    uintptr_t ReleasePromise();
+    void ReleaseAsync(uintptr_t callback);
+    TaihePromiseAndCallback ReleaseSync(uintptr_t cb, bool isPromise);
+    uintptr_t StartPromise();
+    void StartAsync(uintptr_t callback);
+    TaihePromiseAndCallback StartSync(uintptr_t cb, bool isPromise);
+    uintptr_t ResumePromise();
+    void ResumeAsync(uintptr_t callback);
+    TaihePromiseAndCallback ResumeSync(uintptr_t cb, bool isPromise);
+    uintptr_t CancelPromise();
+    void CancelAsync(uintptr_t callback);
+    TaihePromiseAndCallback CancelSync(uintptr_t cb, bool isPromise);
+    TaihePromiseAndCallback ExecuteByPromise(const std::string &opt, uintptr_t cb, bool isPromise);
     int32_t CheckRepeatOperation(const std::string &opt);
     RetInfo SetInputFile(int32_t fd, int64_t offset, int64_t size);
     int32_t CheckStateMachine(const std::string &opt);
@@ -189,6 +203,7 @@ struct AVTransCoderAsyncContext {
     std::string errMessage = "";
     bool delFlag = true;
     AVTranscoderImpl *taihe = nullptr;
+    AVPlayerContext playerCtx_;
 };
 }
 #endif // AVTRANSCODER_TAIHE_H

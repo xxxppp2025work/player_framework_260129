@@ -123,16 +123,51 @@ void SetRetInfoError(int32_t errCode, const std::string &operate,
     set_business_error(err, message);
 }
 
-void AVRecorderImpl::PrepareSync(ohos::multimedia::media::AVRecorderConfig const& config)
+uintptr_t AVRecorderImpl::PreparePromise(ohos::multimedia::media::AVRecorderConfig const& config)
+{
+    TaihePromiseAndCallback result = PrepareSync(config, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVRecorderImpl::PrepareAsync(ohos::multimedia::media::AVRecorderConfig const& config, uintptr_t callback)
+{
+    TaihePromiseAndCallback result = PrepareSync(config, callback, false);
+    if (!result.success) {
+        return;
+    }
+}
+
+TaihePromiseAndCallback AVRecorderImpl::PrepareSync(ohos::multimedia::media::AVRecorderConfig const& config,
+    uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVRecorder::PrepareSync");
     const std::string &opt = AVRecordergOpt::PREPARE;
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
 
     auto asyncCtx = std::make_unique<AVRecorderAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     if (asyncCtx->taihe->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->taihe->GetConfig(asyncCtx, config) == MSERR_OK) {
             asyncCtx->task_ = AVRecorderImpl::GetPrepareTask(asyncCtx);
@@ -141,21 +176,37 @@ void AVRecorderImpl::PrepareSync(ohos::multimedia::media::AVRecorderConfig const
     } else {
         SetRetInfoError(MSERR_INVALID_OPERATION, opt, "");
     }
-
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVRecorderAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
-void AVRecorderImpl::StartSync()
+uintptr_t AVRecorderImpl::StartPromise()
 {
-    MEDIA_LOGI("Taihe Start Enter");
-    return ExecuteByPromise(AVRecordergOpt::START);
+    TaihePromiseAndCallback result = StartSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVRecorderImpl::StartAsync(uintptr_t callback)
+{
+    (void)StartSync(callback, false);
+}
+
+TaihePromiseAndCallback AVRecorderImpl::StartSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVRecordergOpt::START, cb, isPromise);
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVRecorderImpl::GetPromiseTask(AVRecorderImpl *avtaihe, const std::string &opt)
@@ -838,49 +889,126 @@ optional<string> AVRecorderImpl::GetInputSurfaceExecuteByPromise(const std::stri
     return res;
 }
 
-void AVRecorderImpl::PauseSync()
+uintptr_t AVRecorderImpl::PausePromise()
 {
-    MediaTrace trace("AVRecorder::PauseSync");
-    MEDIA_LOGI("Taihe Pause Enter");
-    return ExecuteByPromise(AVRecordergOpt::PAUSE);
+    TaihePromiseAndCallback result = PauseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
 }
 
-void AVRecorderImpl::StopSync()
+void AVRecorderImpl::PauseAsync(uintptr_t callback)
 {
-    MediaTrace trace("AVRecorder::StopSync");
-    MEDIA_LOGI("Taihe Stop Enter");
-    return ExecuteByPromise(AVRecordergOpt::STOP);
+    (void)PauseSync(callback, false);
 }
 
-void AVRecorderImpl::ReleaseSync()
+TaihePromiseAndCallback AVRecorderImpl::PauseSync(uintptr_t cb, bool isPromise)
 {
-    MediaTrace trace("AVRecorder::ReleaseSync");
-    MEDIA_LOGI("Taihe Release Enter");
-    return ExecuteByPromise(AVRecordergOpt::RELEASE);
+    return ExecuteByPromise(AVRecordergOpt::PAUSE, cb, isPromise);
 }
 
-void AVRecorderImpl::ResetSync()
+uintptr_t AVRecorderImpl::StopPromise()
 {
-    MediaTrace trace("AVRecorder::ResetSync");
-    MEDIA_LOGI("Taihe Reset Enter");
-    return ExecuteByPromise(AVRecordergOpt::RESET);
+    TaihePromiseAndCallback result = StopSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
 }
 
-void AVRecorderImpl::ResumeSync()
+void AVRecorderImpl::StopAsync(uintptr_t callback)
 {
-    MediaTrace trace("AVRecorder::ResumeSync");
-    MEDIA_LOGI("Taihe Resume Enter");
-    return ExecuteByPromise(AVRecordergOpt::RESUME);
+    (void)StopSync(callback, false);
 }
 
-void AVRecorderImpl::ExecuteByPromise(const std::string &opt)
+TaihePromiseAndCallback AVRecorderImpl::StopSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVRecordergOpt::STOP, cb, isPromise);
+}
+
+uintptr_t AVRecorderImpl::ReleasePromise()
+{
+    TaihePromiseAndCallback result = ReleaseSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVRecorderImpl::ReleaseAsync(uintptr_t callback)
+{
+    (void)ReleaseSync(callback, false);
+}
+
+TaihePromiseAndCallback AVRecorderImpl::ReleaseSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVRecordergOpt::RELEASE, cb, isPromise);
+}
+
+uintptr_t AVRecorderImpl::ResetPromise()
+{
+    TaihePromiseAndCallback result = ResetSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVRecorderImpl::ResetAsync(uintptr_t callback)
+{
+    (void)ResetSync(callback, false);
+}
+
+TaihePromiseAndCallback AVRecorderImpl::ResetSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVRecordergOpt::RESET, cb, isPromise);
+}
+
+uintptr_t AVRecorderImpl::ResumePromise()
+{
+    TaihePromiseAndCallback result = ResumeSync(reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+void AVRecorderImpl::ResumeAsync(uintptr_t callback)
+{
+    (void)ResumeSync(callback, false);
+}
+
+TaihePromiseAndCallback AVRecorderImpl::ResumeSync(uintptr_t cb, bool isPromise)
+{
+    return ExecuteByPromise(AVRecordergOpt::RESUME, cb, isPromise);
+}
+
+TaihePromiseAndCallback AVRecorderImpl::ExecuteByPromise(const std::string &opt, uintptr_t cb, bool isPromise)
 {
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
     auto asyncCtx = std::make_unique<AVRecorderAsyncContext>();
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
+
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetTaiheInstance");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
+    if (asyncCtx->taihe == nullptr || asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taihe instance or taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+
     if (asyncCtx->taihe->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = GetPromiseTask(asyncCtx->taihe, opt);
         (void)asyncCtx->taihe->taskQue_->EnqueueTask(asyncCtx->task_);
@@ -888,14 +1016,19 @@ void AVRecorderImpl::ExecuteByPromise(const std::string &opt)
     } else {
         SetRetInfoError(MSERR_INVALID_OPERATION, opt, "");
     }
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+
+    auto ctx = std::shared_ptr<AVRecorderAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 optional<AVRecorder> CreateAVRecorderSync()
@@ -1458,18 +1591,43 @@ int32_t AVRecorderImpl::SetMetadata(const std::map<std::string, std::string> &re
     return recorder_->SetUserMeta(userMeta);
 }
 
-void AVRecorderImpl::UpdateRotationSync(int32_t rotation)
+uintptr_t AVRecorderImpl::UpdateRotationPromise(int32_t rotation)
+{
+    TaihePromiseAndCallback result = UpdateRotationSync(rotation, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVRecorderImpl::UpdateRotationSync(int32_t rotation, uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVRecorder::UpdateRotationSync");
     const std::string &opt = AVRecordergOpt::SET_ORIENTATION_HINT;
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
-
     auto asyncCtx = std::make_unique<AVRecorderAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->taihe == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     if (asyncCtx->taihe->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->taihe->GetRotation(asyncCtx, rotation) == MSERR_OK) {
             asyncCtx->task_ = GetSetOrientationHintTask(asyncCtx);
@@ -1478,16 +1636,18 @@ void AVRecorderImpl::UpdateRotationSync(int32_t rotation)
     } else {
         SetRetInfoError(MSERR_INVALID_OPERATION, opt, "");
     }
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVRecorderAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
-    return;
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 int32_t AVRecorderImpl::GetRotation(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx, int32_t rotation)
@@ -1596,19 +1756,45 @@ int32_t AVRecorderImpl::GetMaxAmplitude(int32_t &maxAmplitude)
     return MSERR_OK;
 }
 
-void AVRecorderImpl::SetWatermarkSync(::ohos::multimedia::image::image::weak::PixelMap watermark,
+uintptr_t AVRecorderImpl::SetWatermarkPromise(::ohos::multimedia::image::image::weak::PixelMap watermark,
     ::ohos::multimedia::media::WatermarkConfig const& config)
+{
+    TaihePromiseAndCallback result = SetWatermarkSync(watermark, config, reinterpret_cast<uintptr_t>(nullptr), true);
+    if (!result.success || !result.object.has_value()) {
+        return reinterpret_cast<uintptr_t>(nullptr);
+    }
+    return result.object.value();
+}
+
+TaihePromiseAndCallback AVRecorderImpl::SetWatermarkSync(::ohos::multimedia::image::image::weak::PixelMap watermark,
+    ::ohos::multimedia::media::WatermarkConfig const& config, uintptr_t cb, bool isPromise)
 {
     MediaTrace trace("AVRecorder::SetWatermarkSync");
     const std::string &opt = AVRecordergOpt::SET_WATERMARK;
     MEDIA_LOGI("Taihe %{public}s Start", opt.c_str());
-
     auto asyncCtx = std::make_unique<AVRecorderAsyncContext>();
-    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "failed to get AsyncContext");
+    if (asyncCtx == nullptr) {
+        MEDIA_LOGE("failed to get AsyncContext");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    AVPlayerContext *context = &asyncCtx->playerCtx_;
+    if (isPromise) {
+        if (context->TaihePromise() == nullptr) {
+            return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+        }
+    } else if (cb != 0) {
+        ani_object cbObj = reinterpret_cast<ani_object>(cb);
+        context->TaiheCallback(cbObj);
+    }
     asyncCtx->taihe = this;
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe != nullptr, "failed to GetInstanceAndArgs");
-    CHECK_AND_RETURN_LOG(asyncCtx->taihe->taskQue_ != nullptr, "taskQue is nullptr!");
-
+    if (asyncCtx->taihe == nullptr) {
+        MEDIA_LOGE("failed to GetTaiheInstanceAndArgs");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
+    if (asyncCtx->taihe->taskQue_ == nullptr) {
+        MEDIA_LOGE("taskQue is nullptr!");
+        return TaihePromiseAndCallback::Failure(MSERR_EXT_UNKNOWN);
+    }
     if (asyncCtx->taihe->CheckStateMachine(opt) == MSERR_OK) {
         if (asyncCtx->taihe->GetWatermarkParameter(asyncCtx, watermark, config) == MSERR_OK) {
             asyncCtx->task_ = SetWatermarkTask(asyncCtx);
@@ -1617,15 +1803,18 @@ void AVRecorderImpl::SetWatermarkSync(::ohos::multimedia::image::image::weak::Pi
     } else {
         SetRetInfoError(MSERR_INVALID_OPERATION, opt, "");
     }
-    if (asyncCtx->task_) {
-        auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            set_business_error(result.Value().first, result.Value().second);
+    auto ctx = std::shared_ptr<AVRecorderAsyncContext>(std::move(asyncCtx));
+    std::thread([ctx, context]() {
+        if (ctx->task_) {
+            auto result = ctx->task_->GetResult();
+            if (result.Value().first != MSERR_EXT_API9_OK) {
+                set_business_error(result.Value().first, result.Value().second);
+            }
         }
-    }
-    asyncCtx.release();
-
+        context->CompleteCallback();
+    }).detach();
     MEDIA_LOGI("Taihe %{public}s End", opt.c_str());
+    return TaihePromiseAndCallback::Success(reinterpret_cast<uintptr_t>(context->GetRet()));
 }
 
 int32_t AVRecorderImpl::GetWatermarkParameter(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx,

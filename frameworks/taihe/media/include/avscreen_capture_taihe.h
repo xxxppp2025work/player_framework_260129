@@ -21,6 +21,7 @@
 #include "media_ani_common.h"
 #include "task_queue.h"
 #include "screen_capture.h"
+#include "media_taihe_result.h"
 #include "screen_capture_controller.h"
 
 namespace ANI::Media {
@@ -64,12 +65,19 @@ using RetInfo = std::pair<int32_t, std::string>;
 class AVScreenCaptureRecorderImpl {
 public:
     AVScreenCaptureRecorderImpl();
-    void InitSync(::ohos::multimedia::media::AVScreenCaptureRecordConfig const& config);
-    void StartRecordingSync();
-    void StopRecordingSync();
-    void SkipPrivacyModeSync(::taihe::array_view<int32_t> windowIDs);
-    void SetMicEnabledSync(bool enable);
-    void ReleaseSync();
+    uintptr_t InitPromise(::ohos::multimedia::media::AVScreenCaptureRecordConfig const& config);
+    TaihePromiseAndCallback InitSync(::ohos::multimedia::media::AVScreenCaptureRecordConfig const& config,
+        uintptr_t cb, bool isPromise);
+    uintptr_t StartRecordingPromise();
+    TaihePromiseAndCallback StartRecordingSync(uintptr_t cb, bool isPromise);
+    uintptr_t StopRecordingPromise();
+    TaihePromiseAndCallback StopRecordingSync(uintptr_t cb, bool isPromise);
+    uintptr_t SkipPrivacyModePromise(::taihe::array_view<int32_t> windowIDs);
+    TaihePromiseAndCallback SkipPrivacyModeSync(::taihe::array_view<int32_t> windowIDs, uintptr_t cb, bool isPromise);
+    uintptr_t SetMicEnabledPromise(bool enable);
+    TaihePromiseAndCallback SetMicEnabledSync(bool enable, uintptr_t cb, bool isPromise);
+    uintptr_t ReleasePromise();
+    TaihePromiseAndCallback ReleaseSync(uintptr_t cb, bool isPromise);
 
     RetInfo StartRecording();
     RetInfo StopRecording();
@@ -95,7 +103,7 @@ public:
     void OnError(callback_view<void(uintptr_t)> callback);
     void OffError(optional_view<callback<void(uintptr_t)>> callback);
     ::taihe::string GetAVScreenCaptureConfigurableParametersSync(int32_t sessionId);
-    void ExecuteByPromise(const std::string &opt);
+    TaihePromiseAndCallback ExecuteByPromise(const std::string &opt, uintptr_t cb, bool isPromise);
     std::shared_ptr<TaskHandler<RetInfo>> GetPromiseTask(AVScreenCaptureRecorderImpl *avtaihe, const std::string &opt);
     static std::shared_ptr<TaskHandler<RetInfo>> GetInitTask(
         const std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx);
@@ -131,6 +139,7 @@ struct AVScreenCaptureAsyncContext {
     std::shared_ptr<ScreenCaptureController> controller_ = nullptr;
     std::string opt_ = "";
     std::shared_ptr<TaskHandler<RetInfo>> task_ = nullptr;
+    AVPlayerContext playerCtx_;
 };
 }
 #endif // AVSCREEN_CAPTURE_TAIHE_H
