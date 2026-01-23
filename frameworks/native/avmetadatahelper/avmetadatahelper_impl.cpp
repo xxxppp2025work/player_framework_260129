@@ -599,6 +599,8 @@ int32_t AVMetadataHelperImpl::CopySurfaceBufferToPixelMap(sptr<SurfaceBuffer> &s
     int32_t width = surfaceBuffer->GetWidth();
     int32_t height = surfaceBuffer->GetHeight();
     int32_t stride = surfaceBuffer->GetStride();
+    int32_t displayWidth = pixelMapInfo.width;
+    int32_t displayHeight = pixelMapInfo.height;
 
     CHECK_AND_RETURN_RET(width > 0 && height > 0 && stride > 0, MSERR_INVALID_VAL);
     CHECK_AND_RETURN_RET(pixelMapInfo.outputHeight > 0, MSERR_INVALID_VAL);
@@ -612,14 +614,15 @@ int32_t AVMetadataHelperImpl::CopySurfaceBufferToPixelMap(sptr<SurfaceBuffer> &s
  
     CHECK_AND_RETURN_RET(INT64_MAX - (static_cast<int64_t>(width) * height) >=
         static_cast<int64_t>(width) * height / uvDivBase, MSERR_INVALID_VAL);
-    int64_t copyDstSize = static_cast<int64_t>(width) * height + static_cast<int64_t>(width) * height / uvDivBase;
+    int64_t copyDstSize = static_cast<int64_t>(displayWidth) * displayHeight +
+        static_cast<int64_t>(displayWidth) * displayHeight / uvDivBase;
     CHECK_AND_RETURN_RET(static_cast<int64_t>(pixelMap->GetCapacity()) >= copyDstSize, MSERR_INVALID_VAL);
 
     uint8_t *srcPtr = static_cast<uint8_t *>(surfaceBuffer->GetVirAddr());
     uint8_t *dstPtr = const_cast<uint8_t *>(pixelMap->GetPixels());
         // copy src Y component to dst
     int32_t lineByteCount = width;
-    for (int32_t y = 0; y < height; y++) {
+    for (int32_t y = 0; y < displayHeight; y++) {
         auto ret = memcpy_s(dstPtr, lineByteCount, srcPtr, lineByteCount);
         TRUE_LOG(ret != EOK, MEDIA_LOGW, "Memcpy Y component failed.");
         srcPtr += stride;
@@ -632,7 +635,7 @@ int32_t AVMetadataHelperImpl::CopySurfaceBufferToPixelMap(sptr<SurfaceBuffer> &s
     srcPtr = static_cast<uint8_t *>(surfaceBuffer->GetVirAddr()) + yOffset;
  
     // copy src UV component to dst, height(UV) = height(Y) / 2
-    for (int32_t uv = 0; uv < height / 2; uv++) {
+    for (int32_t uv = 0; uv < displayHeight / 2; uv++) {
         auto ret = memcpy_s(dstPtr, lineByteCount, srcPtr, lineByteCount);
         TRUE_LOG(ret != EOK, MEDIA_LOGW, "Memcpy UV component failed.");
         srcPtr += stride;
