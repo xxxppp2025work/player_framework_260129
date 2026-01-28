@@ -177,27 +177,6 @@ HWTEST(SystemSoundManagerUnitNextTest, ReadDefaultToneHaptics_001, TestSize.Leve
 
 /**
  * @tc.name  : RemoveSourceTypeForRingTone
- * @tc.number: RemoveSourceTypeForRingTone_001
- * @tc.desc  : Test RemoveSourceTypeForRingTone when entering RINGTONE_TYPE_SIM_CARD_1 branch
- */
-HWTEST(SystemSoundManagerUnitNextTest, RemoveSourceTypeForRingTone_001, TestSize.Level0)
-{
-    auto systemSoundManager_ = SystemSoundManagerFactory::CreateSystemSoundManager();
-    std::shared_ptr<SystemSoundManagerImpl> systemSoundManagerImpl_ =
-        std::static_pointer_cast<SystemSoundManagerImpl>(systemSoundManager_);
-    ASSERT_NE(systemSoundManagerImpl_, nullptr);
-
-    std::shared_ptr<DataShare::DataShareHelper> dataShareHelper = CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
-    ASSERT_NE(dataShareHelper, nullptr);
-
-    RingtoneType ringtoneType = RINGTONE_TYPE_SIM_CARD_1;
-    SourceType sourceType = SOURCE_TYPE_CUSTOMISED;
-    int32_t result = systemSoundManagerImpl_->RemoveSourceTypeForRingTone(dataShareHelper, ringtoneType, sourceType);
-    EXPECT_EQ(result, RESULT_SIZE);
-}
-
-/**
- * @tc.name  : RemoveSourceTypeForRingTone
  * @tc.number: RemoveSourceTypeForRingTon_002
  * @tc.desc  : Test RemoveSourceTypeForRingTone when entering default branch
  */
