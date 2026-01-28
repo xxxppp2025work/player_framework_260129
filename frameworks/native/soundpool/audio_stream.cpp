@@ -257,8 +257,6 @@ int32_t AudioStream::DoPlayWithNoInterrupt()
     PreparePlayInner(audioRendererInfo_, playParameters_);
     CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL,
         "AudioStream::DoPlayWithNoInterrupt, audioRenderer_ is nullptr");
-
-    
     size_t bufferSize = 0;
     audioRenderer_->GetBufferSize(bufferSize);
     MEDIA_LOGI("AudioStream::DoPlayWithNoInterrupt, streamID_ is %{public}d, bufferSize is %{public}zu, "
@@ -295,8 +293,6 @@ int32_t AudioStream::DoPlayWithSameSoundInterrupt()
     PreparePlayInner(audioRendererInfo_, playParameters_);
     CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL,
         "AudioStream::DoPlayWithSameSoundInterrupt, audioRenderer_ is nullptr");
-
-
     size_t bufferSize = 0;
     audioRenderer_->GetBufferSize(bufferSize);
     MEDIA_LOGI("AudioStream::DoPlayWithSameSoundInterrupt, streamID_ is %{public}d, bufferSize is %{public}zu, "
