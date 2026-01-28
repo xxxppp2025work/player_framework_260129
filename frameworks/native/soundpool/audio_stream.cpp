@@ -254,7 +254,6 @@ int32_t AudioStream::DoPlayWithNoInterrupt()
             streamID_, streamState_.load());
         return MSERR_INVALID_VAL;
     }
-
     PreparePlayInner(audioRendererInfo_, playParameters_);
     CHECK_AND_RETURN_RET_LOG(audioRenderer_ != nullptr, MSERR_INVALID_VAL,
         "AudioStream::DoPlayWithNoInterrupt, audioRenderer_ is nullptr");
