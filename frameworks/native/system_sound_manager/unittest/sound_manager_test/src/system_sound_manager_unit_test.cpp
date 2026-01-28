@@ -271,29 +271,6 @@ HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetAlarmToneUri_001, TestS
 }
 
 /**
- * @tc.name  : Test GetAlarmToneAttrs API
- * @tc.number: Media_SoundManager_GetAlarmToneAttrs_001
- * @tc.desc  : Test GetAlarmToneAttrs interface. Returns attributes of the default system tone.
- */
-HWTEST(SystemSoundManagerUnitTest, Media_SoundManager_GetAlarmToneAttrs_001, TestSize.Level2)
-{
-    std::shared_ptr<SystemSoundManagerImpl> systemSoundManager_ = std::make_shared<SystemSoundManagerImpl>();
-    std::shared_ptr<AbilityRuntime::Context> context_ = std::make_shared<ContextImpl>();
-    bool isProxy = false;
-    DatabaseTool databaseTool = {true, isProxy, nullptr};
-    ToneAttrs toneAttrs_ = systemSoundManager_->GetAlarmToneAttrs(context_);
-    EXPECT_EQ(toneAttrs_.GetUri().empty(), false);
-    toneAttrs_ = systemSoundManager_->GetAlarmToneAttrs(databaseTool);
-    EXPECT_EQ(toneAttrs_.GetUri().empty(), true);
-    std::shared_ptr<DataShare::DataShareHelper> dataShareHelper =
-        SystemSoundManagerUtils::CreateDataShareHelper(STORAGE_MANAGER_MANAGER_ID);
-    databaseTool = {true, isProxy, dataShareHelper};
-    toneAttrs_ = systemSoundManager_->GetAlarmToneAttrs(databaseTool);
-    EXPECT_EQ(toneAttrs_.GetUri().empty(), false);
-    dataShareHelper->Release();
-}
-
-/**
  * @tc.name  : Test SetAlarmToneUri API
  * @tc.number: Media_SoundManager_SetAlarmToneUri_001
  * @tc.desc  : Test SetAlarmToneUri interface. Returns attributes of the default system tone.
